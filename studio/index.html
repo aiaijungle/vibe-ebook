@@ -192,6 +192,19 @@ td.num{font-family:var(--mono);text-align:right}
 .toast button{border:0;background:transparent;color:var(--rec);font-weight:700}
 html:lang(ko) body{word-break:keep-all}
 html:lang(ja) body{line-break:strict}
+.social{display:grid;gap:8px;margin-bottom:12px}
+.social button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border-2);background:var(--panel-2);border-radius:10px;padding:10px;font-size:14px}
+.social .kakao{background:#fee500;color:#191919;border-color:#fee500}
+.or{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:12px;margin:4px 0 10px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
+.legal{display:flex;gap:10px;flex-wrap:wrap;padding:0 10px 4px;font-size:12px}.legal a{color:var(--quiet)}
+.codebox{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 6px 6px 10px}
+.codebox code{flex:1;font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+pre.code{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;font-family:var(--mono);overflow-x:auto;margin:0}
+.keyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.keyrow code{font-family:var(--mono);color:var(--quiet)}.keyrow span{color:var(--quiet);margin-left:auto}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.stat{padding:14px}.stat small{display:block;color:var(--quiet);font-size:12px}.stat b{font-family:var(--mono);font-size:22px}
+.barrow{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin:4px 0}.barrow i{display:block;height:8px;border-radius:4px;background:var(--rec)}.barrow b{font-family:var(--mono);text-align:right}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.two>*{min-width:0}
+.mono{font-family:var(--mono)}.pack .btn{margin-top:6px}
 .lang{display:block;padding:8px 10px}
 .lang select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 8px;font-size:13px;color:var(--muted)}
 </style>
@@ -211,8 +224,11 @@ html:lang(ja) body{line-break:strict}
       <a href="#/canvas"><span class="ico">⌗</span><span data-i18n="nav.canvas"></span></a>
       <a href="#/jobs"><span class="ico">≡</span><span data-i18n="nav.jobs"></span></a>
       <a href="#/credits"><span class="ico">₵</span><span data-i18n="nav.credits"></span></a>
+      <a href="#/settings"><span class="ico">◎</span><span data-i18n="nav.settings"></span></a>
+      <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
     </nav>
     <label class="lang"><span class="sr" data-i18n="top.lang"></span><select id="langSel"></select></label>
+    <div class="legal" id="legalLinks"></div>
     <div class="side-foot" id="sideFoot"></div>
   </aside>
 
@@ -233,6 +249,9 @@ html:lang(ja) body{line-break:strict}
   <form class="panel box" id="loginForm">
     <h2 id="loginTitle" data-i18n="login.title"></h2>
     <p data-i18n-html="login.body"></p>
+    <div class="social"><button type="button" data-provider="google"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i18n="login.google"></span></button>
+      <button type="button" class="kakao" data-provider="kakao"><span data-i18n="login.kakao"></span></button></div>
+    <div class="or" data-i18n="login.or"></div>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <div class="note" id="loginNote" role="status"></div>
     <div class="row"><button type="button" class="btn ghost" id="loginCancel" data-i18n="login.close"></button><button class="btn primary" type="submit" data-i18n="login.send"></button></div>
@@ -246,7 +265,7 @@ html:lang(ja) body{line-break:strict}
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits'};
+var ROUTES={'':'nav.home',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',admin:'nav.admin'};
 var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -397,6 +416,56 @@ var FIELD_T={
   ja:{prompt:'プロンプト',imageOpt:'開始画像（任意）',imageReq:'画像',video:'動画',aspect:'アスペクト比',duration:'長さ（秒）',resolution:'解像度',negative:'ネガティブプロンプト',
     text:'読み上げる台本',voice:'声',speed:'速さ',seconds:'長さ（秒）',scale:'倍率','image-edit.prompt':'何を変えますか？','character-sheet.prompt':'キャラクターの説明','music.prompt':'音楽の雰囲気'}
 };
+// v2 문구 (결제 수단·구독·설정·API 키·관리자·약관)
+Object.assign(I18N.ko,{
+  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속','login.kakao':'카카오로 계속',
+  'legal.terms':'이용약관','legal.privacy':'개인정보처리방침','legal.refund':'환불 정책',
+  'pay.method':'결제 수단','pay.toss':'카드·간편결제 (원화)','pay.stripe':'카드 (Stripe)','pay.paypal':'PayPal','pay.buy':'{price} 결제하기','pay.redirect':'결제 페이지로 이동 중…',
+  'pay.none':'아직 사용할 수 있는 결제 수단이 없습니다.','pay.failed':'결제가 취소되었거나 실패했습니다.','pay.pick':'먼저 패키지를 고르세요.',
+  'sub.title':'월 구독','sub.desc':'매달 크레딧이 자동 충전됩니다. 언제든 해지할 수 있습니다.','sub.month':'/월','sub.perMonth':'매달 {n} 크레딧','sub.go':'구독하기','sub.active':'구독 중: {plan} · 다음 갱신 {date}',
+  'sub.manage':'구독 관리','sub.only':'구독 결제는 카드(Stripe)로만 가능합니다.','sub.started':'구독이 시작됐습니다. 첫 크레딧이 곧 들어옵니다.',
+  'plan.monthly-basic':'베이직','plan.monthly-pro':'프로','badge.popular':'인기','badge.best':'최저 단가',
+  'set.account':'계정','set.email':'이메일','set.lang':'언어','set.keys':'API 키 (MCP·자동화)','set.keysDesc':'Claude 같은 AI 에이전트나 자동화 도구에서 스튜디오를 쓸 때 필요합니다. 키는 만들 때 한 번만 보여 드립니다.',
+  'set.keyName':'키 이름','set.keyNamePh':'예: Claude Desktop','set.create':'새 키 만들기','set.copy':'복사','set.copied':'복사했습니다.','set.newKey':'지금 복사해 두세요. 다시 볼 수 없습니다.',
+  'set.revoke':'폐기','set.revoked':'폐기됨','set.lastUsed':'마지막 사용 {t}','set.never':'사용 기록 없음','set.noKeys':'아직 키가 없습니다.','set.confirmRevoke':'이 키를 폐기할까요? 이 키를 쓰는 도구는 더 이상 작동하지 않습니다.',
+  'set.mcp':'MCP 연결','set.mcpDesc':'MCP를 지원하는 AI 앱에 아래 주소와 키를 넣으면 대화로 이미지·영상을 만들 수 있습니다.','set.mcpUrl':'서버 주소','set.mcpConfig':'설정 예시','set.out':'<b>로그인하면 설정을 볼 수 있습니다.</b>',
+  'adm.stats':'현황','adm.users':'사용자','adm.jobs24':'24시간 생성','adm.failed24':'24시간 실패','adm.spent24':'24시간 사용 크레딧','adm.outstanding':'미사용 크레딧 합계','adm.subs':'활성 구독','adm.pay30':'30일 매출',
+  'adm.byModel':'모델별 생성 (7일)','adm.failedList':'최근 실패','adm.find':'사용자 찾기','adm.findPh':'이메일','adm.search':'찾기','adm.notFound':'사용자를 찾지 못했습니다.','adm.credits':'보유 {n} 크레딧',
+  'adm.adjust':'크레딧 조정','adm.delta':'변동량 (예: 100, -50)','adm.note':'메모','adm.apply':'적용','adm.applied':'적용했습니다. 잔액 {n}','adm.forbidden':'관리자만 볼 수 있습니다.','adm.ledger':'원장','adm.payments':'결제','adm.jobs':'작업'
+});
+Object.assign(I18N.en,{
+  'nav.settings':'Settings','nav.admin':'Admin','login.or':'or','login.google':'Continue with Google','login.kakao':'Continue with Kakao',
+  'legal.terms':'Terms','legal.privacy':'Privacy','legal.refund':'Refunds',
+  'pay.method':'Payment method','pay.toss':'Korean cards & wallets (KRW)','pay.stripe':'Card (Stripe)','pay.paypal':'PayPal','pay.buy':'Pay {price}','pay.redirect':'Redirecting to checkout…',
+  'pay.none':'No payment method is available yet.','pay.failed':'The payment was canceled or failed.','pay.pick':'Pick a package first.',
+  'sub.title':'Monthly plans','sub.desc':'Credits are added every month. Cancel anytime.','sub.month':'/mo','sub.perMonth':'{n} credits every month','sub.go':'Subscribe','sub.active':'Subscribed: {plan} · renews {date}',
+  'sub.manage':'Manage subscription','sub.only':'Subscriptions are paid by card (Stripe).','sub.started':'Your subscription has started. First credits arrive shortly.',
+  'plan.monthly-basic':'Basic','plan.monthly-pro':'Pro','badge.popular':'Popular','badge.best':'Best value',
+  'set.account':'Account','set.email':'Email','set.lang':'Language','set.keys':'API keys (MCP & automation)','set.keysDesc':'Use these to drive the studio from AI agents like Claude or from automation tools. A key is shown only once when created.',
+  'set.keyName':'Key name','set.keyNamePh':'e.g. Claude Desktop','set.create':'Create key','set.copy':'Copy','set.copied':'Copied.','set.newKey':'Copy it now. You will not see it again.',
+  'set.revoke':'Revoke','set.revoked':'revoked','set.lastUsed':'last used {t}','set.never':'never used','set.noKeys':'No keys yet.','set.confirmRevoke':'Revoke this key? Tools using it will stop working.',
+  'set.mcp':'MCP connection','set.mcpDesc':'Add this URL and a key to any MCP-capable AI app to create images and video from chat.','set.mcpUrl':'Server URL','set.mcpConfig':'Config example','set.out':'<b>Sign in to see your settings.</b>',
+  'adm.stats':'Overview','adm.users':'Users','adm.jobs24':'Jobs (24h)','adm.failed24':'Failed (24h)','adm.spent24':'Credits spent (24h)','adm.outstanding':'Unused credits','adm.subs':'Active subscriptions','adm.pay30':'Revenue (30d)',
+  'adm.byModel':'Jobs by model (7d)','adm.failedList':'Recent failures','adm.find':'Find user','adm.findPh':'Email','adm.search':'Search','adm.notFound':'User not found.','adm.credits':'{n} credits',
+  'adm.adjust':'Adjust credits','adm.delta':'Change (e.g. 100, -50)','adm.note':'Note','adm.apply':'Apply','adm.applied':'Applied. Balance {n}','adm.forbidden':'Admins only.','adm.ledger':'Ledger','adm.payments':'Payments','adm.jobs':'Jobs'
+});
+Object.assign(I18N.ja,{
+  'nav.settings':'設定','nav.admin':'管理','login.or':'または','login.google':'Googleで続ける','login.kakao':'Kakaoで続ける',
+  'legal.terms':'利用規約','legal.privacy':'プライバシー','legal.refund':'返金ポリシー',
+  'pay.method':'お支払い方法','pay.toss':'韓国カード・簡単決済（KRW）','pay.stripe':'カード（Stripe）','pay.paypal':'PayPal','pay.buy':'{price} を支払う','pay.redirect':'決済ページへ移動中…',
+  'pay.none':'利用できるお支払い方法がまだありません。','pay.failed':'決済がキャンセルされたか失敗しました。','pay.pick':'先にパッケージを選んでください。',
+  'sub.title':'月額プラン','sub.desc':'毎月クレジットが自動でチャージされます。いつでも解約できます。','sub.month':'/月','sub.perMonth':'毎月 {n} クレジット','sub.go':'申し込む','sub.active':'利用中: {plan} · 次回更新 {date}',
+  'sub.manage':'プランを管理','sub.only':'月額プランはカード（Stripe）でのお支払いです。','sub.started':'プランが開始しました。まもなく最初のクレジットが付与されます。',
+  'plan.monthly-basic':'ベーシック','plan.monthly-pro':'プロ','badge.popular':'人気','badge.best':'最安単価',
+  'set.account':'アカウント','set.email':'メール','set.lang':'言語','set.keys':'APIキー（MCP・自動化）','set.keysDesc':'ClaudeなどのAIエージェントや自動化ツールからスタジオを使うときに必要です。キーは作成時に一度だけ表示されます。',
+  'set.keyName':'キー名','set.keyNamePh':'例: Claude Desktop','set.create':'キーを作成','set.copy':'コピー','set.copied':'コピーしました。','set.newKey':'今すぐコピーしてください。再表示できません。',
+  'set.revoke':'無効化','set.revoked':'無効','set.lastUsed':'最終使用 {t}','set.never':'未使用','set.noKeys':'キーはまだありません。','set.confirmRevoke':'このキーを無効化しますか？使っているツールは動かなくなります。',
+  'set.mcp':'MCP接続','set.mcpDesc':'MCP対応のAIアプリにこのURLとキーを設定すると、チャットから画像や動画を作れます。','set.mcpUrl':'サーバーURL','set.mcpConfig':'設定例','set.out':'<b>ログインすると設定を表示できます。</b>',
+  'adm.stats':'概要','adm.users':'ユーザー','adm.jobs24':'24時間の生成','adm.failed24':'24時間の失敗','adm.spent24':'24時間の使用クレジット','adm.outstanding':'未使用クレジット合計','adm.subs':'有効な月額プラン','adm.pay30':'30日の売上',
+  'adm.byModel':'モデル別生成（7日）','adm.failedList':'最近の失敗','adm.find':'ユーザー検索','adm.findPh':'メール','adm.search':'検索','adm.notFound':'ユーザーが見つかりません。','adm.credits':'{n} クレジット',
+  'adm.adjust':'クレジット調整','adm.delta':'増減（例: 100, -50）','adm.note':'メモ','adm.apply':'適用','adm.applied':'適用しました。残高 {n}','adm.forbidden':'管理者のみ表示できます。','adm.ledger':'台帳','adm.payments':'決済','adm.jobs':'ジョブ'
+});
+
 function pickLang(){
   var q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q]){ls('vstudio.lang',q);return q;}
   var s=ls('vstudio.lang');if(s&&LANGS[s])return s;
@@ -422,15 +491,17 @@ function applyStatic(){
   $$('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.dataset.i18nHtml);});
   $$('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.dataset.i18nAria));});
   $('#sideFoot').innerHTML=t('side.foot',{home:HOME_BY_LANG[LANG]});
+  $('#legalLinks').innerHTML=['terms','privacy','refund'].map(function(d){return '<a href="legal.html?doc='+d+'&lang='+LANG+'">'+t('legal.'+d)+'</a>';}).join('');
   $('#toastAct').textContent=t('job.undo');
   var sel=$('#langSel');sel.innerHTML='';
   Object.keys(LANGS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=LANGS[c];o.selected=c===LANG;sel.appendChild(o);});
 }
-$('#langSel').onchange=function(){
-  LANG=this.value;ls('vstudio.lang',LANG);
+function setLang(c){
+  LANG=c;ls('vstudio.lang',LANG);
   var u=new URL(location.href);u.searchParams.set('lang',LANG);history.replaceState(null,'',u.pathname+u.search+u.hash);
   applyStatic();route();
-};
+}
+$('#langSel').onchange=function(){setLang(this.value);};
 
 var toastTimer,toastUndo=null;
 function toast(text,undo){
@@ -470,6 +541,10 @@ function renderAuth(){
 }
 function openLogin(msg){$('#loginNote').textContent=msg||'';$('#loginModal').hidden=false;$('#loginEmail').focus();}
 $('#loginBtn').onclick=function(){openLogin();};
+$$('.social [data-provider]').forEach(function(b){b.onclick=function(){
+  var redirect=location.origin+location.pathname+'?lang='+LANG;
+  location.href=SB_URL+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(redirect);
+};});
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 $('#loginForm').onsubmit=function(e){
@@ -484,7 +559,7 @@ $('#loginForm').onsubmit=function(e){
 $('#logoutBtn').onclick=function(){
   var tk=session&&session.access_token;
   if(tk)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tk}}).catch(function(){});
-  saveSession(null);jobs=[];credits=0;route();
+  saveSession(null);jobs=[];credits=0;characters=null;isAdminUser=false;$('#adminLink').hidden=true;route();
 };
 
 // ── API ───────────────────────────────────────────────
@@ -493,7 +568,7 @@ function rest(path,opt){
   return token().then(function(tk){
     if(!tk)throw {code:'login_required'};
     var hd={apikey:ANON,Authorization:'Bearer '+tk};
-    if(opt.body){hd['Content-Type']='application/json';hd.Prefer='return=representation';}
+    if(opt.body){hd['Content-Type']='application/json';hd.Prefer=opt.prefer||'return=representation';}
     return fetch(SB_URL+'/rest/v1/'+path,{method:opt.method||'GET',headers:hd,body:opt.body?JSON.stringify(opt.body):undefined});
   }).then(function(r){return r.text().then(function(x){if(!r.ok)throw {code:'unavailable'};return x?JSON.parse(x):null;});});
 }
@@ -551,7 +626,7 @@ function route(){
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
   ({'':viewHome,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
-    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits})[r](v);
+    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,settings:viewSettings,admin:viewAdmin})[r](v);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -813,14 +888,14 @@ function viewCharacters(v){
 function boardKey(){return 'vstudio.board.'+(session&&session.user?session.user.id:'guest');}
 function getBoard(){return ls(boardKey())||{nodes:[],view:{x:40,y:40,z:1}};}
 function addToBoard(j){var b=getBoard();if(b.nodes.some(function(n){return n.id===j.id;}))return;var k=b.nodes.length;
-  b.nodes.push({id:j.id,x:(-b.view.x+60+(k%4)*270)/b.view.z,y:(-b.view.y+60+Math.floor(k/4)*260)/b.view.z,job:{id:j.id,kind:j.kind,model:j.model,input:{prompt:jobPrompt(j)},status:j.status,output:j.output,created_at:j.created_at,cost:j.cost}});ls(boardKey(),b);}
+  b.nodes.push({id:j.id,x:(-b.view.x+60+(k%4)*270)/b.view.z,y:(-b.view.y+60+Math.floor(k/4)*260)/b.view.z,job:{id:j.id,kind:j.kind,model:j.model,input:{prompt:jobPrompt(j)},status:j.status,output:j.output,created_at:j.created_at,cost:j.cost}});syncBoard(b);}
 function viewCanvas(v){
   var board=getBoard();
   var root=h('<div><div class="board-wrap" tabindex="0" aria-label="'+esc(t('canvas.aria'))+'"><div class="board-tools"><button class="btn" data-z="-">−</button><button class="btn" data-z="0">100%</button><button class="btn" data-z="+">+</button></div><div class="board"></div></div>'+
     '<div class="lbl" style="margin-top:12px">'+t('canvas.tray')+'</div><div class="tray"></div></div>');
   v.appendChild(root);
   var wrap=$('.board-wrap',root),stage=$('.board',root);
-  function save(){ls(boardKey(),board);}
+  function save(){syncBoard(board);}
   function apply(){stage.style.transform='translate('+board.view.x+'px,'+board.view.y+'px) scale('+board.view.z+')';$('[data-z="0"]',root).textContent=Math.round(board.view.z*100)+'%';}
   function paint(){
     stage.innerHTML='';
@@ -858,49 +933,218 @@ function viewCanvas(v){
   $('[data-z="+"]',root).onclick=function(){zoom(1.2);};$('[data-z="-"]',root).onclick=function(){zoom(1/1.2);};
   $('[data-z="0"]',root).onclick=function(){board.view={x:40,y:40,z:1};apply();save();};
   apply();paint();refreshers.push(paint);
+  // 다른 기기에서 저장한 배치가 더 최신이면 불러온다
+  if(session)rest('studio_boards?select=data,updated_at').then(function(r){
+    var remote=r&&r[0]&&r[0].data;
+    if(remote&&remote.nodes&&(remote.savedAt||0)>(board.savedAt||0)){board=remote;ls(boardKey(),board);apply();paint();}
+    else if(board.nodes.length&&(!remote||(board.savedAt||0)>(remote.savedAt||0)))syncBoard(board); // 못 올린 변경 보내기
+  }).catch(function(){});
+}
+var boardTimer=null;
+function syncBoard(b){
+  b.savedAt=Date.now();ls(boardKey(),b);if(!session)return;
+  clearTimeout(boardTimer);boardTimer=setTimeout(function(){
+    rest('studio_boards?on_conflict=user_id',{method:'POST',body:{user_id:session.user.id,data:b,updated_at:new Date().toISOString()},prefer:'resolution=merge-duplicates,return=minimal'}).catch(function(){});
+  },1000);
 }
 
-// ── 화면: 크레딧 ──────────────────────────────────────
-var paypalLoaded=null;
+// ── 화면: 크레딧 (PayPal·토스·Stripe, 월 구독) ────────
+var payInfo=null,paypalLoaded=null,tossLoaded=null;
 var PP_LOCALE={ko:'ko_KR',en:'en_US',ja:'ja_JP'};
+var CUR_FMT={USD:function(v){return '$'+Number(v).toFixed(2);},KRW:function(v){return '₩'+Number(v).toLocaleString('ko-KR');},JPY:function(v){return '¥'+Number(v).toLocaleString('ja-JP');}};
+function studioBase(){return location.origin+location.pathname;}
+function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+function methodsFor(info){
+  var m=[];if(!info||!info.methods)return m;
+  var order=LANG==='ko'?['toss','stripe','paypal']:['stripe','paypal','toss'];
+  order.forEach(function(k){if(info.methods[k])m.push(k);});return m;
+}
+function currencyOf(method){return method==='toss'?'KRW':method==='paypal'?'USD':(LANG==='ja'?'JPY':'USD');}
 function viewCredits(v){
   if(!session){needLogin(v,'cr.out');return;}
   var root=h('<div><section class="panel" style="padding:18px;margin-bottom:16px"><div class="lbl">'+t('cr.balance')+'</div><div style="font-family:var(--mono);font-size:34px;font-weight:600">'+num(credits)+'</div>'+
-    '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div></section>'+
-    '<h2 style="font-size:15px;margin:0">'+t('cr.topup')+'</h2><div class="packs"></div><div id="paypal" style="max-width:420px"></div><div class="note" role="status"></div>'+
+    '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
+    '<h2 style="font-size:15px;margin:0 0 8px">'+t('cr.topup')+'</h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs"></div>'+
+    '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+
+    '<div class="subsec"></div>'+
     '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section></div>');
   v.appendChild(root);
-  var note=$('.note',root),sel=null,packs=[],clientId=null;
+  var note=$('.paynote',root),sel=null,method=null;
   rest('studio_ledger?select=delta,balance,reason,created_at&order=created_at.desc&limit=100').then(function(rows){
     var tb=$('tbody',root);if(!rows.length)tb.innerHTML='<tr><td colspan="4" style="color:var(--quiet)">'+t('cr.none')+'</td></tr>';
     rows.forEach(function(r){tb.appendChild(h('<table><tr><td>'+esc(new Date(r.created_at).toLocaleString(LANG))+'</td><td>'+esc(t('cr.r.'+r.reason))+'</td><td class="num '+(r.delta>0?'plus':'minus')+'">'+(r.delta>0?'+':'')+r.delta+'</td><td class="num">'+num(r.balance)+'</td></tr></table>').querySelector('tr'));});
   }).catch(function(){});
-  fn('studio-pay').then(function(d){packs=d.packages||[];clientId=d.paypalClientId;paintPacks();if(!clientId)note.textContent=t('err.payments_not_configured');}).catch(function(){note.textContent=t('cr.loadFail');});
+  rest('studio_subscriptions?select=plan_id,status,current_period_end&status=in.(active,trialing,past_due)&order=created_at.desc&limit=1').then(function(rows){
+    if(!rows||!rows[0])return;var s=rows[0];
+    var line=h('<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span>'+t('sub.active',{plan:t('plan.'+s.plan_id),date:s.current_period_end?new Date(s.current_period_end).toLocaleDateString(LANG):'–'})+'</span><button class="btn" type="button">'+t('sub.manage')+'</button></div>');
+    $('button',line).onclick=function(){fn('studio-pay',{action:'stripe-portal',lang:LANG}).then(function(d){location.href=d.url;}).catch(function(e){note.textContent=errText(e.code);});};
+    $('.subline',root).appendChild(line);
+  }).catch(function(){});
+  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
+    var ms=methodsFor(info);
+    if(!ms.length){note.textContent=t('pay.none');}
+    method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);
+  }).catch(function(){note.textContent=t('cr.loadFail');});
+  function paintMethods(ms){
+    var box=$('.methods',root);box.innerHTML='';
+    ms.forEach(function(m){var b=h('<button type="button" class="chip">'+t('pay.'+m)+'</button>');b.setAttribute('aria-pressed',String(m===method));
+      b.onclick=function(){method=m;sel=null;$('.payzone',root).innerHTML='';paintMethods(ms);paintPacks();};box.appendChild(b);});
+  }
   function paintPacks(){
-    var box=$('.packs',root);box.innerHTML='';
-    packs.forEach(function(p){var b=h('<button type="button" class="pack">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>$'+esc(p.usd)+' USD</span><small>'+t('cr.per',{c:(Number(p.usd)/p.credits*100).toFixed(1)})+'</small></button>');
-      b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;paintPacks();mountPaypal();};box.appendChild(b);});
+    var box=$('.packs',root);box.innerHTML='';if(!payInfo||!method)return;
+    var cur=currencyOf(method);
+    payInfo.packages.forEach(function(p){var price=p.price[cur];if(!price)return;
+      var b=h('<button type="button" class="pack">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span></button>');
+      b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;paintPacks();mountPay(p,cur);};box.appendChild(b);});
   }
-  function mountPaypal(){
-    if(!clientId||!sel)return;
-    var box=$('#paypal',root);box.innerHTML='';
-    if(!paypalLoaded)paypalLoaded=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(clientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG];s.onload=res;s.onerror=rej;document.head.appendChild(s);});
-    paypalLoaded.then(function(){
-      if(!root.isConnected)return;box.innerHTML='';
-      window.paypal.Buttons({
-        style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
-        createOrder:function(){return fn('studio-pay',{action:'create',packageId:sel}).then(function(d){return d.orderId;});},
-        onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'capture',orderId:data.orderID}).then(function(d){
-          note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(function(){route();});});},
-        onError:function(){note.textContent=t('cr.payErr');}
-      }).render(box);
-    }).catch(function(){note.textContent=t('cr.ppFail');});
+  function mountPay(p,cur){
+    var zone=$('.payzone',root);zone.innerHTML='';note.textContent='';
+    if(method==='paypal'){
+      if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]);
+      paypalLoaded.then(function(){if(!root.isConnected)return;zone.innerHTML='';
+        window.paypal.Buttons({style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
+          createOrder:function(){return fn('studio-pay',{action:'paypal-create',packageId:p.id}).then(function(d){return d.orderId;});},
+          onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'paypal-capture',orderId:data.orderID}).then(function(d){
+            note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(route);});},
+          onError:function(){note.textContent=t('cr.payErr');}}).render(zone);
+      }).catch(function(){note.textContent=t('cr.ppFail');});
+      return;
+    }
+    var btn=h('<button class="go" type="button">'+t('pay.buy',{price:CUR_FMT[cur](p.price[cur])})+'</button>');zone.appendChild(btn);
+    btn.onclick=function(){
+      btn.disabled=true;note.textContent=t('pay.redirect');
+      if(method==='stripe'){
+        fn('studio-pay',{action:'stripe-checkout',packageId:p.id,currency:cur,lang:LANG}).then(function(d){location.href=d.url;})
+          .catch(function(e){btn.disabled=false;note.textContent=errText(e.code);});
+        return;
+      }
+      // 토스페이먼츠
+      fn('studio-pay',{action:'toss-create',packageId:p.id}).then(function(d){
+        if(!tossLoaded)tossLoaded=loadScript('https://js.tosspayments.com/v2/standard');
+        return tossLoaded.then(function(){
+          var pay=window.TossPayments(payInfo.tossClientKey).payment({customerKey:d.customerKey});
+          var back=studioBase()+'?lang='+LANG+'&toss=';
+          return pay.requestPayment({method:'CARD',amount:{currency:'KRW',value:d.amount},orderId:d.orderId,orderName:d.orderName,
+            successUrl:back+'success',failUrl:back+'fail',customerEmail:session.user&&session.user.email||undefined});
+        });
+      }).catch(function(e){btn.disabled=false;note.textContent=e&&e.code&&ERRKEY(e.code)?errText(e.code):t('pay.failed');});
+    };
   }
+  function paintSubs(info){
+    if(!info.methods||!info.methods.stripe||!info.plans||!info.plans.length)return;
+    var cur=LANG==='ja'?'JPY':'USD';
+    var sec=h('<div><h2 style="font-size:15px;margin:24px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="packs"></div><div class="note subnote" role="status"></div></div>');
+    info.plans.forEach(function(p){
+      var c=h('<div class="pack">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('plan.'+p.id))+'</small><b>'+CUR_FMT[cur](p.price[cur])+'<small>'+t('sub.month')+'</small></b><span>'+t('sub.perMonth',{n:num(p.credits)})+'</span><button class="btn primary" type="button">'+t('sub.go')+'</button></div>');
+      $('button',c).onclick=function(){var b=this;b.disabled=true;$('.subnote',sec).textContent=t('pay.redirect');
+        fn('studio-pay',{action:'stripe-checkout',planId:p.id,currency:cur,lang:LANG}).then(function(d){location.href=d.url;}).catch(function(e){b.disabled=false;$('.subnote',sec).textContent=errText(e.code);});};
+      $('.packs',sec).appendChild(c);
+    });
+    $('.subsec',root).appendChild(sec);
+  }
+}
+function ERRKEY(c){return !!I18N.en['err.'+c];}
+// 결제 후 돌아왔을 때 처리
+function handlePaymentReturn(){
+  var q=new URLSearchParams(location.search),hq=new URLSearchParams((location.hash.split('?')[1])||'');
+  var clean=function(){var u=new URL(location.href);['toss','paymentKey','orderId','amount','code','message','paymentType'].forEach(function(k){u.searchParams.delete(k);});
+    history.replaceState(null,'',u.pathname+u.search+'#/credits');};
+  if(q.get('toss')==='success'&&session){
+    var body={action:'toss-confirm',paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount')};clean();
+    return fn('studio-pay',body).then(function(d){toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));}).catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(loadCredits);
+  }
+  if(q.get('toss')==='fail'){clean();toast(t('pay.failed'));return Promise.resolve();}
+  if(hq.get('stripe')&&session){
+    var sid=hq.get('stripe');history.replaceState(null,'',location.pathname+location.search+'#/credits');
+    return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})
+      .catch(function(e){toast(errText(e.code));}).then(function(){return new Promise(function(r){setTimeout(r,1500);});}).then(loadCredits);
+  }
+  return Promise.resolve();
+}
+
+// ── 화면: 설정 (계정·언어·API 키·MCP) ─────────────────
+var MCP_URL=SB_URL+'/functions/v1/studio?mcp';
+function viewSettings(v){
+  if(!session){needLogin(v,'set.out');return;}
+  var cfg=JSON.stringify({mcpServers:{'vibe-studio':{type:'http',url:MCP_URL,headers:{Authorization:'Bearer vs_…'}}}},null,2);
+  var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:820px">'+
+    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 12px;font-size:16px">'+t('set.account')+'</h2>'+
+      '<div class="lbl">'+t('set.email')+'</div><div style="margin-bottom:12px">'+esc(session.user&&session.user.email||'')+'</div>'+
+      '<div class="lbl">'+t('set.lang')+'</div><div class="chips langs"></div></section>'+
+    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('set.keys')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('set.keysDesc')+'</p>'+
+      '<form class="keyform" style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" maxlength="40" style="flex:1;min-width:180px" aria-label="'+esc(t('set.keyName'))+'" placeholder="'+esc(t('set.keyNamePh'))+'"><button class="btn primary" type="submit">'+t('set.create')+'</button></form>'+
+      '<div class="newkey"></div><div class="keys" style="margin-top:12px"></div></section>'+
+    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('set.mcp')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('set.mcpDesc')+'</p>'+
+      '<div class="lbl">'+t('set.mcpUrl')+'</div><div class="codebox"><code>'+esc(MCP_URL)+'</code><button class="btn" type="button" data-copy="'+esc(MCP_URL)+'">'+t('set.copy')+'</button></div>'+
+      '<div class="lbl" style="margin-top:12px">'+t('set.mcpConfig')+'</div><pre class="code">'+esc(cfg)+'</pre></section></div>');
+  v.appendChild(root);
+  Object.keys(LANGS).forEach(function(c){var b=h('<button type="button" class="chip">'+LANGS[c]+'</button>');b.setAttribute('aria-pressed',String(c===LANG));b.onclick=function(){setLang(c);};$('.langs',root).appendChild(b);});
+  root.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;copy(b.dataset.copy);});
+  var keysBox=$('.keys',root);
+  function paintKeys(){
+    rest('studio_api_keys?select=id,name,prefix,created_at,last_used_at,revoked_at&order=created_at.desc').then(function(rows){
+      keysBox.innerHTML='';
+      if(!rows.length){keysBox.innerHTML='<div style="color:var(--quiet);font-size:13px">'+t('set.noKeys')+'</div>';return;}
+      rows.forEach(function(k){var row=h('<div class="keyrow"><b>'+esc(k.name)+'</b><code>'+esc(k.prefix)+'…</code><span>'+(k.revoked_at?t('set.revoked'):(k.last_used_at?t('set.lastUsed',{t:ago(k.last_used_at)}):t('set.never')))+'</span>'+(k.revoked_at?'':'<button class="btn ghost" type="button">'+t('set.revoke')+'</button>')+'</div>');
+        var b=$('button',row);if(b)b.onclick=function(){if(!confirm(t('set.confirmRevoke')))return;fn('studio',{action:'apikey-revoke',id:k.id}).then(paintKeys).catch(function(e){toast(errText(e.code));});};
+        keysBox.appendChild(row);});
+    }).catch(function(){keysBox.textContent=t('loadFail');});
+  }
+  $('.keyform',root).onsubmit=function(e){e.preventDefault();var name=$('input',this).value.trim()||'MCP';
+    fn('studio',{action:'apikey-create',name:name}).then(function(d){
+      var nk=$('.newkey',root);nk.innerHTML='';
+      nk.appendChild(h('<div class="ctx" style="margin-top:12px;flex-wrap:wrap"><span style="color:var(--warn)">'+t('set.newKey')+'</span><div class="codebox" style="width:100%"><code>'+esc(d.key)+'</code><button class="btn" type="button" data-copy="'+esc(d.key)+'">'+t('set.copy')+'</button></div></div>'));
+      $('.keyform input',root).value='';paintKeys();
+    }).catch(function(er){toast(errText(er.code));});};
+  paintKeys();
+}
+function copy(text){
+  (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(function(){toast(t('set.copied'));}).catch(function(){
+    var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(t('set.copied'));}catch(e){}ta.remove();});
+}
+
+// ── 화면: 관리자 ──────────────────────────────────────
+var isAdminUser=false;
+function checkAdmin(){
+  if(!session){isAdminUser=false;$('#adminLink').hidden=true;return Promise.resolve();}
+  return fn('studio',{action:'admin-check'}).then(function(d){isAdminUser=!!d.admin;$('#adminLink').hidden=!isAdminUser;}).catch(function(){});
+}
+function viewAdmin(v){
+  if(!session||!isAdminUser){v.appendChild(h('<div class="empty">'+t('adm.forbidden')+'</div>'));return;}
+  var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px">'+
+    '<section><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.stats')+'</h2><div class="stats">'+t('loading')+'</div></section>'+
+    '<div class="two"><section class="panel" style="padding:16px"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.byModel')+'</h2><div class="bymodel"></div></section>'+
+      '<section class="panel" style="padding:16px;overflow-x:auto"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.failedList')+'</h2><table class="failed"><tbody></tbody></table></section></div>'+
+    '<section class="panel" style="padding:16px"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.find')+'</h2>'+
+      '<form class="find" style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" required style="flex:1;min-width:200px" placeholder="'+esc(t('adm.findPh'))+'" aria-label="'+esc(t('adm.findPh'))+'"><button class="btn primary" type="submit">'+t('adm.search')+'</button></form><div class="who" style="margin-top:12px"></div></section></div>');
+  v.appendChild(root);
+  fn('studio',{action:'admin-stats'}).then(function(d){
+    var s=d.stats||{};var pay=Object.keys(s.payments_30d||{}).map(function(c){return CUR_FMT[c]?CUR_FMT[c](s.payments_30d[c]):c+' '+s.payments_30d[c];}).join(' · ')||'0';
+    var cards=[['adm.users',num(s.users||0)],['adm.jobs24',num(s.jobs_24h||0)],['adm.failed24',num(s.failed_24h||0)],['adm.spent24',num(s.credits_spent_24h||0)],['adm.outstanding',num(s.credits_outstanding||0)],['adm.subs',num(s.active_subscriptions||0)],['adm.pay30',pay]];
+    $('.stats',root).innerHTML='<div class="statgrid">'+cards.map(function(c){return '<div class="panel stat"><small>'+t(c[0])+'</small><b>'+esc(c[1])+'</b></div>';}).join('')+'</div>';
+    var bm=s.by_model_7d||{},max=Math.max.apply(null,[1].concat(Object.values(bm)));
+    $('.bymodel',root).innerHTML=Object.keys(bm).sort(function(a,b){return bm[b]-bm[a];}).map(function(k){return '<div class="barrow"><span>'+esc(modelName(k))+'</span><i style="width:'+(bm[k]/max*100)+'%"></i><b>'+bm[k]+'</b></div>';}).join('')||'<span style="color:var(--quiet)">–</span>';
+    $('.failed tbody',root).innerHTML=(d.failed||[]).map(function(f){return '<tr><td>'+esc(ago(f.created_at))+'</td><td>'+esc(modelName(f.model))+'</td><td>'+esc(f.error||'')+'</td></tr>';}).join('')||'<tr><td style="color:var(--quiet)">–</td></tr>';
+  }).catch(function(e){$('.stats',root).textContent=errText(e.code);});
+  $('.find',root).onsubmit=function(e){e.preventDefault();var email=$('input',this).value.trim(),who=$('.who',root);who.textContent=t('loading');
+    fn('studio',{action:'admin-user',email:email}).then(function(d){
+      var u=d.user;who.innerHTML='';
+      var top=h('<div><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><b>'+esc(u.email)+'</b><span class="mono">'+t('adm.credits',{n:num(u.credits)})+'</span></div>'+
+        '<form class="adj" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input type="text" inputmode="numeric" required pattern="-?[0-9]+" style="width:160px" placeholder="'+esc(t('adm.delta'))+'" aria-label="'+esc(t('adm.delta'))+'"><input type="text" maxlength="100" style="flex:1;min-width:160px" placeholder="'+esc(t('adm.note'))+'" aria-label="'+esc(t('adm.note'))+'"><button class="btn primary" type="submit">'+t('adm.apply')+'</button></form><div class="note adjnote"></div></div>');
+      $('.adj',top).onsubmit=function(ev){ev.preventDefault();var ins=$$('input',this);
+        fn('studio',{action:'admin-adjust',userId:u.id,delta:parseInt(ins[0].value,10),note:ins[1].value}).then(function(r){$('.adjnote',top).textContent=t('adm.applied',{n:num(r.balance)});})
+          .catch(function(er){$('.adjnote',top).textContent=errText(er.code);});};
+      who.appendChild(top);
+      var tbl=function(title,rows,cols){return '<h3 style="font-size:13px;margin:14px 0 6px;color:var(--muted)">'+title+'</h3><div style="overflow-x:auto"><table><tbody>'+(rows.map(function(r){return '<tr>'+cols.map(function(c){return '<td>'+esc(typeof c==='function'?c(r):r[c])+'</td>';}).join('')+'</tr>';}).join('')||'<tr><td style="color:var(--quiet)">–</td></tr>')+'</tbody></table></div>';};
+      who.insertAdjacentHTML('beforeend',tbl(t('adm.ledger'),d.ledger,[function(r){return new Date(r.created_at).toLocaleString(LANG);},function(r){return t('cr.r.'+r.reason);},'delta','balance'])+
+        tbl(t('adm.payments'),d.payments,[function(r){return new Date(r.created_at).toLocaleString(LANG);},'provider','amount','currency','credits','status'])+
+        tbl(t('adm.jobs'),d.jobs,[function(r){return new Date(r.created_at).toLocaleString(LANG);},function(r){return modelName(r.model);},'status','cost','error']));
+    }).catch(function(er){who.textContent=er.code==='not_found'?t('adm.notFound'):errText(er.code);});};
 }
 
 // ── 시작 ──────────────────────────────────────────────
 applyStatic();renderAuth();
-consumeAuthHash().then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(function(){route();poll();});
+consumeAuthHash().then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 })();

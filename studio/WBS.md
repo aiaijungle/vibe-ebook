@@ -32,15 +32,15 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 2.2 | RLS: 본인 데이터만 읽기, 쓰기는 서버만 | 같은 파일 | ✅ |
 | 2.3 | 원자적 크레딧 차감·환불·지급 함수 | `studio_spend` / `studio_refund` / `studio_grant` | ✅ |
 | 2.4 | 가입 보너스 크레딧 트리거 | `studio_on_signup` (기본 50) | ✅ |
-| 2.5 | 마이그레이션 적용 | `supabase db push` | 🔑 |
-| 2.6 | 결과물 영구 보관 (Storage 복사) | — | ⬜ |
+| 2.5 | 마이그레이션 적용 | 운영 DB에 적용 완료 | ✅ |
+| 2.6 | 결과물 영구 보관 (Storage 복사) | `studio-outputs` 버킷, 완료 시 자동 복사 (50MB 이하) | ✅ |
 
 ## 3. 인증·계정
 | ID | 작업 | 산출물 | 상태 |
 |---|---|---|---|
 | 3.1 | 이메일 매직링크 로그인/로그아웃 | 프론트 로그인 모달 | ✅ |
 | 3.2 | 리다이렉트 URL 등록 | Supabase Auth 설정 | 🔑 |
-| 3.3 | 소셜 로그인 (Google·카카오) | — | ⬜ |
+| 3.3 | 소셜 로그인 (Google·카카오) | 로그인 모달 버튼 | ✅ (공급자 설정 🔑) |
 
 ## 4. 생성 백엔드 (`studio` 함수)
 | ID | 작업 | 상태 |
@@ -52,8 +52,8 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 4.5 | 상태 조회, 완료 시 결과 저장, 실패 시 환불 | ✅ |
 | 4.6 | 삭제(소프트) + 실행 취소 | ✅ |
 | 4.7 | 분당 요청 제한 | ✅ |
-| 4.8 | FAL_KEY 시크릿 등록·배포 | 🔑 |
-| 4.9 | fal 웹훅으로 상태 푸시 (폴링 대체) | ⬜ |
+| 4.8 | 함수 배포 완료 / FAL_KEY 시크릿 등록 | ✅ / 🔑 |
+| 4.9 | fal 웹훅으로 상태 푸시 (본문은 믿지 않고 fal에 재조회) | ✅ |
 
 ## 5. 스튜디오 화면 (`studio/index.html`)
 | ID | 작업 | 상태 |
@@ -65,7 +65,7 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 5.5 | 오디오 스튜디오: 음성(TTS), 배경음악 | ✅ |
 | 5.6 | 빠른 도구: 배경 제거, 고화질 변환, 프레임 보간 | ✅ |
 | 5.7 | 캐릭터 시트: 캐릭터 저장 → 프롬프트·참조 이미지로 재사용 | ✅ |
-| 5.8 | 캔버스: 결과물을 보드에 배치하고 이어서 생성 (이미지→영상) | 🟡 배치는 브라우저 저장 |
+| 5.8 | 캔버스: 결과물을 보드에 배치하고 이어서 생성, 기기 간 동기화 (`studio_boards`) | ✅ |
 | 5.9 | 작업 탭: 진행 상태, 다운로드, 재사용, 삭제/실행 취소 | ✅ |
 | 5.10 | 예상 크레딧 표시와 잔액 부족 안내 | ✅ |
 | 5.11 | 긴 프롬프트 (20,000자) | ✅ |
@@ -77,8 +77,8 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 6.2 | PayPal 주문 생성·캡처, 금액 검증, 중복 지급 방지 | ✅ |
 | 6.3 | 사용 내역(원장) 화면 | ✅ |
 | 6.4 | PayPal 시크릿 등록 | 🔑 |
-| 6.5 | 국내 결제 (토스페이먼츠 등) | ⬜ |
-| 6.6 | 구독 요금제 | ⬜ |
+| 6.5 | 국내 결제: 토스페이먼츠 (원화, 금액 검증·중복 지급 방지) | ✅ (키 🔑) |
+| 6.6 | 월 구독 (Stripe, 서명 검증 웹훅으로 매달 지급, 구독 관리 포털) | ✅ (키 🔑) |
 
 ## 8. 글로벌 (다국어)
 | ID | 작업 | 상태 |
@@ -91,24 +91,28 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 8.6 | hreflang, `en/studio/`·`ja/studio/` 단축 주소 | ✅ |
 | 8.7 | 로그인 메일이 같은 언어 화면으로 돌아오게 하기, 가입 언어 저장(`locale`) | ✅ |
 | 8.8 | PayPal 버튼 언어 맞춤, USD 결제 | ✅ |
-| 8.9 | 로그인 메일 본문 다국어 (Supabase 메일 템플릿에서 `{{ .Data.locale }}` 분기) | 🔑 |
-| 8.10 | 현지 결제 (일본: Stripe·카드, 한국: 토스) | ⬜ |
-| 8.11 | 다국어 이용약관·환불 정책 | ⬜ |
+| 8.9 | 로그인 메일 다국어 템플릿 (`supabase/templates/magic_link.html`) | ✅ (대시보드에 붙여넣기 🔑) |
+| 8.10 | 현지 결제: 한국 토스(KRW), 일본 Stripe(JPY), 그 외 Stripe·PayPal(USD) | ✅ (키 🔑) |
+| 8.11 | 약관·개인정보·환불 3개 언어 | ✅ |
 
 ## 7. 품질·운영
 | ID | 작업 | 상태 |
 |---|---|---|
-| 7.1 | 브라우저 E2E (서버 응답 모킹, 3개 언어) | ✅ `tests/studio-e2e.cjs` |
+| 7.1 | 브라우저 E2E 23개 + 서버 함수 테스트 23개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
 | 7.2 | 실제 fal 호출 스모크 테스트 | 🔑 키 등록 후 |
-| 7.3 | 관리자 화면 (사용자·크레딧 조정) | ⬜ |
-| 7.4 | 이용약관·환불 정책·AI 생성물 고지 | ⬜ |
-| 7.5 | MCP 연동 (외부 에이전트에서 생성 호출) | ⬜ |
+| 7.3 | 관리자 화면: 현황·모델별 사용량·실패 목록·사용자 검색·크레딧 조정 | ✅ |
+| 7.4 | 이용약관·개인정보처리방침·환불 정책 (`studio/legal.html`) | ✅ (사업자 정보 🔑) |
+| 7.5 | MCP 서버 (`/functions/v1/studio?mcp`, API 키 인증, 도구 5개) + API 키 관리 화면 | ✅ |
 
-## 운영자 체크리스트 (🔑)
-1. `supabase db push` 로 마이그레이션 적용
-2. Supabase Auth → URL Configuration 에 `https://aiaijungle.github.io/vibe-ebook/studio/` 추가
-3. `supabase secrets set FAL_KEY=… PAYPAL_CLIENT_ID=… PAYPAL_SECRET=… PAYPAL_ENV=live`
-4. `supabase functions deploy studio && supabase functions deploy studio-pay`
-5. CATALOG의 fal 모델 ID를 https://fal.ai/models 에서 하나씩 확인
-6. Supabase → Authentication → Email Templates 에서 Magic Link 메일을 `{{ if eq .Data.locale "ja" }}…{{ else if eq .Data.locale "en" }}…{{ else }}…{{ end }}` 로 3개 언어 분기
-7. Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/**` 처럼 쿼리(`?lang=`)가 붙은 주소도 허용
+## 운영자 체크리스트 (🔑) — 배포는 끝났고, 아래는 키·계정이 필요한 일
+
+1. **AI 생성 켜기**: Supabase → Edge Functions → Secrets 에 `FAL_KEY` 등록. 등록 즉시 생성이 동작한다.
+2. **로그인 돌아올 주소**: Authentication → URL Configuration → Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/**` 추가.
+3. **소셜 로그인**: Authentication → Providers 에서 Google, Kakao 를 켜고 각 개발자 콘솔의 Client ID/Secret 입력.
+4. **로그인 메일 3개 언어**: Authentication → Email Templates → Magic Link 에 `supabase/templates/magic_link.html` 내용 붙여넣기.
+5. **결제** (필요한 것만):
+   - 토스: `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`
+   - Stripe: `STRIPE_SECRET_KEY`, 그리고 Stripe 대시보드 → Webhooks 에 `https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio-pay?webhook=stripe` 추가 (이벤트: checkout.session.completed, invoice.paid, customer.subscription.updated, customer.subscription.deleted) 후 `STRIPE_WEBHOOK_SECRET`
+   - PayPal: `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_ENV=live`
+6. **사업자 정보**: `studio/legal.html` 맨 위 `OPERATOR` 에 상호·대표자·사업자등록번호·통신판매업 신고번호·주소·이메일·전화 입력. 유료 판매 전에 필수.
+7. **모델 ID 확인**: `supabase/functions/studio/index.ts` CATALOG 의 fal 엔드포인트를 https://fal.ai/models 에서 확인 (최신 Seedance 2.x·Veo 3.1 등으로 교체 가능).

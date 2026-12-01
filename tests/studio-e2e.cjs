@@ -31,7 +31,14 @@ async function catalog() {
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET') return J(CAT);
-      if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', label: '스타터', credits: 300, usd: '5.00' }, { id: 'creator', label: '크리에이터', credits: 1000, usd: '15.00', badge: '인기' }], paypalClientId: null });
+      if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
+        plans: [{ id: 'monthly-basic', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' }],
+        methods: { paypal: false, toss: true, stripe: true }, paypalClientId: null, tossClientKey: 'test_ck' });
+      if (p === '/functions/v1/studio-pay') {
+        st.payCalls = (st.payCalls || []).concat([body]);
+        if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
+        if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
+      }
       if (p === '/functions/v1/studio') {
         if (body.action === 'generate') {
           const mdl = CAT.models.find((x) => x.id === body.model);
@@ -45,9 +52,15 @@ async function catalog() {
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
+        if (body.action === 'admin-check') return J({ admin: !!opts.admin });
+        if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
+        if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
       if (p === '/rest/v1/studio_profiles') return J([{ credits: st.credits }]);
       if (p === '/rest/v1/studio_jobs') return J(st.jobs);
+      if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
+      if (p === '/rest/v1/studio_subscriptions') return J([]);
+      if (p === '/rest/v1/studio_boards') { if (m === 'POST') { st.board = body; return r.fulfill({ status: 201, body: '' }); } return J([]); }
       if (p === '/rest/v1/studio_ledger') return J([{ delta: 50, balance: 50, reason: 'signup_bonus', created_at: new Date().toISOString() }]);
       if (p === '/rest/v1/studio_characters') {
         if (m === 'POST') { const c = { id: crypto.randomUUID(), ...body }; st.chars.unshift(c); return J([c], 201); }
@@ -66,9 +79,10 @@ async function catalog() {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { login: false });
     await page.goto(URL0); await page.waitForSelector('.hero');
-    await step('logged-out generate opens login', async () => {
+    await step('logged-out generate opens login with social options', async () => {
       await page.fill('.quick textarea', '테스트'); await page.click('.quick .go');
       assert(await page.isVisible('#loginModal'));
+      assert(await page.isVisible('[data-provider="google"]')); assert(await page.isVisible('[data-provider="kakao"]'));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
       await page.waitForFunction(() => /메일함/.test(document.querySelector('#loginNote').textContent));
       assert.equal(st.otp.email, 'a@b.c');
@@ -137,11 +151,65 @@ async function catalog() {
     assert.equal(st.lastAction, 'restore');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'jobs.png') });
   });
-  await step('credits page: packages and ledger', async () => {
-    await page.goto(URL0 + '#/credits'); await page.waitForSelector('.pack');
-    assert.equal(await page.locator('.pack').count(), 2); assert(await page.isVisible('td:has-text("가입 보너스")'));
+  await step('credits page: Toss KRW first in Korean, ledger, plans', async () => {
+    await page.goto(URL0 + '#/credits'); await page.waitForSelector('.methods .chip');
+    assert.equal(await page.textContent('.methods .chip[aria-pressed="true"]'), '카드·간편결제 (원화)');
+    assert.equal(await page.locator('.packs').first().locator('.pack').count(), 2);
+    assert(await page.isVisible('.pack:has-text("₩19,900")')); assert(await page.isVisible('td:has-text("가입 보너스")'));
+    assert.equal(await page.locator('.subsec .pack').count(), 2);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'credits-ko.png'), fullPage: true });
+  });
+  await step('stripe checkout round-trip confirms and adds credits', async () => {
+    await page.click('.methods .chip:has-text("Stripe")');
+    assert(await page.isVisible('.pack:has-text("$15.00")'));
+    const before = Number((await page.textContent('#creditNum')).replace(/,/g, ''));
+    await page.click('.packs >> nth=0 >> .pack:has-text("$15.00")'); await page.click('.payzone .go');
+    await page.waitForFunction((b) => Number(document.querySelector('#creditNum').textContent.replace(/,/g, '')) === b + 1000, before, { timeout: 15000 });
+    assert(st.payCalls.some((c) => c.action === 'stripe-confirm' && c.sessionId === 'cs_test_returnedsession'));
+    assert(!page.url().includes('stripe='), 'return params cleaned');
+  });
+  await step('settings: API key shown once, MCP URL listed', async () => {
+    await page.goto(URL0 + '#/settings'); await page.waitForSelector('.keyform');
+    await page.fill('.keyform input', 'Claude Desktop'); await page.click('.keyform button');
+    await page.waitForSelector('.newkey code'); assert.match(await page.textContent('.newkey code'), /^vs_a{40}$/);
+    await page.waitForSelector('.keyrow:has-text("Claude Desktop")');
+    assert.match(await page.locator('.codebox code').last().textContent(), /functions\/v1\/studio\?mcp$/);
+  });
+  await step('canvas layout syncs to server', async () => {
+    await page.goto(URL0 + '#/canvas'); await page.waitForSelector('.node');
+    await page.waitForTimeout(1300);
+    assert(st.board && st.board.data.nodes.length >= 1, 'board posted');
+  });
+  await step('admin link hidden for non-admin; legal links present', async () => {
+    assert(await page.isHidden('#adminLink'));
+    assert.equal(await page.locator('#legalLinks a').count(), 3);
+    assert(await page.isVisible('#loginBtn') === false);
   });
   await page.close();
+
+  // 관리자 화면
+  {
+    const ap = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(ap, { admin: true });
+    await ap.goto(URL0); await ap.waitForSelector('#adminLink:not([hidden])');
+    await step('admin sees dashboard', async () => {
+      await ap.click('#adminLink'); await ap.waitForSelector('.statgrid');
+      assert(await ap.isVisible('.stat:has-text("₩19,900")')); assert.equal(await ap.locator('.barrow').count(), 2);
+      if (SHOTS) await ap.screenshot({ path: path.join(SHOTS, 'admin.png') });
+    });
+    await ap.close();
+  }
+  // 약관 페이지
+  {
+    const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); lp.on('pageerror', (e) => errors.push(e.message));
+    await step('legal pages render in 3 languages without overflow', async () => {
+      for (const [lang, h1] of [['ko', '환불 정책'], ['en', 'Refunds'], ['ja', '返金ポリシー']]) {
+        await lp.goto(URL0 + 'legal.html?doc=refund&lang=' + lang); await lp.waitForSelector('h1');
+        assert.equal(await lp.textContent('h1'), h1);
+        assert(await lp.evaluate(() => document.documentElement.scrollWidth) <= 390);
+      }
+    });
+    await lp.close();
+  }
 
   // 글로벌: 언어 자동 감지·전환
   {
@@ -182,12 +250,12 @@ async function catalog() {
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits']) {
+  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     assert(w <= 390, lang + ' ' + r + ' overflows: ' + w);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 9 routes × 3 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 10 routes × 3 languages');
   if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 

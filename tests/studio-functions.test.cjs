@@ -1,7 +1,7 @@
-// 실제 edge function 코드를 가짜 Supabase·fal·PayPal 위에서 돌려 흐름을 검증한다.
+// 실제 edge function 코드를 가짜 Supabase·fal·PayPal·토스·Stripe 위에서 돌려 흐름을 검증한다.
 // 실행: node tests/studio-functions.test.cjs   (esbuild는 npx로 받음)
 const { execFileSync } = require('child_process');
-const fs = require('fs'), os = require('os'), path = require('path');
+const fs = require('fs'), os = require('os'), path = require('path'), nodeCrypto = require('crypto');
 const assert = require('assert');
 const ROOT = path.resolve(__dirname, '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-fn-'));
@@ -14,74 +14,115 @@ function bundle(name) {
 }
 
 const ENV = { FAL_KEY: 'fal-test', SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc',
-  PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SECRET: 'pp-secret' };
+  PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SECRET: 'pp-secret', TOSS_CLIENT_KEY: 'test_ck', TOSS_SECRET_KEY: 'test_sk',
+  STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test', STUDIO_WEBHOOK_SECRET: 'hooksecret' };
 let handler = null;
 globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handler = h; } };
 
-// 가짜 백엔드
 let state, calls;
-function reset() { state = { credits: 50, jobs: {}, payments: {}, refunded: new Set(), falStatus: 'COMPLETED', falOk: true, ppStatus: 'COMPLETED' }; calls = []; }
+function reset() {
+  state = { credits: 50, jobs: {}, payments: {}, refunded: new Set(), falStatus: 'COMPLETED', falOk: true, ppStatus: 'COMPLETED',
+    keys: [], admins: new Set(), subs: {}, uploads: [], tossStatus: 'DONE', stripeSession: null };
+  calls = [];
+}
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json' } });
+const sha = (s) => nodeCrypto.createHash('sha256').update(s).digest('hex');
 globalThis.fetch = async (url, init = {}) => {
-  url = String(url); const method = init.method || 'GET'; const body = init.body && typeof init.body === 'string' && init.body[0] === '{' ? JSON.parse(init.body) : init.body;
+  url = String(url); const method = init.method || 'GET';
+  let body = init.body;
+  if (typeof body === 'string' && (body[0] === '{' || body[0] === '[')) body = JSON.parse(body);
   calls.push({ url, method, body });
-  if (url === 'https://sb.test/auth/v1/user') return init.headers.Authorization === 'Bearer good' ? J({ id: 'user-1' }) : J({}, 401);
-  if (url.startsWith('https://sb.test/rest/v1/rpc/studio_spend')) {
-    if (state.credits < body.p_amount) return J(-1); state.credits -= body.p_amount; return J(state.credits);
-  }
-  if (url.startsWith('https://sb.test/rest/v1/rpc/studio_refund_job')) {
-    const j = state.jobs[body.p_job]; if (!j || state.refunded.has(j.id)) return J(null);
-    state.refunded.add(j.id); state.credits += j.cost; return J(state.credits);
-  }
-  if (url.startsWith('https://sb.test/rest/v1/rpc/studio_complete_payment')) {
-    const p = state.payments[body.p_order]; if (p.status === 'COMPLETED') return J(null); p.status = 'COMPLETED'; state.credits += p.credits; return J(state.credits);
+  const auth = init.headers && (init.headers.Authorization || init.headers.authorization);
+  if (url === 'https://sb.test/auth/v1/user') return auth === 'Bearer good' ? J({ id: 'user-1', email: 'boss@x.test' }) : J({}, 401);
+  if (url.startsWith('https://sb.test/rest/v1/rpc/')) {
+    const fn = url.split('/rpc/')[1];
+    if (fn === 'studio_spend') { if (state.credits < body.p_amount) return J(-1); state.credits -= body.p_amount; return J(state.credits); }
+    if (fn === 'studio_refund_job') { const j = state.jobs[body.p_job]; if (!j || state.refunded.has(j.id)) return J(null); state.refunded.add(j.id); state.credits += j.cost; return J(state.credits); }
+    if (fn === 'studio_complete_payment') { const p = state.payments[body.p_order]; if (!p || p.status === 'COMPLETED') return J(null); p.status = 'COMPLETED'; state.credits += p.credits; return J(state.credits); }
+    if (fn === 'studio_admin_stats') return J({ users: 3 });
+    if (fn === 'studio_admin_find_user') return J(body.p_email === 'u@x.test' ? 'user-2' : null);
+    if (fn === 'studio_adjust') { state.credits = Math.max(0, state.credits + body.p_delta); return J(state.credits); }
   }
   if (url.startsWith('https://sb.test/rest/v1/studio_jobs')) {
-    const id = (url.match(/id=eq\.([0-9a-f-]+)/) || [])[1];
-    if (method === 'POST') { const j = { id: crypto.randomUUID(), refunded: false, created_at: new Date().toISOString(), ...body }; state.jobs[j.id] = j; return J([j], 201); }
-    if (method === 'PATCH') { const j = state.jobs[id]; if (!j) return J([]); Object.assign(j, body); return J([j]); }
+    const id = (url.match(/[?&]id=eq\.([0-9a-f-]+)/) || [])[1];
+    if (method === 'POST') { const j = { id: nodeCrypto.randomUUID(), refunded: false, created_at: new Date().toISOString(), ...body }; state.jobs[j.id] = j; return J([j], 201); }
+    if (method === 'PATCH') {
+      const j = state.jobs[id]; if (!j) return J([]);
+      if (url.includes('status=in.(IN_QUEUE,IN_PROGRESS)') && !['IN_QUEUE', 'IN_PROGRESS'].includes(j.status)) return J([]);
+      Object.assign(j, body); return J([j]);
+    }
     if (method === 'DELETE') { delete state.jobs[id]; return new Response(null, { status: 204 }); }
-    const ids = (url.match(/id=in\.\(([^)]*)\)/) || [])[1].split(','); return J(ids.map((i) => state.jobs[i]).filter(Boolean));
+    const rid = (url.match(/provider_request_id=eq\.([^&]+)/) || [])[1];
+    if (rid) return J(Object.values(state.jobs).filter((j) => j.provider_request_id === rid));
+    if (id) return J(state.jobs[id] ? [state.jobs[id]] : []);
+    const m = url.match(/id=in\.\(([^)]*)\)/);
+    if (m) return J(m[1].split(',').map((i) => state.jobs[i]).filter(Boolean));
+    return J(Object.values(state.jobs));
+  }
+  if (url.startsWith('https://sb.test/rest/v1/studio_profiles')) return J([{ credits: state.credits }]);
+  if (url.startsWith('https://sb.test/rest/v1/studio_ledger') || url.startsWith('https://sb.test/rest/v1/studio_payments?user_id')) return J([]);
+  if (url.startsWith('https://sb.test/rest/v1/studio_admins')) { const e = decodeURIComponent(url.match(/email=eq\.([^&]+)/)[1]); return J(state.admins.has(e) ? [{ email: e }] : []); }
+  if (url.startsWith('https://sb.test/rest/v1/studio_api_keys')) {
+    if (method === 'POST') { const k = { id: nodeCrypto.randomUUID(), created_at: 'now', ...body }; state.keys.push(k); return J([k], 201); }
+    if (method === 'PATCH') { const id = url.match(/id=eq\.([0-9a-f-]+)/)[1]; state.keys.filter((k) => k.id === id).forEach((k) => Object.assign(k, body)); return J([]); }
+    const h = (url.match(/key_hash=eq\.([0-9a-f]+)/) || [])[1];
+    return J(state.keys.filter((k) => k.key_hash === h && !k.revoked_at));
   }
   if (url.startsWith('https://sb.test/rest/v1/studio_payments')) {
-    if (method === 'POST') { state.payments[body.order_id] = { ...body, status: 'CREATED' }; return J('', 201); }
-    const oid = url.match(/order_id=eq\.([A-Z0-9]+)/)[1]; return J(state.payments[oid] ? [state.payments[oid]] : []);
+    if (method === 'POST') { if (!state.payments[body.order_id]) state.payments[body.order_id] = { ...body, status: 'CREATED' }; return J('', 201); }
+    const oid = url.match(/order_id=eq\.([A-Za-z0-9_]+)/)[1]; return J(state.payments[oid] ? [state.payments[oid]] : []);
   }
+  if (url.startsWith('https://sb.test/rest/v1/studio_subscriptions')) {
+    if (method === 'POST') { state.subs[body.subscription_id] = { ...(state.subs[body.subscription_id] || {}), ...body }; return J('', 201); }
+    const sid = decodeURIComponent((url.match(/subscription_id=eq\.([^&]+)/) || [])[1] || '');
+    if (method === 'PATCH') { if (state.subs[sid]) Object.assign(state.subs[sid], body); return J([]); }
+    return J(state.subs[sid] ? [state.subs[sid]] : []);
+  }
+  if (url.startsWith('https://sb.test/storage/v1/object/studio-outputs/')) { state.uploads.push({ url, type: init.headers['Content-Type'], size: body.byteLength }); return J({ Key: 'ok' }); }
+  if (url === 'https://v.fal.media/out.mp4') return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'video/mp4', 'content-length': '4' } });
   if (url.startsWith('https://queue.fal.run/')) {
-    if (method === 'POST') return state.falOk ? J({ request_id: 'r1', status_url: 'https://queue.fal.run/x/requests/r1/status', response_url: 'https://queue.fal.run/x/requests/r1' }) : J({ detail: 'bad' }, 422);
+    if (method === 'POST') return state.falOk ? J({ request_id: 'req-123456', status_url: 'https://queue.fal.run/x/requests/req-123456/status', response_url: 'https://queue.fal.run/x/requests/req-123456' }) : J({ detail: 'bad' }, 422);
     if (url.includes('/status')) return J({ status: state.falStatus });
-    return J({ video: { url: 'https://v.fal.media/out.mp4' } });
+    return state.falResult === 'fail' ? J({ detail: 'nsfw' }, 422) : J({ video: { url: 'https://v.fal.media/out.mp4' } });
   }
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
   if (url.includes('paypal.com/v2/checkout/orders') && url.endsWith('/capture')) {
-    const p = Object.values(state.payments)[0];
+    const p = Object.values(state.payments).find((x) => x.provider === 'paypal');
     return J({ status: state.ppStatus, purchase_units: [{ payments: { captures: [{ status: state.ppStatus, amount: { value: p.amount, currency_code: 'USD' } }] } }] });
   }
   if (url.includes('paypal.com/v2/checkout/orders')) return J({ id: 'ORDER123' });
+  if (url === 'https://api.tosspayments.com/v1/payments/confirm') {
+    assert.equal(auth, 'Basic ' + Buffer.from('test_sk:').toString('base64'));
+    return J({ status: state.tossStatus, totalAmount: body.amount, orderId: body.orderId });
+  }
+  if (url === 'https://api.stripe.com/v1/checkout/sessions') { state.lastStripe = new URLSearchParams(init.body); return J({ id: 'cs_test_abcdefghijk', url: 'https://checkout.stripe.com/c/pay/cs_test' }); }
+  if (url.startsWith('https://api.stripe.com/v1/checkout/sessions/')) return J(state.stripeSession);
   throw new Error('unexpected fetch ' + method + ' ' + url);
 };
 
 const ORIGIN = 'http://localhost:8000';
-async function call(method, body, auth = 'good', origin = ORIGIN) {
-  const res = await handler(new Request('https://fn.test/', { method, headers: { origin, authorization: 'Bearer ' + auth, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }));
-  return { status: res.status, data: await res.json() };
+async function call(method, body, auth = 'good', origin = ORIGIN, query = '', headers = {}) {
+  const h = { 'content-type': 'application/json', ...headers };
+  if (origin) h.origin = origin;
+  if (auth) h.authorization = 'Bearer ' + auth;
+  const res = await handler(new Request('https://fn.test/' + query, { method, headers: h, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) }));
+  const text = await res.text();
+  return { status: res.status, data: text ? JSON.parse(text) : null };
 }
 
 (async () => {
   let pass = 0; const t = async (name, f) => { reset(); await f(); pass++; console.log('ok -', name); };
 
+  // ───────── studio
   await import(bundle('studio'));
-  const studio = handler;
-
   await t('catalog lists every kind', async () => {
     const r = await call('GET');
     assert.equal(r.status, 200); assert.equal(r.data.configured, true);
     const kinds = new Set(r.data.models.map((m) => m.kind));
     for (const k of ['image', 'video', 'audio', 'tool']) assert(kinds.has(k), k);
-    fs.writeFileSync(path.join(tmp, 'catalog.json'), JSON.stringify(r.data));
   });
-  await t('rejects foreign origin', async () => { const r = await call('GET', null, 'good', 'https://evil.test'); assert.equal(r.status, 403); });
-  await t('requires login', async () => { const r = await call('POST', { action: 'generate' }, 'bad'); assert.equal(r.status, 401); });
+  await t('rejects foreign origin', async () => { assert.equal((await call('GET', null, 'good', 'https://evil.test')).status, 403); });
+  await t('requires login', async () => { assert.equal((await call('POST', { action: 'generate' }, 'bad')).status, 401); });
   await t('validates fields', async () => {
     let r = await call('POST', { action: 'generate', model: 'seedance-lite', params: { prompt: 'x', aspect: '21:9', duration: 5 } });
     assert.equal(r.data.error, 'invalid_aspect');
@@ -89,18 +130,22 @@ async function call(method, body, auth = 'good', origin = ORIGIN) {
     assert.equal(r.data.error, 'invalid_image');
     r = await call('POST', { action: 'generate', model: 'nope', params: {} }); assert.equal(r.data.error, 'unknown_model');
   });
-  await t('video generate spends per-second credits and submits', async () => {
+  await t('video generate spends per-second credits, submits with webhook', async () => {
     const r = await call('POST', { action: 'generate', model: 'seedance-lite', params: { prompt: '비 오는 골목', aspect: '9:16', duration: 10, resolution: '480p' } });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.job.cost, 40); assert.equal(r.data.balance, 10);
     const sub = calls.find((c) => c.url.startsWith('https://queue.fal.run/') && c.method === 'POST');
-    assert(sub.url.endsWith('seedance/v1/lite/text-to-video')); assert.equal(sub.body.duration, '10'); assert.equal(sub.body.aspect_ratio, '9:16');
-    assert(!('provider_status_url' in r.data.job), 'internal url must not leak');
+    const u = new URL(sub.url);
+    assert(u.pathname.endsWith('seedance/v1/lite/text-to-video'));
+    assert.equal(u.searchParams.get('fal_webhook'), 'https://sb.test/functions/v1/studio?webhook=fal&token=hooksecret');
+    assert.equal(sub.body.duration, '10'); assert.equal(sub.body.aspect_ratio, '9:16');
+    assert(!('provider_status_url' in r.data.job));
+    assert.equal(state.jobs[r.data.job.id].provider_request_id, 'req-123456');
   });
   await t('image upload switches to image-to-video and is not stored', async () => {
     const img = 'data:image/png;base64,' + Buffer.from('png').toString('base64');
     const r = await call('POST', { action: 'generate', model: 'seedance-lite', params: { prompt: 'move', image: img, aspect: '16:9', duration: 5 } });
     const sub = calls.find((c) => c.url.startsWith('https://queue.fal.run/'));
-    assert(sub.url.endsWith('image-to-video')); assert.equal(sub.body.image_url, img);
+    assert(new URL(sub.url).pathname.endsWith('image-to-video')); assert.equal(sub.body.image_url, img);
     assert.equal(r.data.job.input.image, '(업로드)');
   });
   await t('insufficient credits removes job, no fal call', async () => {
@@ -114,39 +159,146 @@ async function call(method, body, auth = 'good', origin = ORIGIN) {
     const r = await call('POST', { action: 'generate', model: 'flux-dev', params: { prompt: 'x' } });
     assert.equal(r.status, 502); assert.equal(state.credits, 50);
   });
-  await t('status completes job with output', async () => {
+  await t('completed job is copied to storage', async () => {
     const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
     const r = await call('POST', { action: 'status', ids: [g.data.job.id] });
-    assert.equal(r.data.jobs[0].status, 'COMPLETED'); assert.equal(r.data.jobs[0].output.url, 'https://v.fal.media/out.mp4');
+    const j = r.data.jobs[0];
+    assert.equal(j.status, 'COMPLETED');
+    assert.equal(j.output.url, 'https://sb.test/storage/v1/object/public/studio-outputs/user-1/' + g.data.job.id + '.mp4');
+    assert.equal(state.uploads[0].type, 'video/mp4'); assert.equal(state.uploads[0].size, 4);
+    assert.equal(state.jobs[g.data.job.id].provider_output_url, 'https://v.fal.media/out.mp4');
   });
-  await t('status of failed generation refunds once', async () => {
+  await t('failed generation refunds exactly once', async () => {
     const g = await call('POST', { action: 'generate', model: 'tts', params: { text: '안녕하세요' } });
-    assert.equal(state.credits, 47);
-    state.falStatus = 'COMPLETED';
-    globalThis.__orig = globalThis.fetch;
-    const f = globalThis.fetch; globalThis.fetch = async (u, i) => String(u) === 'https://queue.fal.run/x/requests/r1' ? J({ detail: 'nsfw' }, 422) : f(u, i);
+    assert.equal(state.credits, 47); state.falResult = 'fail';
     const r = await call('POST', { action: 'status', ids: [g.data.job.id] });
-    globalThis.fetch = f;
     assert.equal(r.data.jobs[0].status, 'FAILED'); assert.equal(state.credits, 50);
     await call('POST', { action: 'status', ids: [g.data.job.id] }); assert.equal(state.credits, 50);
+  });
+  await t('fal webhook: bad token rejected, good token completes job', async () => {
+    const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
+    let r = await call('POST', { request_id: 'req-123456', status: 'OK' }, null, null, '?webhook=fal&token=wrong');
+    assert.equal(r.status, 403); assert.equal(state.jobs[g.data.job.id].status, 'IN_QUEUE');
+    r = await call('POST', { request_id: 'req-123456', status: 'OK', payload: { video: { url: 'https://evil.test/x.mp4' } } }, null, null, '?webhook=fal&token=hooksecret');
+    assert.equal(r.status, 200);
+    const j = state.jobs[g.data.job.id];
+    assert.equal(j.status, 'COMPLETED'); assert(j.output.url.startsWith('https://sb.test/storage/'), 'payload url must not be trusted');
   });
   await t('delete and restore', async () => {
     const g = await call('POST', { action: 'generate', model: 'remove-bg', params: { image: 'https://x.test/a.png' } });
     let r = await call('POST', { action: 'delete', id: g.data.job.id }); assert(r.data.job.deleted_at);
     r = await call('POST', { action: 'restore', id: g.data.job.id }); assert.equal(r.data.job.deleted_at, null);
   });
+  await t('API key + MCP: initialize, auth, tools', async () => {
+    let r = await call('POST', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, null, null, '?mcp');
+    assert.equal(r.data.result.serverInfo.name, 'vibe-studio');
+    r = await call('POST', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, null, null, '?mcp');
+    assert.equal(r.status, 401);
+    const k = await call('POST', { action: 'apikey-create', name: 'Claude' });
+    assert.match(k.data.key, /^vs_[0-9a-f]{40}$/); assert.equal(state.keys[0].key_hash, sha(k.data.key)); assert(!JSON.stringify(state.keys).includes(k.data.key));
+    r = await call('POST', { jsonrpc: '2.0', id: 3, method: 'tools/list' }, k.data.key, null, '?mcp');
+    assert(r.data.result.tools.some((x) => x.name === 'generate'));
+    r = await call('POST', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'generate', arguments: { model: 'flux-schnell', params: { prompt: 'cat' } } } }, k.data.key, null, '?mcp');
+    const out = JSON.parse(r.data.result.content[0].text); assert.equal(out.job.model, 'flux-schnell'); assert.equal(state.credits, 48);
+    r = await call('POST', { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_job', arguments: { id: out.job.id } } }, k.data.key, null, '?mcp');
+    assert.equal(JSON.parse(r.data.result.content[0].text).status, 'COMPLETED');
+    await call('POST', { action: 'apikey-revoke', id: k.data.id });
+    r = await call('POST', { jsonrpc: '2.0', id: 6, method: 'tools/list' }, k.data.key, null, '?mcp');
+    assert.equal(r.status, 401);
+  });
+  await t('admin: non-admin blocked, admin sees stats and adjusts', async () => {
+    let r = await call('POST', { action: 'admin-check' }); assert.equal(r.data.admin, false);
+    r = await call('POST', { action: 'admin-stats' }); assert.equal(r.status, 403);
+    state.admins.add('boss@x.test');
+    r = await call('POST', { action: 'admin-check' }); assert.equal(r.data.admin, true);
+    r = await call('POST', { action: 'admin-stats' }); assert.equal(r.data.stats.users, 3);
+    r = await call('POST', { action: 'admin-user', email: 'u@x.test' }); assert.equal(r.data.user.id, 'user-2');
+    r = await call('POST', { action: 'admin-user', email: 'nobody@x.test' }); assert.equal(r.status, 404);
+    r = await call('POST', { action: 'admin-adjust', userId: '00000000-0000-4000-8000-000000000000', delta: -20, note: 'test' }); assert.equal(r.data.balance, 30);
+  });
 
+  // ───────── studio-pay
   await import(bundle('studio-pay') + '?pay');
+  await t('pay GET lists methods, packages and plans', async () => {
+    const r = await call('GET');
+    assert.deepEqual(r.data.methods, { paypal: true, toss: true, stripe: true });
+    assert.equal(r.data.packages[0].price.KRW, '6900'); assert(r.data.plans.length >= 2);
+    assert.equal(r.data.tossClientKey, 'test_ck');
+  });
   await t('paypal create → capture grants once', async () => {
-    let r = await call('GET'); assert.equal(r.data.paypalClientId, 'pp-id'); assert(r.data.packages.length >= 3);
-    r = await call('POST', { action: 'create', packageId: 'creator' }); assert.equal(r.data.orderId, 'ORDER123');
+    let r = await call('POST', { action: 'create', packageId: 'creator' }); assert.equal(r.data.orderId, 'ORDER123');
     r = await call('POST', { action: 'capture', orderId: 'ORDER123' }); assert.equal(r.data.ok, true); assert.equal(state.credits, 1050);
     r = await call('POST', { action: 'capture', orderId: 'ORDER123' }); assert.equal(r.data.already, true); assert.equal(state.credits, 1050);
   });
   await t('paypal incomplete capture grants nothing', async () => {
-    await call('POST', { action: 'create', packageId: 'starter' }); state.ppStatus = 'PENDING';
-    const r = await call('POST', { action: 'capture', orderId: 'ORDER123' }); assert.equal(r.status, 402); assert.equal(state.credits, 50);
+    await call('POST', { action: 'paypal-create', packageId: 'starter' }); state.ppStatus = 'PENDING';
+    const r = await call('POST', { action: 'paypal-capture', orderId: 'ORDER123' }); assert.equal(r.status, 402); assert.equal(state.credits, 50);
   });
-  void studio;
-  console.log(pass + ' passed'); console.log('CATALOG=' + path.join(tmp, 'catalog.json'));
+  await t('toss: create → confirm checks amount and grants once', async () => {
+    const c = await call('POST', { action: 'toss-create', packageId: 'starter' });
+    assert.match(c.data.orderId, /^vs[0-9a-f]{32}$/); assert.equal(c.data.amount, 6900);
+    let r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 100 });
+    assert.equal(r.data.error, 'amount_mismatch'); assert.equal(state.credits, 50);
+    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 6900 });
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 350);
+    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 6900 });
+    assert.equal(r.data.already, true); assert.equal(state.credits, 350);
+  });
+  await t('toss: provider not DONE grants nothing', async () => {
+    const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); state.tossStatus = 'ABORTED';
+    const r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 6900 });
+    assert.equal(r.status, 402); assert.equal(state.credits, 50);
+  });
+  await t('stripe checkout: JPY one-time and USD subscription params', async () => {
+    let r = await call('POST', { action: 'stripe-checkout', packageId: 'creator', currency: 'JPY', lang: 'ja' });
+    assert.equal(r.data.url, 'https://checkout.stripe.com/c/pay/cs_test');
+    assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '2200');
+    assert.equal(state.lastStripe.get('line_items[0][price_data][currency]'), 'jpy');
+    assert.equal(state.lastStripe.get('mode'), 'payment'); assert.equal(state.lastStripe.get('locale'), 'ja');
+    assert(state.lastStripe.get('success_url').startsWith('http://localhost:8000/studio/?lang=ja#/credits?stripe='));
+    r = await call('POST', { action: 'stripe-checkout', planId: 'monthly-pro', currency: 'USD', lang: 'en' });
+    assert.equal(state.lastStripe.get('mode'), 'subscription');
+    assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '2500');
+    assert.equal(state.lastStripe.get('line_items[0][price_data][recurring][interval]'), 'month');
+    assert.equal(state.lastStripe.get('subscription_data[metadata][plan]'), 'monthly-pro');
+  });
+  await t('stripe confirm on return grants once, rejects other users', async () => {
+    state.stripeSession = { id: 'cs_test_abcdefghijk', mode: 'payment', payment_status: 'paid', client_reference_id: 'user-1', amount_total: 1500, currency: 'usd', metadata: { package: 'creator', credits: '1000' } };
+    let r = await call('POST', { action: 'stripe-confirm', sessionId: 'cs_test_abcdefghijk' });
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 1050); assert.equal(state.payments.cs_test_abcdefghijk.amount, '15.00');
+    r = await call('POST', { action: 'stripe-confirm', sessionId: 'cs_test_abcdefghijk' }); assert.equal(state.credits, 1050);
+    state.stripeSession.client_reference_id = 'someone-else';
+    r = await call('POST', { action: 'stripe-confirm', sessionId: 'cs_test_abcdefghijk' }); assert.equal(r.status, 404);
+  });
+  function signed(obj, secret = 'whsec_test', ts = Math.floor(Date.now() / 1000)) {
+    const payload = JSON.stringify(obj);
+    const sig = nodeCrypto.createHmac('sha256', secret).update(ts + '.' + payload).digest('hex');
+    return { payload, header: 't=' + ts + ',v1=' + sig };
+  }
+  await t('stripe webhook: bad or stale signature rejected', async () => {
+    const ev = { type: 'checkout.session.completed', data: { object: { id: 'cs_x', mode: 'payment', payment_status: 'paid', client_reference_id: 'user-1', amount_total: 500, currency: 'usd', metadata: { package: 'starter', credits: '300' } } } };
+    let s = signed(ev, 'wrong');
+    let r = await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header }); assert.equal(r.status, 400);
+    s = signed(ev, 'whsec_test', Math.floor(Date.now() / 1000) - 3600);
+    r = await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header }); assert.equal(r.status, 400);
+    assert.equal(state.credits, 50);
+  });
+  await t('stripe webhook: one-time payment + subscription renewals grant credits once each', async () => {
+    let s = signed({ type: 'checkout.session.completed', data: { object: { id: 'cs_once', mode: 'payment', payment_status: 'paid', client_reference_id: 'user-1', amount_total: 500, currency: 'usd', metadata: { package: 'starter', credits: '300' } } } });
+    let r = await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
+    assert.equal(r.status, 200); assert.equal(state.credits, 350);
+    await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header }); assert.equal(state.credits, 350);
+    s = signed({ type: 'checkout.session.completed', data: { object: { id: 'cs_sub', mode: 'subscription', subscription: 'sub_1', customer: 'cus_1', client_reference_id: 'user-1', metadata: { plan: 'monthly-basic' } } } });
+    await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
+    assert.equal(state.subs.sub_1.plan_id, 'monthly-basic');
+    for (const inv of ['in_1', 'in_1', 'in_2']) {
+      s = signed({ type: 'invoice.paid', data: { object: { id: inv, subscription: 'sub_1', amount_paid: 900, currency: 'usd', lines: { data: [{ period: { end: 1800000000 } }] } } } });
+      await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
+    }
+    assert.equal(state.credits, 350 + 600 * 2);
+    s = signed({ type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', status: 'canceled' } } });
+    await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
+    assert.equal(state.subs.sub_1.status, 'canceled');
+  });
+  console.log(pass + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });

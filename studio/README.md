@@ -32,10 +32,18 @@
 | `supabase/migrations/20261201000000_studio.sql` | 테이블, RLS, 크레딧 차감·환불·지급 함수, 가입 보너스 |
 | `supabase/functions/studio` | 모델 카탈로그, 생성 요청, 상태 조회, 삭제·복원 (fal.ai) |
 | `supabase/functions/studio-pay` | PayPal 크레딧 충전 |
+| `studio/legal.html` | 이용약관·개인정보처리방침·환불 정책 (3개 언어) |
+| `supabase/migrations/20261201010000_studio_v2.sql` | 결과물 버킷, 캔버스 동기화, API 키, 구독, 관리자 |
+| `supabase/templates/magic_link.html` | 로그인 메일 3개 언어 |
 | `tests/studio-functions.test.cjs` | 서버 함수 테스트 (가짜 Supabase·fal·PayPal) |
 | `tests/studio-e2e.cjs` | 브라우저 E2E (Playwright, 응답 모킹) |
 
 ## 3. 켜는 방법
+
+배포(DB·함수·사이트)는 끝났다. 남은 키·계정 설정은 [WBS.md](WBS.md) 맨 아래 운영자 체크리스트를 따른다.
+
+<details><summary>처음부터 다시 배포할 때</summary>
+
 
 1. `supabase db push` 로 마이그레이션을 적용한다.
 2. Supabase 대시보드 → Authentication → URL Configuration 의 Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/` 를 추가한다.
@@ -43,14 +51,16 @@
    ```bash
    supabase secrets set FAL_KEY=… PAYPAL_CLIENT_ID=… PAYPAL_SECRET=… PAYPAL_ENV=live
    ```
-4. `supabase functions deploy studio && supabase functions deploy studio-pay` 로 배포한다.
+4. `supabase functions deploy studio --no-verify-jwt && supabase functions deploy studio-pay --no-verify-jwt` 로 배포한다 (인증은 함수 안에서 한다).
 5. `supabase/functions/studio/index.ts`의 CATALOG `endpoint`를 https://fal.ai/models 에서 하나씩 확인한다. 최신 모델로 바꿔도 된다. 화면은 서버 카탈로그를 그대로 따른다.
+
+</details>
 
 ## 4. 테스트
 
 ```bash
-node tests/studio-functions.test.cjs   # 서버 13개
-node tests/studio-e2e.cjs              # 브라우저 17개 (한·영·일)
+node tests/studio-functions.test.cjs   # 서버 23개
+node tests/studio-e2e.cjs              # 브라우저 23개 (한·영·일)
 ```
 
 ## 5. 다국어
@@ -62,5 +72,4 @@ node tests/studio-e2e.cjs              # 브라우저 17개 (한·영·일)
 ## 6. 주의
 
 - fal 결과 URL은 일정 기간 뒤 만료될 수 있다. 오래 보관하려면 Storage로 복사해야 한다 (WBS 2.6).
-- 캔버스 배치는 브라우저에만 저장된다 (WBS 5.8).
 - 지크의 이름·로고·문구는 쓰지 않았다. 기능 범위만 참고했다.
