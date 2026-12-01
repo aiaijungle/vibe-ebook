@@ -1,7 +1,7 @@
-# 바이브 비디오 스튜디오
+# 바이브 스튜디오
 
-`studio/video.html`: 텍스트→영상, 이미지→영상을 한 화면에서 만드는 AI 영상 스튜디오.
-`supabase/functions/video-studio`: 브라우저 대신 fal.ai 영상 모델을 호출하는 서버 함수. API 키는 서버에만 둔다.
+`studio/index.html`: 이미지·영상·오디오·도구·캐릭터·캔버스·크레딧을 갖춘 AI 콘텐츠 스튜디오. 전체 범위와 진행 상태는 [WBS.md](WBS.md).
+`supabase/functions/studio`(생성), `supabase/functions/studio-pay`(PayPal 충전), `supabase/migrations/20261201000000_studio.sql`(DB).
 
 ## 1. 조사: 지크(ZCRE, zcre.co.kr) 비디오 스튜디오
 
@@ -20,35 +20,40 @@
 
 출처: zcre.co.kr/ai-models · /credits · /help · /mcp · /announcements/2026-09-{09,15,18,30} (검색 요약), brunch.co.kr/@yo100/95
 
-## 2. 이 저장소에 만든 것 (지크와 대응)
+## 2. 구성
 
-| 지크 기능 | 바이브 비디오 스튜디오 | 상태 |
-|---|---|---|
-| 비디오 스튜디오: 텍스트→영상, 이미지→영상 | `studio/video.html` 두 탭 | ✅ |
-| 여러 영상 모델 선택 | Seedance Pro/Lite, Kling, Hailuo, Veo (fal.ai 경유) | ✅ 모델 ID는 배포 전 확인 필요 |
-| 화면비·길이·해상도 | 모델별로 가능한 값만 표시 | ✅ |
-| 작업 탭(여러 작업 동시 진행) | 오른쪽 작업 목록, 5초마다 상태 갱신 | ✅ |
-| 삭제 + 실행 취소 | 삭제 후 6초 안에 실행 취소 | ✅ |
-| 크레딧 | 예상 비용(원/달러) 표시 + 방문자당 하루 생성 한도 | ⚠️ 결제 없음 |
-| 긴 프롬프트 | 5,000자 | ✅ |
-| 네거티브 프롬프트·시드 | 고급 설정 | ✅ |
-| 캐릭터 시트, 캔버스, 오디오·이미지 스튜디오, 배경 제거·업스케일 | — | ❌ 다음 단계 |
-| 회원가입·결제 | — | ❌ 다음 단계 |
+전체 작업 범위와 진행 상태는 [WBS.md](WBS.md)를 본다.
+
+| 경로 | 역할 |
+|---|---|
+| `studio/index.html` | 스튜디오 앱. 간편 생성 · 이미지 · 비디오 · 오디오 · 빠른 도구 · 캐릭터 · 캔버스 · 작업 · 크레딧 |
+| `studio/video.html` | 예전 주소. `#/video`로 이동한다 |
+| `supabase/migrations/20261201000000_studio.sql` | 테이블, RLS, 크레딧 차감·환불·지급 함수, 가입 보너스 |
+| `supabase/functions/studio` | 모델 카탈로그, 생성 요청, 상태 조회, 삭제·복원 (fal.ai) |
+| `supabase/functions/studio-pay` | PayPal 크레딧 충전 |
+| `tests/studio-functions.test.cjs` | 서버 함수 테스트 (가짜 Supabase·fal·PayPal) |
+| `tests/studio-e2e.cjs` | 브라우저 E2E (Playwright, 응답 모킹) |
 
 ## 3. 켜는 방법
 
-1. fal.ai에서 API 키를 발급한다.
-2. `supabase/functions/video-studio/index.ts`의 `MODELS`에 있는 엔드포인트 ID를 https://fal.ai/models 에서 하나씩 확인한다. 최신 Seedance 2.x / Veo 3.1 등으로 바꿀 수 있다. 바꾸면 `studio/video.html`의 기본 `MODELS`도 같게 맞춘다. 페이지는 서버 목록을 우선 쓴다.
-3. 배포한다.
+1. `supabase db push` 로 마이그레이션을 적용한다.
+2. Supabase 대시보드 → Authentication → URL Configuration 의 Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/` 를 추가한다.
+3. 시크릿을 등록한다.
    ```bash
-   supabase secrets set FAL_KEY=발급받은키
-   supabase secrets set STUDIO_DAILY_LIMIT=10   # 선택
-   supabase functions deploy video-studio
+   supabase secrets set FAL_KEY=… PAYPAL_CLIENT_ID=… PAYPAL_SECRET=… PAYPAL_ENV=live
    ```
-4. https://aiaijungle.github.io/vibe-ebook/studio/video.html 을 연다. 로컬에서는 `python3 -m http.server 8000`으로 띄운 뒤 `http://localhost:8000/studio/video.html`을 연다.
+4. `supabase functions deploy studio && supabase functions deploy studio-pay` 로 배포한다.
+5. `supabase/functions/studio/index.ts`의 CATALOG `endpoint`를 https://fal.ai/models 에서 하나씩 확인한다. 최신 모델로 바꿔도 된다. 화면은 서버 카탈로그를 그대로 따른다.
 
-## 4. 주의
+## 4. 테스트
 
-- 하루 한도는 함수 인스턴스 메모리 기준이다. 정확한 과금을 하려면 Supabase 테이블 + 로그인(크레딧 잔액)으로 옮겨야 한다.
-- fal 결과 영상 URL은 일정 기간 뒤 만료될 수 있다. 오래 보관하려면 Supabase Storage로 복사해야 한다.
-- 지크의 이름·로고·문구는 쓰지 않았다. 기능만 참고했다.
+```bash
+node tests/studio-functions.test.cjs   # 서버 13개
+node tests/studio-e2e.cjs              # 브라우저 12개
+```
+
+## 5. 주의
+
+- fal 결과 URL은 일정 기간 뒤 만료될 수 있다. 오래 보관하려면 Storage로 복사해야 한다 (WBS 2.6).
+- 캔버스 배치는 브라우저에만 저장된다 (WBS 5.8).
+- 지크의 이름·로고·문구는 쓰지 않았다. 기능 범위만 참고했다.
