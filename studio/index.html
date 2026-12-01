@@ -1,16 +1,20 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>바이브 스튜디오</title>
-<meta name="description" content="이미지·영상·음성·배경음악을 한곳에서 만드는 AI 콘텐츠 스튜디오. Seedance, Kling, Veo, Flux 모델과 배경 제거·고화질 변환까지.">
-<meta property="og:title" content="바이브 스튜디오 | 마케터를 위한 AI 콘텐츠 스튜디오">
-<meta property="og:description" content="문장 한 줄로 이미지·영상·음성까지. 크레딧으로 필요한 만큼만.">
+<title>Vibe Studio</title>
+<meta name="description" content="AI content studio for marketers: images, video, voice and music in one place. Seedance, Kling, Veo and Flux models plus background removal and upscaling. English · 한국어 · 日本語.">
+<meta property="og:title" content="Vibe Studio | AI content studio for marketers">
+<meta property="og:description" content="One sentence to images, video and voice. Pay only for the credits you use.">
 <link rel="canonical" href="https://aiaijungle.github.io/vibe-ebook/studio/">
+<link rel="alternate" hreflang="en" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=en">
+<link rel="alternate" hreflang="ko" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=ko">
+<link rel="alternate" hreflang="ja" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=ja">
+<link rel="alternate" hreflang="x-default" href="https://aiaijungle.github.io/vibe-ebook/studio/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* 디자인: "편집실 모니터" — 그레이딩 룸의 어둠, 타임코드 모노, 레코딩 레드(행동)와 그린(완료) 두 가지 신호색. */
 :root{
@@ -18,13 +22,13 @@
   --text:#eeece8;--muted:#a9a59e;--quiet:#7d7a74;
   --rec:#ff4d3d;--rec-ink:#fff;--ok:#43d39a;--warn:#f2c14e;
   --radius:14px;--side:220px;
-  --sans:"IBM Plex Sans KR",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --sans:"IBM Plex Sans KR","IBM Plex Sans JP",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text)}
-body{font-family:var(--sans);word-break:keep-all;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{font-family:var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -186,35 +190,40 @@ td.num{font-family:var(--mono);text-align:right}
 .modal .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--border-2);border-radius:999px;padding:10px 16px;font-size:13px;display:flex;gap:12px;align-items:center;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
 .toast button{border:0;background:transparent;color:var(--rec);font-weight:700}
+html:lang(ko) body{word-break:keep-all}
+html:lang(ja) body{line-break:strict}
+.lang{display:block;padding:8px 10px}
+.lang select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 8px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="app">
   <aside id="side">
-    <a class="brand" href="#/"><span class="dot" aria-hidden="true"></span>바이브 스튜디오</a>
-    <nav class="nav" aria-label="스튜디오">
-      <a href="#/"><span class="ico">✦</span>간편 생성</a>
-      <a href="#/image"><span class="ico">▣</span>이미지 스튜디오</a>
-      <a href="#/video"><span class="ico">▶</span>비디오 스튜디오</a>
-      <a href="#/audio"><span class="ico">♪</span>오디오 스튜디오</a>
-      <a href="#/tools"><span class="ico">⚙</span>빠른 도구</a>
+    <a class="brand" href="#/"><span class="dot" aria-hidden="true"></span>Vibe Studio</a>
+    <nav class="nav" aria-label="Studio">
+      <a href="#/"><span class="ico">✦</span><span data-i18n="nav.home"></span></a>
+      <a href="#/image"><span class="ico">▣</span><span data-i18n="nav.image"></span></a>
+      <a href="#/video"><span class="ico">▶</span><span data-i18n="nav.video"></span></a>
+      <a href="#/audio"><span class="ico">♪</span><span data-i18n="nav.audio"></span></a>
+      <a href="#/tools"><span class="ico">⚙</span><span data-i18n="nav.tools"></span></a>
       <div class="nav-sep"></div>
-      <a href="#/characters"><span class="ico">☺</span>캐릭터</a>
-      <a href="#/canvas"><span class="ico">⌗</span>캔버스</a>
-      <a href="#/jobs"><span class="ico">≡</span>작업</a>
-      <a href="#/credits"><span class="ico">₵</span>크레딧</a>
+      <a href="#/characters"><span class="ico">☺</span><span data-i18n="nav.characters"></span></a>
+      <a href="#/canvas"><span class="ico">⌗</span><span data-i18n="nav.canvas"></span></a>
+      <a href="#/jobs"><span class="ico">≡</span><span data-i18n="nav.jobs"></span></a>
+      <a href="#/credits"><span class="ico">₵</span><span data-i18n="nav.credits"></span></a>
     </nav>
-    <div class="side-foot">문의는 <a href="../index.html">바이브 전자책</a>에서</div>
+    <label class="lang"><span class="sr" data-i18n="top.lang"></span><select id="langSel"></select></label>
+    <div class="side-foot" id="sideFoot"></div>
   </aside>
 
   <div class="main">
     <header class="top">
-      <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기">☰</button>
-      <h1 id="title">간편 생성</h1>
+      <button class="menu-btn" id="menuBtn" data-i18n-aria="top.menu">☰</button>
+      <h1 id="title"></h1>
       <span class="sp"></span>
       <a class="credit" href="#/credits" id="creditBadge" hidden><span aria-hidden="true">₵</span><b id="creditNum">0</b></a>
-      <button class="btn" id="loginBtn" type="button">로그인</button>
-      <button class="btn ghost" id="logoutBtn" type="button" hidden>로그아웃</button>
+      <button class="btn" id="loginBtn" type="button" data-i18n="top.login"></button>
+      <button class="btn ghost" id="logoutBtn" type="button" hidden data-i18n="top.logout"></button>
     </header>
     <main class="view" id="view"></main>
   </div>
@@ -222,14 +231,14 @@ td.num{font-family:var(--mono);text-align:right}
 
 <div class="modal" id="loginModal" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
   <form class="panel box" id="loginForm">
-    <h2 id="loginTitle">이메일로 시작하기</h2>
-    <p>메일로 로그인 링크를 보내드립니다. 처음 가입하면 <b>50 크레딧</b>을 드립니다.</p>
+    <h2 id="loginTitle" data-i18n="login.title"></h2>
+    <p data-i18n-html="login.body"></p>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <div class="note" id="loginNote" role="status"></div>
-    <div class="row"><button type="button" class="btn ghost" id="loginCancel">닫기</button><button class="btn primary" type="submit">링크 받기</button></div>
+    <div class="row"><button type="button" class="btn ghost" id="loginCancel" data-i18n="login.close"></button><button class="btn primary" type="submit" data-i18n="login.send"></button></div>
   </form>
 </div>
-<div class="toast" id="toast" hidden role="status"><span id="toastText"></span><button type="button" id="toastAct" hidden>실행 취소</button></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastText"></span><button type="button" id="toastAct" hidden></button></div>
 
 <script>
 (function(){
@@ -237,15 +246,8 @@ td.num{font-family:var(--mono);text-align:right}
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var KIND_LABEL={image:'이미지',video:'영상',audio:'오디오',tool:'도구'};
-var TITLES={'':'간편 생성',image:'이미지 스튜디오',video:'비디오 스튜디오',audio:'오디오 스튜디오',tools:'빠른 도구',characters:'캐릭터',canvas:'캔버스',jobs:'작업',credits:'크레딧'};
-var ERR={
-  login_required:'로그인이 필요합니다.',insufficient_credits:'크레딧이 부족합니다.',not_configured:'생성 서버가 아직 준비되지 않았습니다 (운영자: FAL_KEY 설정 필요).',
-  rate_limited:'요청이 너무 잦습니다. 잠시 뒤 다시 시도해 주세요.',provider_error:'모델 서버가 요청을 거절했습니다. 크레딧은 환불됐습니다.',
-  generation_failed:'모델이 결과를 만들지 못했습니다. 크레딧은 환불됐습니다.',payload_too_large:'파일이 너무 큽니다 (8MB 이하).',
-  payments_not_configured:'결제가 아직 준비되지 않았습니다.',payment_not_completed:'결제가 완료되지 않았습니다.',unknown_model:'알 수 없는 모델입니다.'
-};
-function errText(c){if(!c)return '';if(ERR[c])return ERR[c];if(/^missing_/.test(c))return '필수 항목을 채워 주세요.';if(/^invalid_/.test(c))return '입력값을 확인해 주세요.';return '서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';}
+var ROUTES={'':'nav.home',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits'};
+var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
 var $=function(s,r){return (r||document).querySelector(s);};
@@ -253,8 +255,183 @@ var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelect
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null;}localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
 function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
-function h(html){var t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild;}
-function ago(t){var s=Math.max(0,(Date.now()-new Date(t).getTime())/1000|0);if(s<60)return s+'초 전';if(s<3600)return (s/60|0)+'분 전';if(s<86400)return (s/3600|0)+'시간 전';return (s/86400|0)+'일 전';}
+function h(html){var tp=document.createElement('template');tp.innerHTML=html.trim();return tp.content.firstChild;}
+
+// ── 다국어 (ko / en / ja) ─────────────────────────────
+var LANGS={ko:'한국어',en:'English',ja:'日本語'};
+var I18N={
+ko:{
+  'nav.home':'간편 생성','nav.image':'이미지 스튜디오','nav.video':'비디오 스튜디오','nav.audio':'오디오 스튜디오','nav.tools':'빠른 도구',
+  'nav.characters':'캐릭터','nav.canvas':'캔버스','nav.jobs':'작업','nav.credits':'크레딧','side.foot':'문의는 <a href="{home}">바이브 전자책</a>에서',
+  'top.login':'로그인','top.logout':'로그아웃','top.menu':'메뉴 열기','top.lang':'언어',
+  'kind.image':'이미지','kind.video':'영상','kind.audio':'오디오','kind.tool':'도구',
+  'login.title':'이메일로 시작하기','login.body':'메일로 로그인 링크를 보내드립니다. 처음 가입하면 <b>50 크레딧</b>을 드립니다.','login.close':'닫기','login.send':'링크 받기',
+  'login.sending':'보내는 중…','login.sent':'{email} 메일함에서 로그인 링크를 눌러 주세요.','login.fail':'메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.','login.net':'네트워크 오류입니다.',
+  'login.done':'로그인했습니다.','login.error':'로그인 실패: {msg}','login.needGen':'생성하려면 로그인하세요. 첫 가입 시 50 크레딧을 드립니다.',
+  'err.login_required':'로그인이 필요합니다.','err.insufficient_credits':'크레딧이 부족합니다.','err.not_configured':'생성 서버가 아직 준비되지 않았습니다 (운영자: FAL_KEY 설정 필요).',
+  'err.rate_limited':'요청이 너무 잦습니다. 잠시 뒤 다시 시도해 주세요.','err.provider_error':'모델 서버가 요청을 거절했습니다. 크레딧은 환불됐습니다.',
+  'err.generation_failed':'모델이 결과를 만들지 못했습니다. 크레딧은 환불됐습니다.','err.payload_too_large':'파일이 너무 큽니다 (8MB 이하).',
+  'err.payments_not_configured':'결제가 아직 준비되지 않았습니다.','err.payment_not_completed':'결제가 완료되지 않았습니다.','err.unknown_model':'알 수 없는 모델입니다.',
+  'err.missing':'필수 항목을 채워 주세요.','err.invalid':'입력값을 확인해 주세요.','err.network':'서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.','err.generic':'오류',
+  'ago.s':'{n}초 전','ago.m':'{n}분 전','ago.h':'{n}시간 전','ago.d':'{n}일 전',
+  'job.done':'{kind} 완성!','job.queue':'대기열','job.running':'생성 중','job.failed':'실패','job.refunded':'환불됨','job.download':'다운로드','job.toVideo':'영상으로','job.board':'캔버스',
+  'job.reuse':'다시 쓰기','job.delete':'삭제','job.deleted':'삭제했습니다.','job.undo':'실행 취소','job.delFail':'삭제하지 못했습니다.','job.restoreFail':'복원하지 못했습니다.','job.addedBoard':'캔버스에 추가했습니다.',
+  'gen.short':'크레딧이 부족합니다 (필요 {need}, 보유 {have}). <a href="#/credits">충전하기</a>','gen.sending':'요청 보내는 중…','gen.started':'작업을 시작했습니다. 남은 크레딧 {n}.',
+  'form.media':'끌어다 놓기 · 눌러서 선택','form.paste':' · 붙여넣기','form.pick':'내 결과에서 고르기…','form.clear':'지우기','form.sel':'선택한 이미지','form.limit':'8MB 이하','form.badType':'지원하지 않는 파일 형식입니다.','form.tooBig':'파일이 8MB를 넘습니다.',
+  'form.required':'{label}을(를) 채워 주세요.','ph.video':'예: 비 오는 밤 서울 골목, 네온 아래 우산을 쓴 여자가 걸어간다. 카메라가 뒤에서 천천히 따라간다. 시네마틱',
+  'ph.audio':'예: 잔잔한 로파이 피아노, 카페 분위기','ph.image':'예: 흰 대리석 위 유리 향수병, 아침 햇살, 광고 촬영, 얕은 심도','ph.negative':'흐림, 왜곡된 손, 자막, 워터마크','ph.text':'안녕하세요. 오늘 소개할 제품은…',
+  'studio.model':'모델','studio.generate':'생성','studio.cost':'사용 크레딧','studio.creditsUnit':'{n} 크레딧','studio.perSec':' ({n}/초)','studio.have':' · 보유 {n}','studio.results':'{kind} 결과',
+  'studio.canStart':' · 이미지 시작 가능','studio.noCatalog':'모델 목록을 불러오지 못했습니다. 새로고침해 주세요.','studio.char':'캐릭터: <b>{name}</b>','studio.charOff':'캐릭터 해제',
+  'studio.empty':'<b>아직 결과가 없습니다.</b><br>왼쪽에서 모델과 내용을 고르고 <b>생성</b>을 누르세요.','studio.emptyOut':'<b>로그인하면 결과가 여기에 쌓입니다.</b><br>첫 가입 시 50 크레딧을 드립니다.','count':'{n}개',
+  'home.title':'무엇을 만들까요?','home.sub':'한 문장이면 됩니다. 모델은 알아서 골라 드립니다.','home.ph':'예: 여름 신메뉴 수박 에이드 광고, 얼음이 부딪히며 물방울이 튄다','home.what':'만들 내용',
+  'home.image':'이미지','home.video':'영상 5초','home.make':'만들기','home.needText':'만들 내용을 적어 주세요.','home.recent':'최근 결과','home.all':'전체 보기',
+  'home.empty':'아직 만든 결과가 없습니다.','home.emptyOut':'<b>로그인하고 첫 작품을 만들어 보세요.</b><br>첫 가입 시 50 크레딧.',
+  'tile.image':'Flux · Seedream · 이미지 편집','tile.video':'Seedance · Kling · Hailuo · Veo','tile.audio':'음성 TTS · 배경음악','tile.tools':'배경 제거 · 고화질 · 프레임 보간','tile.characters':'같은 인물로 계속 만들기','tile.canvas':'결과를 펼쳐 놓고 이어서 작업',
+  'jobs.all':'전체','jobs.running':'진행 중','jobs.count':'{n}개','jobs.countRun':' · 진행 중 {n}','jobs.none':'해당하는 작업이 없습니다.','jobs.out':'로그인하면 작업 목록이 보입니다.',
+  'char.out':'<b>캐릭터는 로그인 후 저장할 수 있습니다.</b>','char.new':'새 캐릭터','char.name':'이름','char.namePh':'예: 민지','char.desc':'외모·의상 설명','char.descHint':'프롬프트 앞에 자동으로 붙습니다',
+  'char.descPh':'20대 한국 여성, 단발 검은 머리, 둥근 안경, 베이지 트렌치코트, 밝은 미소','char.img':'대표 이미지','char.noImg':'이미지 없음','char.save':'저장','char.sheet':'이 설명으로 캐릭터 시트 만들기',
+  'char.descFirst':'먼저 설명을 적어 주세요.','char.nameFirst':'이름을 적어 주세요.','char.saved':'저장했습니다.','char.saveFail':'저장하지 못했습니다.','char.mine':'내 캐릭터',
+  'char.empty':'아직 캐릭터가 없습니다. 설명을 적고 <b>캐릭터 시트</b>를 먼저 만들어 보세요.','char.image':'이미지','char.video':'영상','char.confirmDel':'{name} 캐릭터를 지울까요?','char.delFail':'지우지 못했습니다.','loading':'불러오는 중…','loadFail':'불러오지 못했습니다.',
+  'canvas.aria':'캔버스. 빈 곳을 끌어 이동, 휠로 확대','canvas.tray':'완성된 결과 — 눌러서 캔버스에 올리기','canvas.remove':'캔버스에서 빼기','canvas.bg':'배경 제거','canvas.up':'고화질','canvas.smooth':'부드럽게',
+  'canvas.hint':'아래에서 결과를 눌러 올려놓고,<br>카드의 버튼으로 이어서 작업하세요.<br>(배치는 이 브라우저에 저장됩니다)','canvas.none':'완성된 결과가 아직 없습니다.','canvas.out':'로그인하면 결과를 올릴 수 있습니다.',
+  'cr.out':'<b>로그인하면 크레딧을 충전하고 내역을 볼 수 있습니다.</b><br>첫 가입 시 50 크레딧을 드립니다.','cr.balance':'보유 크레딧','cr.rates':'이미지 2~8 · 영상 초당 4~30 · 음성 3 · 도구 1~4 크레딧. 실패한 작업은 자동 환불됩니다.',
+  'cr.topup':'충전','cr.history':'사용 내역','cr.date':'일시','cr.what':'내용','cr.delta':'변동','cr.bal':'잔액','cr.none':'내역이 없습니다.','cr.per':'크레딧당 {c}¢',
+  'cr.r.signup_bonus':'가입 보너스','cr.r.spend':'생성','cr.r.refund':'환불','cr.r.purchase':'충전','cr.r.admin':'조정',
+  'cr.loadFail':'결제 정보를 불러오지 못했습니다.','cr.checking':'결제 확인 중…','cr.done':'{n} 크레딧이 충전됐습니다.','cr.doneAny':'충전됐습니다.','cr.payErr':'결제 중 오류가 났습니다. 결제되지 않았다면 다시 시도해 주세요.','cr.ppFail':'PayPal을 불러오지 못했습니다.',
+  'pack.starter':'스타터','pack.creator':'크리에이터','pack.studio':'스튜디오','badge.인기':'인기','badge.최저 단가':'최저 단가'
+},
+en:{
+  'nav.home':'Quick create','nav.image':'Image studio','nav.video':'Video studio','nav.audio':'Audio studio','nav.tools':'Quick tools',
+  'nav.characters':'Characters','nav.canvas':'Canvas','nav.jobs':'Jobs','nav.credits':'Credits','side.foot':'Questions? Visit <a href="{home}">Vibe eBook</a>',
+  'top.login':'Log in','top.logout':'Log out','top.menu':'Open menu','top.lang':'Language',
+  'kind.image':'Image','kind.video':'Video','kind.audio':'Audio','kind.tool':'Tool',
+  'login.title':'Start with your email','login.body':'We will email you a sign-in link. New accounts get <b>50 free credits</b>.','login.close':'Close','login.send':'Send link',
+  'login.sending':'Sending…','login.sent':'Check {email} and click the sign-in link.','login.fail':'Could not send the email. Please try again shortly.','login.net':'Network error.',
+  'login.done':'You are signed in.','login.error':'Sign-in failed: {msg}','login.needGen':'Sign in to generate. New accounts get 50 free credits.',
+  'err.login_required':'Please sign in.','err.insufficient_credits':'Not enough credits.','err.not_configured':'The generation server is not set up yet (operator: set FAL_KEY).',
+  'err.rate_limited':'Too many requests. Please wait a moment.','err.provider_error':'The model server rejected the request. Your credits were refunded.',
+  'err.generation_failed':'The model could not produce a result. Your credits were refunded.','err.payload_too_large':'File too large (8 MB max).',
+  'err.payments_not_configured':'Payments are not set up yet.','err.payment_not_completed':'The payment was not completed.','err.unknown_model':'Unknown model.',
+  'err.missing':'Please fill in the required fields.','err.invalid':'Please check your input.','err.network':'Could not reach the server. Please try again shortly.','err.generic':'Error',
+  'ago.s':'{n}s ago','ago.m':'{n}m ago','ago.h':'{n}h ago','ago.d':'{n}d ago',
+  'job.done':'{kind} ready!','job.queue':'Queued','job.running':'Generating','job.failed':'Failed','job.refunded':'refunded','job.download':'Download','job.toVideo':'Make video','job.board':'Canvas',
+  'job.reuse':'Reuse','job.delete':'Delete','job.deleted':'Deleted.','job.undo':'Undo','job.delFail':'Could not delete.','job.restoreFail':'Could not restore.','job.addedBoard':'Added to canvas.',
+  'gen.short':'Not enough credits (need {need}, have {have}). <a href="#/credits">Top up</a>','gen.sending':'Sending request…','gen.started':'Started. {n} credits left.',
+  'form.media':'Drop a file · click to choose','form.paste':' · paste','form.pick':'Pick from my results…','form.clear':'Clear','form.sel':'Selected image','form.limit':'8 MB max','form.badType':'Unsupported file type.','form.tooBig':'File is larger than 8 MB.',
+  'form.required':'Please fill in: {label}','ph.video':'e.g. A rainy night alley in Seoul, a woman with an umbrella walks under neon signs. The camera follows slowly from behind. Cinematic',
+  'ph.audio':'e.g. Calm lo-fi piano, coffee shop mood','ph.image':'e.g. Glass perfume bottle on white marble, morning sunlight, commercial shot, shallow depth of field','ph.negative':'blur, distorted hands, captions, watermark','ph.text':'Hi! Today I want to show you…',
+  'studio.model':'Model','studio.generate':'Generate','studio.cost':'Credits','studio.creditsUnit':'{n} credits','studio.perSec':' ({n}/sec)','studio.have':' · you have {n}','studio.results':'{kind} results',
+  'studio.canStart':' · can start from an image','studio.noCatalog':'Could not load the model list. Please refresh.','studio.char':'Character: <b>{name}</b>','studio.charOff':'Remove character',
+  'studio.empty':'<b>No results yet.</b><br>Pick a model, describe what you want, and press <b>Generate</b>.','studio.emptyOut':'<b>Sign in and your results will appear here.</b><br>New accounts get 50 free credits.','count':'{n}',
+  'home.title':'What do you want to make?','home.sub':'One sentence is enough. We pick the model for you.','home.ph':'e.g. Summer watermelon soda ad, ice cubes clinking and droplets splashing','home.what':'What to make',
+  'home.image':'Image','home.video':'5s video','home.make':'Create','home.needText':'Describe what you want to make.','home.recent':'Recent results','home.all':'See all',
+  'home.empty':'Nothing here yet.','home.emptyOut':'<b>Sign in and make your first piece.</b><br>50 free credits on sign-up.',
+  'tile.image':'Flux · Seedream · image edit','tile.video':'Seedance · Kling · Hailuo · Veo','tile.audio':'Voice TTS · background music','tile.tools':'Background removal · upscale · frame interpolation','tile.characters':'Keep the same person across shots','tile.canvas':'Lay out results and keep building',
+  'jobs.all':'All','jobs.running':'Running','jobs.count':'{n} jobs','jobs.countRun':' · {n} running','jobs.none':'No matching jobs.','jobs.out':'Sign in to see your jobs.',
+  'char.out':'<b>Sign in to save characters.</b>','char.new':'New character','char.name':'Name','char.namePh':'e.g. Mina','char.desc':'Look & outfit','char.descHint':'Added in front of your prompt automatically',
+  'char.descPh':'Woman in her 20s, short black bob, round glasses, beige trench coat, bright smile','char.img':'Reference image','char.noImg':'No image','char.save':'Save','char.sheet':'Make a character sheet from this description',
+  'char.descFirst':'Write a description first.','char.nameFirst':'Please enter a name.','char.saved':'Saved.','char.saveFail':'Could not save.','char.mine':'My characters',
+  'char.empty':'No characters yet. Write a description and make a <b>character sheet</b> first.','char.image':'Image','char.video':'Video','char.confirmDel':'Delete the character {name}?','char.delFail':'Could not delete.','loading':'Loading…','loadFail':'Could not load.',
+  'canvas.aria':'Canvas. Drag empty space to pan, scroll to zoom','canvas.tray':'Finished results — click to place on the canvas','canvas.remove':'Remove from canvas','canvas.bg':'Remove BG','canvas.up':'Upscale','canvas.smooth':'Smooth',
+  'canvas.hint':'Click a result below to place it,<br>then use the card buttons to keep going.<br>(Layout is saved in this browser)','canvas.none':'No finished results yet.','canvas.out':'Sign in to place your results.',
+  'cr.out':'<b>Sign in to buy credits and see your history.</b><br>New accounts get 50 free credits.','cr.balance':'Credit balance','cr.rates':'Images 2–8 · video 4–30 per second · voice 3 · tools 1–4 credits. Failed jobs are refunded automatically.',
+  'cr.topup':'Top up','cr.history':'History','cr.date':'Date','cr.what':'Type','cr.delta':'Change','cr.bal':'Balance','cr.none':'No history yet.','cr.per':'{c}¢ per credit',
+  'cr.r.signup_bonus':'Sign-up bonus','cr.r.spend':'Generation','cr.r.refund':'Refund','cr.r.purchase':'Top-up','cr.r.admin':'Adjustment',
+  'cr.loadFail':'Could not load payment options.','cr.checking':'Confirming payment…','cr.done':'{n} credits added.','cr.doneAny':'Credits added.','cr.payErr':'Something went wrong with the payment. If you were not charged, please try again.','cr.ppFail':'Could not load PayPal.',
+  'pack.starter':'Starter','pack.creator':'Creator','pack.studio':'Studio','badge.인기':'Popular','badge.최저 단가':'Best value'
+},
+ja:{
+  'nav.home':'かんたん生成','nav.image':'画像スタジオ','nav.video':'動画スタジオ','nav.audio':'オーディオスタジオ','nav.tools':'クイックツール',
+  'nav.characters':'キャラクター','nav.canvas':'キャンバス','nav.jobs':'ジョブ','nav.credits':'クレジット','side.foot':'お問い合わせは<a href="{home}">Vibe eBook</a>へ',
+  'top.login':'ログイン','top.logout':'ログアウト','top.menu':'メニューを開く','top.lang':'言語',
+  'kind.image':'画像','kind.video':'動画','kind.audio':'オーディオ','kind.tool':'ツール',
+  'login.title':'メールではじめる','login.body':'ログイン用リンクをメールでお送りします。新規登録で<b>50クレジット</b>をプレゼント。','login.close':'閉じる','login.send':'リンクを受け取る',
+  'login.sending':'送信中…','login.sent':'{email} に届いたログインリンクを開いてください。','login.fail':'メールを送信できませんでした。しばらくしてからお試しください。','login.net':'ネットワークエラーです。',
+  'login.done':'ログインしました。','login.error':'ログイン失敗: {msg}','login.needGen':'生成するにはログインしてください。新規登録で50クレジット。',
+  'err.login_required':'ログインが必要です。','err.insufficient_credits':'クレジットが足りません。','err.not_configured':'生成サーバーの準備ができていません（運営者: FAL_KEY を設定）。',
+  'err.rate_limited':'リクエストが多すぎます。少し待ってからお試しください。','err.provider_error':'モデルサーバーがリクエストを拒否しました。クレジットは返却されました。',
+  'err.generation_failed':'モデルが結果を生成できませんでした。クレジットは返却されました。','err.payload_too_large':'ファイルが大きすぎます（8MBまで）。',
+  'err.payments_not_configured':'決済の準備ができていません。','err.payment_not_completed':'決済が完了していません。','err.unknown_model':'不明なモデルです。',
+  'err.missing':'必須項目を入力してください。','err.invalid':'入力内容を確認してください。','err.network':'サーバーに接続できませんでした。しばらくしてからお試しください。','err.generic':'エラー',
+  'ago.s':'{n}秒前','ago.m':'{n}分前','ago.h':'{n}時間前','ago.d':'{n}日前',
+  'job.done':'{kind}ができました！','job.queue':'待機中','job.running':'生成中','job.failed':'失敗','job.refunded':'返却済み','job.download':'ダウンロード','job.toVideo':'動画にする','job.board':'キャンバス',
+  'job.reuse':'再利用','job.delete':'削除','job.deleted':'削除しました。','job.undo':'元に戻す','job.delFail':'削除できませんでした。','job.restoreFail':'復元できませんでした。','job.addedBoard':'キャンバスに追加しました。',
+  'gen.short':'クレジットが足りません（必要 {need}・保有 {have}）。<a href="#/credits">チャージ</a>','gen.sending':'リクエスト送信中…','gen.started':'開始しました。残り {n} クレジット。',
+  'form.media':'ドロップ · クリックして選択','form.paste':' · 貼り付け','form.pick':'自分の結果から選ぶ…','form.clear':'クリア','form.sel':'選択した画像','form.limit':'8MBまで','form.badType':'対応していないファイル形式です。','form.tooBig':'ファイルが8MBを超えています。',
+  'form.required':'{label} を入力してください。','ph.video':'例: 雨の夜のソウルの路地、ネオンの下を傘をさした女性が歩く。カメラは後ろからゆっくり追う。シネマティック',
+  'ph.audio':'例: 穏やかなローファイピアノ、カフェの雰囲気','ph.image':'例: 白い大理石の上のガラスの香水瓶、朝の光、広告撮影、浅い被写界深度','ph.negative':'ぼかし、崩れた手、字幕、透かし','ph.text':'こんにちは。今日ご紹介する商品は…',
+  'studio.model':'モデル','studio.generate':'生成','studio.cost':'使用クレジット','studio.creditsUnit':'{n} クレジット','studio.perSec':'（{n}/秒）','studio.have':' · 保有 {n}','studio.results':'{kind}の結果',
+  'studio.canStart':' · 画像から開始可','studio.noCatalog':'モデル一覧を読み込めませんでした。再読み込みしてください。','studio.char':'キャラクター: <b>{name}</b>','studio.charOff':'キャラクターを外す',
+  'studio.empty':'<b>まだ結果がありません。</b><br>モデルと内容を選んで<b>生成</b>を押してください。','studio.emptyOut':'<b>ログインすると結果がここに表示されます。</b><br>新規登録で50クレジット。','count':'{n}件',
+  'home.title':'何を作りますか？','home.sub':'一文で十分です。モデルはおまかせ。','home.ph':'例: 夏の新メニュー・スイカエードの広告、氷がぶつかり水しぶきが跳ねる','home.what':'作りたいもの',
+  'home.image':'画像','home.video':'動画5秒','home.make':'作る','home.needText':'作りたいものを入力してください。','home.recent':'最近の結果','home.all':'すべて見る',
+  'home.empty':'まだ結果がありません。','home.emptyOut':'<b>ログインして最初の作品を作りましょう。</b><br>新規登録で50クレジット。',
+  'tile.image':'Flux · Seedream · 画像編集','tile.video':'Seedance · Kling · Hailuo · Veo','tile.audio':'音声TTS · BGM','tile.tools':'背景除去 · 高画質化 · フレーム補間','tile.characters':'同じ人物で作り続ける','tile.canvas':'結果を並べて続けて作業',
+  'jobs.all':'すべて','jobs.running':'進行中','jobs.count':'{n}件','jobs.countRun':' · 進行中 {n}','jobs.none':'該当するジョブはありません。','jobs.out':'ログインするとジョブ一覧が表示されます。',
+  'char.out':'<b>キャラクターはログイン後に保存できます。</b>','char.new':'新しいキャラクター','char.name':'名前','char.namePh':'例: ミナ','char.desc':'見た目・服装','char.descHint':'プロンプトの先頭に自動で付きます',
+  'char.descPh':'20代女性、黒髪ボブ、丸メガネ、ベージュのトレンチコート、明るい笑顔','char.img':'代表画像','char.noImg':'画像なし','char.save':'保存','char.sheet':'この説明でキャラクターシートを作る',
+  'char.descFirst':'先に説明を入力してください。','char.nameFirst':'名前を入力してください。','char.saved':'保存しました。','char.saveFail':'保存できませんでした。','char.mine':'マイキャラクター',
+  'char.empty':'まだキャラクターがありません。説明を書いて<b>キャラクターシート</b>を作ってみましょう。','char.image':'画像','char.video':'動画','char.confirmDel':'キャラクター「{name}」を削除しますか？','char.delFail':'削除できませんでした。','loading':'読み込み中…','loadFail':'読み込めませんでした。',
+  'canvas.aria':'キャンバス。空いている所をドラッグで移動、ホイールで拡大','canvas.tray':'完成した結果 — クリックでキャンバスに配置','canvas.remove':'キャンバスから外す','canvas.bg':'背景除去','canvas.up':'高画質','canvas.smooth':'なめらかに',
+  'canvas.hint':'下の結果をクリックして配置し、<br>カードのボタンで続けて作業できます。<br>（配置はこのブラウザに保存されます）','canvas.none':'完成した結果はまだありません。','canvas.out':'ログインすると結果を配置できます。',
+  'cr.out':'<b>ログインするとクレジットのチャージと履歴の確認ができます。</b><br>新規登録で50クレジット。','cr.balance':'保有クレジット','cr.rates':'画像 2〜8 · 動画 1秒あたり 4〜30 · 音声 3 · ツール 1〜4 クレジット。失敗したジョブは自動で返却されます。',
+  'cr.topup':'チャージ','cr.history':'利用履歴','cr.date':'日時','cr.what':'内容','cr.delta':'増減','cr.bal':'残高','cr.none':'履歴はありません。','cr.per':'1クレジットあたり {c}¢',
+  'cr.r.signup_bonus':'登録ボーナス','cr.r.spend':'生成','cr.r.refund':'返却','cr.r.purchase':'チャージ','cr.r.admin':'調整',
+  'cr.loadFail':'決済情報を読み込めませんでした。','cr.checking':'決済を確認中…','cr.done':'{n} クレジットをチャージしました。','cr.doneAny':'チャージしました。','cr.payErr':'決済中にエラーが発生しました。請求されていなければもう一度お試しください。','cr.ppFail':'PayPalを読み込めませんでした。',
+  'pack.starter':'スターター','pack.creator':'クリエイター','pack.studio':'スタジオ','badge.인기':'人気','badge.최저 단가':'最安単価'
+}};
+// 모델·필드 번역 (서버 카탈로그는 한국어)
+var MODEL_T={
+  en:{'flux-schnell':[0,'Fast, low-cost drafts'],'flux-dev':[0,'Detailed all-rounder'],'seedream':[0,'Great with text and posters'],'image-edit':['Image edit','Change an uploaded image with words'],
+    'character-sheet':['Character sheet','Front, side and back of one person'],'seedance-lite':[0,'Best-value everyday video'],'seedance-pro':[0,'High quality, 1080p'],'kling':[0,'Dynamic motion'],
+    'hailuo':[0,'Natural physics'],'veo':[0,'Generates sound too'],'tts':['Voice (TTS)','Turn a script into a natural voice'],'music':['Background music','Describe a mood, get a track'],
+    'remove-bg':['Remove background','Keep the subject, transparent background'],'upscale':['Upscale','2× or 4× resolution'],'interpolate':['Frame interpolation','Smooth out choppy video']},
+  ja:{'flux-schnell':[0,'速くて安いラフ案'],'flux-dev':[0,'ディテールに強い万能モデル'],'seedream':[0,'文字入れ・ポスターに強い'],'image-edit':['画像編集','アップした画像を文章で修正'],
+    'character-sheet':['キャラクターシート','同じ人物の正面・横・後ろを1枚に'],'seedance-lite':[0,'コスパの良い標準動画'],'seedance-pro':[0,'高品質・1080p'],'kling':[0,'ダイナミックな動き'],
+    'hailuo':[0,'自然な物理表現'],'veo':[0,'音声も一緒に生成'],'tts':['音声（TTS）','台本を自然な声に'],'music':['BGM','雰囲気を書くだけでBGM生成'],
+    'remove-bg':['背景除去','被写体だけ残して透明背景に'],'upscale':['高画質化','解像度を2倍・4倍に'],'interpolate':['フレーム補間','カクつく動画をなめらかに']}
+};
+var FIELD_T={
+  en:{prompt:'Prompt',imageOpt:'Start image (optional)',imageReq:'Image',video:'Video',aspect:'Aspect ratio',duration:'Length (sec)',resolution:'Resolution',negative:'Negative prompt',
+    text:'Script to read',voice:'Voice',speed:'Speed',seconds:'Length (sec)',scale:'Scale','image-edit.prompt':'What should change?','character-sheet.prompt':'Character description','music.prompt':'Mood of the music'},
+  ja:{prompt:'プロンプト',imageOpt:'開始画像（任意）',imageReq:'画像',video:'動画',aspect:'アスペクト比',duration:'長さ（秒）',resolution:'解像度',negative:'ネガティブプロンプト',
+    text:'読み上げる台本',voice:'声',speed:'速さ',seconds:'長さ（秒）',scale:'倍率','image-edit.prompt':'何を変えますか？','character-sheet.prompt':'キャラクターの説明','music.prompt':'音楽の雰囲気'}
+};
+function pickLang(){
+  var q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q]){ls('vstudio.lang',q);return q;}
+  var s=ls('vstudio.lang');if(s&&LANGS[s])return s;
+  var nav=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']);
+  for(var i=0;i<nav.length;i++){var c=String(nav[i]).slice(0,2).toLowerCase();if(LANGS[c])return c;}
+  return 'en';
+}
+var LANG=pickLang();
+function t(k,vars){var s=(I18N[LANG]&&I18N[LANG][k]);if(s==null)s=I18N.en[k];if(s==null)s=I18N.ko[k];if(s==null)s=k;
+  if(vars)s=s.replace(/\{(\w+)\}/g,function(_,v){return vars[v]!=null?vars[v]:'';});return s;}
+function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
+function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
+function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
+function num(n){return Number(n).toLocaleString(LANG);}
+
+
+function kindLabel(k){return t('kind.'+k);}
+function errText(c){if(!c)return '';if(I18N.en['err.'+c])return t('err.'+c);if(/^missing_/.test(c))return t('err.missing');if(/^invalid_/.test(c))return t('err.invalid');return t('err.network');}
+function ago(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);if(s<60)return t('ago.s',{n:s});if(s<3600)return t('ago.m',{n:s/60|0});if(s<86400)return t('ago.h',{n:s/3600|0});return t('ago.d',{n:s/86400|0});}
+function applyStatic(){
+  document.documentElement.lang=LANG;
+  $$('[data-i18n]').forEach(function(el){el.textContent=t(el.dataset.i18n);});
+  $$('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.dataset.i18nHtml);});
+  $$('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.dataset.i18nAria));});
+  $('#sideFoot').innerHTML=t('side.foot',{home:HOME_BY_LANG[LANG]});
+  $('#toastAct').textContent=t('job.undo');
+  var sel=$('#langSel');sel.innerHTML='';
+  Object.keys(LANGS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=LANGS[c];o.selected=c===LANG;sel.appendChild(o);});
+}
+$('#langSel').onchange=function(){
+  LANG=this.value;ls('vstudio.lang',LANG);
+  var u=new URL(location.href);u.searchParams.set('lang',LANG);history.replaceState(null,'',u.pathname+u.search+u.hash);
+  applyStatic();route();
+};
+
 var toastTimer,toastUndo=null;
 function toast(text,undo){
   $('#toastText').textContent=text;$('#toastAct').hidden=!undo;toastUndo=undo||null;$('#toast').hidden=false;
@@ -270,10 +447,10 @@ function consumeAuthHash(){
   if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return Promise.resolve();
   var p=new URLSearchParams(hs.replace(/^#\/?/,''));
   history.replaceState(null,'',location.pathname+location.search+'#/');
-  if(p.get('error_description')){toast('로그인 실패: '+p.get('error_description'));return Promise.resolve();}
+  if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
   var s={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600)};
   return fetch(SB_URL+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).then(function(r){return r.json();})
-    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);toast('로그인했습니다.');}});
+    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);toast(t('login.done'));}});
 }
 var refreshing=null;
 function token(){
@@ -283,7 +460,7 @@ function token(){
     .then(function(r){return r.json().then(function(d){if(!r.ok||!d.access_token)throw new Error('refresh');return d;});})
     .then(function(d){saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+d.expires_in,user:session.user});return d.access_token;})
     .catch(function(){saveSession(null);return null;})
-    .then(function(t){refreshing=null;return t;});
+    .then(function(x){refreshing=null;return x;});
   return refreshing;
 }
 function renderAuth(){
@@ -297,32 +474,33 @@ $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 $('#loginForm').onsubmit=function(e){
   e.preventDefault();var email=$('#loginEmail').value.trim();if(!email)return;
-  $('#loginNote').textContent='보내는 중…';
-  var redirect=location.origin+location.pathname;
-  fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email:email,create_user:true})})
-    .then(function(r){$('#loginNote').textContent=r.ok?email+' 메일함에서 로그인 링크를 눌러 주세요.':'메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.';})
-    .catch(function(){$('#loginNote').textContent='네트워크 오류입니다.';});
+  $('#loginNote').textContent=t('login.sending');
+  // 돌아올 때도 같은 언어로
+  var redirect=location.origin+location.pathname+'?lang='+LANG;
+  fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email:email,create_user:true,data:{locale:LANG}})})
+    .then(function(r){$('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t('login.fail');})
+    .catch(function(){$('#loginNote').textContent=t('login.net');});
 };
 $('#logoutBtn').onclick=function(){
-  var t=session&&session.access_token;
-  if(t)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+t}}).catch(function(){});
+  var tk=session&&session.access_token;
+  if(tk)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tk}}).catch(function(){});
   saveSession(null);jobs=[];credits=0;route();
 };
 
 // ── API ───────────────────────────────────────────────
 function rest(path,opt){
   opt=opt||{};
-  return token().then(function(t){
-    if(!t)throw {code:'login_required'};
-    var hd={apikey:ANON,Authorization:'Bearer '+t};
+  return token().then(function(tk){
+    if(!tk)throw {code:'login_required'};
+    var hd={apikey:ANON,Authorization:'Bearer '+tk};
     if(opt.body){hd['Content-Type']='application/json';hd.Prefer='return=representation';}
     return fetch(SB_URL+'/rest/v1/'+path,{method:opt.method||'GET',headers:hd,body:opt.body?JSON.stringify(opt.body):undefined});
   }).then(function(r){return r.text().then(function(x){if(!r.ok)throw {code:'unavailable'};return x?JSON.parse(x):null;});});
 }
 function fn(name,body){
-  return token().then(function(t){
-    if(body&&!t)throw {code:'login_required'};
-    var hd={apikey:ANON,Authorization:'Bearer '+(t||ANON)};
+  return token().then(function(tk){
+    if(body&&!tk)throw {code:'login_required'};
+    var hd={apikey:ANON,Authorization:'Bearer '+(tk||ANON)};
     if(body)hd['Content-Type']='application/json';
     return fetch(SB_URL+'/functions/v1/'+name,{method:body?'POST':'GET',headers:hd,body:body?JSON.stringify(body):undefined});
   }).then(function(r){return r.json().catch(function(){return {};}).then(function(d){if(!r.ok){d.code=d.error||'unavailable';throw d;}return d;});});
@@ -335,9 +513,10 @@ function loadCatalog(){
   return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;BY={};catalog.forEach(function(m){BY[m.id]=m;});})
     .catch(function(){catalog=catalog||[];});
 }
+function setCredits(n){credits=n;$('#creditNum').textContent=num(credits);}
 function loadCredits(){
   if(!session)return Promise.resolve();
-  return rest('studio_profiles?select=credits').then(function(r){credits=r&&r[0]?r[0].credits:0;$('#creditNum').textContent=credits.toLocaleString();}).catch(function(){});
+  return rest('studio_profiles?select=credits').then(function(r){setCredits(r&&r[0]?r[0].credits:0);}).catch(function(){});
 }
 function loadJobs(){
   if(!session){jobs=[];return Promise.resolve();}
@@ -353,7 +532,7 @@ function poll(){
     var changed=false,refund=false;
     (d.jobs||[]).forEach(function(u){
       var i=jobs.findIndex(function(j){return j.id===u.id;});
-      if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED')toast((KIND_LABEL[u.kind]||'결과')+' 완성!');}
+      if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED')toast(t('job.done',{kind:kindLabel(u.kind)}));}
       if(i>=0)jobs[i]=u;
     });
     if(changed){refreshJobViews();if(refund)loadCredits();}
@@ -364,9 +543,10 @@ function poll(){
 var current='';
 function route(){
   var r=(location.hash.replace(/^#\/?/,'').split(/[?/]/)[0])||'';
-  if(!(r in TITLES))r='';
+  if(!(r in ROUTES))r='';
   current=r;
-  $('#title').textContent=TITLES[r];
+  $('#title').textContent=t(ROUTES[r]);
+  document.title=t(ROUTES[r])+' · Vibe Studio';
   $$('.nav a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#/'+r?'page':'false');});
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
@@ -378,40 +558,40 @@ window.addEventListener('hashchange',route);
 $('#menuBtn').onclick=function(){$('#side').classList.toggle('open');};
 document.addEventListener('click',function(e){var s=$('#side');if(s.classList.contains('open')&&!s.contains(e.target)&&e.target!==$('#menuBtn'))s.classList.remove('open');});
 
-// 다른 화면에서 넘겨주는 값 (예: 캔버스 → 비디오 스튜디오 이미지)
 var handoff=null;
 function go(path,data){handoff=data||null;if(location.hash==='#/'+path)route();else location.hash='#/'+path;}
 
 // ── 작업 카드 ─────────────────────────────────────────
 var refreshers=[];
 function refreshJobViews(){refreshers=refreshers.filter(function(f){return f();});}
-function jobPrompt(j){var i=j.input||{};return i.prompt||i.text||(BY[j.model]?BY[j.model].label:j.model);}
-function screenHtml(j,mediaKeep){
+function modelName(id){return BY[id]?mLabel(BY[id]):id;}
+function jobPrompt(j){var i=j.input||{};return i.prompt||i.text||modelName(j.model);}
+function screenHtml(j){
   if(j.status==='COMPLETED'&&j.output&&j.output.url){
     var u=esc(j.output.url);
     if(j.output.type==='video')return '<div class="screen"><video data-id="'+esc(j.id)+'" src="'+u+'" controls playsinline loop muted preload="metadata"></video></div>';
     if(j.output.type==='audio')return '<div class="screen" style="aspect-ratio:16/6"><audio src="'+u+'" controls preload="none"></audio></div>';
-    return '<div class="screen"><img src="'+u+'" alt="'+esc(jobPrompt(j)).slice(0,120)+'" loading="lazy"></div>';
+    return '<div class="screen"><img src="'+u+'" alt="'+esc(jobPrompt(j).slice(0,120))+'" loading="lazy"></div>';
   }
-  if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">실패 · '+esc(errText(j.error)||'오류')+'</div></div>';
-  return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?'생성 중':'대기열')+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
+  if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">'+t('job.failed')+' · '+esc(errText(j.error)||t('err.generic'))+'</div></div>';
+  return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
 }
-function elapsed(t){var s=Math.max(0,(Date.now()-new Date(t).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
+function elapsed(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
 function jobCard(j){
-  var m=BY[j.model],done=j.status==='COMPLETED'&&j.output;
-  var tags=['<span>'+esc(m?m.label:j.model)+'</span>','<span>'+(j.cost||0)+'cr</span>'];
+  var done=j.status==='COMPLETED'&&j.output;
+  var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
-  if(j.refunded)tags.push('<span>환불됨</span>');
+  if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div><div class="acts">'+
-    (done?'<a href="'+esc(j.output.url)+'" target="_blank" rel="noopener" download>다운로드</a>':'')+
-    (done&&j.output.type==='image'?'<button type="button" data-a="video">영상으로</button><button type="button" data-a="board">캔버스</button>':'')+
-    (done&&j.output.type==='video'?'<button type="button" data-a="board">캔버스</button>':'')+
-    '<button type="button" data-a="reuse">다시 쓰기</button><button type="button" data-a="del">삭제</button></div></article>');
+    (done?'<a href="'+esc(j.output.url)+'" target="_blank" rel="noopener" download>'+t('job.download')+'</a>':'')+
+    (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
+    (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
+    '<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
   on('reuse',function(){go(studioPath(j.kind),{model:j.model,values:j.input});});
   on('video',function(){go('video',{values:{image:j.output.url}});});
-  on('board',function(){addToBoard(j);toast('캔버스에 추가했습니다.');});
+  on('board',function(){addToBoard(j);toast(t('job.addedBoard'));});
   return el;
 }
 function studioPath(kind){return kind==='tool'?'tools':kind;}
@@ -425,39 +605,38 @@ function renderJobGrid(box,list,emptyHtml){
 function deleteJob(j){
   var idx=jobs.indexOf(j);if(idx<0)return;
   jobs.splice(idx,1);refreshJobViews();
-  fn('studio',{action:'delete',id:j.id}).catch(function(){jobs.splice(idx,0,j);refreshJobViews();toast('삭제하지 못했습니다.');});
-  toast('삭제했습니다.',function(){
-    fn('studio',{action:'restore',id:j.id}).then(function(){jobs.splice(Math.min(idx,jobs.length),0,j);refreshJobViews();}).catch(function(){toast('복원하지 못했습니다.');});
+  fn('studio',{action:'delete',id:j.id}).catch(function(){jobs.splice(idx,0,j);refreshJobViews();toast(t('job.delFail'));});
+  toast(t('job.deleted'),function(){
+    fn('studio',{action:'restore',id:j.id}).then(function(){jobs.splice(Math.min(idx,jobs.length),0,j);refreshJobViews();}).catch(function(){toast(t('job.restoreFail'));});
   });
 }
 
 // ── 생성 ──────────────────────────────────────────────
 function costOf(m,values){return m.perSecond?m.credits*Number(values.duration||0):m.credits;}
 function generate(m,values,noteEl,btn){
-  if(!session){openLogin('생성하려면 로그인하세요. 첫 가입 시 50 크레딧을 드립니다.');return;}
+  if(!session){openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
-  if(c>credits){noteEl.innerHTML='크레딧이 부족합니다 (필요 '+c+', 보유 '+credits+'). <a href="#/credits">충전하기</a>';return;}
-  btn.disabled=true;noteEl.textContent='요청 보내는 중…';
+  if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});return;}
+  btn.disabled=true;noteEl.textContent=t('gen.sending');
   fn('studio',{action:'generate',model:m.id,params:values}).then(function(d){
-    jobs.unshift(d.job);credits=d.balance;$('#creditNum').textContent=credits.toLocaleString();
-    noteEl.textContent='작업을 시작했습니다. 남은 크레딧 '+credits.toLocaleString()+'.';refreshJobViews();
+    jobs.unshift(d.job);setCredits(d.balance);
+    noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();
   }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
 }
 
-// 필드 폼
 function readFile(file,types,cb,noteEl){
   if(!file)return;
-  if(types.indexOf(file.type)<0){noteEl.textContent='지원하지 않는 파일 형식입니다.';return;}
-  if(file.size>8*1024*1024){noteEl.textContent='파일이 8MB를 넘습니다.';return;}
+  if(types.indexOf(file.type)<0){noteEl.textContent=t('form.badType');return;}
+  if(file.size>8*1024*1024){noteEl.textContent=t('form.tooBig');return;}
   var r=new FileReader();r.onload=function(){cb(r.result,file.name);};r.readAsDataURL(file);
 }
-function mediaField(f,values,noteEl,onChange){
+function mediaField(m,f,values,noteEl,onChange){
   var isVid=f.type==='video';
   var types=isVid?['video/mp4','video/webm','video/quicktime']:['image/png','image/jpeg','image/webp'];
-  var wrap=h('<div class="sec"><div class="lbl">'+esc(f.label)+(f.required?'':'')+' <small>'+(isVid?'MP4·WEBM':'PNG·JPG·WEBP')+', 8MB 이하</small></div>'+
-    '<label class="drop" tabindex="0"><span class="dt">끌어다 놓기 · 눌러서 선택'+(isVid?'':' · 붙여넣기')+'</span><input type="file" class="sr" accept="'+types.join(',')+'"></label>'+
-    '<select class="pick" aria-label="내 결과에서 고르기"><option value="">내 결과에서 고르기…</option></select></div>');
+  var wrap=h('<div class="sec"><div class="lbl">'+esc(fLabel(m,f))+' <small>'+(isVid?'MP4·WEBM':'PNG·JPG·WEBP')+' · '+t('form.limit')+'</small></div>'+
+    '<label class="drop" tabindex="0"><span class="dt">'+t('form.media')+(isVid?'':t('form.paste'))+'</span><input type="file" class="sr" accept="'+types.join(',')+'"></label>'+
+    '<select class="pick" aria-label="'+esc(t('form.pick'))+'"><option value="">'+t('form.pick')+'</option></select></div>');
   var drop=$('.drop',wrap),input=$('input',wrap),pick=$('.pick',wrap);
   var mine=jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&j.output.type===(isVid?'video':'image');}).slice(0,30);
   mine.forEach(function(j){var o=document.createElement('option');o.value=j.output.url;o.textContent=jobPrompt(j).slice(0,40)+' · '+ago(j.created_at);pick.appendChild(o);});
@@ -467,8 +646,8 @@ function mediaField(f,values,noteEl,onChange){
     $$('img,video,.x',drop).forEach(function(n){n.remove();});
     $('.dt',drop).hidden=!!values[f.key];
     if(values[f.key]){
-      drop.appendChild(isVid?h('<video src="'+esc(values[f.key])+'" muted playsinline></video>'):h('<img alt="선택한 이미지" src="'+esc(values[f.key])+'">'));
-      var x=h('<button type="button" class="x" aria-label="지우기">×</button>');x.onclick=function(e){e.preventDefault();input.value='';pick.value='';set(null);};drop.appendChild(x);
+      drop.appendChild(isVid?h('<video src="'+esc(values[f.key])+'" muted playsinline></video>'):h('<img alt="'+esc(t('form.sel'))+'" src="'+esc(values[f.key])+'">'));
+      var x=h('<button type="button" class="x" aria-label="'+esc(t('form.clear'))+'">×</button>');x.onclick=function(e){e.preventDefault();input.value='';pick.value='';set(null);};drop.appendChild(x);
     }
   }
   input.onchange=function(){readFile(input.files[0],types,function(d){set(d);},noteEl);};
@@ -485,54 +664,54 @@ function buildForm(box,m,values,noteEl,onChange){
   box.innerHTML='';var pasteTarget=null;
   m.fields.forEach(function(f){
     if(values[f.key]===undefined&&f.default!==undefined)values[f.key]=f.default;
-    if(f.type==='image'||f.type==='video'){var w=mediaField(f,values,noteEl,onChange);if(w._paste)pasteTarget=w._paste;box.appendChild(w);return;}
+    if(f.type==='image'||f.type==='video'){var w=mediaField(m,f,values,noteEl,onChange);if(w._paste)pasteTarget=w._paste;box.appendChild(w);return;}
     if(f.type==='select'){
-      var s=h('<div class="sec"><div class="lbl">'+esc(f.label)+'</div><div class="chips"></div></div>');
+      var s=h('<div class="sec"><div class="lbl">'+esc(fLabel(m,f))+'</div><div class="chips"></div></div>');
       f.options.forEach(function(o){var b=h('<button type="button" class="chip">'+esc(o)+'</button>');b.setAttribute('aria-pressed',String(String(values[f.key])===String(o)));
         b.onclick=function(){values[f.key]=o;$$('.chip',s).forEach(function(c){c.setAttribute('aria-pressed',String(c===b));});onChange();};$('.chips',s).appendChild(b);});
       box.appendChild(s);return;
     }
     var big=(f.max||0)>300;var id='f_'+f.key;
-    var t=h('<div class="sec"><div class="lbl"><label for="'+id+'">'+esc(f.label)+'</label>'+(f.max?'<small class="cnt"></small>':'')+'</div>'+
+    var el=h('<div class="sec"><div class="lbl"><label for="'+id+'">'+esc(fLabel(m,f))+'</label>'+(f.max?'<small class="cnt"></small>':'')+'</div>'+
       (big?'<textarea id="'+id+'" maxlength="'+f.max+'"></textarea>':'<input type="text" id="'+id+'" maxlength="'+(f.max||200)+'">')+'</div>');
-    var inp=$('#'+id,t),cnt=$('.cnt',t);
+    var inp=$('#'+id,el),cnt=$('.cnt',el);
     inp.value=values[f.key]||'';
-    if(f.key==='prompt')inp.placeholder=m.kind==='video'?'예: 비 오는 밤 서울 골목, 네온 아래 우산을 쓴 여자가 걸어간다. 카메라가 뒤에서 천천히 따라간다. 시네마틱':m.kind==='audio'?'예: 잔잔한 로파이 피아노, 카페 분위기':'예: 흰 대리석 위 유리 향수병, 아침 햇살, 광고 촬영, 얕은 심도';
-    if(f.key==='negative')inp.placeholder='흐림, 왜곡된 손, 자막, 워터마크';
-    var upd=function(){values[f.key]=inp.value||undefined;if(cnt)cnt.textContent=inp.value.length.toLocaleString()+' / '+f.max.toLocaleString();onChange();};
-    inp.addEventListener('input',upd);if(cnt)cnt.textContent=inp.value.length.toLocaleString()+' / '+f.max.toLocaleString();
-    box.appendChild(t);
+    if(f.key==='prompt')inp.placeholder=t(m.kind==='video'?'ph.video':m.kind==='audio'?'ph.audio':'ph.image');
+    if(f.key==='negative')inp.placeholder=t('ph.negative');
+    if(f.key==='text')inp.placeholder=t('ph.text');
+    var paintCnt=function(){if(cnt)cnt.textContent=num(inp.value.length)+' / '+num(f.max);};
+    inp.addEventListener('input',function(){values[f.key]=inp.value||undefined;paintCnt();onChange();});paintCnt();
+    box.appendChild(el);
   });
   return pasteTarget;
 }
 
-// ── 화면: 스튜디오 (이미지/비디오/오디오/도구) ─────────
+// ── 화면: 스튜디오 ────────────────────────────────────
 var lastModel=ls('vstudio.lastModel')||{};
 function viewStudio(kind,v){
   var list=(catalog||[]).filter(function(m){return m.kind===kind;});
-  if(!list.length){v.appendChild(h('<div class="empty">모델 목록을 불러오지 못했습니다. 새로고침해 주세요.</div>'));return;}
+  if(!list.length){v.appendChild(h('<div class="empty">'+t('studio.noCatalog')+'</div>'));return;}
   var ho=handoff;handoff=null;
   var mid=ho&&ho.model&&BY[ho.model]&&BY[ho.model].kind===kind?ho.model:(lastModel[kind]&&BY[lastModel[kind]]?lastModel[kind]:list[0].id);
   var values=ho&&ho.values?Object.assign({},ho.values):{};
   Object.keys(values).forEach(function(k){if(values[k]==='(업로드)')delete values[k];});
   var ctxChar=ho&&ho.character||null;
-  var root=h('<div class="studio"><form class="panel form" novalidate><div class="ctxbox"></div><div class="sec"><div class="lbl">모델</div><div class="models"></div></div><div class="fields"></div>'+
-    '<button class="go" type="submit"><span class="dot" style="background:#fff;box-shadow:none" aria-hidden="true"></span>생성</button><div class="cost"><span>사용 크레딧</span><span class="cv">–</span></div><div class="note" role="status"></div></form>'+
-    '<section class="panel out"><div class="out-hd"><h2>'+KIND_LABEL[kind]+' 결과</h2><span class="count"></span></div><div class="grid"></div></section></div>');
+  var root=h('<div class="studio"><form class="panel form" novalidate><div class="ctxbox"></div><div class="sec"><div class="lbl">'+t('studio.model')+'</div><div class="models"></div></div><div class="fields"></div>'+
+    '<button class="go" type="submit"><span class="dot" style="background:#fff;box-shadow:none" aria-hidden="true"></span>'+t('studio.generate')+'</button><div class="cost"><span>'+t('studio.cost')+'</span><span class="cv">–</span></div><div class="note" role="status"></div></form>'+
+    '<section class="panel out"><div class="out-hd"><h2>'+t('studio.results',{kind:kindLabel(kind)})+'</h2><span class="count"></span></div><div class="grid"></div></section></div>');
   v.appendChild(root);
   var form=$('form',root),note=$('.note',root),fields=$('.fields',root),paste=null;
-  if(!catalogConfigured)note.textContent=ERR.not_configured;
+  if(!catalogConfigured)note.textContent=t('err.not_configured');
   if(ctxChar){
-    var cb=h('<div class="ctx">'+(ctxChar.image_url?'<img alt="" src="'+esc(ctxChar.image_url)+'">':'')+'<span>캐릭터: <b>'+esc(ctxChar.name)+'</b></span><button type="button" aria-label="캐릭터 해제">×</button></div>');
+    var cb=h('<div class="ctx">'+(ctxChar.image_url?'<img alt="" src="'+esc(ctxChar.image_url)+'">':'')+'<span>'+t('studio.char',{name:esc(ctxChar.name)})+'</span><button type="button" aria-label="'+esc(t('studio.charOff'))+'">×</button></div>');
     $('button',cb).onclick=function(){ctxChar=null;cb.remove();};$('.ctxbox',root).appendChild(cb);
   }
   function model(){return BY[mid];}
-  function cost(){var m=model();$('.cv',root).textContent=costOf(m,values)+' 크레딧'+(m.perSecond?' ('+m.credits+'/초)':'')+(session?' · 보유 '+credits.toLocaleString():'');}
+  function cost(){var m=model();$('.cv',root).textContent=t('studio.creditsUnit',{n:num(costOf(m,values))})+(m.perSecond?t('studio.perSec',{n:m.credits}):'')+(session?t('studio.have',{n:num(credits)}):'');}
   function renderModels(){
     var box=$('.models',root);box.innerHTML='';
-    list.forEach(function(m){var b=h('<button type="button" class="model"><b>'+esc(m.label)+'</b><em>'+m.credits+(m.perSecond?'/초':'')+'cr</em><span>'+esc(m.desc)+(m.acceptsImage?' · 이미지 시작 가능':'')+'</span></button>');
-      b.setAttribute('aria-pressed',String(m.id===mid));b.onclick=function(){mid=m.id;lastModel[kind]=mid;ls('vstudio.lastModel',lastModel);
-        // 공통 값(프롬프트·이미지)은 유지하고 선택지는 새 모델 기준으로
+    list.forEach(function(m){var b=h('<button type="button" class="model"><b>'+esc(mLabel(m))+'</b><em>'+m.credits+(m.perSecond?'/s':'')+'cr</em><span>'+esc(mDesc(m))+(m.acceptsImage?t('studio.canStart'):'')+'</span></button>');
+      b.dataset.model=m.id;b.setAttribute('aria-pressed',String(m.id===mid));b.onclick=function(){mid=m.id;lastModel[kind]=mid;ls('vstudio.lastModel',lastModel);
         model().fields.forEach(function(f){if(f.type==='select'&&values[f.key]!=null&&f.options.map(String).indexOf(String(values[f.key]))<0)delete values[f.key];});
         renderModels();paste=buildForm(fields,model(),values,note,cost);cost();};
       box.appendChild(b);});
@@ -540,7 +719,7 @@ function viewStudio(kind,v){
   renderModels();paste=buildForm(fields,model(),values,note,cost);cost();
   form.onsubmit=function(e){
     e.preventDefault();var m=model(),vals=Object.assign({},values);
-    for(var i=0;i<m.fields.length;i++){var f=m.fields[i];if(f.required&&!vals[f.key]){note.textContent=f.label+'을(를) 채워 주세요.';return;}}
+    for(var i=0;i<m.fields.length;i++){var f=m.fields[i];if(f.required&&!vals[f.key]){note.textContent=t('form.required',{label:fLabel(m,f)});return;}}
     if(ctxChar&&vals.prompt)vals.prompt='['+ctxChar.name+'] '+ctxChar.description+'\n\n'+vals.prompt;
     if(ctxChar&&ctxChar.image_url&&m.acceptsImage&&!vals.image)vals.image=ctxChar.image_url;
     generate(m,vals,note,$('.go',root));
@@ -548,37 +727,32 @@ function viewStudio(kind,v){
   var onPaste=function(e){if(!root.isConnected){document.removeEventListener('paste',onPaste);return;}var f=e.clipboardData&&e.clipboardData.files[0];if(f&&paste)paste(f);};
   document.addEventListener('paste',onPaste);
   var grid=$('.grid',root);
-  function paint(){if(!root.isConnected)return false;var mine=jobs.filter(function(j){return j.kind===kind;});$('.count',root).textContent=mine.length?mine.length+'개':'';
-    renderJobGrid(grid,mine,session?'<b>아직 결과가 없습니다.</b><br>왼쪽에서 모델과 내용을 고르고 <b>생성</b>을 누르세요.':'<b>로그인하면 결과가 여기에 쌓입니다.</b><br>첫 가입 시 50 크레딧을 드립니다.');cost();return true;}
+  function paint(){if(!root.isConnected)return false;var mine=jobs.filter(function(j){return j.kind===kind;});$('.count',root).textContent=mine.length?t('count',{n:mine.length}):'';
+    renderJobGrid(grid,mine,session?t('studio.empty'):t('studio.emptyOut'));cost();return true;}
   paint();refreshers.push(paint);
 }
 
 // ── 화면: 간편 생성 ───────────────────────────────────
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
-  var root=h('<div><section class="hero"><h2>무엇을 만들까요?</h2><p>한 문장이면 됩니다. 모델은 알아서 골라 드립니다.</p>'+
-    '<form class="panel quick"><textarea aria-label="만들 내용" maxlength="20000" placeholder="예: 여름 신메뉴 수박 에이드 광고, 얼음이 부딪히며 물방울이 튄다"></textarea>'+
-    '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">이미지</button><button type="button" class="chip" data-k="video">영상 5초</button></div>'+
-    '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">만들기</button></div><div class="note" role="status"></div></form></section>'+
-    '<div class="tiles">'+
-      '<a class="tile" href="#/image"><b>이미지 스튜디오</b><span>Flux · Seedream · 이미지 편집</span></a>'+
-      '<a class="tile" href="#/video"><b>비디오 스튜디오</b><span>Seedance · Kling · Hailuo · Veo</span></a>'+
-      '<a class="tile" href="#/audio"><b>오디오 스튜디오</b><span>음성 TTS · 배경음악</span></a>'+
-      '<a class="tile" href="#/tools"><b>빠른 도구</b><span>배경 제거 · 고화질 · 프레임 보간</span></a>'+
-      '<a class="tile" href="#/characters"><b>캐릭터</b><span>같은 인물로 계속 만들기</span></a>'+
-      '<a class="tile" href="#/canvas"><b>캔버스</b><span>결과를 펼쳐 놓고 이어서 작업</span></a>'+
-    '</div><section class="panel out"><div class="out-hd"><h2>최근 결과</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">전체 보기</a></div><div class="grid"></div></section></div>');
+  var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
+  var root=h('<div><section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
+    '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
+    '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
+    '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">'+t('home.make')+'</button></div><div class="note" role="status"></div></form></section>'+
+    '<div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div>'+
+    '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   v.appendChild(root);
   var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-lite',extra:{aspect:'16:9',duration:5,resolution:'720p'}}};
   var ta=$('textarea',root),note=$('.note',root);
-  function paintKind(){$$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});var m=BY[QUICK[kind].model];$('.qc',root).textContent=m?costOf(m,QUICK[kind].extra)+' 크레딧':'';}
+  function paintKind(){$$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});var m=BY[QUICK[kind].model];$('.qc',root).textContent=m?t('studio.creditsUnit',{n:costOf(m,QUICK[kind].extra)}):'';}
   $$('[data-k]',root).forEach(function(b){b.onclick=function(){kind=b.dataset.k;ls('vstudio.quickKind',kind);paintKind();};});
   paintKind();
-  $('form',root).onsubmit=function(e){e.preventDefault();var p=ta.value.trim();if(!p){note.textContent='만들 내용을 적어 주세요.';ta.focus();return;}
-    var q=QUICK[kind],m=BY[q.model];if(!m){note.textContent='모델 목록을 불러오지 못했습니다.';return;}
+  $('form',root).onsubmit=function(e){e.preventDefault();var p=ta.value.trim();if(!p){note.textContent=t('home.needText');ta.focus();return;}
+    var q=QUICK[kind],m=BY[q.model];if(!m){note.textContent=t('studio.noCatalog');return;}
     generate(m,Object.assign({prompt:p},q.extra),note,$('.go',root));};
   var grid=$('.grid',root);
-  function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?'아직 만든 결과가 없습니다.':'<b>로그인하고 첫 작품을 만들어 보세요.</b><br>첫 가입 시 50 크레딧.');return true;}
+  function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?t('home.empty'):t('home.emptyOut'));return true;}
   paint();refreshers.push(paint);
 }
 
@@ -587,51 +761,52 @@ function viewJobs(v){
   var filter='all';
   var root=h('<section class="panel out"><div class="out-hd"><div class="filters"></div><span class="sp"></span><span class="count"></span></div><div class="grid"></div></section>');
   v.appendChild(root);
-  var opts=[['all','전체'],['image','이미지'],['video','영상'],['audio','오디오'],['tool','도구'],['running','진행 중']];
-  opts.forEach(function(o){var b=h('<button type="button" class="chip">'+o[1]+'</button>');b.onclick=function(){filter=o[0];paint();};b.dataset.f=o[0];$('.filters',root).appendChild(b);});
+  [['all',t('jobs.all')],['image',t('kind.image')],['video',t('kind.video')],['audio',t('kind.audio')],['tool',t('kind.tool')],['running',t('jobs.running')]].forEach(function(o){
+    var b=h('<button type="button" class="chip">'+esc(o[1])+'</button>');b.onclick=function(){filter=o[0];paint();};b.dataset.f=o[0];$('.filters',root).appendChild(b);});
   var grid=$('.grid',root);
   function paint(){if(!root.isConnected)return false;
     $$('[data-f]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===filter));});
     var list=jobs.filter(function(j){return filter==='all'||(filter==='running'?(j.status==='IN_QUEUE'||j.status==='IN_PROGRESS'):j.kind===filter);});
-    var run=pending().length;$('.count',root).textContent=jobs.length+'개'+(run?' · 진행 중 '+run:'');
-    renderJobGrid(grid,list,session?'해당하는 작업이 없습니다.':'로그인하면 작업 목록이 보입니다.');return true;}
+    var run=pending().length;$('.count',root).textContent=t('jobs.count',{n:jobs.length})+(run?t('jobs.countRun',{n:run}):'');
+    renderJobGrid(grid,list,session?t('jobs.none'):t('jobs.out'));return true;}
   paint();refreshers.push(paint);
 }
 
 // ── 화면: 캐릭터 ──────────────────────────────────────
+function needLogin(v,msgKey){v.appendChild(h('<div class="empty">'+t(msgKey)+'<br><button class="btn primary" type="button" id="cl" style="margin-top:12px">'+t('top.login')+'</button></div>'));$('#cl').onclick=function(){openLogin();};}
 function viewCharacters(v){
-  if(!session){v.appendChild(h('<div class="empty"><b>캐릭터는 로그인 후 저장할 수 있습니다.</b><br><button class="btn primary" type="button" id="cl" style="margin-top:12px">로그인</button></div>'));$('#cl').onclick=function(){openLogin();};return;}
-  var root=h('<div class="studio"><form class="panel form" novalidate><h2 style="margin:0 0 12px;font-size:16px">새 캐릭터</h2>'+
-    '<div class="sec"><div class="lbl"><label for="cn">이름</label></div><input type="text" id="cn" maxlength="40" placeholder="예: 민지"></div>'+
-    '<div class="sec"><div class="lbl"><label for="cd">외모·의상 설명</label><small>프롬프트 앞에 자동으로 붙습니다</small></div><textarea id="cd" maxlength="2000" placeholder="20대 한국 여성, 단발 검은 머리, 둥근 안경, 베이지 트렌치코트, 밝은 미소"></textarea></div>'+
-    '<div class="sec"><div class="lbl">대표 이미지</div><select class="pick" id="ci"><option value="">이미지 없음</option></select></div>'+
-    '<button class="go" type="submit">저장</button><button class="btn" type="button" id="sheet" style="width:100%;margin-top:8px">이 설명으로 캐릭터 시트 만들기</button><div class="note" role="status"></div></form>'+
-    '<section class="panel out"><div class="out-hd"><h2>내 캐릭터</h2></div><div class="chars"></div></section></div>');
+  if(!session){needLogin(v,'char.out');return;}
+  var root=h('<div class="studio"><form class="panel form" novalidate><h2 style="margin:0 0 12px;font-size:16px">'+t('char.new')+'</h2>'+
+    '<div class="sec"><div class="lbl"><label for="cn">'+t('char.name')+'</label></div><input type="text" id="cn" maxlength="40" placeholder="'+esc(t('char.namePh'))+'"></div>'+
+    '<div class="sec"><div class="lbl"><label for="cd">'+t('char.desc')+'</label><small>'+t('char.descHint')+'</small></div><textarea id="cd" maxlength="2000" placeholder="'+esc(t('char.descPh'))+'"></textarea></div>'+
+    '<div class="sec"><div class="lbl"><label for="ci">'+t('char.img')+'</label></div><select class="pick" id="ci"><option value="">'+t('char.noImg')+'</option></select></div>'+
+    '<button class="go" type="submit">'+t('char.save')+'</button><button class="btn" type="button" id="sheet" style="width:100%;margin-top:8px">'+t('char.sheet')+'</button><div class="note" role="status"></div></form>'+
+    '<section class="panel out"><div class="out-hd"><h2>'+t('char.mine')+'</h2></div><div class="chars"></div></section></div>');
   v.appendChild(root);
   var note=$('.note',root);
   jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&j.output.type==='image';}).slice(0,40).forEach(function(j){var o=document.createElement('option');o.value=j.output.url;o.textContent=jobPrompt(j).slice(0,40)+' · '+ago(j.created_at);$('#ci',root).appendChild(o);});
-  $('#sheet',root).onclick=function(){var d=$('#cd',root).value.trim();if(!d){note.textContent='먼저 설명을 적어 주세요.';return;}go('image',{model:'character-sheet',values:{prompt:d}});};
+  $('#sheet',root).onclick=function(){var d=$('#cd',root).value.trim();if(!d){note.textContent=t('char.descFirst');return;}go('image',{model:'character-sheet',values:{prompt:d}});};
   $('form',root).onsubmit=function(e){e.preventDefault();
     var body={name:$('#cn',root).value.trim(),description:$('#cd',root).value.trim(),image_url:$('#ci',root).value||null};
-    if(!body.name){note.textContent='이름을 적어 주세요.';return;}
-    rest('studio_characters',{method:'POST',body:body}).then(function(r){characters=[r[0]].concat(characters||[]);$('#cn',root).value='';$('#cd',root).value='';note.textContent='저장했습니다.';paint();})
-      .catch(function(){note.textContent='저장하지 못했습니다.';});};
+    if(!body.name){note.textContent=t('char.nameFirst');return;}
+    rest('studio_characters',{method:'POST',body:body}).then(function(r){characters=[r[0]].concat(characters||[]);$('#cn',root).value='';$('#cd',root).value='';note.textContent=t('char.saved');paint();})
+      .catch(function(){note.textContent=t('char.saveFail');});};
   var box=$('.chars',root);
   function paint(){
     box.innerHTML='';
-    if(!characters||!characters.length){box.appendChild(h('<div class="empty" style="grid-column:1/-1">아직 캐릭터가 없습니다. 설명을 적고 <b>캐릭터 시트</b>를 먼저 만들어 보세요.</div>'));return;}
+    if(!characters||!characters.length){box.appendChild(h('<div class="empty" style="grid-column:1/-1">'+t('char.empty')+'</div>'));return;}
     characters.forEach(function(c){
-      var el=h('<article class="panel char">'+(c.image_url?'<img alt="" src="'+esc(c.image_url)+'">':'<div class="ph">이미지 없음</div>')+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description)+'</p>'+
-        '<div class="acts"><button type="button" data-a="img">이미지</button><button type="button" data-a="vid">영상</button><button type="button" data-a="del">삭제</button></div></article>');
+      var el=h('<article class="panel char">'+(c.image_url?'<img alt="" src="'+esc(c.image_url)+'">':'<div class="ph">'+t('char.noImg')+'</div>')+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description)+'</p>'+
+        '<div class="acts"><button type="button" data-a="img">'+t('char.image')+'</button><button type="button" data-a="vid">'+t('char.video')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
       $('[data-a="img"]',el).onclick=function(){go('image',{character:c});};
       $('[data-a="vid"]',el).onclick=function(){go('video',{character:c});};
-      $('[data-a="del"]',el).onclick=function(){if(!confirm(c.name+' 캐릭터를 지울까요?'))return;
-        rest('studio_characters?id=eq.'+c.id,{method:'DELETE'}).then(function(){characters=characters.filter(function(x){return x!==c;});paint();}).catch(function(){toast('지우지 못했습니다.');});};
+      $('[data-a="del"]',el).onclick=function(){if(!confirm(t('char.confirmDel',{name:c.name})))return;
+        rest('studio_characters?id=eq.'+c.id,{method:'DELETE'}).then(function(){characters=characters.filter(function(x){return x!==c;});paint();}).catch(function(){toast(t('char.delFail'));});};
       box.appendChild(el);
     });
   }
-  if(characters)paint();else{box.appendChild(h('<div class="empty" style="grid-column:1/-1">불러오는 중…</div>'));
-    rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=r||[];paint();}).catch(function(){box.innerHTML='<div class="empty">불러오지 못했습니다.</div>';});}
+  if(characters)paint();else{box.appendChild(h('<div class="empty" style="grid-column:1/-1">'+t('loading')+'</div>'));
+    rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=r||[];paint();}).catch(function(){box.innerHTML='<div class="empty">'+t('loadFail')+'</div>';});}
 }
 
 // ── 화면: 캔버스 ──────────────────────────────────────
@@ -641,8 +816,8 @@ function addToBoard(j){var b=getBoard();if(b.nodes.some(function(n){return n.id=
   b.nodes.push({id:j.id,x:(-b.view.x+60+(k%4)*270)/b.view.z,y:(-b.view.y+60+Math.floor(k/4)*260)/b.view.z,job:{id:j.id,kind:j.kind,model:j.model,input:{prompt:jobPrompt(j)},status:j.status,output:j.output,created_at:j.created_at,cost:j.cost}});ls(boardKey(),b);}
 function viewCanvas(v){
   var board=getBoard();
-  var root=h('<div><div class="board-wrap" tabindex="0" aria-label="캔버스. 빈 곳을 끌어 이동, 휠로 확대"><div class="board-tools"><button class="btn" data-z="-">−</button><button class="btn" data-z="0">100%</button><button class="btn" data-z="+">+</button></div><div class="board"></div></div>'+
-    '<div class="lbl" style="margin-top:12px">완성된 결과 — 눌러서 캔버스에 올리기</div><div class="tray"></div></div>');
+  var root=h('<div><div class="board-wrap" tabindex="0" aria-label="'+esc(t('canvas.aria'))+'"><div class="board-tools"><button class="btn" data-z="-">−</button><button class="btn" data-z="0">100%</button><button class="btn" data-z="+">+</button></div><div class="board"></div></div>'+
+    '<div class="lbl" style="margin-top:12px">'+t('canvas.tray')+'</div><div class="tray"></div></div>');
   v.appendChild(root);
   var wrap=$('.board-wrap',root),stage=$('.board',root);
   function save(){ls(boardKey(),board);}
@@ -651,25 +826,24 @@ function viewCanvas(v){
     stage.innerHTML='';
     board.nodes.forEach(function(n){
       var j=jobs.find(function(x){return x.id===n.id;})||n.job;
-      var el=h('<div class="node"><div class="handle"><span>'+esc(BY[j.model]?BY[j.model].label:j.model)+'</span><button type="button" aria-label="캔버스에서 빼기">×</button></div>'+screenHtml(j)+
-        '<div class="acts">'+(j.output&&j.output.type==='image'?'<button data-a="video">영상으로</button><button data-a="bg">배경 제거</button><button data-a="up">고화질</button>':'')+
-        (j.output&&j.output.type==='video'?'<button data-a="smooth">부드럽게</button>':'')+'</div></div>');
+      var el=h('<div class="node"><div class="handle"><span>'+esc(modelName(j.model))+'</span><button type="button" aria-label="'+esc(t('canvas.remove'))+'">×</button></div>'+screenHtml(j)+
+        '<div class="acts">'+(j.output&&j.output.type==='image'?'<button data-a="video">'+t('job.toVideo')+'</button><button data-a="bg">'+t('canvas.bg')+'</button><button data-a="up">'+t('canvas.up')+'</button>':'')+
+        (j.output&&j.output.type==='video'?'<button data-a="smooth">'+t('canvas.smooth')+'</button>':'')+'</div></div>');
       el.style.left=n.x+'px';el.style.top=n.y+'px';
       $('.handle button',el).onclick=function(){board.nodes=board.nodes.filter(function(x){return x!==n;});save();paint();};
       var a=function(k,f){var b=el.querySelector('[data-a="'+k+'"]');if(b)b.onclick=f;};
       if(j.output){a('video',function(){go('video',{values:{image:j.output.url}});});a('bg',function(){go('tools',{model:'remove-bg',values:{image:j.output.url}});});
         a('up',function(){go('tools',{model:'upscale',values:{image:j.output.url}});});a('smooth',function(){go('tools',{model:'interpolate',values:{video:j.output.url}});});}
-      // 노드 끌기
       $('.handle',el).addEventListener('pointerdown',function(e){if(e.target.tagName==='BUTTON')return;e.stopPropagation();var sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y;el.setPointerCapture(e.pointerId);
         var mv=function(ev){n.x=ox+(ev.clientX-sx)/board.view.z;n.y=oy+(ev.clientY-sy)/board.view.z;el.style.left=n.x+'px';el.style.top=n.y+'px';};
         var up=function(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);save();};
         el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});
       stage.appendChild(el);
     });
-    if(!board.nodes.length)stage.appendChild(h('<div style="position:absolute;left:20px;top:20px;width:300px;color:var(--quiet);font-size:14px;line-height:1.6">아래에서 결과를 눌러 올려놓고,<br>카드의 버튼으로 이어서 작업하세요.<br>(배치는 이 브라우저에 저장됩니다)</div>'));
+    if(!board.nodes.length)stage.appendChild(h('<div style="position:absolute;left:20px;top:20px;width:320px;color:var(--quiet);font-size:14px;line-height:1.6">'+t('canvas.hint')+'</div>'));
     var tray=$('.tray',root);tray.innerHTML='';
     var done=jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&j.output.type!=='audio';}).slice(0,40);
-    if(!done.length)tray.appendChild(h('<span style="color:var(--quiet);font-size:13px">'+(session?'완성된 결과가 아직 없습니다.':'로그인하면 결과를 올릴 수 있습니다.')+'</span>'));
+    if(!done.length)tray.appendChild(h('<span style="color:var(--quiet);font-size:13px">'+(session?t('canvas.none'):t('canvas.out'))+'</span>'));
     done.forEach(function(j){var b=h('<button type="button" title="'+esc(jobPrompt(j))+'">'+(j.output.type==='video'?'<video src="'+esc(j.output.url)+'" muted preload="metadata"></video>':'<img alt="" loading="lazy" src="'+esc(j.output.url)+'">')+'</button>');
       b.onclick=function(){addToBoard(j);board=getBoard();paint();};tray.appendChild(b);});
     return root.isConnected;
@@ -688,44 +862,44 @@ function viewCanvas(v){
 
 // ── 화면: 크레딧 ──────────────────────────────────────
 var paypalLoaded=null;
+var PP_LOCALE={ko:'ko_KR',en:'en_US',ja:'ja_JP'};
 function viewCredits(v){
-  if(!session){v.appendChild(h('<div class="empty"><b>로그인하면 크레딧을 충전하고 내역을 볼 수 있습니다.</b><br>첫 가입 시 50 크레딧을 드립니다.<br><button class="btn primary" type="button" id="cl" style="margin-top:12px">로그인</button></div>'));$('#cl').onclick=function(){openLogin();};return;}
-  var root=h('<div><section class="panel" style="padding:18px;margin-bottom:16px"><div class="lbl">보유 크레딧</div><div style="font-family:var(--mono);font-size:34px;font-weight:600" class="bal">'+credits.toLocaleString()+'</div>'+
-    '<div style="color:var(--quiet);font-size:13px;margin-top:4px">이미지 2~8 · 영상 초당 4~30 · 음성 3 · 도구 1~4 크레딧. 실패한 작업은 자동 환불됩니다.</div></section>'+
-    '<h2 style="font-size:15px;margin:0">충전</h2><div class="packs"></div><div id="paypal" style="max-width:420px"></div><div class="note" role="status"></div>'+
-    '<h2 style="font-size:15px;margin:24px 0 8px">사용 내역</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>일시</th><th>내용</th><th style="text-align:right">변동</th><th style="text-align:right">잔액</th></tr></thead><tbody></tbody></table></section></div>');
+  if(!session){needLogin(v,'cr.out');return;}
+  var root=h('<div><section class="panel" style="padding:18px;margin-bottom:16px"><div class="lbl">'+t('cr.balance')+'</div><div style="font-family:var(--mono);font-size:34px;font-weight:600">'+num(credits)+'</div>'+
+    '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div></section>'+
+    '<h2 style="font-size:15px;margin:0">'+t('cr.topup')+'</h2><div class="packs"></div><div id="paypal" style="max-width:420px"></div><div class="note" role="status"></div>'+
+    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section></div>');
   v.appendChild(root);
   var note=$('.note',root),sel=null,packs=[],clientId=null;
-  var REASON={signup_bonus:'가입 보너스',spend:'생성',refund:'환불',purchase:'충전',admin:'조정'};
   rest('studio_ledger?select=delta,balance,reason,created_at&order=created_at.desc&limit=100').then(function(rows){
-    var tb=$('tbody',root);if(!rows.length)tb.innerHTML='<tr><td colspan="4" style="color:var(--quiet)">내역이 없습니다.</td></tr>';
-    rows.forEach(function(r){tb.appendChild(h('<table><tr><td>'+new Date(r.created_at).toLocaleString('ko-KR')+'</td><td>'+esc(REASON[r.reason]||r.reason)+'</td><td class="num '+(r.delta>0?'plus':'minus')+'">'+(r.delta>0?'+':'')+r.delta+'</td><td class="num">'+r.balance.toLocaleString()+'</td></tr></table>').querySelector('tr'));});
+    var tb=$('tbody',root);if(!rows.length)tb.innerHTML='<tr><td colspan="4" style="color:var(--quiet)">'+t('cr.none')+'</td></tr>';
+    rows.forEach(function(r){tb.appendChild(h('<table><tr><td>'+esc(new Date(r.created_at).toLocaleString(LANG))+'</td><td>'+esc(t('cr.r.'+r.reason))+'</td><td class="num '+(r.delta>0?'plus':'minus')+'">'+(r.delta>0?'+':'')+r.delta+'</td><td class="num">'+num(r.balance)+'</td></tr></table>').querySelector('tr'));});
   }).catch(function(){});
-  fn('studio-pay').then(function(d){packs=d.packages||[];clientId=d.paypalClientId;paintPacks();if(!clientId)note.textContent=ERR.payments_not_configured;}).catch(function(){note.textContent='결제 정보를 불러오지 못했습니다.';});
+  fn('studio-pay').then(function(d){packs=d.packages||[];clientId=d.paypalClientId;paintPacks();if(!clientId)note.textContent=t('err.payments_not_configured');}).catch(function(){note.textContent=t('cr.loadFail');});
   function paintPacks(){
     var box=$('.packs',root);box.innerHTML='';
-    packs.forEach(function(p){var b=h('<button type="button" class="pack">'+(p.badge?'<span class="badge">'+esc(p.badge)+'</span>':'')+'<small>'+esc(p.label)+'</small><b>'+p.credits.toLocaleString()+' cr</b><span>$'+esc(p.usd)+'</span><small>크레딧당 '+(Number(p.usd)/p.credits*100).toFixed(1)+'¢</small></button>');
+    packs.forEach(function(p){var b=h('<button type="button" class="pack">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>$'+esc(p.usd)+' USD</span><small>'+t('cr.per',{c:(Number(p.usd)/p.credits*100).toFixed(1)})+'</small></button>');
       b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;paintPacks();mountPaypal();};box.appendChild(b);});
   }
   function mountPaypal(){
     if(!clientId||!sel)return;
     var box=$('#paypal',root);box.innerHTML='';
-    if(!paypalLoaded)paypalLoaded=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(clientId)+'&currency=USD&intent=capture';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+    if(!paypalLoaded)paypalLoaded=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(clientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG];s.onload=res;s.onerror=rej;document.head.appendChild(s);});
     paypalLoaded.then(function(){
       if(!root.isConnected)return;box.innerHTML='';
       window.paypal.Buttons({
         style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
         createOrder:function(){return fn('studio-pay',{action:'create',packageId:sel}).then(function(d){return d.orderId;});},
-        onApprove:function(data){note.textContent='결제 확인 중…';return fn('studio-pay',{action:'capture',orderId:data.orderID}).then(function(d){
-          note.textContent=(d.credits?d.credits.toLocaleString()+' 크레딧이 충전됐습니다.':'충전됐습니다.');loadCredits().then(function(){route();});});},
-        onError:function(){note.textContent='결제 중 오류가 났습니다. 결제되지 않았다면 다시 시도해 주세요.';}
+        onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'capture',orderId:data.orderID}).then(function(d){
+          note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(function(){route();});});},
+        onError:function(){note.textContent=t('cr.payErr');}
       }).render(box);
-    }).catch(function(){note.textContent='PayPal을 불러오지 못했습니다.';});
+    }).catch(function(){note.textContent=t('cr.ppFail');});
   }
 }
 
 // ── 시작 ──────────────────────────────────────────────
-renderAuth();
+applyStatic();renderAuth();
 consumeAuthHash().then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(function(){route();poll();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);

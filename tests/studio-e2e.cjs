@@ -56,6 +56,7 @@ async function catalog() {
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
       return J({ error: 'unmocked ' + p }, 500);
     });
+    if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.lang')) localStorage.setItem('vstudio.lang', JSON.stringify(l)); }, opts.lang || 'ko');
     if (opts.login !== false) page.addInitScript(() => localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.c' } })));
     return st;
   }
@@ -142,15 +143,52 @@ async function catalog() {
   });
   await page.close();
 
+  // 글로벌: 언어 자동 감지·전환
+  {
+    const gp = await browser.newPage({ viewport: { width: 1280, height: 860 }, locale: 'en-US' }); const gst = mock(gp, { lang: null, login: false });
+    await gp.goto(URL0); await gp.waitForSelector('.hero');
+    await step('en-US browser defaults to English', async () => {
+      assert.equal(await gp.getAttribute('html', 'lang'), 'en');
+      assert.equal(await gp.textContent('.hero h2'), 'What do you want to make?');
+      assert.equal(await gp.textContent('#loginBtn'), 'Log in');
+    });
+    await step('English model labels and field labels', async () => {
+      await gp.goto(URL0 + '#/tools'); await gp.waitForSelector('.model');
+      assert(await gp.isVisible('.model:has-text("Remove background")'));
+      await gp.click('.model:has-text("Upscale")'); assert(await gp.isVisible('.lbl:has-text("Scale")'));
+      if (SHOTS) await gp.screenshot({ path: path.join(SHOTS, 'en-tools.png') });
+    });
+    await step('switch to Japanese keeps route and updates URL', async () => {
+      await gp.selectOption('#langSel', 'ja');
+      assert.equal(await gp.textContent('#title'), 'クイックツール');
+      assert.match(gp.url(), /lang=ja/); assert.equal(await gp.getAttribute('html', 'lang'), 'ja');
+    });
+    await step('magic link returns to same language', async () => {
+      await gp.click('#loginBtn'); await gp.fill('#loginEmail', 'a@b.c'); await gp.click('#loginForm button[type=submit]');
+      await gp.waitForFunction(() => /a@b\.c/.test(document.querySelector('#loginNote').textContent));
+      assert.equal(gst.otp.data.locale, 'ja');
+    });
+    await gp.close();
+    const jp = await browser.newPage({ viewport: { width: 1280, height: 860 }, locale: 'ja-JP' }); mock(jp, { lang: null, credits: 200 });
+    await step('ja-JP browser + ?lang=en override, credits page in English', async () => {
+      await jp.goto(URL0 + '#/credits'); await jp.waitForSelector('.pack'); assert.equal(await jp.textContent('#title'), 'クレジット');
+      assert(await jp.isVisible('.pack:has-text("人気")'));
+      await jp.goto(URL0 + '?lang=en#/credits'); await jp.waitForSelector('.pack'); assert.equal(await jp.textContent('#title'), 'Credits');
+      assert(await jp.isVisible('td:has-text("Sign-up bonus")'));
+      if (SHOTS) await jp.screenshot({ path: path.join(SHOTS, 'en-credits.png') });
+    });
+    await jp.close();
+  }
+
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits']) {
-    await mp.goto(URL0 + '#/' + r); await mp.waitForTimeout(400);
+  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits']) {
+    await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
-    assert(w <= 390, r + ' overflows: ' + w);
+    assert(w <= 390, lang + ' ' + r + ' overflows: ' + w);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 9 routes');
-  if (SHOTS) { await mp.goto(URL0 + '#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-video.png') }); }
+  pass++; console.log('ok - mobile: no horizontal overflow on 9 routes × 3 languages');
+  if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 
   await browser.close(); srv.kill();

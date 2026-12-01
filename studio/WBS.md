@@ -80,10 +80,25 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 6.5 | 국내 결제 (토스페이먼츠 등) | ⬜ |
 | 6.6 | 구독 요금제 | ⬜ |
 
+## 8. 글로벌 (다국어)
+| ID | 작업 | 상태 |
+|---|---|---|
+| 8.1 | 화면 문구 전체 번역 테이블: 한국어·English·日本語 | ✅ |
+| 8.2 | 브라우저 언어 자동 감지 (지원하지 않는 언어는 English), `?lang=` 우선, 선택 기억 | ✅ |
+| 8.3 | 언어 선택 메뉴, 전환해도 현재 화면 유지 | ✅ |
+| 8.4 | 모델 이름·설명·입력 항목 번역 (서버 카탈로그는 그대로) | ✅ |
+| 8.5 | 날짜·숫자 현지화, 일본어 줄바꿈 처리 | ✅ |
+| 8.6 | hreflang, `en/studio/`·`ja/studio/` 단축 주소 | ✅ |
+| 8.7 | 로그인 메일이 같은 언어 화면으로 돌아오게 하기, 가입 언어 저장(`locale`) | ✅ |
+| 8.8 | PayPal 버튼 언어 맞춤, USD 결제 | ✅ |
+| 8.9 | 로그인 메일 본문 다국어 (Supabase 메일 템플릿에서 `{{ .Data.locale }}` 분기) | 🔑 |
+| 8.10 | 현지 결제 (일본: Stripe·카드, 한국: 토스) | ⬜ |
+| 8.11 | 다국어 이용약관·환불 정책 | ⬜ |
+
 ## 7. 품질·운영
 | ID | 작업 | 상태 |
 |---|---|---|
-| 7.1 | 브라우저 E2E (서버 응답 모킹) | ✅ `tests/studio-e2e.cjs` |
+| 7.1 | 브라우저 E2E (서버 응답 모킹, 3개 언어) | ✅ `tests/studio-e2e.cjs` |
 | 7.2 | 실제 fal 호출 스모크 테스트 | 🔑 키 등록 후 |
 | 7.3 | 관리자 화면 (사용자·크레딧 조정) | ⬜ |
 | 7.4 | 이용약관·환불 정책·AI 생성물 고지 | ⬜ |
@@ -95,3 +110,5 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 3. `supabase secrets set FAL_KEY=… PAYPAL_CLIENT_ID=… PAYPAL_SECRET=… PAYPAL_ENV=live`
 4. `supabase functions deploy studio && supabase functions deploy studio-pay`
 5. CATALOG의 fal 모델 ID를 https://fal.ai/models 에서 하나씩 확인
+6. Supabase → Authentication → Email Templates 에서 Magic Link 메일을 `{{ if eq .Data.locale "ja" }}…{{ else if eq .Data.locale "en" }}…{{ else }}…{{ end }}` 로 3개 언어 분기
+7. Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/**` 처럼 쿼리(`?lang=`)가 붙은 주소도 허용

@@ -28,6 +28,7 @@
 |---|---|
 | `studio/index.html` | 스튜디오 앱. 간편 생성 · 이미지 · 비디오 · 오디오 · 빠른 도구 · 캐릭터 · 캔버스 · 작업 · 크레딧 |
 | `studio/video.html` | 예전 주소. `#/video`로 이동한다 |
+| `en/studio/`, `ja/studio/` | 영어·일본어 단축 주소 (`?lang=`로 이동) |
 | `supabase/migrations/20261201000000_studio.sql` | 테이블, RLS, 크레딧 차감·환불·지급 함수, 가입 보너스 |
 | `supabase/functions/studio` | 모델 카탈로그, 생성 요청, 상태 조회, 삭제·복원 (fal.ai) |
 | `supabase/functions/studio-pay` | PayPal 크레딧 충전 |
@@ -49,10 +50,16 @@
 
 ```bash
 node tests/studio-functions.test.cjs   # 서버 13개
-node tests/studio-e2e.cjs              # 브라우저 12개
+node tests/studio-e2e.cjs              # 브라우저 17개 (한·영·일)
 ```
 
-## 5. 주의
+## 5. 다국어
+
+- 지원: 한국어(ko), English(en), 日本語(ja). 번역은 `studio/index.html`의 `I18N`, `MODEL_T`, `FIELD_T`에 있다.
+- 언어 결정 순서: `?lang=` → 저장된 선택 → 브라우저 언어 → English.
+- 새 언어 추가: `LANGS`에 코드를 넣고 세 테이블에 같은 키로 번역을 넣는다. 빠진 키는 English로 표시된다.
+
+## 6. 주의
 
 - fal 결과 URL은 일정 기간 뒤 만료될 수 있다. 오래 보관하려면 Storage로 복사해야 한다 (WBS 2.6).
 - 캔버스 배치는 브라우저에만 저장된다 (WBS 5.8).
