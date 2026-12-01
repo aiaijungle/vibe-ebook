@@ -127,3 +127,6 @@ returns uuid language sql security definer set search_path = public, auth as $$
 $$;
 revoke all on function public.studio_admin_find_user(text) from public, anon, authenticated;
 grant execute on function public.studio_admin_find_user(text) to service_role;
+
+-- 트리거 함수는 RPC로 노출하지 않는다 (보안 점검 권고)
+revoke all on function public.studio_on_signup() from public, anon, authenticated;
