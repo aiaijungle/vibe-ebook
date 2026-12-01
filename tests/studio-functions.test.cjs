@@ -72,10 +72,16 @@ globalThis.fetch = async (url, init = {}) => {
     if (method === 'POST') { if (!state.payments[body.order_id]) state.payments[body.order_id] = { ...body, status: 'CREATED' }; return J('', 201); }
     const oid = url.match(/order_id=eq\.([A-Za-z0-9_]+)/)[1]; return J(state.payments[oid] ? [state.payments[oid]] : []);
   }
+  if (url.startsWith('https://sb.test/rest/v1/studio_settings')) {
+    state.settings = state.settings || {};
+    if (method === 'POST') { state.settings[body.key] = body.value; return J('', 201); }
+    const k = decodeURIComponent(url.match(/key=eq\.([^&]+)/)[1]); return J(k in state.settings ? [{ value: state.settings[k] }] : []);
+  }
   if (url.startsWith('https://sb.test/rest/v1/studio_subscriptions')) {
     if (method === 'POST') { state.subs[body.subscription_id] = { ...(state.subs[body.subscription_id] || {}), ...body }; return J('', 201); }
     const sid = decodeURIComponent((url.match(/subscription_id=eq\.([^&]+)/) || [])[1] || '');
     if (method === 'PATCH') { if (state.subs[sid]) Object.assign(state.subs[sid], body); return J([]); }
+    if (!sid) return J(Object.values(state.subs).filter((x) => ['active', 'approved', 'suspended'].includes(x.status)));
     return J(state.subs[sid] ? [state.subs[sid]] : []);
   }
   if (url.startsWith('https://sb.test/storage/v1/object/studio-outputs/')) { state.uploads.push({ url, type: init.headers['Content-Type'], size: body.byteLength }); return J({ Key: 'ok' }); }
@@ -86,6 +92,15 @@ globalThis.fetch = async (url, init = {}) => {
     return state.falResult === 'fail' ? J({ detail: 'nsfw' }, 422) : J({ video: { url: 'https://v.fal.media/out.mp4' } });
   }
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
+  if (url.includes('paypal.com/v1/catalogs/products')) { state.ppProducts = (state.ppProducts || 0) + 1; return J({ id: 'PROD-1' }, 201); }
+  if (url.includes('paypal.com/v1/billing/plans')) { state.ppPlans = (state.ppPlans || 0) + 1; state.lastPlan = body; return J({ id: 'P-PLAN' + state.ppPlans }, 201); }
+  if (url.includes('paypal.com/v1/notifications/webhooks')) { state.ppHooks = (state.ppHooks || 0) + 1; state.hookBody = body; return J({ id: 'WH-1' }, 201); }
+  if (url.includes('paypal.com/v1/billing/subscriptions/')) {
+    if (url.endsWith('/cancel')) { state.ppCanceled = true; return new Response(null, { status: 204 }); }
+    if (url.includes('/transactions')) return J({ transactions: state.ppTx || [] });
+    return J({ id: 'I-SUB1AB', custom_id: state.ppSubUser || 'user-1', plan_id: 'P-PLAN1', status: 'ACTIVE', create_time: '2026-12-01T00:00:00Z', billing_info: { next_billing_time: '2027-01-01T00:00:00Z' } });
+  }
+  if (url.includes('paypal.com/v1/payments/sale/')) return J({ id: url.split('/').pop(), state: 'completed', billing_agreement_id: 'I-SUB1AB' });
   if (url.includes('paypal.com/v2/checkout/orders') && url.endsWith('/capture')) {
     const p = Object.values(state.payments).find((x) => x.provider === 'paypal');
     return J({ status: state.ppStatus, purchase_units: [{ payments: { captures: [{ status: state.ppStatus, amount: { value: p.amount, currency_code: 'USD' } }] } }] });
@@ -124,28 +139,30 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   await t('rejects foreign origin', async () => { assert.equal((await call('GET', null, 'good', 'https://evil.test')).status, 403); });
   await t('requires login', async () => { assert.equal((await call('POST', { action: 'generate' }, 'bad')).status, 401); });
   await t('validates fields', async () => {
-    let r = await call('POST', { action: 'generate', model: 'seedance-lite', params: { prompt: 'x', aspect: '21:9', duration: 5 } });
+    let r = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '21:9', duration: 5 } });
     assert.equal(r.data.error, 'invalid_aspect');
     r = await call('POST', { action: 'generate', model: 'remove-bg', params: { image: 'http://insecure' } });
     assert.equal(r.data.error, 'invalid_image');
     r = await call('POST', { action: 'generate', model: 'nope', params: {} }); assert.equal(r.data.error, 'unknown_model');
   });
-  await t('video generate spends per-second credits, submits with webhook', async () => {
-    const r = await call('POST', { action: 'generate', model: 'seedance-lite', params: { prompt: '비 오는 골목', aspect: '9:16', duration: 10, resolution: '480p' } });
-    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.job.cost, 40); assert.equal(r.data.balance, 10);
+  await t('video generate charges by resolution × seconds, submits with webhook', async () => {
+    state.credits = 500;
+    const r = await call('POST', { action: 'generate', model: 'seedance-fast', params: { prompt: '비 오는 골목', aspect: '9:16', duration: 10, resolution: '480p' } });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.job.cost, 150); assert.equal(r.data.balance, 350);
     const sub = calls.find((c) => c.url.startsWith('https://queue.fal.run/') && c.method === 'POST');
     const u = new URL(sub.url);
-    assert(u.pathname.endsWith('seedance/v1/lite/text-to-video'));
+    assert.equal(u.pathname, '/bytedance/seedance-2.0/fast/text-to-video');
     assert.equal(u.searchParams.get('fal_webhook'), 'https://sb.test/functions/v1/studio?webhook=fal&token=hooksecret');
-    assert.equal(sub.body.duration, '10'); assert.equal(sub.body.aspect_ratio, '9:16');
+    assert.equal(sub.body.duration, '10'); assert.equal(sub.body.aspect_ratio, '9:16'); assert.equal(sub.body.resolution, '480p'); assert.equal(sub.body.generate_audio, true);
     assert(!('provider_status_url' in r.data.job));
     assert.equal(state.jobs[r.data.job.id].provider_request_id, 'req-123456');
   });
   await t('image upload switches to image-to-video and is not stored', async () => {
     const img = 'data:image/png;base64,' + Buffer.from('png').toString('base64');
-    const r = await call('POST', { action: 'generate', model: 'seedance-lite', params: { prompt: 'move', image: img, aspect: '16:9', duration: 5 } });
+    state.credits = 500;
+    const r = await call('POST', { action: 'generate', model: 'seedance-fast', params: { prompt: 'move', image: img, aspect: '16:9', duration: 5 } });
     const sub = calls.find((c) => c.url.startsWith('https://queue.fal.run/'));
-    assert(new URL(sub.url).pathname.endsWith('image-to-video')); assert.equal(sub.body.image_url, img);
+    assert.equal(new URL(sub.url).pathname, '/bytedance/seedance-2.0/fast/image-to-video'); assert.equal(sub.body.image_url, img); assert.equal(sub.body.aspect_ratio, 'auto');
     assert.equal(r.data.job.input.image, '(업로드)');
   });
   await t('insufficient credits removes job, no fal call', async () => {
@@ -160,6 +177,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.status, 502); assert.equal(state.credits, 50);
   });
   await t('completed job is copied to storage', async () => {
+    state.credits = 500;
     const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
     const r = await call('POST', { action: 'status', ids: [g.data.job.id] });
     const j = r.data.jobs[0];
@@ -170,12 +188,13 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   });
   await t('failed generation refunds exactly once', async () => {
     const g = await call('POST', { action: 'generate', model: 'tts', params: { text: '안녕하세요' } });
-    assert.equal(state.credits, 47); state.falResult = 'fail';
+    assert.equal(state.credits, 36); state.falResult = 'fail';
     const r = await call('POST', { action: 'status', ids: [g.data.job.id] });
     assert.equal(r.data.jobs[0].status, 'FAILED'); assert.equal(state.credits, 50);
     await call('POST', { action: 'status', ids: [g.data.job.id] }); assert.equal(state.credits, 50);
   });
   await t('fal webhook: bad token rejected, good token completes job', async () => {
+    state.credits = 500;
     const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
     let r = await call('POST', { request_id: 'req-123456', status: 'OK' }, null, null, '?webhook=fal&token=wrong');
     assert.equal(r.status, 403); assert.equal(state.jobs[g.data.job.id].status, 'IN_QUEUE');
@@ -183,6 +202,25 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.status, 200);
     const j = state.jobs[g.data.job.id];
     assert.equal(j.status, 'COMPLETED'); assert(j.output.url.startsWith('https://sb.test/storage/'), 'payload url must not be trusted');
+  });
+  await t('model-specific inputs and prices (Kling, H3, Veo, TTS)', async () => {
+    state.credits = 10000;
+    let r = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', image: 'https://x.test/a.png', duration: 10, audio: 'on' } });
+    assert.equal(r.data.job.cost, 230);
+    let sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(new URL(sub.url).pathname, '/fal-ai/kling-video/v3/pro/image-to-video'); assert.equal(sub.body.start_image_url, 'https://x.test/a.png');
+    assert.equal(sub.body.generate_audio, true); assert(!('image_url' in sub.body));
+    r = await call('POST', { action: 'generate', model: 'hailuo', params: { prompt: 'x', duration: 15, resolution: '2K' } });
+    assert.equal(r.data.job.cost, 270); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(new URL(sub.url).pathname, '/minimax/h3/text-to-video'); assert.strictEqual(sub.body.duration, 15);
+    r = await call('POST', { action: 'generate', model: 'veo', params: { prompt: 'x', duration: 6 } });
+    assert.equal(r.data.job.cost, 120); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(new URL(sub.url).pathname, '/fal-ai/veo3.1/fast'); assert.equal(sub.body.duration, '6s');
+    r = await call('POST', { action: 'generate', model: 'tts', params: { text: 'a'.repeat(2500) } });
+    assert.equal(r.data.job.cost, 42); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(sub.body.output_format, 'url'); assert.equal(sub.body.language_boost, 'auto');
+    r = await call('GET'); const k = r.data.models.find((m) => m.id === 'kling');
+    assert.deepEqual(k.price, { unit: 'second', by: 'audio', table: { off: 15, on: 23 } });
   });
   await t('delete and restore', async () => {
     const g = await call('POST', { action: 'generate', model: 'remove-bg', params: { image: 'https://x.test/a.png' } });
@@ -199,7 +237,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await call('POST', { jsonrpc: '2.0', id: 3, method: 'tools/list' }, k.data.key, null, '?mcp');
     assert(r.data.result.tools.some((x) => x.name === 'generate'));
     r = await call('POST', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'generate', arguments: { model: 'flux-schnell', params: { prompt: 'cat' } } } }, k.data.key, null, '?mcp');
-    const out = JSON.parse(r.data.result.content[0].text); assert.equal(out.job.model, 'flux-schnell'); assert.equal(state.credits, 48);
+    const out = JSON.parse(r.data.result.content[0].text); assert.equal(out.job.model, 'flux-schnell'); assert.equal(state.credits, 49);
     r = await call('POST', { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_job', arguments: { id: out.job.id } } }, k.data.key, null, '?mcp');
     assert.equal(JSON.parse(r.data.result.content[0].text).status, 'COMPLETED');
     await call('POST', { action: 'apikey-revoke', id: k.data.id });
@@ -233,6 +271,31 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   await t('paypal incomplete capture grants nothing', async () => {
     await call('POST', { action: 'paypal-create', packageId: 'starter' }); state.ppStatus = 'PENDING';
     const r = await call('POST', { action: 'paypal-capture', orderId: 'ORDER123' }); assert.equal(r.status, 402); assert.equal(state.credits, 50);
+  });
+  await t('paypal subscription: plan auto-created once, confirm grants each payment once', async () => {
+    let r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
+    assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(r.data.customId, 'user-1');
+    assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '9.00');
+    assert.equal(state.hookBody.url, 'https://sb.test/functions/v1/studio-pay?webhook=paypal');
+    r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
+    assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(state.ppProducts, 1); assert.equal(state.ppPlans, 1); assert.equal(state.ppHooks, 1);
+    state.ppTx = [{ id: '8DE73622N1745201Y', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '9.00', currency_code: 'USD' } } }];
+    r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' });
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 650); assert.equal(state.subs['I-SUB1AB'].provider, 'paypal');
+    await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 650);
+    // 다음 달: 웹훅은 판매 ID만 믿고 PayPal에 다시 확인
+    state.ppTx.push({ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '9.00', currency_code: 'USD' } } });
+    r = await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M', amount: { total: '9999' } } }, null, null, '?webhook=paypal');
+    assert.equal(r.status, 200); assert.equal(state.credits, 1250);
+    await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal'); assert.equal(state.credits, 1250);
+    r = await call('POST', { action: 'paypal-sub-cancel' }); assert.equal(r.data.ok, true); assert(state.ppCanceled); assert.equal(state.subs['I-SUB1AB'].status, 'canceled');
+  });
+  await t('paypal subscription: another user\'s subscription is rejected, underpaid tx ignored', async () => {
+    await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
+    state.ppSubUser = 'someone-else';
+    let r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(r.status, 404); assert.equal(state.credits, 50);
+    state.ppSubUser = 'user-1'; state.ppTx = [{ id: '9AA00000000000001', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '0.01', currency_code: 'USD' } } }];
+    r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 50);
   });
   await t('toss: create → confirm checks amount and grants once', async () => {
     const c = await call('POST', { action: 'toss-create', packageId: 'starter' });

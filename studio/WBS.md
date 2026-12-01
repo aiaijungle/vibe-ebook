@@ -22,7 +22,7 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 |---|---|---|---|
 | 1.1 | 경쟁 서비스(지크) 기능 조사 | `studio/README.md` §1 | ✅ |
 | 1.2 | 기능 범위·우선순위 정의 | 이 문서 | ✅ |
-| 1.3 | 모델 선정과 크레딧 단가표 | `supabase/functions/studio/index.ts` CATALOG | ✅ (fal 모델 ID 최종 확인 🔑) |
+| 1.3 | 모델 선정과 크레딧 단가표 (fal 공식 문서로 ID·입력·원가 확인, 원가 ≤ 매출 60%) | `supabase/functions/studio/index.ts` CATALOG | ✅ |
 | 1.4 | 요금제·크레딧 패키지 | `studio-pay` PACKAGES | ✅ |
 
 ## 2. 인프라·데이터
@@ -95,10 +95,19 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 8.10 | 현지 결제: 한국 토스(KRW), 일본 Stripe(JPY), 그 외 Stripe·PayPal(USD) | ✅ (키 🔑) |
 | 8.11 | 약관·개인정보·환불 3개 언어 | ✅ |
 
+## 9. 마무리 (PayPal 단일 결제)
+| ID | 작업 | 상태 |
+|---|---|---|
+| 9.1 | 모델 최신화: Seedance 2.0 / Kling 3.0 Pro / MiniMax H3 / Veo 3.1 Fast / Seedream 4 | ✅ |
+| 9.2 | 가격을 해상도·소리·글자 수에 따라 계산 (서버·화면 같은 규칙) | ✅ |
+| 9.3 | PayPal 월 구독: 플랜·웹훅 자동 생성, 결제마다 PayPal API로 재확인 후 1회 지급, 해지 | ✅ |
+| 9.4 | 결제 화면 PayPal 기준 정리 (토스·Stripe는 키를 넣을 때만 표시) | ✅ |
+| 9.5 | 약관: 상호·대표·문의처 기재, 처리 위탁사를 실제 사용 업체로 정정 | ✅ (사업자등록번호·통신판매업 번호·주소 🔑) |
+
 ## 7. 품질·운영
 | ID | 작업 | 상태 |
 |---|---|---|
-| 7.1 | 브라우저 E2E 23개 + 서버 함수 테스트 23개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
+| 7.1 | 브라우저 E2E 24개 + 서버 함수 테스트 26개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
 | 7.2 | 실제 fal 호출 스모크 테스트 | 🔑 키 등록 후 |
 | 7.3 | 관리자 화면: 현황·모델별 사용량·실패 목록·사용자 검색·크레딧 조정 | ✅ |
 | 7.4 | 이용약관·개인정보처리방침·환불 정책 (`studio/legal.html`) | ✅ (사업자 정보 🔑) |

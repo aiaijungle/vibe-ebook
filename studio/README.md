@@ -34,6 +34,7 @@
 | `supabase/functions/studio-pay` | PayPal 크레딧 충전 |
 | `studio/legal.html` | 이용약관·개인정보처리방침·환불 정책 (3개 언어) |
 | `supabase/migrations/20261201010000_studio_v2.sql` | 결과물 버킷, 캔버스 동기화, API 키, 구독, 관리자 |
+| `supabase/migrations/20261201020000_studio_v3.sql` | 결제 설정 저장소 (PayPal 플랜·웹훅 ID) |
 | `supabase/templates/magic_link.html` | 로그인 메일 3개 언어 |
 | `tests/studio-functions.test.cjs` | 서버 함수 테스트 (가짜 Supabase·fal·PayPal) |
 | `tests/studio-e2e.cjs` | 브라우저 E2E (Playwright, 응답 모킹) |
@@ -59,8 +60,8 @@
 ## 4. 테스트
 
 ```bash
-node tests/studio-functions.test.cjs   # 서버 23개
-node tests/studio-e2e.cjs              # 브라우저 23개 (한·영·일)
+node tests/studio-functions.test.cjs   # 서버 26개
+node tests/studio-e2e.cjs              # 브라우저 24개 (한·영·일)
 ```
 
 ## 5. 다국어

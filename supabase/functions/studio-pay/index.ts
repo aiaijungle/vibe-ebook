@@ -1,5 +1,9 @@
-// 바이브 스튜디오 결제 — PayPal(USD) · 토스페이먼츠(KRW) · Stripe(USD/JPY, 1회 충전 + 월 구독)
+// 바이브 스튜디오 결제 — 기본은 PayPal(USD, 1회 충전 + 월 구독).
+// 토스페이먼츠(KRW)·Stripe(USD/JPY)는 키를 넣을 때만 켜진다.
 //
+// POST {action:"paypal-sub-plan", planId} → PayPal 플랜 ID (없으면 자동 생성)
+// POST {action:"paypal-sub-confirm", subscriptionId} / {action:"paypal-sub-cancel"}
+// POST ?webhook=paypal                                 (본문 불신, PayPal API로 재조회)
 // GET                         → 패키지·구독 플랜·사용 가능한 결제 수단
 // POST {action:"paypal-create"|"create", packageId}  / {action:"paypal-capture"|"capture", orderId}
 // POST {action:"toss-create", packageId}              / {action:"toss-confirm", paymentKey, orderId, amount}
@@ -169,8 +173,107 @@ async function handleStripeWebhook(req: Request): Promise<Response> {
   return json("null", { received: true });
 }
 
+// ── PayPal 월 구독
+// 상품·플랜·웹훅은 처음 쓸 때 PayPal에 자동으로 만들고 ID를 studio_settings에 저장한다.
+// 크레딧 지급은 항상 PayPal API로 다시 조회한 결제(sale) 기준이며, 결제 ID당 한 번만 지급한다.
+async function setting(key: string): Promise<string | null> {
+  const rows = await db("/rest/v1/studio_settings?key=eq." + encodeURIComponent(key) + "&select=value");
+  return rows?.[0]?.value ?? null;
+}
+async function saveSetting(key: string, value: string) {
+  await db("/rest/v1/studio_settings?on_conflict=key", "POST", { key, value }, "resolution=merge-duplicates");
+}
+const ppKey = (k: string) => "paypal:" + (env("PAYPAL_ENV") === "live" ? "live" : "sandbox") + ":" + k;
+async function pp(path: string, method = "GET", body?: unknown): Promise<{ ok: boolean; status: number; data: Row }> {
+  const token = await paypalToken();
+  const res = await fetch(paypalBase() + path, {
+    method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20000),
+  });
+  const text = await res.text();
+  return { ok: res.ok, status: res.status, data: text ? JSON.parse(text) : {} };
+}
+async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
+  const saved = await setting(ppKey("plan:" + plan.id));
+  if (saved) return saved;
+  let product = await setting(ppKey("product"));
+  if (!product) {
+    const r = await pp("/v1/catalogs/products", "POST", { name: "Vibe Studio credits", type: "SERVICE", category: "SOFTWARE" });
+    if (!r.ok) throw new Error("paypal product " + r.status);
+    product = String(r.data.id);
+    await saveSetting(ppKey("product"), product);
+  }
+  const r = await pp("/v1/billing/plans", "POST", {
+    product_id: product, name: `Vibe Studio ${plan.credits} credits / month`, status: "ACTIVE",
+    billing_cycles: [{ frequency: { interval_unit: "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0,
+      pricing_scheme: { fixed_price: { value: plan.price.USD, currency_code: "USD" } } }],
+    payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 1 },
+  });
+  if (!r.ok) throw new Error("paypal plan " + r.status);
+  await saveSetting(ppKey("plan:" + plan.id), String(r.data.id));
+  await saveSetting(ppKey("planid:" + r.data.id), plan.id);
+  return String(r.data.id);
+}
+async function ensurePayPalWebhook() {
+  if (await setting(ppKey("webhook"))) return;
+  const r = await pp("/v1/notifications/webhooks", "POST", {
+    url: env("SUPABASE_URL") + "/functions/v1/studio-pay?webhook=paypal",
+    event_types: ["PAYMENT.SALE.COMPLETED", "BILLING.SUBSCRIPTION.ACTIVATED", "BILLING.SUBSCRIPTION.CANCELLED",
+      "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED"].map((name) => ({ name })),
+  });
+  if (r.ok || r.data?.name === "WEBHOOK_URL_ALREADY_EXISTS") await saveSetting(ppKey("webhook"), String(r.data?.id ?? "exists"));
+  else console.error("paypal webhook setup failed", r.status, r.data?.name);
+}
+const ppStatus = (s: string) => s === "ACTIVE" ? "active" : s === "CANCELLED" ? "canceled" : String(s || "").toLowerCase();
+
+// 구독 상태를 PayPal에서 다시 읽어 DB에 반영하고, 완료된 결제마다 크레딧을 한 번 지급한다
+async function syncPayPalSubscription(subId: string, expectUser?: string): Promise<Row | null> {
+  const r = await pp("/v1/billing/subscriptions/" + encodeURIComponent(subId));
+  if (!r.ok) return null;
+  const s = r.data, user = String(s.custom_id ?? "");
+  if (!user || (expectUser && user !== expectUser)) return null;
+  const planId = await setting(ppKey("planid:" + s.plan_id));
+  const plan = PLANS.find((p) => p.id === planId);
+  if (!plan) return null;
+  await db("/rest/v1/studio_subscriptions?on_conflict=subscription_id", "POST", {
+    user_id: user, provider: "paypal", subscription_id: s.id, customer_id: s.subscriber?.payer_id ?? null, plan_id: plan.id,
+    status: ppStatus(s.status), current_period_end: s.billing_info?.next_billing_time ?? null, updated_at: new Date().toISOString(),
+  }, "resolution=merge-duplicates");
+  const start = new Date(new Date(s.create_time ?? s.start_time ?? Date.now()).getTime() - 86400000).toISOString();
+  const tx = await pp(`/v1/billing/subscriptions/${encodeURIComponent(s.id)}/transactions?start_time=${start}&end_time=${new Date(Date.now() + 60000).toISOString()}`);
+  for (const t of (tx.ok ? tx.data.transactions ?? [] : [])) {
+    if (t.status !== "COMPLETED") continue;
+    const amount = t.amount_with_breakdown?.gross_amount;
+    if (!amount || amount.currency_code !== "USD" || Number(amount.value) < Number(plan.price.USD)) continue;
+    await recordPayment(user, "paypal", "pp:" + t.id, plan.id, String(amount.value), "USD", plan.credits);
+    await completePayment("pp:" + t.id);
+  }
+  return { user, plan: plan.id, status: ppStatus(s.status) };
+}
+
+async function handlePayPalWebhook(req: Request): Promise<Response> {
+  // 본문은 믿지 않는다: 이벤트가 가리키는 구독·결제를 PayPal API로 직접 확인한다
+  const ev = await req.json().catch(() => ({}));
+  const res: Row = ev?.resource ?? {};
+  let subId = "";
+  if (ev?.event_type === "PAYMENT.SALE.COMPLETED" && /^[A-Z0-9]{8,40}$/.test(String(res.id ?? ""))) {
+    const sale = await pp("/v1/payments/sale/" + res.id);
+    if (sale.ok && sale.data.state === "completed") subId = String(sale.data.billing_agreement_id ?? "");
+  } else if (String(ev?.event_type ?? "").startsWith("BILLING.SUBSCRIPTION.")) {
+    subId = String(res.id ?? "");
+  }
+  if (/^I-[A-Z0-9]{6,40}$/.test(subId)) await syncPayPalSubscription(subId);
+  return json("null", { received: true });
+}
+
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
+  if (url.searchParams.get("webhook") === "paypal" && req.method === "POST") {
+    try { return has.paypal() ? await handlePayPalWebhook(req) : json("null", { received: false }, 503); } catch (e) {
+      console.error("paypal webhook error", e instanceof Error ? e.message : e);
+      return json("null", { error: "unavailable" }, 500);
+    }
+  }
   if (url.searchParams.get("webhook") === "stripe" && req.method === "POST") {
     try { return await handleStripeWebhook(req); } catch (e) {
       console.error("stripe webhook error", e instanceof Error ? e.message : e);
@@ -233,6 +336,33 @@ Deno.serve(async (req: Request) => {
       }
       const balance = await completePayment(orderId);
       return json(origin, { ok: true, credits: pay.credits, balance });
+    }
+
+    // ── PayPal 월 구독
+    if (action === "paypal-sub-plan") {
+      if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);
+      const plan = PLANS.find((p) => p.id === b.planId);
+      if (!plan) return json(origin, { error: "invalid_package" }, 400);
+      const [paypalPlanId] = await Promise.all([ensurePayPalPlan(plan), ensurePayPalWebhook()]);
+      return json(origin, { paypalPlanId, customId: user.id });
+    }
+    if (action === "paypal-sub-confirm") {
+      if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);
+      const sid = String(b.subscriptionId ?? "");
+      if (!/^I-[A-Z0-9]{6,40}$/.test(sid)) return json(origin, { error: "invalid_request" }, 400);
+      const r = await syncPayPalSubscription(sid, user.id);
+      if (!r) return json(origin, { error: "not_found" }, 404);
+      const [p] = await db("/rest/v1/studio_profiles?user_id=eq." + user.id + "&select=credits");
+      return json(origin, { ok: true, subscription: true, status: r.status, balance: p?.credits ?? null });
+    }
+    if (action === "paypal-sub-cancel") {
+      if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);
+      const [sub] = await db("/rest/v1/studio_subscriptions?user_id=eq." + user.id + "&provider=eq.paypal&status=in.(active,approved,suspended)&order=created_at.desc&limit=1&select=subscription_id");
+      if (!sub) return json(origin, { error: "not_found" }, 404);
+      const r = await pp("/v1/billing/subscriptions/" + encodeURIComponent(sub.subscription_id) + "/cancel", "POST", { reason: "Canceled by user in Vibe Studio" });
+      if (!r.ok && r.status !== 422) return json(origin, { error: "payment_provider_error" }, 502);
+      await db("/rest/v1/studio_subscriptions?subscription_id=eq." + encodeURIComponent(sub.subscription_id), "PATCH", { status: "canceled", updated_at: new Date().toISOString() });
+      return json(origin, { ok: true });
     }
 
     // ── 토스페이먼츠 (KRW)

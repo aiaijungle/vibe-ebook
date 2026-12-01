@@ -16,95 +16,125 @@ interface Field {
   key: string; type: FieldType; label: string; required?: boolean;
   max?: number; min?: number; options?: (string | number)[]; default?: string | number;
 }
+// 크레딧 단가: 가장 싼 패키지 기준 1크레딧 ≈ $0.0125 매출. fal 원가가 매출의 60%를 넘지 않게 잡는다 (원가 예산 $0.0075/크레딧).
+// 가격 출처: 각 모델의 https://fal.ai/models/<id>/llms.txt (2026-12-01 확인)
+interface Price {
+  unit: "item" | "second" | "kchar";          // 건당 · 초당 · 1000자당
+  base?: number;                               // by 가 없을 때 단가
+  by?: string;                                 // 단가를 바꾸는 입력 (예: resolution)
+  table?: Record<string, number>;
+}
 interface Model {
   id: string; kind: Kind; label: string; desc: string;
   endpoint: string; endpointWithImage?: string;
-  credits: number; perSecond?: boolean;       // perSecond면 credits × duration
+  price: Price;
   fields: Field[];
   build: (v: Record<string, unknown>) => Record<string, unknown>;
+  buildWithImage?: (v: Record<string, unknown>) => Record<string, unknown>;
 }
 
 const ASPECTS_IMG = ["1:1", "16:9", "9:16", "4:3", "3:4"];
-const FLUX_SIZE: Record<string, string> = {
+const IMAGE_SIZE: Record<string, string> = {
   "1:1": "square_hd", "16:9": "landscape_16_9", "9:16": "portrait_16_9", "4:3": "landscape_4_3", "3:4": "portrait_4_3",
 };
 const prompt = (max = 20000, label = "프롬프트"): Field => ({ key: "prompt", type: "text", label, required: true, max });
 const optImage: Field = { key: "image", type: "image", label: "시작 이미지 (선택)" };
 const needImage: Field = { key: "image", type: "image", label: "이미지", required: true };
+const aspectImg: Field = { key: "aspect", type: "select", label: "화면비", options: ASPECTS_IMG, default: "1:1" };
+const sel = (key: string, label: string, options: (string | number)[], def?: string | number): Field =>
+  ({ key, type: "select", label, options, default: def ?? options[0] });
+const negative: Field = { key: "negative", type: "text", label: "네거티브 프롬프트", max: 1000 };
 const opt = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ""));
-
-function videoModel(id: string, label: string, desc: string, base: string, t2v: string, i2v: string,
-  credits: number, durations: number[], aspects: string[], resolutions: string[], durFmt = (d: number) => String(d)): Model {
-  const fields: Field[] = [prompt(), optImage,
-    { key: "aspect", type: "select", label: "화면비", options: aspects, default: aspects[0] },
-    { key: "duration", type: "select", label: "길이(초)", options: durations, default: durations[0] }];
-  if (resolutions.length > 1) fields.push({ key: "resolution", type: "select", label: "해상도", options: resolutions, default: resolutions[resolutions.length - 1] });
-  fields.push({ key: "negative", type: "text", label: "네거티브 프롬프트", max: 1000 });
-  return {
-    id, kind: "video", label, desc, endpoint: base + t2v, endpointWithImage: base + i2v, credits, perSecond: true, fields,
-    build: (v) => opt({
-      prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? undefined : v.aspect,
-      duration: durFmt(Number(v.duration)), resolution: resolutions.length > 1 ? v.resolution : undefined,
-      negative_prompt: v.negative,
-    }),
-  };
-}
 
 const CATALOG: Model[] = [
   // ── 이미지
-  { id: "flux-schnell", kind: "image", label: "Flux Schnell", desc: "빠르고 저렴한 초안", endpoint: "fal-ai/flux/schnell", credits: 2,
-    fields: [prompt(), { key: "aspect", type: "select", label: "화면비", options: ASPECTS_IMG, default: "1:1" }],
-    build: (v) => ({ prompt: v.prompt, image_size: FLUX_SIZE[v.aspect as string], num_images: 1 }) },
-  { id: "flux-dev", kind: "image", label: "Flux Dev", desc: "디테일이 좋은 범용 모델", endpoint: "fal-ai/flux/dev", credits: 5,
-    fields: [prompt(), { key: "aspect", type: "select", label: "화면비", options: ASPECTS_IMG, default: "1:1" }],
-    build: (v) => ({ prompt: v.prompt, image_size: FLUX_SIZE[v.aspect as string], num_images: 1 }) },
-  { id: "seedream", kind: "image", label: "Seedream", desc: "한글 텍스트·포스터에 강함", endpoint: "fal-ai/bytedance/seedream/v3/text-to-image", credits: 6,
-    fields: [prompt(), { key: "aspect", type: "select", label: "화면비", options: ASPECTS_IMG, default: "1:1" }],
-    build: (v) => ({ prompt: v.prompt, aspect_ratio: v.aspect, num_images: 1 }) },
-  { id: "image-edit", kind: "image", label: "이미지 편집", desc: "올린 이미지를 문장으로 고치기", endpoint: "fal-ai/flux-pro/kontext", credits: 8,
-    fields: [needImage, prompt(4000, "무엇을 바꿀까요?")],
+  { id: "flux-schnell", kind: "image", label: "Flux Schnell", desc: "빠르고 저렴한 초안", endpoint: "fal-ai/flux/schnell",
+    price: { unit: "item", base: 1 }, fields: [prompt(), aspectImg],
+    build: (v) => ({ prompt: v.prompt, image_size: IMAGE_SIZE[v.aspect as string], num_images: 1 }) },
+  { id: "flux-dev", kind: "image", label: "Flux Dev", desc: "디테일이 좋은 범용 모델", endpoint: "fal-ai/flux/dev",
+    price: { unit: "item", base: 4 }, fields: [prompt(), aspectImg],
+    build: (v) => ({ prompt: v.prompt, image_size: IMAGE_SIZE[v.aspect as string], num_images: 1 }) },
+  { id: "seedream", kind: "image", label: "Seedream 4", desc: "한글 텍스트·포스터에 강함", endpoint: "fal-ai/bytedance/seedream/v4/text-to-image",
+    price: { unit: "item", base: 4 }, fields: [prompt(), aspectImg],
+    build: (v) => ({ prompt: v.prompt, image_size: IMAGE_SIZE[v.aspect as string], num_images: 1 }) },
+  { id: "image-edit", kind: "image", label: "이미지 편집", desc: "올린 이미지를 문장으로 고치기", endpoint: "fal-ai/flux-pro/kontext",
+    price: { unit: "item", base: 6 }, fields: [needImage, prompt(4000, "무엇을 바꿀까요?")],
     build: (v) => ({ prompt: v.prompt, image_url: v.image }) },
-  { id: "character-sheet", kind: "image", label: "캐릭터 시트", desc: "같은 인물의 앞·옆·뒤 모습 한 장", endpoint: "fal-ai/flux/dev", credits: 5,
-    fields: [prompt(4000, "캐릭터 설명")],
+  { id: "character-sheet", kind: "image", label: "캐릭터 시트", desc: "같은 인물의 앞·옆·뒤 모습 한 장", endpoint: "fal-ai/flux/dev",
+    price: { unit: "item", base: 4 }, fields: [prompt(4000, "캐릭터 설명")],
     build: (v) => ({
       prompt: "character reference sheet, same character shown in front view, three-quarter view, side view and back view, " +
         "full body, neutral pose, plain light gray background, consistent outfit and face, clean studio lighting. Character: " + v.prompt,
       image_size: "landscape_16_9", num_images: 1,
     }) },
 
-  // ── 영상
-  videoModel("seedance-lite", "Seedance Lite", "가성비 좋은 기본 영상", "fal-ai/bytedance/seedance/v1/lite/", "text-to-video", "image-to-video",
-    4, [5, 10], ["16:9", "9:16", "1:1"], ["480p", "720p"]),
-  videoModel("seedance-pro", "Seedance Pro", "고품질·1080p", "fal-ai/bytedance/seedance/v1/pro/", "text-to-video", "image-to-video",
-    12, [5, 10], ["16:9", "9:16", "1:1"], ["480p", "1080p"]),
-  videoModel("kling", "Kling", "역동적인 움직임", "fal-ai/kling-video/v2.1/", "master/text-to-video", "standard/image-to-video",
-    8, [5, 10], ["16:9", "9:16", "1:1"], ["1080p"]),
-  videoModel("hailuo", "MiniMax Hailuo", "자연스러운 물리 표현", "fal-ai/minimax/hailuo-02/standard/", "text-to-video", "image-to-video",
-    6, [6, 10], ["16:9"], ["768p"]),
-  videoModel("veo", "Google Veo", "소리까지 함께 생성", "fal-ai/veo3/fast", "", "/image-to-video",
-    30, [8], ["16:9", "9:16"], ["720p", "1080p"], (d) => d + "s"),
+  // ── 영상 (모두 초당 과금)
+  { id: "seedance-fast", kind: "video", label: "Seedance 2.0 Fast", desc: "가성비 좋은 기본 영상 · 소리 포함",
+    endpoint: "bytedance/seedance-2.0/fast/text-to-video", endpointWithImage: "bytedance/seedance-2.0/fast/image-to-video",
+    price: { unit: "second", by: "resolution", table: { "480p": 15, "720p": 33 } },
+    fields: [prompt(), optImage, sel("aspect", "화면비", ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]),
+      sel("duration", "길이(초)", [4, 5, 6, 8, 10, 12, 15], 5), sel("resolution", "해상도", ["480p", "720p"], "480p")],
+    build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? "auto" : v.aspect,
+      duration: String(v.duration), resolution: v.resolution, generate_audio: true }) },
+  { id: "seedance-pro", kind: "video", label: "Seedance 2.0", desc: "최고 품질 · 1080p · 소리 포함",
+    endpoint: "bytedance/seedance-2.0/text-to-video", endpointWithImage: "bytedance/seedance-2.0/image-to-video",
+    price: { unit: "second", by: "resolution", table: { "480p": 18, "720p": 41, "1080p": 91 } },
+    fields: [prompt(), optImage, sel("aspect", "화면비", ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]),
+      sel("duration", "길이(초)", [4, 5, 6, 8, 10, 12, 15], 5), sel("resolution", "해상도", ["480p", "720p", "1080p"], "720p")],
+    build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? "auto" : v.aspect,
+      duration: String(v.duration), resolution: v.resolution, generate_audio: true }) },
+  { id: "kling", kind: "video", label: "Kling 3.0 Pro", desc: "역동적인 움직임",
+    endpoint: "fal-ai/kling-video/v3/pro/text-to-video", endpointWithImage: "fal-ai/kling-video/v3/pro/image-to-video",
+    price: { unit: "second", by: "audio", table: { off: 15, on: 23 } },
+    fields: [prompt(), optImage, sel("aspect", "화면비", ["16:9", "9:16", "1:1"]), sel("duration", "길이(초)", [5, 10, 15]),
+      sel("audio", "소리", ["off", "on"]), negative],
+    build: (v) => opt({ prompt: v.prompt, aspect_ratio: v.aspect, duration: String(v.duration), generate_audio: v.audio === "on", negative_prompt: v.negative }),
+    buildWithImage: (v) => opt({ prompt: v.prompt, start_image_url: v.image, duration: String(v.duration), generate_audio: v.audio === "on", negative_prompt: v.negative }) },
+  { id: "hailuo", kind: "video", label: "MiniMax H3", desc: "자연스러운 물리 표현 · 2K",
+    endpoint: "minimax/h3/text-to-video", endpointWithImage: "minimax/h3/image-to-video",
+    price: { unit: "second", by: "resolution", table: { "768P": 8, "2K": 18 } },
+    fields: [prompt(), optImage, sel("aspect", "화면비", ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]), sel("duration", "길이(초)", [5, 10, 15]),
+      sel("resolution", "해상도", ["768P", "2K"])],
+    build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? undefined : v.aspect, duration: Number(v.duration), resolution: v.resolution }) },
+  { id: "veo", kind: "video", label: "Veo 3.1 Fast", desc: "구글 영상 모델 · 소리 포함",
+    endpoint: "fal-ai/veo3.1/fast", endpointWithImage: "fal-ai/veo3.1/fast/image-to-video",
+    price: { unit: "second", base: 20 },
+    fields: [prompt(), optImage, sel("aspect", "화면비", ["16:9", "9:16"]), sel("duration", "길이(초)", [4, 6, 8], 8),
+      sel("resolution", "해상도", ["720p", "1080p"]), negative],
+    build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.aspect, duration: v.duration + "s", resolution: v.resolution,
+      generate_audio: true, negative_prompt: v.negative }) },
 
   // ── 오디오
-  { id: "tts", kind: "audio", label: "음성 (TTS)", desc: "대본을 자연스러운 목소리로", endpoint: "fal-ai/minimax/speech-02-hd", credits: 3,
+  { id: "tts", kind: "audio", label: "음성 (TTS)", desc: "대본을 자연스러운 목소리로 · 한국어·일본어·영어", endpoint: "fal-ai/minimax/speech-02-hd",
+    price: { unit: "kchar", base: 14 },
     fields: [{ key: "text", type: "text", label: "읽을 대본", required: true, max: 5000 },
-      { key: "voice", type: "select", label: "목소리", options: ["Wise_Woman", "Friendly_Person", "Deep_Voice_Man", "Calm_Woman", "Casual_Guy", "Lively_Girl"], default: "Calm_Woman" },
-      { key: "speed", type: "select", label: "속도", options: [0.8, 1, 1.2], default: 1 }],
-    build: (v) => ({ text: v.text, voice_setting: { voice_id: v.voice, speed: Number(v.speed) }, output_format: "url" }) },
-  { id: "music", kind: "audio", label: "배경음악", desc: "분위기만 쓰면 BGM 생성", endpoint: "fal-ai/stable-audio", credits: 6,
-    fields: [prompt(2000, "음악 분위기"), { key: "seconds", type: "select", label: "길이(초)", options: [10, 30, 47], default: 30 }],
+      sel("voice", "목소리", ["Calm_Woman", "Wise_Woman", "Lively_Girl", "Friendly_Person", "Deep_Voice_Man", "Casual_Guy", "Patient_Man", "Elegant_Man"]),
+      sel("speed", "속도", [0.8, 1, 1.2], 1)],
+    build: (v) => ({ text: v.text, voice_setting: { voice_id: v.voice, speed: Number(v.speed) }, language_boost: "auto", output_format: "url" }) },
+  { id: "music", kind: "audio", label: "배경음악", desc: "분위기만 쓰면 BGM 생성", endpoint: "fal-ai/stable-audio",
+    price: { unit: "item", base: 4 }, fields: [prompt(2000, "음악 분위기"), sel("seconds", "길이(초)", [10, 30, 47], 30)],
     build: (v) => ({ prompt: v.prompt, seconds_total: Number(v.seconds) }) },
 
   // ── 빠른 도구
-  { id: "remove-bg", kind: "tool", label: "배경 제거", desc: "피사체만 남기고 투명 배경", endpoint: "fal-ai/birefnet", credits: 1,
-    fields: [needImage], build: (v) => ({ image_url: v.image }) },
-  { id: "upscale", kind: "tool", label: "고화질 변환", desc: "해상도 2배·4배", endpoint: "fal-ai/esrgan", credits: 2,
-    fields: [needImage, { key: "scale", type: "select", label: "배율", options: [2, 4], default: 2 }],
+  { id: "remove-bg", kind: "tool", label: "배경 제거", desc: "피사체만 남기고 투명 배경", endpoint: "fal-ai/birefnet",
+    price: { unit: "item", base: 1 }, fields: [needImage], build: (v) => ({ image_url: v.image, output_format: "png" }) },
+  { id: "upscale", kind: "tool", label: "고화질 변환", desc: "해상도 2배·4배", endpoint: "fal-ai/esrgan",
+    price: { unit: "item", base: 1 }, fields: [needImage, sel("scale", "배율", [2, 4], 2)],
     build: (v) => ({ image_url: v.image, scale: Number(v.scale) }) },
-  { id: "interpolate", kind: "tool", label: "프레임 보간", desc: "끊기는 영상을 부드럽게", endpoint: "fal-ai/rife/video", credits: 4,
-    fields: [{ key: "video", type: "video", label: "영상", required: true }],
+  { id: "interpolate", kind: "tool", label: "프레임 보간", desc: "끊기는 영상을 부드럽게", endpoint: "fal-ai/rife/video",
+    price: { unit: "item", base: 6 }, fields: [{ key: "video", type: "video", label: "영상", required: true }],
     build: (v) => ({ video_url: v.video }) },
 ];
 const BY_ID = new Map(CATALOG.map((m) => [m.id, m]));
+
+// 크레딧 계산 (화면도 같은 규칙을 쓴다)
+function costOf(m: Model, v: Record<string, unknown>): number {
+  const p = m.price;
+  const rate = p.by ? (p.table?.[String(v[p.by])] ?? 0) : (p.base ?? 0);
+  if (p.unit === "second") return rate * Number(v.duration || 0);
+  if (p.unit === "kchar") return rate * Math.max(1, Math.ceil(String(v.text ?? "").length / 1000));
+  return rate;
+}
 
 // ── 공통
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -209,7 +239,6 @@ function validate(m: Model, raw: Record<string, unknown>): [Record<string, unkno
   return [out, null];
 }
 
-const costOf = (m: Model, v: Record<string, unknown>) => m.perSecond ? m.credits * Number(v.duration) : m.credits;
 
 // deno-lint-ignore no-explicit-any
 function pickOutput(o: Record<string, any>): { url: string; type: string } | null {
@@ -321,7 +350,7 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
   try {
     const res = await fetch(FAL_QUEUE + endpoint + "?fal_webhook=" + encodeURIComponent(hook), {
       method: "POST", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json" },
-      body: JSON.stringify(m.build(v)), signal: AbortSignal.timeout(30000),
+      body: JSON.stringify(v.image && m.buildWithImage ? m.buildWithImage(v) : m.build(v)), signal: AbortSignal.timeout(30000),
     });
     status = res.status;
     data = await res.json().catch(() => ({}));
@@ -352,8 +381,11 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
 }
 
 function catalogPublic() {
-  return CATALOG.map(({ id, kind, label, desc, credits, perSecond, fields, endpointWithImage }) =>
-    ({ id, kind, label, desc, credits, perSecond: !!perSecond, fields, acceptsImage: !!endpointWithImage }));
+  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage }) => {
+    const rates = price.by ? Object.values(price.table ?? {}) : [price.base ?? 0];
+    return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage,
+      credits: Math.min(...rates), perSecond: price.unit === "second" };   // credits/perSecond: 예전 화면 호환
+  });
 }
 
 // ── fal 웹훅: 본문은 믿지 않고 request_id로 fal에 다시 물어본다

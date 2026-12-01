@@ -33,11 +33,12 @@ async function catalog() {
       if (p === '/functions/v1/studio' && m === 'GET') return J(CAT);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' }],
-        methods: { paypal: false, toss: true, stripe: true }, paypalClientId: null, tossClientKey: 'test_ck' });
+        methods: opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck' });
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
+        if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
       }
       if (p === '/functions/v1/studio') {
         if (body.action === 'generate') {
@@ -91,15 +92,15 @@ async function catalog() {
   }
 
   // 로그인 후
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { credits: 200 });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { credits: 600 });
   await page.goto(URL0); await page.waitForSelector('.hero');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home.png') });
-  await step('credit badge shows balance', async () => { assert.equal(await page.textContent('#creditNum'), '200'); });
+  await step('credit badge shows balance', async () => { assert.equal(await page.textContent('#creditNum'), '600'); });
   await step('quick create image → completes', async () => {
     await page.fill('.quick textarea', '수박 에이드 광고'); await page.click('.quick .go');
     await page.waitForSelector('.grid .job'); assert.equal(st.lastGenerate.model, 'flux-dev');
     await page.waitForSelector('.grid .job img', { timeout: 12000 });
-    assert.equal(await page.textContent('#creditNum'), '195');
+    assert.equal(await page.textContent('#creditNum'), '596');
   });
   await step('image → video handoff prefills start image', async () => {
     await page.click('.grid .job [data-a="video"]'); await page.waitForSelector('.studio .model');
@@ -108,15 +109,20 @@ async function catalog() {
   });
   await step('video model switch updates per-second cost', async () => {
     await page.click('.model:has-text("Kling")');
+    assert.match(await page.textContent('.model:has-text("Kling") em'), /15–23cr\/s/);
     await page.click('.chip:has-text("10")');
-    assert.match(await page.textContent('.cv'), /^80 크레딧/);
+    assert.match(await page.textContent('.cv'), /^150 크레딧/);
+    await page.click('.chip:has-text("on")');
+    assert.match(await page.textContent('.cv'), /^230 크레딧/);
     await page.fill('#f_prompt', '천천히 다가가는 카메라'); await page.click('.form .go');
     await page.waitForFunction(() => /남은 크레딧/.test(document.querySelector('.form .note').textContent));
     assert.equal(st.lastGenerate.model, 'kling'); assert(st.lastGenerate.params.image.startsWith('data:image/svg'));
-    assert.equal(st.lastGenerate.params.duration, 10);
+    assert.equal(st.lastGenerate.params.duration, 10); assert.equal(st.lastGenerate.params.audio, 'on');
   });
   await step('insufficient credits blocked client-side', async () => {
-    await page.click('.model:has-text("Google Veo")'); await page.fill('#f_prompt', 'x'); await page.click('.form .go');
+    await page.click('.model[data-model="seedance-pro"]'); await page.click('.chip:text-is("15")'); await page.click('.chip:text-is("1080p")');
+    assert.match(await page.textContent('.cv'), /^1,365 크레딧/);
+    await page.fill('#f_prompt', 'x'); await page.click('.form .go');
     assert.match(await page.textContent('.form .note'), /크레딧이 부족/);
   });
   await step('audio + tools forms render', async () => {
@@ -186,6 +192,22 @@ async function catalog() {
     assert(await page.isVisible('#loginBtn') === false);
   });
   await page.close();
+
+  // PayPal만 켜진 경우
+  {
+    const pp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const pst = mock(pp, { paypalOnly: true });
+    await pp.route('https://www.paypal.com/**', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.__ppNs=(document.currentScript&&document.currentScript.dataset.namespace)||"paypal";window[window.__ppNs]={Buttons:function(o){return{render:function(el){window.__ppOpts=o;el.insertAdjacentHTML("beforeend","<div class=fake-pp>PayPal</div>");}};}};' }));
+    await step('paypal-only: one method, USD packs, monthly plans via PayPal', async () => {
+      await pp.goto(URL0 + '#/credits'); await pp.waitForSelector('.methods .chip');
+      assert.equal(await pp.locator('.methods .chip').count(), 1); assert.equal(await pp.textContent('.methods .chip'), 'PayPal');
+      assert(await pp.isVisible('.pack:has-text("$15.00")'));
+      assert.equal(await pp.locator('.subsec .pack').count(), 2);
+      await pp.click('.subsec .pack:has-text("$9.00") button'); await pp.waitForSelector('.subsec .fake-pp');
+      assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'monthly-basic'));
+      if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'credits-paypal.png'), fullPage: true });
+    });
+    await pp.close();
+  }
 
   // 관리자 화면
   {

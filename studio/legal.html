@@ -41,7 +41,8 @@ p,li{color:#d8d5cf;font-size:15px}
 (function(){
 'use strict';
 // 운영자 정보: 사업자 정보가 정해지면 여기만 고치면 된다
-var OPERATOR={name:null,rep:null,bizNo:null,mailOrderNo:null,address:null,email:null,phone:null};
+// 상호·대표·문의는 전자책 판매 페이지(practical-bible.html)에 공개된 정보와 같다
+var OPERATOR={name:'잔다 (JANDA)',rep:'김화현',bizNo:null,mailOrderNo:null,address:null,email:'housepeoplekorea@gmail.com',phone:null};
 var UPDATED='2026-12-01';
 var T={
 ko:{back:'← 스튜디오로',updated:'시행일 '+UPDATED,todo:'운영자 확인 후 기재 예정',nav:{terms:'이용약관',privacy:'개인정보처리방침',refund:'환불 정책'},
@@ -60,8 +61,8 @@ ko:{back:'← 스튜디오로',updated:'시행일 '+UPDATED,todo:'운영자 확�
   privacy:[['수집 항목','이메일 주소, 소셜 로그인 시 제공되는 식별자, 결제 기록(결제 수단 정보는 결제대행사가 보관), 생성 요청 내용(프롬프트·옵션)과 결과물, 접속 기록.'],
     ['이용 목적','회원 식별, 크레딧 관리와 결제 처리, 생성 서비스 제공, 부정 이용 방지, 고객 문의 대응.'],
     ['보관 기간','회원 탈퇴 시 지체 없이 삭제합니다. 다만 전자상거래법에 따라 결제·환불 기록은 5년, 접속 기록은 3개월 보관합니다.'],
-    ['제3자 제공·처리 위탁','생성 요청은 AI 모델 실행을 위해 fal.ai(미국)로 전송됩니다. 데이터베이스·인증·파일 저장은 Supabase, 결제는 PayPal·토스페이먼츠·Stripe가 처리합니다. 각 사는 해당 목적으로만 정보를 처리합니다.'],
-    ['국외 이전','fal.ai, Stripe, PayPal로 생성 요청 또는 결제 정보가 국외 이전될 수 있습니다. 이전 시점은 이용 시점이며, 전송은 암호화된 통신으로 이루어집니다.'],
+    ['제3자 제공·처리 위탁','생성 요청은 AI 모델 실행을 위해 fal.ai(미국)로 전송됩니다. 데이터베이스·인증·파일 저장은 Supabase, 결제는 PayPal이 처리합니다. 각 사는 해당 목적으로만 정보를 처리합니다.'],
+    ['국외 이전','fal.ai(미국), Supabase, PayPal로 생성 요청 또는 결제 정보가 국외 이전될 수 있습니다. 이전 시점은 이용 시점이며, 전송은 암호화된 통신으로 이루어집니다.'],
     ['이용자의 권리','언제든 자신의 정보 열람·정정·삭제와 처리 정지를 요청할 수 있습니다. 아래 연락처로 요청하면 지체 없이 처리합니다.'],
     ['쿠키·브라우저 저장소','로그인 상태, 언어 선택, 캔버스 배치를 브라우저에 저장합니다. 광고 추적 쿠키는 쓰지 않습니다.']],
   refund:[['실패한 생성','모델이 결과를 만들지 못한 작업의 크레딧은 자동으로 환불됩니다. 별도 신청이 필요 없습니다.'],
@@ -85,8 +86,8 @@ en:{back:'← Back to studio',updated:'Effective '+UPDATED,todo:'To be provided 
   privacy:[['What we collect','Email address, identifiers from social sign-in, payment records (card details stay with the payment processor), generation requests (prompts, options) and outputs, and access logs.'],
     ['Why','To identify you, manage credits and payments, run generations, prevent abuse and answer support requests.'],
     ['How long','Deleted without delay when you close your account, except payment and refund records (5 years) and access logs (3 months) kept as required by Korean e-commerce law.'],
-    ['Processors','Generation requests are sent to fal.ai (USA) to run AI models. Database, authentication and file storage: Supabase. Payments: PayPal, Toss Payments, Stripe. Each processes data only for that purpose.'],
-    ['International transfer','Generation requests and payment data may be transferred abroad to fal.ai, Stripe and PayPal at the time you use the Service, over encrypted connections.'],
+    ['Processors','Generation requests are sent to fal.ai (USA) to run AI models. Database, authentication and file storage: Supabase. Payments: PayPal. Each processes data only for that purpose.'],
+    ['International transfer','Generation requests and payment data may be transferred abroad to fal.ai (USA), Supabase and PayPal at the time you use the Service, over encrypted connections.'],
     ['Your rights','You can ask to access, correct or delete your data, or to stop processing, at any time via the contact below.'],
     ['Browser storage','We store your sign-in state, language and canvas layout in your browser. We do not use advertising trackers.']],
   refund:[['Failed generations','Credits for jobs the model could not complete are refunded automatically. No request needed.'],
@@ -110,8 +111,8 @@ ja:{back:'← スタジオへ戻る',updated:'施行日 '+UPDATED,todo:'運営�
   privacy:[['取得する情報','メールアドレス、ソーシャルログインの識別子、決済記録（カード情報は決済代行会社が保管）、生成リクエスト（プロンプト・設定）と生成物、アクセスログ。'],
     ['利用目的','会員識別、クレジット管理と決済処理、生成サービスの提供、不正利用防止、お問い合わせ対応。'],
     ['保存期間','退会時に遅滞なく削除します。ただし決済・返金記録は5年、アクセスログは3か月保存します。'],
-    ['委託先','生成リクエストはAIモデル実行のため fal.ai（米国）へ送信されます。データベース・認証・ファイル保存は Supabase、決済は PayPal・Toss Payments・Stripe が処理します。'],
-    ['国外移転','利用時に fal.ai、Stripe、PayPal へ生成リクエストや決済情報が国外移転される場合があります。通信は暗号化されています。'],
+    ['委託先','生成リクエストはAIモデル実行のため fal.ai（米国）へ送信されます。データベース・認証・ファイル保存は Supabase、決済は PayPal が処理します。'],
+    ['国外移転','利用時に fal.ai（米国）、Supabase、PayPal へ生成リクエストや決済情報が国外移転される場合があります。通信は暗号化されています。'],
     ['利用者の権利','いつでも自身の情報の開示・訂正・削除・利用停止を請求できます。下記連絡先までご連絡ください。'],
     ['ブラウザへの保存','ログイン状態、言語、キャンバス配置をブラウザに保存します。広告用トラッカーは使用しません。']],
   refund:[['生成の失敗','モデルが生成できなかったジョブのクレジットは自動で返却されます。申請は不要です。'],
