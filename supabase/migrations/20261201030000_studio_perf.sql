@@ -12,3 +12,6 @@ alter policy studio_boards_own on public.studio_boards using (user_id = (select 
 
 create index if not exists studio_payments_user_idx on public.studio_payments(user_id, created_at desc);
 create index if not exists studio_subscriptions_user_idx on public.studio_subscriptions(user_id, created_at desc);
+
+-- 익명 사용자 기본 권한 제거 (RLS로 이미 막혀 있지만 이중 방어)
+revoke all on public.studio_characters, public.studio_boards from anon;
