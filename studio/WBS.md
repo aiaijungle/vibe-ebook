@@ -197,7 +197,17 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 
 1. **AI 생성 켜기**: Supabase → Edge Functions → Secrets 에 `FAL_KEY` 등록. 등록 즉시 생성이 동작한다.
 2. **로그인 돌아올 주소**: Authentication → URL Configuration → Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/**` 추가.
-3. **소셜 로그인**: Authentication → Providers 에서 Google, Kakao 를 켜고 각 개발자 콘솔의 Client ID/Secret 입력.
+3. **구글 로그인** (화면 코드는 완료: Supabase에서 켜지는 순간 버튼이 자동으로 보인다)
+   1. Google Cloud 콘솔 https://console.cloud.google.com/apis/credentials → 프로젝트 만들기(또는 선택)
+   2. OAuth 동의 화면 → 외부(External) → 앱 이름 "Vibe Studio", 지원 이메일 입력 → 범위는 기본(email·profile·openid)만 → 게시(프로덕션)
+   3. 사용자 인증 정보 → OAuth 클라이언트 ID 만들기 → 웹 애플리케이션
+      - 승인된 자바스크립트 원본: `https://aiaijungle.github.io`
+      - 승인된 리디렉션 URI: `https://hzobwciaqtbfaxxvcots.supabase.co/auth/v1/callback`
+   4. 나온 클라이언트 ID·보안 비밀을 Supabase → Authentication → Sign In / Providers → Google 에 붙여 넣고 켜기
+      https://supabase.com/dashboard/project/hzobwciaqtbfaxxvcots/auth/providers
+   5. Authentication → URL Configuration: Site URL `https://aiaijungle.github.io/vibe-ebook/studio/`, Redirect URLs에 `https://aiaijungle.github.io/vibe-ebook/studio/**`
+      https://supabase.com/dashboard/project/hzobwciaqtbfaxxvcots/auth/url-configuration
+   (카카오도 같은 방식: Kakao Developers 앱의 REST 키·Client Secret → Supabase Kakao 공급자)
 4. **로그인 메일 3개 언어 + 6자리 코드**: Authentication → Email Templates → Magic Link 에 `supabase/templates/magic_link.html` 내용 붙여넣기. 붙여 넣어야 메일에 코드가 나와 화면을 떠나지 않고 로그인할 수 있다.
 5. **결제** (필요한 것만):
    - 토스: `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`

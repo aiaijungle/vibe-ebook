@@ -73,6 +73,8 @@ async function catalog() {
         return J(st.chars);
       }
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
+      if (p === '/auth/v1/settings') return J({ external: { email: true, google: !!opts.google, kakao: false } });
+      if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
       if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
     });
@@ -105,6 +107,19 @@ async function catalog() {
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('vstudio.session'))).access_token, 'tok');
     });
     await page.close();
+  }
+  {
+    const gp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const gst = mock(gp, { login: false, google: true });
+    await gp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+    await gp.goto(URL0 + '?lang=ko'); await gp.waitForSelector('.hero');
+    await step('Google login: button shows once the provider is on and starts OAuth back to the studio', async () => {
+      await gp.click('#loginBtn'); await gp.waitForSelector('[data-provider="google"]:visible');
+      assert(!(await gp.isVisible('[data-provider="kakao"]')), 'kakao stays hidden while off');
+      await gp.click('[data-provider="google"]'); await gp.waitForURL(/\/auth\/v1\/authorize/);
+      const q = new URLSearchParams(gst.authorize);
+      assert.equal(q.get('provider'), 'google'); assert.equal(q.get('redirect_to'), 'http://127.0.0.1:8000/studio/?lang=ko');
+    });
+    await gp.close();
   }
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(page, { login: false });
