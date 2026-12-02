@@ -216,12 +216,22 @@ async function catalog() {
     assert(st.payCalls.some((c) => c.action === 'stripe-confirm' && c.sessionId === 'cs_test_returnedsession'));
     assert(!page.url().includes('stripe='), 'return params cleaned');
   });
-  await step('settings: API key shown once, MCP URL listed', async () => {
-    await page.goto(URL0 + '#/settings'); await page.waitForSelector('.keyform');
+  await step('AI 연결: key shown once and filled into Claude/ChatGPT/API snippets', async () => {
+    await page.goto(URL0 + '#/connect'); await page.waitForSelector('.keyform');
+    assert.match(await page.textContent('.cn-body'), /키를 만들면/);
     await page.fill('.keyform input', 'Claude Desktop'); await page.click('.keyform button');
     await page.waitForSelector('.newkey code'); assert.match(await page.textContent('.newkey code'), /^vs_a{40}$/);
     await page.waitForSelector('.keyrow:has-text("Claude Desktop")');
-    assert.match(await page.locator('.codebox code').last().textContent(), /functions\/v1\/studio\?mcp$/);
+    const urls = await page.locator('.cn-body code').allTextContents();
+    assert(urls.includes('https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/mcp/vs_' + 'a'.repeat(40)), urls.join('|'));
+    assert.match(await page.textContent('.cn-body'), /claude mcp add --transport http vibe-studio .*\/studio\/mcp --header "Authorization: Bearer vs_a{40}"/);
+    await page.click('.cn-tabs button:has-text("ChatGPT")');
+    assert.match(await page.textContent('.cn-body'), /openapi\.json/); assert.match(await page.textContent('.cn-body'), /legal\.html/);
+    await page.click('.cn-tabs button:has-text("REST API")');
+    assert.match(await page.textContent('.cn-body pre'), /curl -X POST .*\/api\/v1\/generate/);
+    assert.equal(await page.locator('.cn-list li').count(), 4);
+    await page.click('.cn-tabs button:has-text("Claude")'); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'connect.png'), fullPage: true });
+    await page.goto(URL0 + '#/settings'); await page.waitForSelector('a[href="#/connect"].btn');
   });
   await step('canvas layout syncs to server', async () => {
     await page.goto(URL0 + '#/canvas'); await page.waitForSelector('.node');
@@ -316,12 +326,12 @@ async function catalog() {
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings']) {
+  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     assert(w <= 390, lang + ' ' + r + ' overflows: ' + w);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 10 routes × 3 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 11 routes × 3 languages');
   if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 

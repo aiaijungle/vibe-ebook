@@ -107,6 +107,7 @@ globalThis.fetch = async (url, init = {}) => {
     return state.falResult === 'fail' ? J({ detail: 'nsfw' }, 422) : J({ video: { url: 'https://v.fal.media/out.mp4' } });
   }
   if (url.startsWith('https://v3b.fal.media/')) return new Response(mp4(state.probeSec || 6), { status: 200 });
+  if (url.startsWith('https://redir.test/')) { const r = new Response(mp4(3), { headers: { 'Content-Type': 'video/mp4' } }); Object.defineProperty(r, 'url', { value: state.redirectTo || url }); return r; }
   if (url.startsWith('https://evil.test/')) { state.evilFetched = true; return new Response(mp4(5)); }
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
   if (url.includes('paypal.com/v1/catalogs/products')) { state.ppProducts = (state.ppProducts || 0) + 1; return J({ id: 'PROD-1' }, 201); }
@@ -282,9 +283,11 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await call('POST', { jsonrpc: '2.0', id: 3, method: 'tools/list' }, k.data.key, null, '?mcp');
     assert(r.data.result.tools.some((x) => x.name === 'generate'));
     r = await call('POST', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'generate', arguments: { model: 'flux-schnell', params: { prompt: 'cat' } } } }, k.data.key, null, '?mcp');
-    const out = JSON.parse(r.data.result.content[0].text); assert.equal(out.job.model, 'flux-schnell'); assert.equal(state.credits, 49);
+    const out = r.data.result.structuredContent; assert.equal(out.job.model, 'flux-schnell'); assert.equal(state.credits, 49);
+    assert.equal(out.job.status, 'COMPLETED', 'generate waits for the result'); assert(out.job.output_url.startsWith('https://'));
+    assert.match(r.data.result.content[0].text, /^Done \(1 credits\)/);
     r = await call('POST', { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_job', arguments: { id: out.job.id } } }, k.data.key, null, '?mcp');
-    assert.equal(JSON.parse(r.data.result.content[0].text).status, 'COMPLETED');
+    assert.equal(r.data.result.structuredContent.job.status, 'COMPLETED');
     await call('POST', { action: 'apikey-revoke', id: k.data.id });
     r = await call('POST', { jsonrpc: '2.0', id: 6, method: 'tools/list' }, k.data.key, null, '?mcp');
     assert.equal(r.status, 401);
@@ -313,8 +316,13 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.data.error, 'video_too_long');
     r = await call('POST', { action: 'generate', model: 'video-edit', params: { prompt: 'x', video: 'data:video/mp4;base64,AAAA' } });
     assert.equal(r.data.error, 'video_unreadable');
+    for (const bad of ['https://127.0.0.1/a.mp4', 'https://localhost/a.mp4', 'https://db.internal/a.mp4', 'http://evil.test/a.mp4', 'https://evil.test:8443/a.mp4']) {
+      r = await call('POST', { action: 'generate', model: 'motion', params: { video: bad, image: 'https://x.test/a.png' } });
+      assert.equal(r.data.error, bad.startsWith('http:') ? 'invalid_video' : 'video_unreadable', bad);
+    }
+    assert(!state.evilFetched, 'must not fetch IP/internal/non-https/odd-port hosts');
     r = await call('POST', { action: 'generate', model: 'motion', params: { video: 'https://evil.test/a.mp4', image: 'https://x.test/a.png' } });
-    assert.equal(r.data.error, 'video_unreadable'); assert(!state.evilFetched, 'must not fetch untrusted hosts');
+    assert.equal(r.data.job.cost, 50, 'public https video is probed'); assert(state.evilFetched);
     state.probeSec = 20;
     r = await call('POST', { action: 'generate', model: 'motion', params: { video: 'https://v3b.fal.media/files/a.mp4', image: 'https://x.test/a.png', follow: 'video' } });
     assert.equal(r.data.job.cost, 200); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
@@ -331,6 +339,61 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await call('POST', { action: 'generate', model: 'video-extend', params: { prompt: 'x', video: mp4Data(8) } });
     assert.equal(r.data.job.cost, 140);
     r = await call('GET'); assert.equal(r.data.models.find((m) => m.id === 'motion').mode, 'motion');
+  });
+  await t('REST API: key auth, models, estimate, generate+wait, jobs, uploads, OpenAPI', async () => {
+    state.credits = 1000;
+    const api = (m, path, body, key, headers = {}) => call(m, body, key, null, 'functions/v1/studio/api/v1' + path, headers);
+    let r = await call('GET', null, null, null, 'functions/v1/studio/openapi.json');
+    assert.equal(r.status, 200); assert.equal(r.data.openapi, '3.1.0'); assert(r.data.paths['/generate'].post.operationId === 'generate');
+    assert.equal(r.data.servers[0].url, 'https://sb.test/functions/v1/studio/api/v1');
+    assert(r.data.paths['/generate'].post.requestBody.content['application/json'].schema.properties.model.enum.includes('seedance-ref'));
+    r = await api('GET', '/models', null, null); assert.equal(r.status, 401); assert.equal(r.data.error, 'unauthorized');
+    r = await api('GET', '/models', null, 'vs_' + '0'.repeat(40)); assert.equal(r.status, 401);
+    const k = (await call('POST', { action: 'apikey-create', name: 'GPT' })).data.key;
+    r = await api('GET', '/models?kind=video', null, k); assert(r.data.models.every((m) => m.kind === 'video'));
+    const ref = r.data.models.find((m) => m.id === 'seedance-ref'); assert.equal(ref.tab, 'ref'); assert(ref.params.some((p) => p.key === 'image' && p.type === 'image_url' && p.required));
+    r = await api('GET', '/credits', null, null, { 'x-api-key': k }); assert.equal(r.data.credits, 1000);
+    r = await api('POST', '/estimate', { model: 'seedance-fast', params: { prompt: 'x', duration: 10, resolution: '720p' } }, k); assert.equal(r.data.credits, 330);
+    assert.equal(state.credits, 1000, 'estimate is free');
+    r = await api('POST', '/estimate', { model: 'motion', params: {} }, k); assert.equal(r.data.credits, null); assert.match(r.data.note, /10 credits\/second/);
+    r = await api('POST', '/estimate', { model: 'nope' }, k); assert.equal(r.status, 400); assert.equal(r.data.error, 'unknown_model');
+    r = await api('POST', '/generate', { model: 'flux-schnell', params: { prompt: 'dog' }, wait: 20 }, k);
+    assert.equal(r.status, 200); assert.equal(r.data.job.status, 'COMPLETED'); assert(r.data.job.output_url); assert.equal(r.data.balance, 999);
+    const id = r.data.job.id;
+    r = await api('GET', '/jobs/' + id, null, k); assert.equal(r.data.job.id, id);
+    r = await api('GET', '/jobs?limit=5', null, k); assert(r.data.jobs.some((j) => j.id === id));
+    r = await api('POST', '/generate', { model: 'flux-schnell', params: {} }, k); assert.equal(r.status, 400); assert.equal(r.data.error, 'missing_prompt');
+    r = await api('POST', '/generate', 'not json', k); assert.equal(r.data.error, 'invalid_json');
+    state.credits = 0; r = await api('POST', '/generate', { model: 'flux-dev', params: { prompt: 'x' } }, k);
+    assert.equal(r.status, 402); assert.match(r.data.message, /Top up/);
+    r = await api('POST', '/uploads', { data: mp4Data(3) }, k); assert.match(r.data.url, /^https:\/\/sb\.test\/storage\/v1\/object\/public\/studio-outputs\/uploads\/user-1\/[0-9a-f-]+\.mp4$/);
+    assert.equal(state.uploads.pop().type, 'video/mp4');
+    r = await api('POST', '/uploads', { url: 'https://127.0.0.1/x.png' }, k); assert.equal(r.data.error, 'invalid_url');
+    r = await api('POST', '/uploads', { data: 'data:text/html;base64,PGgxPg==' }, k); assert.equal(r.data.error, 'unsupported_type');
+    r = await api('GET', '/nope', null, k); assert.equal(r.status, 404);
+    state.redirectTo = 'https://127.0.0.1/secret.mp4';
+    r = await api('POST', '/uploads', { url: 'https://redir.test/a.mp4' }, k); assert.equal(r.data.error, 'fetch_failed', 'redirect to internal host is rejected');
+    state.redirectTo = null;
+  });
+  await t('MCP: key in URL (Claude.ai / ChatGPT connectors), estimate + upload tools', async () => {
+    state.credits = 100;
+    const k = (await call('POST', { action: 'apikey-create', name: 'Claude' })).data.key;
+    const mcp = (msg, path) => call('POST', { jsonrpc: '2.0', id: 1, ...msg }, null, null, 'functions/v1/studio/mcp' + path);
+    let r = await mcp({ method: 'tools/list' }, '/' + k);
+    assert.deepEqual(r.data.result.tools.map((x) => x.name), ['list_models', 'get_credits', 'estimate_cost', 'generate', 'get_job', 'list_jobs', 'upload_media']);
+    assert.equal(r.data.result.tools.find((x) => x.name === 'list_models').annotations.readOnlyHint, true);
+    r = await mcp({ method: 'tools/list' }, '/vs_' + 'f'.repeat(40)); assert.equal(r.status, 401);
+    r = await mcp({ method: 'tools/list' }, ''); assert.equal(r.status, 401);
+    r = await mcp({ method: 'tools/call', params: { name: 'estimate_cost', arguments: { model: 'veo', params: { prompt: 'x', duration: 8 } } } }, '/' + k);
+    assert.equal(r.data.result.structuredContent.credits, 160);
+    r = await mcp({ method: 'tools/call', params: { name: 'upload_media', arguments: { url: 'https://v3b.fal.media/files/z.mp4' } } }, '/' + k);
+    assert.match(r.data.result.structuredContent.url, /uploads\/user-1\//);
+    r = await mcp({ method: 'tools/call', params: { name: 'generate', arguments: { model: 'veo', params: { prompt: 'x', duration: 8 } } } }, '/' + k);
+    assert.equal(r.data.result.isError, true); assert.match(r.data.result.content[0].text, /insufficient_credits: Not enough credits/);
+    r = await mcp({ method: 'tools/call', params: { name: 'get_job', arguments: { id: 'x' } } }, '/' + k); assert.equal(r.data.result.isError, true);
+    r = await call('GET', null, null, null, 'functions/v1/studio/mcp/' + k); assert.equal(r.status, 405);
+    let last; for (let i = 0; i < 11; i++) last = await mcp({ method: 'tools/call', params: { name: 'upload_media', arguments: { url: 'https://v3b.fal.media/files/z.mp4' } } }, '/' + k);
+    assert.equal(last.data.result.isError, true); assert.match(last.data.result.content[0].text, /rate_limited/, 'uploads are capped per minute');
   });
   await t('concurrency cap: free users 2 running jobs, paying users 4', async () => {
     state.credits = 10000; state.countRunning = true;

@@ -257,6 +257,10 @@ html:lang(ja) body{line-break:strict}
 .exs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--quiet)}.exs button{border:1px solid var(--border-2);background:transparent;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
 .or{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:12px;margin:4px 0 10px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
 .legal{display:flex;gap:10px;flex-wrap:wrap;padding:0 10px 4px;font-size:12px}.legal a{color:var(--quiet)}
+.connect{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:860px}.cn-hero{padding:20px}.cn-hero h2{margin:0 0 6px;font-size:18px}.cn-hero p{color:var(--muted);margin:0 0 10px;font-size:14px}
+.cn-steps{margin:0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.8}.cn-sec{padding:18px}.cn-sec h3{margin:0 0 8px;font-size:15px}.cn-sec p{font-size:13px;line-height:1.6;margin:0}
+.muted{color:var(--muted);font-size:13px}.small{font-size:12px;margin-top:6px;color:var(--quiet)}.cn-pre{position:relative}.cn-pre .btn{position:absolute;top:6px;right:6px}.cn-pre pre{padding-right:70px;white-space:pre-wrap;word-break:break-all}
+.cn-list{list-style:none;margin:0;padding:0}.cn-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
 .codebox{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 6px 6px 10px}
 .codebox code{flex:1;font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
 pre.code{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;font-family:var(--mono);overflow-x:auto;margin:0}
@@ -284,6 +288,7 @@ pre.code{background:var(--bg);border:1px solid var(--border);border-radius:8px;p
       <a href="#/canvas"><span class="ico">⌗</span><span data-i18n="nav.canvas"></span></a>
       <a href="#/jobs"><span class="ico">≡</span><span data-i18n="nav.jobs"></span></a>
       <a href="#/credits"><span class="ico">₵</span><span data-i18n="nav.credits"></span></a>
+      <a href="#/connect"><span class="ico">⚡</span><span data-i18n="nav.connect"></span></a>
       <a href="#/settings"><span class="ico">◎</span><span data-i18n="nav.settings"></span></a>
       <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
     </nav>
@@ -350,7 +355,7 @@ pre.code{background:var(--bg);border:1px solid var(--border);border-radius:8px;p
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',admin:'nav.admin'};
+var ROUTES={'':'nav.home',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin'};
 var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -599,6 +604,55 @@ Object.assign(FIELD_T.ja,{image2:'参考画像2（任意）',image3:'参考画�
   'video-extend.video':'延長する動画（MP4・720p/1080p・16:9か9:16）','video-extend.prompt':'続きのシーン','video-extend.duration':'延長する長さ（秒）',
   'motion.video':'動作の動画（MP4・30秒以内・全身か上半身）','motion.image':'キャラクター写真','motion.prompt':'追加の説明（任意）',
   'dubbing.video':'話している動画（MP4・5分以内）','reframe.video':'元の動画（MP4・60秒以内）','reframe.aspect':'変換後の比率'});
+// v4 문구: AI 연결 (API·MCP)
+Object.assign(I18N.ko,{'nav.connect':'AI 연결 (API·MCP)','cn.title':'Claude·ChatGPT에서 바로 만들기','cn.open':'AI 연결 열기',
+  'cn.lead':'API 키 하나로 Claude, ChatGPT, 자동화 도구가 스튜디오에 직접 이미지·영상·음성을 만들어 달라고 할 수 있습니다. 크레딧은 스튜디오와 같이 쓰입니다.',
+  'cn.s1':'아래에서 API 키를 만듭니다 (한 번만 보여 줍니다).','cn.s2':'쓰는 AI 앱을 골라 연결 주소를 붙여 넣습니다.','cn.s3':'대화창에서 “바이브 스튜디오로 ~ 만들어 줘”라고 말합니다.',
+  'cn.keyTitle':'API 키 만들기','cn.appTitle':'AI 앱에 연결하기','cn.tryTitle':'이렇게 말해 보세요','cn.tryDesc':'연결한 뒤 대화창에 그대로 붙여 넣어 보세요. AI가 모델을 고르고, 비용을 확인한 뒤 결과 주소를 보여 줍니다.',
+  'cn.needKey':'먼저 1단계에서 키를 만들면 아래 칸에 키가 자동으로 채워집니다.','cn.loginFirst':'로그인하고 키 만들기',
+  'cn.claudeWeb':'<b>Claude 웹·데스크톱·모바일</b>: 설정 → 커넥터(Connectors) → <b>사용자 지정 커넥터 추가</b> → 이름에 “Vibe Studio”, 주소에 아래 연결 주소를 붙여 넣고 추가합니다. 대화창의 도구 메뉴에서 Vibe Studio를 켜면 됩니다.',
+  'cn.claudeCode':'<b>Claude Code</b>: 터미널에서 아래 명령을 한 번 실행합니다.','cn.connUrl':'연결 주소 (키 포함)','cn.cmd':'명령',
+  'cn.urlWarn':'이 주소에는 키가 들어 있습니다. 비밀번호처럼 다루고, 새어 나가면 위에서 키를 폐기하세요.',
+  'cn.gptConn':'<b>ChatGPT 커넥터</b>: 설정 → 앱·커넥터 → 고급 설정에서 <b>개발자 모드</b>를 켜고 → <b>만들기</b> → MCP 서버 주소에 아래 연결 주소, 인증은 “인증 없음”을 고릅니다.',
+  'cn.gptActions':'<b>내 GPT(GPTs) 액션</b>: GPT 만들기 → 구성 → 작업(Actions) 만들기 → <b>URL에서 가져오기</b>에 아래 스키마 주소를 넣고, 인증은 API 키 · Bearer를 골라 키를 붙여 넣습니다.',
+  'cn.schemaUrl':'스키마 주소 (OpenAPI)','cn.apiKey':'API 키','cn.authHow':'인증 방식: API Key → Auth Type: Bearer','cn.privacy':'개인정보처리방침 주소 (GPT 공개 시 필요)',
+  'cn.apiDesc':'직접 만든 프로그램이나 자동화 도구(Make, Zapier, n8n 등)에서 HTTP로 부릅니다. <code>wait</code>를 주면 결과가 나올 때까지(최대 55초) 기다렸다가 주소를 돌려줍니다.',
+  'cn.curl':'예: 이미지 만들기','cn.endpoints':'엔드포인트','cn.e1':'모델·가격·입력 목록','cn.e2':'남은 크레딧','cn.e3':'예상 크레딧 (차감 없음)','cn.e4':'생성 시작 (wait로 기다리기)','cn.e5':'작업 상태·결과 주소','cn.e6':'최근 작업','cn.e7':'파일 올리기 (영상 도구 입력용)',
+  'cn.other':'기타 MCP 앱','cn.otherDesc':'Cursor, Windsurf, VS Code 등 MCP를 지원하는 앱은 아래 설정을 넣거나, 주소 하나만 받는 앱에는 연결 주소를 넣습니다.','cn.cfg':'설정 예시 (mcp.json)',
+  'cn.examples':'바이브 스튜디오로 비 오는 서울 밤거리 사진을 9:16으로 만들어 줘|바이브 스튜디오로 커피잔에서 김이 오르는 5초 영상을 만들어 줘. 먼저 비용을 알려 줘|바이브 스튜디오 크레딧 얼마나 남았어?|이 대본을 밝은 여성 목소리로 읽어 줘: 안녕하세요, 오늘의 추천 메뉴입니다',
+  'cn.safety':'AI는 만들기 전에 비용을 확인하고, 100크레딧이 넘으면 먼저 물어보도록 안내되어 있습니다. 실패한 생성은 자동으로 환불됩니다.'});
+Object.assign(I18N.en,{'nav.connect':'Connect AI (API·MCP)','cn.title':'Create straight from Claude or ChatGPT','cn.open':'Open Connect AI',
+  'cn.lead':'With one API key, Claude, ChatGPT and automation tools can ask the studio to make images, video and voice for you. They use the same credits as the studio.',
+  'cn.s1':'Create an API key below (it is shown only once).','cn.s2':'Pick your AI app and paste the connection URL.','cn.s3':'In the chat, say “Make … with Vibe Studio”.',
+  'cn.keyTitle':'Create an API key','cn.appTitle':'Connect your AI app','cn.tryTitle':'Try saying','cn.tryDesc':'Paste one of these into the chat once connected. The AI picks a model, checks the cost and shows you the result link.',
+  'cn.needKey':'Create a key in step 1 and it fills in below automatically.','cn.loginFirst':'Sign in to create a key',
+  'cn.claudeWeb':'<b>Claude web, desktop and mobile</b>: Settings → Connectors → <b>Add custom connector</b> → name it “Vibe Studio”, paste the connection URL below and add it. Then turn Vibe Studio on from the tools menu in a chat.',
+  'cn.claudeCode':'<b>Claude Code</b>: run this once in your terminal.','cn.connUrl':'Connection URL (includes your key)','cn.cmd':'Command',
+  'cn.urlWarn':'This URL contains your key. Treat it like a password; if it leaks, revoke the key above.',
+  'cn.gptConn':'<b>ChatGPT connector</b>: Settings → Apps & Connectors → Advanced settings → turn on <b>Developer mode</b> → <b>Create</b> → use the connection URL below as the MCP server URL and choose “No authentication”.',
+  'cn.gptActions':'<b>Custom GPT actions</b>: Create a GPT → Configure → Create new action → <b>Import from URL</b> with the schema URL below, then set Authentication to API Key · Bearer and paste your key.',
+  'cn.schemaUrl':'Schema URL (OpenAPI)','cn.apiKey':'API key','cn.authHow':'Authentication: API Key → Auth Type: Bearer','cn.privacy':'Privacy policy URL (needed to publish a GPT)',
+  'cn.apiDesc':'Call it over HTTP from your own code or from automation tools (Make, Zapier, n8n…). Pass <code>wait</code> to get the result URL in the same call (up to 55 seconds).',
+  'cn.curl':'Example: make an image','cn.endpoints':'Endpoints','cn.e1':'models, prices, inputs','cn.e2':'credit balance','cn.e3':'estimate (free)','cn.e4':'start a job (wait optional)','cn.e5':'job status and result URL','cn.e6':'recent jobs','cn.e7':'upload a file for video tools',
+  'cn.other':'Other MCP apps','cn.otherDesc':'For Cursor, Windsurf, VS Code and other MCP apps, add the config below, or paste the connection URL into apps that only take a URL.','cn.cfg':'Config example (mcp.json)',
+  'cn.examples':'Make a 9:16 photo of a rainy Seoul street at night with Vibe Studio|Make a 5-second video of steam rising from a coffee cup with Vibe Studio. Tell me the cost first|How many Vibe Studio credits do I have left?|Read this script in a cheerful female voice: Hello, here is today’s special',
+  'cn.safety':'The AI is told to check the cost first and ask you before spending more than 100 credits. Failed generations are refunded automatically.'});
+Object.assign(I18N.ja,{'nav.connect':'AI連携（API・MCP）','cn.title':'ClaudeやChatGPTから直接つくる','cn.open':'AI連携を開く',
+  'cn.lead':'APIキーひとつで、Claude・ChatGPT・自動化ツールからスタジオに画像・動画・音声づくりを頼めます。クレジットはスタジオと共通です。',
+  'cn.s1':'下でAPIキーを作ります（表示は一度だけ）。','cn.s2':'使うAIアプリを選んで接続URLを貼り付けます。','cn.s3':'チャットで「Vibe Studioで〜を作って」と頼みます。',
+  'cn.keyTitle':'APIキーを作る','cn.appTitle':'AIアプリに接続','cn.tryTitle':'こう話しかけてみましょう','cn.tryDesc':'接続後、そのままチャットに貼り付けてください。AIがモデルを選び、費用を確認してから結果のURLを見せます。',
+  'cn.needKey':'ステップ1でキーを作ると、下の欄に自動で入ります。','cn.loginFirst':'ログインしてキーを作る',
+  'cn.claudeWeb':'<b>Claude（Web・デスクトップ・モバイル）</b>：設定 → コネクタ → <b>カスタムコネクタを追加</b> → 名前に「Vibe Studio」、URLに下の接続URLを貼って追加。チャットのツールメニューでVibe Studioをオンにします。',
+  'cn.claudeCode':'<b>Claude Code</b>：ターミナルで次のコマンドを一度実行します。','cn.connUrl':'接続URL（キー入り）','cn.cmd':'コマンド',
+  'cn.urlWarn':'このURLにはキーが入っています。パスワードと同じように扱い、漏れたら上でキーを無効にしてください。',
+  'cn.gptConn':'<b>ChatGPTコネクタ</b>：設定 → アプリとコネクタ → 詳細設定で<b>開発者モード</b>をオン → <b>作成</b> → MCPサーバーURLに下の接続URL、認証は「認証なし」を選びます。',
+  'cn.gptActions':'<b>GPTsのアクション</b>：GPTを作成 → 構成 → アクションを作成 → <b>URLからインポート</b>に下のスキーマURLを入れ、認証はAPIキー・Bearerを選んでキーを貼り付けます。',
+  'cn.schemaUrl':'スキーマURL（OpenAPI）','cn.apiKey':'APIキー','cn.authHow':'認証：API Key → Auth Type: Bearer','cn.privacy':'プライバシーポリシーURL（GPT公開時に必要）',
+  'cn.apiDesc':'自作プログラムや自動化ツール（Make、Zapier、n8nなど）からHTTPで呼び出せます。<code>wait</code>を付けると結果が出るまで（最大55秒）待ってURLを返します。',
+  'cn.curl':'例：画像を作る','cn.endpoints':'エンドポイント','cn.e1':'モデル・価格・入力一覧','cn.e2':'残りクレジット','cn.e3':'予想クレジット（消費なし）','cn.e4':'生成開始（waitで待機）','cn.e5':'作業状態・結果URL','cn.e6':'最近の作業','cn.e7':'ファイルのアップロード（動画ツール用）',
+  'cn.other':'その他のMCPアプリ','cn.otherDesc':'Cursor・Windsurf・VS CodeなどMCP対応アプリには下の設定を、URLだけ入れるアプリには接続URLを入れます。','cn.cfg':'設定例（mcp.json）',
+  'cn.examples':'Vibe Studioで雨の夜のソウルの街の写真を9:16で作って|Vibe Studioでコーヒーカップから湯気が立つ5秒動画を作って。先に費用を教えて|Vibe Studioのクレジットはあといくつ？|この台本を明るい女性の声で読んで：こんにちは、今日のおすすめです',
+  'cn.safety':'AIは作る前に費用を確認し、100クレジットを超えるときは先に確認するよう案内されています。失敗した生成は自動で返却されます。'});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -829,7 +883,7 @@ function route(){
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
   ({'':viewHome,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
-    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,settings:viewSettings,admin:viewAdmin})[r](v);
+    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,settings:viewSettings,connect:viewConnect,admin:viewAdmin})[r](v);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -1466,24 +1520,56 @@ function handlePaymentReturn(){
 }
 
 // ── 화면: 설정 (계정·언어·API 키·MCP) ─────────────────
-var MCP_URL=SB_URL+'/functions/v1/studio?mcp';
+var MCP_URL=SB_URL+'/functions/v1/studio/mcp',API_URL=SB_URL+'/functions/v1/studio/api/v1',OPENAPI_URL=SB_URL+'/functions/v1/studio/openapi.json';
+var LEGAL_URL=location.origin+location.pathname.replace(/[^/]*$/,'')+'legal.html';
 function viewSettings(v){
   if(!session){needLogin(v,'set.out');return;}
-  var cfg=JSON.stringify({mcpServers:{'vibe-studio':{type:'http',url:MCP_URL,headers:{Authorization:'Bearer vs_…'}}}},null,2);
   var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:820px">'+
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 12px;font-size:16px">'+t('set.account')+'</h2>'+
       '<div class="lbl">'+t('set.email')+'</div><div style="margin-bottom:12px">'+esc(session.user&&session.user.email||'')+'</div>'+
       '<div class="lbl">'+t('set.lang')+'</div><div class="chips langs"></div></section>'+
-    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('set.keys')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('set.keysDesc')+'</p>'+
-      '<form class="keyform" style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" maxlength="40" style="flex:1;min-width:180px" aria-label="'+esc(t('set.keyName'))+'" placeholder="'+esc(t('set.keyNamePh'))+'"><button class="btn primary" type="submit">'+t('set.create')+'</button></form>'+
-      '<div class="newkey"></div><div class="keys" style="margin-top:12px"></div></section>'+
-    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('set.mcp')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('set.mcpDesc')+'</p>'+
-      '<div class="lbl">'+t('set.mcpUrl')+'</div><div class="codebox"><code>'+esc(MCP_URL)+'</code><button class="btn" type="button" data-copy="'+esc(MCP_URL)+'">'+t('set.copy')+'</button></div>'+
-      '<div class="lbl" style="margin-top:12px">'+t('set.mcpConfig')+'</div><pre class="code">'+esc(cfg)+'</pre></section></div>');
+    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('nav.connect')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('cn.lead')+'</p>'+
+      '<a class="btn primary" href="#/connect">'+t('cn.open')+'</a></section></div>');
   v.appendChild(root);
   Object.keys(LANGS).forEach(function(c){var b=h('<button type="button" class="chip">'+LANGS[c]+'</button>');b.setAttribute('aria-pressed',String(c===LANG));b.onclick=function(){setLang(c);};$('.langs',root).appendChild(b);});
+}
+// ── 화면: AI 연결 (API·MCP) — 키 하나로 Claude·ChatGPT·스크립트에서 스튜디오를 쓴다
+function viewConnect(v){
+  var key=null,tab=ls('vstudio.cnTab')||'claude';
+  var root=h('<div class="connect">'+
+    '<section class="panel cn-hero"><h2>'+t('cn.title')+'</h2><p>'+t('cn.lead')+'</p><ol class="cn-steps"><li>'+t('cn.s1')+'</li><li>'+t('cn.s2')+'</li><li>'+t('cn.s3')+'</li></ol></section>'+
+    '<section class="panel cn-sec"><h3>1. '+t('cn.keyTitle')+'</h3><p class="muted">'+t('set.keysDesc')+'</p><div class="keyarea"></div></section>'+
+    '<section class="panel cn-sec"><h3>2. '+t('cn.appTitle')+'</h3><div class="vtabs cn-tabs" role="tablist"></div><div class="cn-body"></div></section>'+
+    '<section class="panel cn-sec"><h3>3. '+t('cn.tryTitle')+'</h3><p class="muted">'+t('cn.tryDesc')+'</p><div class="cn-ex"></div></section></div>');
+  v.appendChild(root);
   root.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;copy(b.dataset.copy);});
-  var keysBox=$('.keys',root);
+  var K=function(){return key||'vs_…';};
+  function box(label,text,note){return '<div class="lbl" style="margin-top:12px">'+label+'</div>'+(text.indexOf('\n')>=0?'<div class="cn-pre"><pre class="code">'+esc(text)+'</pre><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>':
+    '<div class="codebox"><code>'+esc(text)+'</code><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>')+(note?'<div class="small">'+note+'</div>':'');}
+  var TABS={
+    claude:function(){return '<p>'+t('cn.claudeWeb')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+      '<p style="margin-top:16px">'+t('cn.claudeCode')+'</p>'+box(t('cn.cmd'),'claude mcp add --transport http vibe-studio '+MCP_URL+' --header "Authorization: Bearer '+K()+'"');},
+    chatgpt:function(){return '<p>'+t('cn.gptConn')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+      '<p style="margin-top:16px">'+t('cn.gptActions')+'</p>'+box(t('cn.schemaUrl'),OPENAPI_URL)+box(t('cn.apiKey'),K(),t('cn.authHow'))+box(t('cn.privacy'),LEGAL_URL);},
+    api:function(){return '<p>'+t('cn.apiDesc')+'</p>'+box('Base URL',API_URL)+
+      box(t('cn.curl'),'curl -X POST '+API_URL+'/generate \\\n  -H "Authorization: Bearer '+K()+'" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"flux-schnell","params":{"prompt":"a cat in Seoul at night","aspect":"9:16"},"wait":30}\'')+
+      box(t('cn.endpoints'),'GET  /models          '+t('cn.e1')+'\nGET  /credits         '+t('cn.e2')+'\nPOST /estimate        '+t('cn.e3')+'\nPOST /generate        '+t('cn.e4')+'\nGET  /jobs/{id}?wait= '+t('cn.e5')+'\nGET  /jobs            '+t('cn.e6')+'\nPOST /uploads         '+t('cn.e7'))+
+      box('OpenAPI',OPENAPI_URL);},
+    other:function(){return '<p>'+t('cn.otherDesc')+'</p>'+box(t('cn.cfg'),JSON.stringify({mcpServers:{'vibe-studio':{type:'http',url:MCP_URL,headers:{Authorization:'Bearer '+K()}}}},null,2))+
+      box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'));}
+  };
+  var tabs=$('.cn-tabs',root);
+  [['claude','Claude'],['chatgpt','ChatGPT'],['api','REST API'],['other',t('cn.other')]].forEach(function(x){
+    var b=h('<button type="button" role="tab">'+esc(x[1])+'</button>');b.dataset.tab=x[0];b.onclick=function(){tab=x[0];ls('vstudio.cnTab',tab);paint();};tabs.appendChild(b);});
+  function paint(){$$('button',tabs).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.setAttribute('aria-selected',String(b.dataset.tab===tab));});
+    $('.cn-body',root).innerHTML=(key?'':'<div class="ctx" style="margin:10px 0"><span>'+t('cn.needKey')+'</span></div>')+(TABS[tab]||TABS.claude)();}
+  var ex=(t('cn.examples')||'').split('|');
+  $('.cn-ex',root).innerHTML='<ul class="cn-list">'+ex.map(function(x){return '<li><span>“'+esc(x)+'”</span><button class="btn ghost" type="button" data-copy="'+esc(x)+'">'+t('set.copy')+'</button></li>';}).join('')+'</ul><p class="small">'+t('cn.safety')+'</p>';
+  paint();
+  var area=$('.keyarea',root);
+  if(!session){area.innerHTML='<button class="btn primary" type="button">'+t('cn.loginFirst')+'</button>';$('button',area).onclick=function(){openLogin();};return;}
+  area.innerHTML='<form class="keyform" style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" maxlength="40" style="flex:1;min-width:180px" aria-label="'+esc(t('set.keyName'))+'" placeholder="'+esc(t('set.keyNamePh'))+'"><button class="btn primary" type="submit">'+t('set.create')+'</button></form><div class="newkey"></div><div class="keys" style="margin-top:12px"></div>';
+  var keysBox=$('.keys',area);
   function paintKeys(){
     rest('studio_api_keys?select=id,name,prefix,created_at,last_used_at,revoked_at&order=created_at.desc').then(function(rows){
       keysBox.innerHTML='';
@@ -1493,11 +1579,11 @@ function viewSettings(v){
         keysBox.appendChild(row);});
     }).catch(function(){keysBox.textContent=t('loadFail');});
   }
-  $('.keyform',root).onsubmit=function(e){e.preventDefault();var name=$('input',this).value.trim()||'MCP';
+  $('.keyform',area).onsubmit=function(e){e.preventDefault();var name=$('input',this).value.trim()||tab;
     fn('studio',{action:'apikey-create',name:name}).then(function(d){
-      var nk=$('.newkey',root);nk.innerHTML='';
+      key=d.key;var nk=$('.newkey',area);nk.innerHTML='';
       nk.appendChild(h('<div class="ctx" style="margin-top:12px;flex-wrap:wrap"><span style="color:var(--warn)">'+t('set.newKey')+'</span><div class="codebox" style="width:100%"><code>'+esc(d.key)+'</code><button class="btn" type="button" data-copy="'+esc(d.key)+'">'+t('set.copy')+'</button></div></div>'));
-      $('.keyform input',root).value='';paintKeys();
+      $('.keyform input',area).value='';paintKeys();paint();
     }).catch(function(er){toast(errText(er.code));});};
   paintKeys();
 }

@@ -3,7 +3,8 @@
 //
 // 시크릿: FAL_KEY (필수), STUDIO_WEBHOOK_SECRET (선택). SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY 는 플랫폼이 넣어 준다.
 // 배포:   supabase functions deploy studio --no-verify-jwt   (인증은 함수 안에서: 사용자 JWT, API 키, 웹훅 토큰)
-// 경로:   GET 카탈로그 · POST 생성/상태/삭제/API키/관리자 · ?webhook=fal (fal 완료 알림) · ?mcp (MCP 서버)
+// 경로:   GET 카탈로그 · POST 생성/상태/삭제/API키/관리자 · ?webhook=fal (fal 완료 알림)
+//         /mcp, /mcp/<API키> (MCP 서버) · /api/v1/* (REST API, GPT Actions) · /openapi.json
 // 주의:   fal 모델 ID는 자주 바뀐다. 배포 전에 https://fal.ai/models 에서 CATALOG의 endpoint를 확인할 것.
 
 // 운영 출처만 허용. 로컬 개발·테스트 출처는 STUDIO_DEV_ORIGINS(쉼표 구분)로만 켠다
@@ -236,14 +237,6 @@ async function userFromJwt(req: Request): Promise<User | null> {
   const u = await res.json().catch(() => null);
   return typeof u?.id === "string" ? { id: u.id, email: String(u.email ?? ""), emailConfirmed: !!(u.email_confirmed_at ?? u.confirmed_at) } : null;
 }
-async function userFromApiKey(req: Request): Promise<User | null> {
-  const m = (req.headers.get("authorization") ?? "").match(/^Bearer (vs_[0-9a-f]{40})$/);
-  if (!m) return null;
-  const rows = await db("/rest/v1/studio_api_keys?key_hash=eq." + await sha256(m[1]) + "&revoked_at=is.null&select=id,user_id");
-  if (!rows?.length) return null;
-  db("/rest/v1/studio_api_keys?id=eq." + rows[0].id, { method: "PATCH", body: { last_used_at: new Date().toISOString() } }).catch(() => {});
-  return { id: rows[0].user_id, email: "" };
-}
 
 const minute = new Map<string, { start: number; count: number }>();
 function underLimit(key: string): boolean {
@@ -263,7 +256,7 @@ function isMedia(v: unknown, type: "image" | "video"): boolean {
   return re.test(v) && v.length * 0.75 <= MAX_MEDIA_BYTES;
 }
 
-// ── 영상 길이 읽기 (MP4/MOV의 moov→mvhd). 올린 영상(data:) 또는 fal·우리 Storage 주소만 읽는다
+// ── 영상 길이 읽기 (MP4/MOV의 moov→mvhd). 올린 영상(data:) 또는 공개 https 주소 (IP·내부 주소는 거부)
 function mp4Seconds(b: Uint8Array): number | null {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const walk = (start: number, end: number, want: string): [number, number] | null => {
@@ -294,12 +287,13 @@ function mp4Seconds(b: Uint8Array): number | null {
     return Number.isFinite(sec) && sec > 0 ? sec : null;
   } catch { return null; }
 }
-function probeHostOk(u: string): boolean {
+function publicHttps(u: string): boolean {
   try {
     const x = new URL(u);
-    if (x.protocol !== "https:") return false;
-    const own = new URL(env("SUPABASE_URL")).hostname;
-    return x.hostname === own || x.hostname === "fal.media" || x.hostname.endsWith(".fal.media");
+    if (x.protocol !== "https:" || x.username || x.password || (x.port && x.port !== "443")) return false;
+    const h = x.hostname.toLowerCase();
+    if (!h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") || h.startsWith("[")) return false;   // IP 주소 금지
+    return !/(^|\.)(localhost|local|internal|intranet|lan|home|corp|svc|cluster)$/.test(h) && !h.endsWith(".supabase.internal");
   } catch { return false; }
 }
 const PROBE_MAX_BYTES = 60 * 1024 * 1024;
@@ -309,10 +303,10 @@ async function videoSeconds(v: unknown): Promise<number | null> {
   if (m) {
     try { return mp4Seconds(Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0))); } catch { return null; }
   }
-  if (!probeHostOk(v)) return null;
+  if (!publicHttps(v)) return null;
   try {
     const res = await fetch(v, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok || !res.body) return null;
+    if (!res.ok || !res.body || (res.url && !publicHttps(res.url))) return null;   // 내부 주소로 넘겨주는 리다이렉트 차단
     if (Number(res.headers.get("content-length") ?? 0) > PROBE_MAX_BYTES) return null;
     const buf = new Uint8Array(await res.arrayBuffer());
     return buf.length > PROBE_MAX_BYTES ? null : mp4Seconds(buf);
@@ -580,45 +574,282 @@ async function handleFalWebhook(req: Request, url: URL): Promise<Response> {
   return json("null", { ok: true });
 }
 
-// ── MCP (Streamable HTTP, JSON 응답). 인증: Authorization: Bearer vs_...
+// ── AI 에이전트 연동: REST API(/api/v1, GPT Actions·스크립트) + MCP(/mcp, Claude·ChatGPT). 인증은 API 키(vs_...)
+const API_VERSION = "1.1.0";
+const KEY_RE = /^vs_[0-9a-f]{40}$/;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function userFromKey(key: string): Promise<User | null> {
+  if (!KEY_RE.test(key)) return null;
+  const rows = await db("/rest/v1/studio_api_keys?key_hash=eq." + await sha256(key) + "&revoked_at=is.null&select=id,user_id");
+  if (!rows?.length) return null;
+  db("/rest/v1/studio_api_keys?id=eq." + rows[0].id, { method: "PATCH", body: { last_used_at: new Date().toISOString() } }).catch(() => {});
+  return { id: rows[0].user_id, email: "" };
+}
+// 헤더(Authorization: Bearer / X-API-Key) 또는 MCP 주소 끝의 키
+function keyFrom(req: Request, pathKey = ""): string {
+  const m = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(\S+)$/i);
+  return m?.[1] ?? req.headers.get("x-api-key") ?? pathKey;
+}
+
+// 작업이 끝날 때까지 최대 maxSec초 기다린다 (fal 상태를 직접 다시 확인)
+async function waitJob(user: string, id: string, maxSec: number): Promise<Row | null> {
+  const end = Date.now() + Math.min(55, Math.max(0, maxSec)) * 1000;
+  let [j] = await jobsStatus(user, [id]);
+  while (j && (j.status === "IN_QUEUE" || j.status === "IN_PROGRESS") && Date.now() + 3000 < end) {
+    await sleep(3000);
+    [j] = await jobsStatus(user, [id]);
+  }
+  return j ?? null;
+}
+function jobView(j: Row): Row {
+  const done = j.status === "COMPLETED";
+  return { id: j.id, model: j.model, kind: j.kind, status: j.status, cost: j.cost, refunded: !!j.refunded,
+    output_url: done ? j.output?.url ?? null : null, output_type: done ? j.output?.type ?? null : null,
+    error: j.error ?? null, created_at: j.created_at };
+}
+function estimate(modelId: string, params: Row): Row {
+  const m = BY_ID.get(modelId);
+  if (!m) return { error: "unknown_model" };
+  const [v, err] = validate(m, params ?? {});
+  if (err && !err.endsWith("_video")) return { error: err };
+  if (m.probe) return { model: m.id, credits: null, note: "Billed by the uploaded video's length: " + costLabel(m) };
+  return { model: m.id, credits: costOf(m, v), unit_price: costLabel(m) };
+}
+function costLabel(m: Model): string {
+  const p = m.price, u = p.unit === "second" ? " credits/second" : p.unit === "minute" ? " credits/minute" : p.unit === "kchar" ? " credits/1000 chars" : " credits";
+  return p.by ? Object.entries(p.table ?? {}).map(([k, r]) => k + ": " + r + u).join(", ") : p.base + u;
+}
+function modelsForAgents(kind?: string) {
+  return CATALOG.filter((m) => !kind || m.kind === kind).map((m) => ({
+    id: m.id, kind: m.kind, name: m.label, description: m.desc, price: costLabel(m),
+    tab: m.mode ?? (m.kind === "video" ? "text-or-image-to-video" : undefined),
+    params: m.fields.map((f) => ({ key: f.key, type: f.type === "image" || f.type === "video" ? f.type + "_url" : f.type,
+      required: !!f.required, label: f.label, options: f.options, default: f.default, max_length: f.type === "text" ? f.max : undefined })),
+  }));
+}
+async function creditsOf(user: string): Promise<number> {
+  return (await db("/rest/v1/studio_profiles?user_id=eq." + user + "&select=credits"))[0]?.credits ?? 0;
+}
+
+// 외부 파일을 우리 Storage로 올린다 (영상 도구 입력용). data: URL 또는 공개 https 주소
+const UPLOAD_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "audio/mpeg": "mp3", "audio/wav": "wav" };
+const uploadsPerMin = new Map<string, { start: number; count: number }>();
+async function uploadMedia(user: string, src: string): Promise<Row> {
+  const now = Date.now(), u = uploadsPerMin.get(user);
+  if (!u || now - u.start >= 60000) uploadsPerMin.set(user, { start: now, count: 1 });
+  else if (++u.count > 10) return { error: "rate_limited" };   // 저장 공간 남용 방지: 1분에 10개
+  let bytes: Uint8Array, ctype = "";
+  const m = typeof src === "string" ? src.match(/^data:([\w/+.-]+);base64,(.*)$/s) : null;
+  if (m) {
+    ctype = m[1];
+    try { bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)); } catch { return { error: "invalid_data" }; }
+  } else {
+    if (typeof src !== "string" || !publicHttps(src)) return { error: "invalid_url" };
+    try {
+      const res = await fetch(src, { signal: AbortSignal.timeout(30000) });
+      if (!res.ok || (res.url && !publicHttps(res.url))) return { error: "fetch_failed" };
+      if (Number(res.headers.get("content-length") ?? 0) > UPLOAD_MAX) return { error: "too_large" };
+      ctype = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+      if (!UPLOAD_TYPES[ctype]) {   // 서버가 형식을 안 알려 주면 확장자로 판단
+        const ext = new URL(src).pathname.toLowerCase().match(/\.(png|jpe?g|webp|mp4|mov|webm|mp3|wav)$/)?.[1];
+        const byExt: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", wav: "audio/wav" };
+        if (ext) ctype = byExt[ext];
+      }
+      bytes = new Uint8Array(await res.arrayBuffer());
+    } catch { return { error: "fetch_failed" }; }
+  }
+  const ext = UPLOAD_TYPES[ctype];
+  if (!ext) return { error: "unsupported_type", allowed: Object.keys(UPLOAD_TYPES) };
+  if (bytes.length > UPLOAD_MAX) return { error: "too_large" };
+  const path = "uploads/" + user + "/" + crypto.randomUUID() + "." + ext;
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const up = await fetch(env("SUPABASE_URL") + "/storage/v1/object/studio-outputs/" + path, {
+    method: "POST", headers: { Authorization: "Bearer " + key, apikey: key, "Content-Type": ctype }, body: bytes, signal: AbortSignal.timeout(60000),
+  });
+  if (!up.ok) return { error: "storage_failed" };
+  return { url: env("SUPABASE_URL") + "/storage/v1/object/public/studio-outputs/" + path, type: ctype, bytes: bytes.length };
+}
+const UPLOAD_MAX = 50 * 1024 * 1024;
+
+// ── REST API
+function apiJson(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), { status, headers: {
+    "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-api-key", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+}
+const API_ERRORS: Record<string, string> = {
+  unauthorized: "Send your Vibe Studio API key as 'Authorization: Bearer vs_...'. Create one in the studio under AI 연결 / Connect AI.",
+  insufficient_credits: "Not enough credits. Top up in the studio (Credits page).",
+  too_many_running: "Too many jobs running at once. Wait for one to finish.",
+  rate_limited: "Too many requests. Slow down.", not_configured: "Generation is not enabled on this server yet.",
+  unknown_model: "Unknown model. Call GET /models.", video_unreadable: "Could not read the video length. Use a public MP4/MOV URL.",
+  blocked_content: "The prompt contains prohibited content.", budget_reached: "Monthly free-usage limit reached.",
+};
+const apiErr = (code: string, status: number, extra: Row = {}) => apiJson({ error: code, message: API_ERRORS[code] ?? code, ...extra }, status);
+
+async function handleApi(req: Request, sub: string): Promise<Response> {
+  if (req.method === "OPTIONS") return apiJson({ ok: true });
+  if (sub === "/openapi.json" || sub === "/api/v1/openapi.json") return apiJson(openApiSpec());
+  const user = await userFromKey(keyFrom(req));
+  if (!user) return apiErr("unauthorized", 401);
+  if (!underLimit(user.id)) return apiErr("rate_limited", 429);
+  const url = new URL(req.url);
+  const route = sub.replace(/^\/api\/v1/, "") || "/";
+  let b: Row = {};
+  if (req.method === "POST") {
+    const text = await req.text();
+    if (text.length > MAX_MEDIA_BYTES * 1.4 + 50000) return apiErr("payload_too_large", 413);
+    try { b = text ? JSON.parse(text) : {}; } catch { return apiErr("invalid_json", 400); }
+    if (!b || typeof b !== "object" || Array.isArray(b)) return apiErr("invalid_json", 400);
+  }
+  const wait = (x: unknown) => Math.min(55, Math.max(0, Number(x) || 0));
+  if (req.method === "GET" && route === "/models") return apiJson({ models: modelsForAgents(url.searchParams.get("kind") ?? undefined) });
+  if (req.method === "GET" && route === "/credits") return apiJson({ credits: await creditsOf(user.id) });
+  if (req.method === "POST" && route === "/estimate") {
+    const e = estimate(String(b.model ?? ""), (b.params ?? {}) as Row);
+    return e.error ? apiErr(String(e.error), 400) : apiJson(e);
+  }
+  if (req.method === "POST" && route === "/uploads") {
+    const r = await uploadMedia(user.id, String(b.url ?? b.data ?? ""));
+    return r.error ? apiErr(String(r.error), 400, r) : apiJson(r);
+  }
+  if (req.method === "POST" && route === "/generate") {
+    if (!env("FAL_KEY")) return apiErr("not_configured", 503);
+    const r = await createJob(user.id, String(b.model ?? ""), (b.params ?? {}) as Row);
+    if (r.status !== 200) return apiErr(String(r.body.error), r.status, r.body);
+    const w = wait(b.wait);
+    const j = w ? await waitJob(user.id, r.body.job.id, w) : r.body.job;
+    return apiJson({ job: jobView(j ?? r.body.job), balance: r.body.balance });
+  }
+  if (req.method === "GET" && route === "/jobs") {
+    const n = Math.min(50, Math.max(1, Number(url.searchParams.get("limit")) || 10));
+    const rows = await db("/rest/v1/studio_jobs?user_id=eq." + user.id + "&deleted_at=is.null&order=created_at.desc&limit=" + n + "&select=" + PUBLIC_JOB);
+    return apiJson({ jobs: rows.map(jobView) });
+  }
+  const jm = route.match(/^\/jobs\/([0-9a-f-]{36})$/);
+  if (req.method === "GET" && jm) {
+    const j = await waitJob(user.id, jm[1], wait(url.searchParams.get("wait")));
+    return j ? apiJson({ job: jobView(j) }) : apiErr("not_found", 404);
+  }
+  return apiErr("not_found", 404);
+}
+
+function openApiSpec(): Row {
+  const ids = CATALOG.map((m) => m.id);
+  const job = { type: "object", properties: {
+    id: { type: "string" }, model: { type: "string" }, kind: { type: "string" },
+    status: { type: "string", enum: ["IN_QUEUE", "IN_PROGRESS", "COMPLETED", "FAILED"] }, cost: { type: "integer" },
+    refunded: { type: "boolean" }, output_url: { type: ["string", "null"] }, output_type: { type: ["string", "null"] },
+    error: { type: ["string", "null"] }, created_at: { type: "string" } } };
+  const genBody = { type: "object", required: ["model", "params"], properties: {
+    model: { type: "string", enum: ids, description: "Model id. Call listModels to see each model's params and price." },
+    params: { type: "object", additionalProperties: true, description: "Inputs keyed by the model's param keys, e.g. {\"prompt\":\"...\",\"aspect\":\"9:16\",\"duration\":5}. Image/video inputs are public https URLs." },
+    wait: { type: "integer", minimum: 0, maximum: 55, description: "Seconds to wait for the result before returning (images usually finish in ~10s)." } } };
+  const ok = (schema: Row, d = "OK") => ({ "200": { description: d, content: { "application/json": { schema } } } });
+  return {
+    openapi: "3.1.0",
+    info: { title: "Vibe Studio API", version: API_VERSION,
+      description: "Create AI images, videos, voice and music with Vibe Studio credits. Credits are charged when a job starts and refunded automatically if it fails." },
+    servers: [{ url: env("SUPABASE_URL") + "/functions/v1/studio/api/v1" }],
+    components: { securitySchemes: { apiKey: { type: "http", scheme: "bearer", description: "Vibe Studio API key (vs_...)" } }, schemas: { Job: job } },
+    security: [{ apiKey: [] }],
+    paths: {
+      "/models": { get: { operationId: "listModels", summary: "List models with prices and input params",
+        parameters: [{ name: "kind", in: "query", required: false, schema: { type: "string", enum: ["image", "video", "audio", "tool"] } }],
+        responses: ok({ type: "object", properties: { models: { type: "array", items: { type: "object" } } } }) } },
+      "/credits": { get: { operationId: "getCredits", summary: "Get the credit balance", responses: ok({ type: "object", properties: { credits: { type: "integer" } } }) } },
+      "/estimate": { post: { operationId: "estimateCost", summary: "Estimate credits for a request without charging",
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["model"], properties: { model: { type: "string", enum: ids }, params: { type: "object", additionalProperties: true } } } } } },
+        responses: ok({ type: "object", properties: { credits: { type: ["integer", "null"] }, unit_price: { type: "string" } } }) } },
+      "/generate": { post: { operationId: "generate", summary: "Start a generation (optionally wait for the result)",
+        requestBody: { required: true, content: { "application/json": { schema: genBody } } },
+        responses: ok({ type: "object", properties: { job: { $ref: "#/components/schemas/Job" }, balance: { type: "integer" } } }) } },
+      "/jobs": { get: { operationId: "listJobs", summary: "List recent jobs",
+        parameters: [{ name: "limit", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 50 } }],
+        responses: ok({ type: "object", properties: { jobs: { type: "array", items: { $ref: "#/components/schemas/Job" } } } }) } },
+      "/jobs/{id}": { get: { operationId: "getJob", summary: "Get a job; set wait to block until it finishes",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }, { name: "wait", in: "query", required: false, schema: { type: "integer", minimum: 0, maximum: 55 } }],
+        responses: ok({ type: "object", properties: { job: { $ref: "#/components/schemas/Job" } } }) } },
+      "/uploads": { post: { operationId: "uploadMedia", summary: "Copy an image/video/audio (public URL or data URL) into studio storage and get a URL to use as input",
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: { url: { type: "string" }, data: { type: "string", description: "data:<type>;base64,..." } } } } } },
+        responses: ok({ type: "object", properties: { url: { type: "string" } } }) } },
+    },
+  };
+}
+
+// ── MCP (Streamable HTTP, JSON 응답)
+const RO = { readOnlyHint: true, openWorldHint: false };
 const MCP_TOOLS = [
-  { name: "list_models", description: "List available image, video, audio and tool models with credit prices and input fields.",
+  { name: "list_models", title: "List models", annotations: RO,
+    description: "List Vibe Studio models (image, video, audio, tool) with credit prices and the params each one accepts. Call this first to choose a model.",
     inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["image", "video", "audio", "tool"] } } } },
-  { name: "get_credits", description: "Get the current credit balance.", inputSchema: { type: "object", properties: {} } },
-  { name: "generate", description: "Start a generation job. Credits are charged up front and refunded automatically if it fails. Poll with get_job.",
+  { name: "get_credits", title: "Credit balance", annotations: RO, description: "Get the user's current credit balance.", inputSchema: { type: "object", properties: {} } },
+  { name: "estimate_cost", title: "Estimate cost", annotations: RO, description: "Estimate how many credits a generation will cost. Nothing is charged.",
+    inputSchema: { type: "object", required: ["model"], properties: { model: { type: "string" }, params: { type: "object" } } } },
+  { name: "generate", title: "Generate", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    description: "Create an image, video, voice or music. Spends credits (refunded automatically on failure). " +
+      "Pass params keyed by the model's param keys from list_models; image/video inputs are public https URLs. " +
+      "By default waits up to 45 seconds and returns the result URL; long videos may still be running, then call get_job with wait_seconds.",
     inputSchema: { type: "object", required: ["model", "params"], properties: {
-      model: { type: "string", description: "Model id from list_models, e.g. seedance-fast, flux-dev, tts" },
-      params: { type: "object", description: "Field values keyed by field key from list_models (prompt, image (https URL), aspect, duration, ...)" } } } },
-  { name: "get_job", description: "Get a job's status and, when completed, the output URL.",
-    inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" } } } },
-  { name: "list_jobs", description: "List recent jobs.", inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50 } } } },
+      model: { type: "string", description: "Model id, e.g. flux-schnell, seedream, seedance-fast, kling, tts, remove-bg" },
+      params: { type: "object", description: "e.g. {\"prompt\":\"a cat in Seoul at night\",\"aspect\":\"9:16\",\"duration\":5}" },
+      wait_seconds: { type: "integer", minimum: 0, maximum: 55, default: 45 } } } },
+  { name: "get_job", title: "Get job", annotations: RO, description: "Get a job's status and, when COMPLETED, its output URL. Set wait_seconds to wait for it to finish.",
+    inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, wait_seconds: { type: "integer", minimum: 0, maximum: 55, default: 30 } } } },
+  { name: "list_jobs", title: "Recent jobs", annotations: RO, description: "List the user's recent jobs with output URLs.",
+    inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50 } } } },
+  { name: "upload_media", title: "Upload media", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    description: "Copy an image, video or audio from a public URL into studio storage and return a stable URL to use as a model input (e.g. for video edit, motion, dubbing).",
+    inputSchema: { type: "object", required: ["url"], properties: { url: { type: "string" } } } },
 ];
-async function mcpCall(user: string, name: string, a: Row): Promise<Row> {
-  if (name === "list_models") return catalogPublic().filter((m) => !a.kind || m.kind === a.kind);
-  if (name === "get_credits") return { credits: (await db("/rest/v1/studio_profiles?user_id=eq." + user + "&select=credits"))[0]?.credits ?? 0 };
+function summary(j: Row): string {
+  if (j.status === "COMPLETED") return "Done (" + j.cost + " credits). " + (j.output_type ?? "file") + ": " + j.output_url;
+  if (j.status === "FAILED") return "Failed: " + (j.error ?? "error") + (j.refunded ? " (credits refunded)" : "");
+  return "Still " + j.status + ". Call get_job with id " + j.id + " and wait_seconds to get the result.";
+}
+async function mcpCall(user: string, name: string, a: Row): Promise<[string, Row]> {
+  if (name === "list_models") return ["", { models: modelsForAgents(a.kind ? String(a.kind) : undefined) }];
+  if (name === "get_credits") return ["", { credits: await creditsOf(user) }];
+  if (name === "estimate_cost") {
+    const e = estimate(String(a.model ?? ""), (a.params ?? {}) as Row);
+    if (e.error) throw new Error(String(e.error));
+    return ["", e];
+  }
   if (name === "generate") {
     if (!underLimit(user)) throw new Error("rate_limited");
+    if (!env("FAL_KEY")) throw new Error("not_configured");
     const r = await createJob(user, String(a.model ?? ""), (a.params ?? {}) as Row);
-    if (r.status !== 200) throw new Error(String(r.body.error));
-    return r.body;
+    if (r.status !== 200) throw new Error(String(r.body.error) + (API_ERRORS[r.body.error] ? ": " + API_ERRORS[r.body.error] : ""));
+    const w = a.wait_seconds === undefined ? 45 : Number(a.wait_seconds) || 0;
+    const j = jobView((w ? await waitJob(user, r.body.job.id, w) : null) ?? r.body.job);
+    return [summary(j), { job: j, balance: r.body.balance }];
   }
   if (name === "get_job") {
-    const [j] = await jobsStatus(user, [String(a.id ?? "")]);
-    if (!j) throw new Error("not_found");
-    return j;
+    if (!UUID_RE.test(String(a.id ?? ""))) throw new Error("invalid_id");
+    const j0 = await waitJob(user, String(a.id), a.wait_seconds === undefined ? 30 : Number(a.wait_seconds) || 0);
+    if (!j0) throw new Error("not_found");
+    const j = jobView(j0);
+    return [summary(j), { job: j }];
   }
   if (name === "list_jobs") {
     const n = Math.min(50, Math.max(1, Number(a.limit) || 10));
-    return (await db("/rest/v1/studio_jobs?user_id=eq." + user + "&deleted_at=is.null&order=created_at.desc&limit=" + n + "&select=" + PUBLIC_JOB));
+    const rows = await db("/rest/v1/studio_jobs?user_id=eq." + user + "&deleted_at=is.null&order=created_at.desc&limit=" + n + "&select=" + PUBLIC_JOB);
+    return ["", { jobs: rows.map(jobView) }];
+  }
+  if (name === "upload_media") {
+    const r = await uploadMedia(user, String(a.url ?? ""));
+    if (r.error) throw new Error(String(r.error));
+    return ["Uploaded: " + r.url, r];
   }
   throw new Error("unknown_tool");
 }
-async function handleMcp(req: Request): Promise<Response> {
+async function handleMcp(req: Request, pathKey: string): Promise<Response> {
   const origin = req.headers.get("origin");
   const o = origin && SITE_ORIGINS.has(origin) ? origin : "*";
   if (req.method === "OPTIONS") return json(o, { ok: true });
   if (req.method !== "POST") return json(o, { error: "method_not_allowed" }, 405, { Allow: "POST" });
-  const user = await userFromApiKey(req);
+  const user = await userFromKey(keyFrom(req, pathKey));
   // deno-lint-ignore no-explicit-any
   let msg: any;
   try { msg = JSON.parse(await req.text()); } catch {
@@ -630,17 +861,19 @@ async function handleMcp(req: Request): Promise<Response> {
   const fail = (code: number, message: string, status = 200) => json(o, { jsonrpc: "2.0", id, error: { code, message } }, status);
   if (msg?.method === "initialize") {
     return reply({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "vibe-studio", version: "1.0.0" },
-      instructions: "Generate images, video, voice and music with Vibe Studio credits. Call list_models first, then generate, then poll get_job until COMPLETED." });
+      serverInfo: { name: "vibe-studio", title: "Vibe Studio", version: API_VERSION },
+      instructions: "Vibe Studio makes AI images, videos, voice and music and charges the user's credits. " +
+        "Use list_models to pick a model and its params, estimate_cost for anything expensive (video), then generate. " +
+        "generate waits for the result and returns an output URL; show that URL to the user. Ask before spending more than ~100 credits." });
   }
   if (typeof msg?.method === "string" && msg.method.startsWith("notifications/")) return new Response(null, { status: 202, headers: { "Access-Control-Allow-Origin": o } });
   if (msg?.method === "ping") return reply({});
-  if (!user) return fail(-32001, "Unauthorized: send Authorization: Bearer <Vibe Studio API key>", 401);
+  if (!user) return fail(-32001, "Unauthorized: use the connection URL with your key, or send Authorization: Bearer <Vibe Studio API key>", 401);
   if (msg?.method === "tools/list") return reply({ tools: MCP_TOOLS });
   if (msg?.method === "tools/call") {
     try {
-      const out = await mcpCall(user.id, String(msg.params?.name ?? ""), (msg.params?.arguments ?? {}) as Row);
-      return reply({ content: [{ type: "text", text: JSON.stringify(out, null, 2) }] });
+      const [text, out] = await mcpCall(user.id, String(msg.params?.name ?? ""), (msg.params?.arguments ?? {}) as Row);
+      return reply({ content: [{ type: "text", text: (text ? text + "\n\n" : "") + JSON.stringify(out, null, 2) }], structuredContent: out });
     } catch (e) {
       return reply({ content: [{ type: "text", text: "Error: " + (e instanceof Error ? e.message : String(e)) }], isError: true });
     }
@@ -683,7 +916,10 @@ Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   try {
     if (url.searchParams.get("webhook") === "fal") return await handleFalWebhook(req, url);
-    if (url.searchParams.has("mcp") || url.pathname.endsWith("/mcp")) return await handleMcp(req);
+    const sub = (url.pathname.match(/\/studio(\/.*)?$/)?.[1] ?? "").replace(/\/+$/, "");
+    const mk = sub.match(/^\/mcp(?:\/(vs_[0-9a-f]{40}))?$/);
+    if (url.searchParams.has("mcp") || mk) return await handleMcp(req, mk?.[1] ?? "");
+    if (sub.startsWith("/api/") || sub === "/openapi.json") return await handleApi(req, sub);
   } catch (e) {
     console.error("studio hook/mcp error", e instanceof Error ? e.message : e);
     return json("*", { error: "unavailable" }, 503);
