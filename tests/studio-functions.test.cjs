@@ -383,6 +383,8 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.deepEqual(r.data.result.tools.map((x) => x.name), ['list_models', 'get_credits', 'estimate_cost', 'generate', 'get_job', 'list_jobs', 'upload_media']);
     assert.equal(r.data.result.tools.find((x) => x.name === 'list_models').annotations.readOnlyHint, true);
     r = await mcp({ method: 'tools/list' }, '/vs_' + 'f'.repeat(40)); assert.equal(r.status, 401);
+    r = await call('POST', { jsonrpc: '2.0', id: 9, method: 'tools/list' }, 'some-oauth-token', null, 'functions/v1/studio/mcp/' + k);
+    assert.equal(r.status, 200, 'URL key wins over a foreign bearer token');
     r = await mcp({ method: 'tools/list' }, ''); assert.equal(r.status, 401);
     r = await mcp({ method: 'tools/call', params: { name: 'estimate_cost', arguments: { model: 'veo', params: { prompt: 'x', duration: 8 } } } }, '/' + k);
     assert.equal(r.data.result.structuredContent.credits, 160);

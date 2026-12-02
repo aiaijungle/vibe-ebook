@@ -588,7 +588,7 @@ async function userFromKey(key: string): Promise<User | null> {
 }
 // 헤더(Authorization: Bearer / X-API-Key) 또는 MCP 주소 끝의 키
 function keyFrom(req: Request, pathKey = ""): string {
-  const m = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(\S+)$/i);
+  const m = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(vs_\S+)$/i);   // 앱이 자기 토큰을 보내도 주소의 키를 쓴다
   return m?.[1] ?? req.headers.get("x-api-key") ?? pathKey;
 }
 
