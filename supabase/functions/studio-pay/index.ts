@@ -35,8 +35,9 @@ const PACKAGES = [
   { id: "studio", credits: 3500, price: { USD: "55.00", KRW: "72900", JPY: "8100" }, badge: "best" },
 ];
 const PLANS = [
-  { id: "monthly-basic", credits: 600, price: { USD: "12.00", JPY: "1700" } },
-  { id: "monthly-pro", credits: 2000, price: { USD: "35.00", JPY: "5000" }, badge: "popular" },
+  // 구독은 1회 충전보다 크레딧 단가가 낮게: 베이직 $0.0171, 프로 $0.0159 (충전 $0.0157~0.02). 마진 50% 이상 유지
+  { id: "monthly-basic", credits: 700, price: { USD: "12.00", JPY: "1700" } },
+  { id: "monthly-pro", credits: 2200, price: { USD: "35.00", JPY: "5000" }, badge: "popular" },
 ];
 type Currency = "USD" | "KRW" | "JPY";
 const ZERO_DECIMAL = new Set(["KRW", "JPY"]);
@@ -198,7 +199,7 @@ async function pp(path: string, method = "GET", body?: unknown): Promise<{ ok: b
   return { ok: res.ok, status: res.status, data: text ? JSON.parse(text) : {} };
 }
 async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
-  const planKey = "plan:" + plan.id + ":" + plan.price.USD;
+  const planKey = "plan:" + plan.id + ":" + plan.price.USD + ":" + plan.credits;   // 가격·크레딧이 바뀌면 새 PayPal 플랜
   const saved = await setting(ppKey(planKey));
   if (saved) return saved;
   let product = await setting(ppKey("product"));

@@ -161,6 +161,25 @@ async function catalog() {
     await page.waitForSelector('.model:has-text("Kling")');
     const lbls = await page.locator('.fields .lbl').allTextContents(); assert(!lbls.some((x) => /이미지/.test(x)), 'text→video hides the start image: ' + lbls.join('|'));
   });
+  await step('presets: chosen camera moves are added to the prompt', async () => {
+    await page.click('.vtabs button:has-text("텍스트 → 비디오")'); await page.waitForSelector('.presetbox');
+    await page.click('.model:has-text("Seedance 2.0 Fast")');
+    await page.click('.presetbox .chip:has-text("드론 항공샷")'); await page.click('.presetbox .chip:has-text("골든아워")');
+    await page.click('.presetbox .chip:has-text("골든아워")');   // 다시 누르면 해제
+    await page.fill('#f_prompt', '바닷가 마을'); await page.click('.form .go');
+    await page.waitForFunction(() => /남은 크레딧/.test(document.querySelector('.form .note').textContent));
+    assert.equal(st.lastGenerate.params.prompt, '바닷가 마을\n\nStyle: sweeping aerial drone shot');
+  });
+  await step('gallery remix: prompt is prefilled in the studio', async () => {
+    await page.goto(URL0 + '#/'); await page.waitForSelector('.remix[data-remix="hf_perfume"]');
+    await page.click('.remix[data-remix="hf_perfume"]'); await page.waitForSelector('#f_prompt');
+    assert.match(await page.inputValue('#f_prompt'), /^Luxury perfume bottle/);
+    assert.equal(await page.getAttribute('.model[aria-pressed="true"]', 'data-model'), 'seedance-fast');
+    assert(await page.isVisible('.chip[aria-pressed="true"]:has-text("9:16")'));
+    await page.goto(URL0 + '#/'); await page.click('.remix[data-remix="im_supercar"]'); await page.waitForSelector('#f_prompt');
+    assert.match(await page.inputValue('#f_prompt'), /red supercar/); assert.equal(await page.textContent('#title'), '이미지 스튜디오');
+    await page.goto(URL0 + '#/video'); await page.waitForSelector('.model[data-model="seedance-fast"]');
+  });
   await step('insufficient credits blocked client-side', async () => {
     await page.click('.model[data-model="seedance-pro"]'); await page.click('.chip:text-is("15")'); await page.click('.chip:text-is("1080p")');
     assert.match(await page.textContent('.cv'), /^1,365 크레딧/);
@@ -202,7 +221,7 @@ async function catalog() {
   await step('credits page: Toss KRW first in Korean, ledger, plans', async () => {
     await page.goto(URL0 + '#/credits'); await page.waitForSelector('.methods .chip');
     assert.equal(await page.textContent('.methods .chip[aria-pressed="true"]'), '카드·간편결제 (원화)');
-    assert.equal(await page.locator('.packs').first().locator('.pack').count(), 2);
+    assert.equal(await page.locator('.topup .pack').count(), 2);
     assert(await page.isVisible('.pack:has-text("₩19,900")')); assert(await page.isVisible('td:has-text("가입 보너스")'));
     assert.equal(await page.locator('.subsec .pack').count(), 2);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'credits-ko.png'), fullPage: true });
@@ -211,7 +230,7 @@ async function catalog() {
     await page.click('.methods .chip:has-text("Stripe")');
     assert(await page.isVisible('.pack:has-text("$15.00")'));
     const before = Number((await page.textContent('#creditNum')).replace(/,/g, ''));
-    await page.click('.packs >> nth=0 >> .pack:has-text("$15.00")'); await page.click('.payzone .go');
+    await page.click('.topup .pack:has-text("$15.00")'); await page.click('.payzone .go');
     await page.waitForFunction((b) => Number(document.querySelector('#creditNum').textContent.replace(/,/g, '')) === b + 1000, before, { timeout: 15000 });
     assert(st.payCalls.some((c) => c.action === 'stripe-confirm' && c.sessionId === 'cs_test_returnedsession'));
     assert(!page.url().includes('stripe='), 'return params cleaned');
@@ -258,6 +277,14 @@ async function catalog() {
       assert.equal(await pp.locator('.subsec .pack').count(), 2);
       await pp.click('.subsec .pack:has-text("$9.00") button'); await pp.waitForSelector('.subsec .fake-pp');
       assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'monthly-basic'));
+      // 구독 카드: 1회 충전보다 싸다는 표시와 혜택, 결제 안심 문구
+      assert.match(await pp.textContent('.subsec .pack:has-text("$25.00") .save'), /최대 \d+% 저렴/);
+      assert.equal(await pp.locator('.subsec .pack').first().locator('.perks li').count(), 3);
+      assert(await pp.isVisible('.trust a[href*="doc=refund"]'));
+      // 팩을 고르면 결제 버튼 위에 무엇을 사는지 요약
+      await pp.click('.topup .pack:has-text("1,000 cr")');
+      await pp.waitForSelector('.payzone .paysum'); assert.match(await pp.textContent('.payzone .paysum'), /1,000 cr.*\$15\.00/);
+      assert.equal(await pp.locator('.subsec .pack').count(), 2); assert(await pp.isVisible('.subsec .pack:has-text("/월")'), 'picking a pack must not replace the plans');
       if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'credits-paypal.png'), fullPage: true });
     });
     await pp.close();

@@ -425,18 +425,19 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     let r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(r.data.customId, 'user-1');
     assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '12.00');
+    assert.equal(state.lastPlan.name, 'Vibe Studio 700 credits / month');
     assert.equal(state.hookBody.url, 'https://sb.test/functions/v1/studio-pay?webhook=paypal');
     r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(state.ppProducts, 1); assert.equal(state.ppPlans, 1); assert.equal(state.ppHooks, 1);
     state.ppTx = [{ id: '8DE73622N1745201Y', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } }];
     r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' });
-    assert.equal(r.data.ok, true); assert.equal(state.credits, 650); assert.equal(state.subs['I-SUB1AB'].provider, 'paypal');
-    await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 650);
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 750); assert.equal(state.subs['I-SUB1AB'].provider, 'paypal');
+    await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 750);
     // 다음 달: 웹훅은 판매 ID만 믿고 PayPal에 다시 확인
     state.ppTx.push({ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } });
     r = await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M', amount: { total: '9999' } } }, null, null, '?webhook=paypal');
-    assert.equal(r.status, 200); assert.equal(state.credits, 1250);
-    await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal'); assert.equal(state.credits, 1250);
+    assert.equal(r.status, 200); assert.equal(state.credits, 1450);
+    await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal'); assert.equal(state.credits, 1450);
     r = await call('POST', { action: 'paypal-sub-cancel' }); assert.equal(r.data.ok, true); assert(state.ppCanceled); assert.equal(state.subs['I-SUB1AB'].status, 'canceled');
   });
   await t('paypal subscription: another user\'s subscription is rejected, underpaid tx ignored', async () => {
@@ -507,7 +508,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
       s = signed({ type: 'invoice.paid', data: { object: { id: inv, subscription: 'sub_1', amount_paid: 900, currency: 'usd', lines: { data: [{ period: { end: 1800000000 } }] } } } });
       await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
     }
-    assert.equal(state.credits, 350 + 600 * 2);
+    assert.equal(state.credits, 350 + 700 * 2);
     s = signed({ type: 'customer.subscription.deleted', data: { object: { id: 'sub_1', status: 'canceled' } } });
     await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
     assert.equal(state.subs.sub_1.status, 'canceled');
