@@ -20,6 +20,7 @@ async function catalog() {
 (async () => {
   const CAT = await catalog();
   const srv = spawn('python3', ['-m', 'http.server', '8000', '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
+  process.on('exit', () => { try { srv.kill(); } catch (e) { /* 이미 종료 */ } });   // 실패로 끝나도 서버를 남기지 않는다
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch();
   const errors = []; let pass = 0;

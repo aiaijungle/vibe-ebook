@@ -340,6 +340,7 @@ function blockedText(v: Record<string, unknown>): boolean {
 }
 
 // ── 월 원가 한도: studio_settings.monthly_budget_usd (1크레딧 = fal 원가 최대 $0.0075 로 환산, 보수적)
+// 무료 사용자(결제 이력 없음)의 이번 달 사용분에만 적용한다. 결제한 고객은 막지 않는다.
 const USD_PER_CREDIT = 0.0075;
 let budgetCache: { at: number; credits: number | null } | null = null;
 async function monthlyBudgetCredits(): Promise<number | null> {
@@ -350,11 +351,12 @@ async function monthlyBudgetCredits(): Promise<number | null> {
   budgetCache = { at: Date.now(), credits };
   return credits;
 }
-async function overBudget(cost: number): Promise<boolean> {
+async function overBudget(user: string, cost: number): Promise<boolean> {
   try {
     const limit = await monthlyBudgetCredits();
     if (limit === null) return false;
-    const used = Number(await rpc("studio_month_cost", {})) || 0;
+    if (await rpc("studio_is_paying", { p_user: user }) === true) return false;
+    const used = Number(await rpc("studio_month_free_cost", {})) || 0;
     return used + cost > limit;
   } catch (e) {
     console.error("budget check failed", e instanceof Error ? e.message : e);
@@ -373,7 +375,7 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
   if (err) return { status: 400, body: { error: err } };
   const cost = costOf(m, v);
   if (blockedText(v)) return { status: 400, body: { error: "blocked_content" } };
-  if (await overBudget(cost)) return { status: 503, body: { error: "budget_reached" } };
+  if (await overBudget(user, cost)) return { status: 503, body: { error: "budget_reached" } };
 
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;

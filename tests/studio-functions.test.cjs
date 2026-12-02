@@ -43,6 +43,8 @@ globalThis.fetch = async (url, init = {}) => {
     if (fn === 'studio_refund_job') { const j = state.jobs[body.p_job]; if (!j || state.refunded.has(j.id)) return J(null); state.refunded.add(j.id); state.credits += j.cost; return J(state.credits); }
     if (fn === 'studio_complete_payment') { const p = state.payments[body.p_order]; if (!p || p.status === 'COMPLETED') return J(null); p.status = 'COMPLETED'; state.credits += p.credits; return J(state.credits); }
     if (fn === 'studio_admin_stats') return J({ users: 3 });
+    if (fn === 'studio_is_paying') return J(!!state.paying);
+    if (fn === 'studio_month_free_cost') return J(state.freeUsed || 0);
     if (fn === 'studio_admin_find_user') return J(body.p_email === 'u@x.test' ? 'user-2' : null);
     if (fn === 'studio_adjust') { state.credits = Math.max(0, state.credits + body.p_delta); return J(state.credits); }
   }
@@ -241,6 +243,17 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(sub.body.output_format, 'url'); assert.equal(sub.body.language_boost, 'auto');
     r = await call('GET'); const k = r.data.models.find((m) => m.id === 'kling');
     assert.deepEqual(k.price, { unit: 'second', by: 'audio', table: { off: 15, on: 23 } });
+  });
+  await t('monthly cap blocks only free users; paying customers keep generating', async () => {
+    const realNow = Date.now; Date.now = () => realNow() + 10 * 60000;   // 한도 값 캐시(60초) 만료시키기
+    state.settings = { monthly_budget_usd: '1' };          // $1 → 133 크레딧 한도
+    state.freeUsed = 130;
+    let r = await call('POST', { action: 'generate', model: 'flux-dev', params: { prompt: 'x' } });
+    assert.equal(r.status, 503); assert.equal(r.data.error, 'budget_reached'); assert.equal(state.credits, 50, 'no charge when blocked');
+    state.paying = true;
+    r = await call('POST', { action: 'generate', model: 'flux-dev', params: { prompt: 'x' } });
+    assert.equal(r.status, 200, 'paying customer is not blocked');
+    state.settings = {}; Date.now = () => realNow() + 20 * 60000;     // 다음 테스트를 위해 한도 해제
   });
   await t('delete and restore', async () => {
     const g = await call('POST', { action: 'generate', model: 'remove-bg', params: { image: 'https://x.test/a.png' } });

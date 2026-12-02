@@ -651,6 +651,7 @@ function poll(){
 // ── 라우팅 ────────────────────────────────────────────
 var current='';
 function route(){
+  var pm=document.getElementById('payModal');if(pm)pm.hidden=true; // 다른 화면으로 가면 결제창을 닫는다
   var r=(location.hash.replace(/^#\/?/,'').split(/[?/]/)[0])||'';
   if(!(r in ROUTES))r='';
   current=r;
