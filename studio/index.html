@@ -603,6 +603,12 @@ $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
   location.href=SB_URL+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(redirect);
 };});
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
+// 켜진 로그인 방식만 보여 준다 (Supabase에서 꺼진 구글·카카오 버튼 숨김)
+fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){return r.json();}).then(function(d){
+  var ext=d&&d.external||{},shown=0;
+  $$('.social [data-provider]').forEach(function(b){var on=!!ext[b.dataset.provider];b.hidden=!on;if(on)shown++;});
+  if(!shown){$('.social').hidden=true;$('#loginForm .or').hidden=true;}
+}).catch(function(){});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 $('#loginForm').onsubmit=function(e){
   e.preventDefault();var email=$('#loginEmail').value.trim();if(!email)return;
