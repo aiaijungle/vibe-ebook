@@ -87,6 +87,41 @@ Higgsfield 같은 공식 파트너는 사용량이 아주 큰 회사가 fal과 �
 - 스튜디오 주문은 "Vibe Studio credits"로 따로 기록된다. 월 구독용 알림 주소는 첫 구독 때 자동으로 추가된다. AI바이블 결제에는 영향이 없다.
 - 월 구독은 PayPal 비즈니스 계정에서 정기결제가 허용되어 있어야 한다.
 
+## 4-1. 돈이 통장에 들어오는 길 (2026-12-02 기록)
+
+```
+고객 결제 (카드·PayPal)
+   ↓  PayPal 수수료 약 4.4% + $0.30 자동 차감
+PayPal 비즈니스 계정 잔액 (USD) ← AI바이블 해외 결제와 같은 계정
+   ↓  출금 (USD → 원화 환전, 환전 수수료)
+한국 은행 계좌
+```
+
+- 1회 충전·월/연 구독 결제 모두 PayPal 잔액으로 들어온다. 거래 내역에 "Vibe Studio credits"로 보인다.
+- 통장으로 옮기려면 PayPal → 지갑에서 은행 계좌 연결 후 출금. 출금 소요일·최소 금액·수수료는 계정 조건에서 확인할 것.
+- 환전 수수료를 줄이려면 USD로 모아 두었다가 한 번에 출금한다.
+- 주의
+  - 새 상품 판매 초기에 PayPal이 대금을 일시 보류할 수 있다 → 해결 센터에서 판매 내용 설명.
+  - 환불·분쟁 금액은 잔액에서 빠진다 (스튜디오는 실패 생성 자동 환불이라 분쟁이 적다).
+  - fal 원가는 fal에 등록한 카드로 따로 결제된다. 이익 = PayPal 입금 − fal 청구액.
+- 세금 (세무사 확인)
+  - PayPal 입금은 사업 매출로 신고.
+  - 해외 고객은 용역 수출 영세율 대상일 수 있음, 국내 고객은 PayPal 결제여도 부가세 10%. PayPal 거래 내역을 증빙으로 보관.
+  - 판매 전에 `studio/legal.html`에 통신판매업 신고번호 등 사업자 정보 기재.
+
+### 바로가기
+| 용도 | 링크 |
+|---|---|
+| PayPal 거래 내역 | https://www.paypal.com/myaccount/activities |
+| PayPal 지갑 (계좌 연결·출금) | https://www.paypal.com/myaccount/money |
+| PayPal 해결 센터 (보류·분쟁) | https://www.paypal.com/disputes |
+| PayPal 개발자 (Client ID·Secret) | https://developer.paypal.com/dashboard/applications/live |
+| Supabase 시크릿 (PayPal·fal 키 넣는 곳) | https://supabase.com/dashboard/project/hzobwciaqtbfaxxvcots/functions/secrets |
+| fal 키 발급 | https://fal.ai/dashboard/keys |
+| fal 결제·월 한도 | https://fal.ai/dashboard/billing |
+| fal 영업 문의 | https://fal.ai/contact-sales |
+| 스튜디오 크레딧 화면 | https://aiaijungle.github.io/vibe-ebook/studio/#/credits |
+
 ## 5. 남은 일 (대표 직접)
 
 | 순서 | 할 일 | 상태 |
