@@ -72,6 +72,7 @@ async function catalog() {
         return J(st.chars);
       }
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
+      if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
     });
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.lang')) localStorage.setItem('vstudio.lang', JSON.stringify(l)); }, opts.lang || 'ko');
@@ -89,8 +90,31 @@ async function catalog() {
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /메일함/.test(document.querySelector('#loginNote').textContent));
+      await page.waitForFunction(() => /6자리/.test(document.querySelector('#loginNote').textContent));
       assert.equal(st.otp.email, 'a@b.c');
+    });
+    await step('email code signs in without leaving the page', async () => {
+      assert(await page.isVisible('#loginCode'));
+      await page.fill('#loginCode', '000000'); await page.click('#loginForm button[type=submit]');
+      await page.waitForFunction(() => /맞지 않/.test(document.querySelector('#loginNote').textContent));
+      await page.fill('#loginCode', '123456'); await page.click('#loginForm button[type=submit]');
+      await page.waitForSelector('#loginModal', { state: 'hidden' });
+      assert.deepEqual(st.verify, { type: 'email', email: 'a@b.c', token: '123456' });
+      assert(await page.isVisible('#logoutBtn'));
+      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('vstudio.session'))).access_token, 'tok');
+    });
+    await page.close();
+  }
+  {
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(page, { login: false });
+    await page.goto(URL0); await page.waitForSelector('.hero');
+    await step('guest sees sign-up offer once; "not today" remembers', async () => {
+      await page.waitForSelector('#loginModal', { state: 'visible', timeout: 6000 });
+      assert.match(await page.textContent('#loginTitle'), /가입하면/); assert(await page.isVisible('#loginToday'));
+      await page.check('#todayChk'); await page.waitForSelector('#loginModal', { state: 'hidden' });
+      assert(await page.evaluate(() => localStorage.getItem('vstudio.welcome')));
+      await page.reload(); await page.waitForSelector('.hero'); await page.waitForTimeout(3200);
+      assert(!(await page.isVisible('#loginModal')));
     });
     await page.close();
   }
@@ -122,6 +146,20 @@ async function catalog() {
     await page.waitForFunction(() => /남은 크레딧/.test(document.querySelector('.form .note').textContent));
     assert.equal(st.lastGenerate.model, 'kling'); assert(st.lastGenerate.params.image.startsWith('data:image/svg'));
     assert.equal(st.lastGenerate.params.duration, 10); assert.equal(st.lastGenerate.params.audio, 'on');
+  });
+  await step('video tabs: motion mode bills by uploaded clip length', async () => {
+    const clip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'clip-')), 'm.mp4');
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:d=4.2', '-c:v', 'libvpx-vp9', '-y', clip]);
+    assert.equal(await page.locator('.vtabs button').count(), 6);
+    await page.click('.vtabs button:has-text("모션 따라하기")');
+    await page.waitForSelector('.model:has-text("모션 따라하기")');
+    assert.equal(await page.locator('.models .model').count(), 1);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'motion.png') });
+    await page.setInputFiles('.fields .sec:has-text("동작 영상") input[type=file]', clip);
+    await page.waitForFunction(() => /^50 크레딧/.test(document.querySelector('.cv').textContent));
+    await page.click('.vtabs button:has-text("텍스트 → 비디오")');
+    await page.waitForSelector('.model:has-text("Kling")');
+    const lbls = await page.locator('.fields .lbl').allTextContents(); assert(!lbls.some((x) => /이미지/.test(x)), 'text→video hides the start image: ' + lbls.join('|'));
   });
   await step('insufficient credits blocked client-side', async () => {
     await page.click('.model[data-model="seedance-pro"]'); await page.click('.chip:text-is("15")'); await page.click('.chip:text-is("1080p")');
@@ -191,6 +229,8 @@ async function catalog() {
     assert(st.board && st.board.data.nodes.length >= 1, 'board posted');
   });
   await step('admin link hidden for non-admin; legal links present', async () => {
+    // 스타일시트가 중간에 깨지면(닫히지 않은 @media 등) 데스크톱 화면이 무너진다
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.legal')).display), 'flex', 'stylesheet parsed to the end');
     assert(await page.isHidden('#adminLink'));
     assert.equal(await page.locator('#legalLinks a').count(), 3);
     assert(await page.isVisible('#loginBtn') === false);

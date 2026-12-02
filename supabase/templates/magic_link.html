@@ -1,6 +1,7 @@
 <!--
   바이브 스튜디오 로그인 메일 (Magic Link) — 한국어·English·日本語
   Supabase 대시보드 → Authentication → Email Templates → Magic Link 에 붙여 넣는다.
+  6자리 코드({{ .Token }})를 넣어 두면 앱 안 브라우저에서도 화면을 떠나지 않고 로그인할 수 있다.
   제목(Subject)도 아래처럼 분기할 수 있다:
   {{ if eq .Data.locale "ja" }}Vibe Studio ログインリンク{{ else if eq .Data.locale "en" }}Your Vibe Studio sign-in link{{ else }}바이브 스튜디오 로그인 링크{{ end }}
   .Data.locale 은 처음 가입할 때 화면 언어로 저장된다. 기존 사용자는 값이 없어 한국어로 나간다.
@@ -8,15 +9,18 @@
 <div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1b1b1b">
   <p style="font-weight:700;font-size:18px;margin:0 0 16px">● Vibe Studio</p>
   {{ if eq .Data.locale "ja" }}
-  <p>下のボタンを押すとログインします。リンクの有効期限は1時間です。</p>
+  <p>画面にこの6桁のコードを入力するか、下のボタンを押してください（有効期限1時間）。</p>
+  <p style="font-size:30px;font-weight:800;letter-spacing:8px;margin:8px 0 4px;color:#111">{{ .Token }}</p>
   <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#ff4d3d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">ログインする</a></p>
   <p style="color:#777;font-size:13px">心当たりがない場合は、このメールを無視してください。</p>
   {{ else if eq .Data.locale "en" }}
-  <p>Press the button below to sign in. The link expires in 1 hour.</p>
+  <p>Enter this 6-digit code on the screen, or press the button below (valid for 1 hour).</p>
+  <p style="font-size:30px;font-weight:800;letter-spacing:8px;margin:8px 0 4px;color:#111">{{ .Token }}</p>
   <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#ff4d3d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Sign in</a></p>
   <p style="color:#777;font-size:13px">If you did not request this, you can ignore this email.</p>
   {{ else }}
-  <p>아래 버튼을 누르면 로그인됩니다. 링크는 1시간 동안 유효합니다.</p>
+  <p>화면에 아래 6자리 코드를 넣거나, 버튼을 눌러 로그인하세요 (1시간 동안 유효).</p>
+  <p style="font-size:30px;font-weight:800;letter-spacing:8px;margin:8px 0 4px;color:#111">{{ .Token }}</p>
   <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#ff4d3d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">로그인하기</a></p>
   <p style="color:#777;font-size:13px">요청하지 않으셨다면 이 메일은 무시하셔도 됩니다.</p>
   {{ end }}

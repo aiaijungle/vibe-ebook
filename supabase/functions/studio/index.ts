@@ -21,7 +21,7 @@ interface Field {
 // 크레딧 단가: 가장 싼 패키지 기준 1크레딧 ≈ $0.0125 매출. fal 원가가 매출의 60%를 넘지 않게 잡는다 (원가 예산 $0.0075/크레딧).
 // 가격 출처: 각 모델의 https://fal.ai/models/<id>/llms.txt (2026-12-01 확인)
 interface Price {
-  unit: "item" | "second" | "kchar";          // 건당 · 초당 · 1000자당
+  unit: "item" | "second" | "kchar" | "minute"; // 건당 · 초당 · 1000자당 · 분당(올림)
   base?: number;                               // by 가 없을 때 단가
   by?: string;                                 // 단가를 바꾸는 입력 (예: resolution)
   table?: Record<string, number>;
@@ -32,6 +32,10 @@ interface Model {
   price: Price;
   fields: Field[];
   build: (v: Record<string, unknown>) => Record<string, unknown>;
+  // 비디오 스튜디오 탭 (없으면 텍스트→비디오·이미지→비디오 공용)
+  mode?: "ref" | "edit" | "extend" | "motion";
+  // 올린 영상 길이로 과금: 서버가 MP4 헤더에서 길이를 읽어 v.duration(초)에 넣는다
+  probe?: { key: string; min: number; max: number };
   buildWithImage?: (v: Record<string, unknown>) => Record<string, unknown>;
 }
 
@@ -42,6 +46,8 @@ const IMAGE_SIZE: Record<string, string> = {
 const prompt = (max = 20000, label = "프롬프트"): Field => ({ key: "prompt", type: "text", label, required: true, max });
 const optImage: Field = { key: "image", type: "image", label: "시작 이미지 (선택)" };
 const needImage: Field = { key: "image", type: "image", label: "이미지", required: true };
+const needVideo = (label = "영상"): Field => ({ key: "video", type: "video", label, required: true });
+const refImg = (n: number, required = false): Field => ({ key: n === 1 ? "image" : "image" + n, type: "image", label: "참고 이미지 " + n + (required ? "" : " (선택)"), required });
 const aspectImg: Field = { key: "aspect", type: "select", label: "화면비", options: ASPECTS_IMG, default: "1:1" };
 const sel = (key: string, label: string, options: (string | number)[], def?: string | number): Field =>
   ({ key, type: "select", label, options, default: def ?? options[0] });
@@ -106,6 +112,32 @@ const CATALOG: Model[] = [
     build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.aspect, duration: v.duration + "s", resolution: v.resolution,
       generate_audio: true, negative_prompt: v.negative }) },
 
+  // ── 비디오 스튜디오 탭: 레퍼런스 · 편집 · 확장 · 모션 따라하기
+  { id: "seedance-ref", kind: "video", mode: "ref", label: "Seedance 2.0 레퍼런스", desc: "참고 이미지 속 인물·제품·스타일을 그대로 살려 영상으로 · 소리 포함",
+    endpoint: "bytedance/seedance-2.0/fast/reference-to-video",
+    price: { unit: "second", by: "resolution", table: { "480p": 15, "720p": 33 } },
+    fields: [refImg(1, true), refImg(2), refImg(3), prompt(20000, "장면 설명 (@Image1, @Image2 로 참고 이미지를 부를 수 있어요)"),
+      sel("aspect", "화면비", ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]), sel("duration", "길이(초)", [4, 5, 6, 8, 10, 12, 15], 5),
+      sel("resolution", "해상도", ["480p", "720p"], "480p")],
+    build: (v) => opt({ prompt: v.prompt, image_urls: [v.image, v.image2, v.image3].filter(Boolean), aspect_ratio: v.aspect,
+      duration: String(v.duration), resolution: v.resolution, generate_audio: true }) },
+  { id: "video-edit", kind: "video", mode: "edit", label: "Kling O1 비디오 편집", desc: "올린 영상을 문장으로 고치기 (배경·옷·소품 바꾸기) · 3~10초 영상",
+    endpoint: "fal-ai/kling-video/o1/video-to-video/edit", probe: { key: "video", min: 3, max: 10 },
+    price: { unit: "second", base: 23 },
+    fields: [needVideo("원본 영상 (MP4 · 3~10초 · 720p 이상)"), refImg(1), prompt(2500, "무엇을 바꿀까요?"), sel("keep", "원본 소리", ["on", "off"])],
+    build: (v) => opt({ prompt: v.prompt, video_url: v.video, image_urls: v.image ? [v.image] : undefined, keep_audio: v.keep === "on" }) },
+  { id: "video-extend", kind: "video", mode: "extend", label: "Veo 3.1 비디오 확장", desc: "영상 끝에서 이어지는 7초를 새로 만들기 · 소리 포함",
+    endpoint: "fal-ai/veo3.1/fast/extend-video",
+    price: { unit: "second", base: 20 },
+    fields: [needVideo("이어 붙일 영상 (MP4 · 720p/1080p · 16:9 또는 9:16)"), prompt(4000, "이어질 장면 설명"), sel("duration", "늘릴 길이(초)", [7])],
+    build: (v) => ({ prompt: v.prompt, video_url: v.video, duration: "7s", resolution: "720p", generate_audio: true }) },
+  { id: "motion", kind: "video", mode: "motion", label: "모션 따라하기", desc: "춤·동작 영상의 움직임을 내 캐릭터 사진에 그대로 입히기 (Kling 2.6)",
+    endpoint: "fal-ai/kling-video/v2.6/standard/motion-control", probe: { key: "video", min: 2, max: 30 },
+    price: { unit: "second", base: 10 },
+    fields: [needVideo("동작 영상 (MP4 · 30초 이하 · 전신 또는 상반신)"), { key: "image", type: "image", label: "캐릭터 사진", required: true },
+      { key: "prompt", type: "text", label: "추가 설명 (선택)", max: 2500 }, sel("follow", "방향 기준", ["video", "image"]), sel("keep", "원본 소리", ["on", "off"])],
+    build: (v) => opt({ prompt: v.prompt, image_url: v.image, video_url: v.video, character_orientation: v.follow, keep_original_sound: v.keep === "on" }) },
+
   // ── 오디오
   { id: "tts", kind: "audio", label: "음성 (TTS)", desc: "대본을 자연스러운 목소리로 · 한국어·일본어·영어", endpoint: "fal-ai/minimax/speech-02-hd",
     price: { unit: "kchar", base: 14 },
@@ -126,6 +158,19 @@ const CATALOG: Model[] = [
   { id: "interpolate", kind: "tool", label: "프레임 보간", desc: "끊기는 영상을 부드럽게", endpoint: "fal-ai/rife/video",
     price: { unit: "item", base: 6 }, fields: [{ key: "video", type: "video", label: "영상", required: true }],
     build: (v) => ({ video_url: v.video }) },
+  { id: "dubbing", kind: "tool", label: "영상 번역", desc: "말소리를 다른 언어 목소리로 바꾸기 (ElevenLabs 더빙) · 1분 단위 과금",
+    endpoint: "fal-ai/elevenlabs/dubbing", probe: { key: "video", min: 1, max: 300 },
+    price: { unit: "minute", base: 80 },
+    fields: [needVideo("말하는 영상 (MP4 · 5분 이하)"), sel("lang", "바꿀 언어", ["en", "ko", "ja", "zh", "es", "fr", "de", "pt", "vi", "id"])],
+    build: (v) => ({ video_url: v.video, target_lang: v.lang, highest_resolution: true }) },
+  { id: "reframe", kind: "tool", label: "세로 영상 변환", desc: "가로 영상을 쇼츠·릴스용 세로로 (빈 곳은 AI가 채움) · 소리 유지",
+    endpoint: "minimax/h3-max/reframe-video", probe: { key: "video", min: 1, max: 60 },
+    price: { unit: "second", by: "resolution", table: { "480p": 7, "768p": 11, "1080p": 22 } },
+    fields: [needVideo("원본 영상 (MP4 · 60초 이하)"), sel("aspect", "바꿀 화면비", ["9:16", "1:1", "3:4", "16:9"]),
+      sel("resolution", "해상도", ["480p", "768p", "1080p"], "768p")],
+    build: (v) => ({ video_url: v.video, aspect_ratio: v.aspect, resolution: v.resolution }) },
+  { id: "depth", kind: "tool", label: "뎁스 맵", desc: "사진의 거리감을 흑백 깊이 지도로 (3D·합성용)", endpoint: "fal-ai/image-preprocessors/depth-anything/v2",
+    price: { unit: "item", base: 1 }, fields: [needImage], build: (v) => ({ image_url: v.image }) },
 ];
 const BY_ID = new Map(CATALOG.map((m) => [m.id, m]));
 
@@ -134,6 +179,7 @@ function costOf(m: Model, v: Record<string, unknown>): number {
   const p = m.price;
   const rate = p.by ? (p.table?.[String(v[p.by])] ?? 0) : (p.base ?? 0);
   if (p.unit === "second") return rate * Number(v.duration || 0);
+  if (p.unit === "minute") return rate * Math.max(1, Math.ceil(Number(v.duration || 0) / 60));
   if (p.unit === "kchar") return rate * Math.max(1, Math.ceil(String(v.text ?? "").length / 1000));
   return rate;
 }
@@ -215,6 +261,62 @@ function isMedia(v: unknown, type: "image" | "video"): boolean {
   if (/^https:\/\//.test(v)) return v.length < 2000;
   const re = type === "image" ? /^data:image\/(png|jpe?g|webp);base64,/ : /^data:video\/(mp4|webm|quicktime);base64,/;
   return re.test(v) && v.length * 0.75 <= MAX_MEDIA_BYTES;
+}
+
+// ── 영상 길이 읽기 (MP4/MOV의 moov→mvhd). 올린 영상(data:) 또는 fal·우리 Storage 주소만 읽는다
+function mp4Seconds(b: Uint8Array): number | null {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const walk = (start: number, end: number, want: string): [number, number] | null => {
+    let i = start;
+    while (i + 8 <= end) {
+      let size = dv.getUint32(i);
+      const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+      let head = 8;
+      if (size === 1) { if (i + 16 > end) return null; size = Number(dv.getBigUint64(i + 8)); head = 16; }
+      else if (size === 0) size = end - i;
+      if (size < head || i + size > end) return null;
+      if (type === want) return [i + head, i + size];
+      i += size;
+    }
+    return null;
+  };
+  try {
+    const moov = walk(0, b.length, "moov");
+    if (!moov) return null;
+    const mvhd = walk(moov[0], moov[1], "mvhd");
+    if (!mvhd) return null;
+    const o = mvhd[0];
+    const ver = b[o];
+    const scale = ver === 1 ? dv.getUint32(o + 20) : dv.getUint32(o + 12);
+    const dur = ver === 1 ? Number(dv.getBigUint64(o + 24)) : dv.getUint32(o + 16);
+    if (!scale) return null;
+    const sec = dur / scale;
+    return Number.isFinite(sec) && sec > 0 ? sec : null;
+  } catch { return null; }
+}
+function probeHostOk(u: string): boolean {
+  try {
+    const x = new URL(u);
+    if (x.protocol !== "https:") return false;
+    const own = new URL(env("SUPABASE_URL")).hostname;
+    return x.hostname === own || x.hostname === "fal.media" || x.hostname.endsWith(".fal.media");
+  } catch { return false; }
+}
+const PROBE_MAX_BYTES = 60 * 1024 * 1024;
+async function videoSeconds(v: unknown): Promise<number | null> {
+  if (typeof v !== "string") return null;
+  const m = v.match(/^data:video\/(mp4|quicktime);base64,(.*)$/s);
+  if (m) {
+    try { return mp4Seconds(Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0))); } catch { return null; }
+  }
+  if (!probeHostOk(v)) return null;
+  try {
+    const res = await fetch(v, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok || !res.body) return null;
+    if (Number(res.headers.get("content-length") ?? 0) > PROBE_MAX_BYTES) return null;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    return buf.length > PROBE_MAX_BYTES ? null : mp4Seconds(buf);
+  } catch { return null; }
 }
 
 function validate(m: Model, raw: Record<string, unknown>): [Record<string, unknown>, string | null] {
@@ -364,6 +466,16 @@ async function overBudget(user: string, cost: number): Promise<boolean> {
   }
 }
 
+// ── 동시 생성 한도: 무료 2개, 결제 고객 4개 (1시간 넘게 멈춘 작업은 세지 않는다)
+async function runningCount(user: string): Promise<number> {
+  const since = new Date(Date.now() - 3600000).toISOString();
+  const rows = await db("/rest/v1/studio_jobs?user_id=eq." + user + "&status=in.(IN_QUEUE,IN_PROGRESS)&deleted_at=is.null&created_at=gt." + since + "&select=id");
+  return Array.isArray(rows) ? rows.length : 0;
+}
+async function concurrencyCap(user: string): Promise<number> {
+  try { return await rpc("studio_is_paying", { p_user: user }) === true ? 4 : 2; } catch { return 2; }
+}
+
 const PUBLIC_JOB = "id,kind,model,input,status,cost,refunded,output,error,deleted_at,created_at,updated_at";
 const publicJob = (j: Row) => Object.fromEntries(PUBLIC_JOB.split(",").map((k) => [k, j[k]]));
 
@@ -373,9 +485,19 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
   if (!m) return { status: 400, body: { error: "unknown_model" } };
   const [v, err] = validate(m, params ?? {});
   if (err) return { status: 400, body: { error: err } };
+  if (m.probe) {
+    const sec = await videoSeconds(v[m.probe.key]);
+    if (sec === null) return { status: 400, body: { error: "video_unreadable" } };
+    if (sec < m.probe.min - 0.05) return { status: 400, body: { error: "video_too_short", min: m.probe.min } };
+    if (sec > m.probe.max + 0.05) return { status: 400, body: { error: "video_too_long", max: m.probe.max } };
+    v.duration = Math.max(1, Math.ceil(sec - 0.05));
+  }
   const cost = costOf(m, v);
   if (blockedText(v)) return { status: 400, body: { error: "blocked_content" } };
   if (await overBudget(user, cost)) return { status: 503, body: { error: "budget_reached" } };
+  const running = await runningCount(user);
+  const cap = await concurrencyCap(user);
+  if (running >= cap) return { status: 429, body: { error: "too_many_running", running, cap } };
 
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;
@@ -438,9 +560,9 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
 }
 
 function catalogPublic() {
-  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage }) => {
+  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe }) => {
     const rates = price.by ? Object.values(price.table ?? {}) : [price.base ?? 0];
-    return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage,
+    return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage, mode, probe,
       credits: Math.min(...rates), perSecond: price.unit === "second" };   // credits/perSecond: 예전 화면 호환
   });
 }

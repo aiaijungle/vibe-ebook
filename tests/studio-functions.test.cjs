@@ -26,6 +26,12 @@ function reset() {
   calls = [];
 }
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json' } });
+function mp4(sec) { // ftyp + moov(mvhd v0, timescale 1000)
+  const box = (type, payload) => { const b = Buffer.alloc(8 + payload.length); b.writeUInt32BE(b.length, 0); b.write(type, 4, 'ascii'); payload.copy(b, 8); return b; };
+  const mv = Buffer.alloc(100); mv.writeUInt32BE(0, 0); mv.writeUInt32BE(1000, 12); mv.writeUInt32BE(Math.round(sec * 1000), 16);
+  return Buffer.concat([box('ftyp', Buffer.from('isom0000')), box('moov', box('mvhd', mv))]);
+}
+const mp4Data = (sec) => 'data:video/mp4;base64,' + mp4(sec).toString('base64');
 const sha = (s) => nodeCrypto.createHash('sha256').update(s).digest('hex');
 globalThis.fetch = async (url, init = {}) => {
   url = String(url); const method = init.method || 'GET';
@@ -57,6 +63,10 @@ globalThis.fetch = async (url, init = {}) => {
       Object.assign(j, body); return J([j]);
     }
     if (method === 'DELETE') { delete state.jobs[id]; return new Response(null, { status: 204 }); }
+    if (url.includes('status=in.(IN_QUEUE,IN_PROGRESS)&deleted_at=is.null')) {
+      if (!state.countRunning) return J([]);
+      return J(Object.values(state.jobs).filter((j) => ['IN_QUEUE', 'IN_PROGRESS'].includes(j.status)).map((j) => ({ id: j.id })));
+    }
     const rid = (url.match(/provider_request_id=eq\.([^&]+)/) || [])[1];
     if (rid) return J(Object.values(state.jobs).filter((j) => j.provider_request_id === rid));
     if (id) return J(state.jobs[id] ? [state.jobs[id]] : []);
@@ -96,6 +106,8 @@ globalThis.fetch = async (url, init = {}) => {
     if (url.includes('/status')) return J({ status: state.falStatus });
     return state.falResult === 'fail' ? J({ detail: 'nsfw' }, 422) : J({ video: { url: 'https://v.fal.media/out.mp4' } });
   }
+  if (url.startsWith('https://v3b.fal.media/')) return new Response(mp4(state.probeSec || 6), { status: 200 });
+  if (url.startsWith('https://evil.test/')) { state.evilFetched = true; return new Response(mp4(5)); }
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
   if (url.includes('paypal.com/v1/catalogs/products')) { state.ppProducts = (state.ppProducts || 0) + 1; return J({ id: 'PROD-1' }, 201); }
   if (url.includes('paypal.com/v1/billing/plans')) { state.ppPlans = (state.ppPlans || 0) + 1; state.lastPlan = body; return J({ id: 'P-PLAN' + state.ppPlans }, 201); }
@@ -291,6 +303,43 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   });
 
   // ───────── studio-pay
+  await t('video-length billing: probe MP4 duration, limits, trusted hosts only', async () => {
+    state.credits = 10000;
+    let r = await call('POST', { action: 'generate', model: 'video-edit', params: { prompt: 'x', video: mp4Data(7.2) } });
+    assert.equal(r.status, 200); assert.equal(r.data.job.cost, 8 * 23);
+    let sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(new URL(sub.url).pathname, '/fal-ai/kling-video/o1/video-to-video/edit'); assert.equal(sub.body.keep_audio, true);
+    r = await call('POST', { action: 'generate', model: 'video-edit', params: { prompt: 'x', video: mp4Data(12) } });
+    assert.equal(r.data.error, 'video_too_long');
+    r = await call('POST', { action: 'generate', model: 'video-edit', params: { prompt: 'x', video: 'data:video/mp4;base64,AAAA' } });
+    assert.equal(r.data.error, 'video_unreadable');
+    r = await call('POST', { action: 'generate', model: 'motion', params: { video: 'https://evil.test/a.mp4', image: 'https://x.test/a.png' } });
+    assert.equal(r.data.error, 'video_unreadable'); assert(!state.evilFetched, 'must not fetch untrusted hosts');
+    state.probeSec = 20;
+    r = await call('POST', { action: 'generate', model: 'motion', params: { video: 'https://v3b.fal.media/files/a.mp4', image: 'https://x.test/a.png', follow: 'video' } });
+    assert.equal(r.data.job.cost, 200); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(sub.body.character_orientation, 'video'); assert.equal(sub.body.keep_original_sound, true);
+    state.probeSec = 61;
+    r = await call('POST', { action: 'generate', model: 'dubbing', params: { video: 'https://v3b.fal.media/files/b.mp4', lang: 'ja' } });
+    assert.equal(r.data.job.cost, 160); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(sub.body.target_lang, 'ja');
+    r = await call('POST', { action: 'generate', model: 'reframe', params: { video: mp4Data(10), aspect: '9:16', resolution: '1080p' } });
+    assert.equal(r.data.job.cost, 220);
+    r = await call('POST', { action: 'generate', model: 'seedance-ref', params: { prompt: '@Image1 walks', image: 'https://x.test/a.png', image3: 'https://x.test/c.png', duration: 6, resolution: '720p' } });
+    assert.equal(r.data.job.cost, 198); sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.deepEqual(sub.body.image_urls, ['https://x.test/a.png', 'https://x.test/c.png']);
+    r = await call('POST', { action: 'generate', model: 'video-extend', params: { prompt: 'x', video: mp4Data(8) } });
+    assert.equal(r.data.job.cost, 140);
+    r = await call('GET'); assert.equal(r.data.models.find((m) => m.id === 'motion').mode, 'motion');
+  });
+  await t('concurrency cap: free users 2 running jobs, paying users 4', async () => {
+    state.credits = 10000; state.countRunning = true;
+    const go = () => call('POST', { action: 'generate', model: 'flux-schnell', params: { prompt: 'x' } });
+    assert.equal((await go()).status, 200); assert.equal((await go()).status, 200);
+    let r = await go(); assert.equal(r.status, 429); assert.equal(r.data.error, 'too_many_running'); assert.equal(r.data.cap, 2);
+    assert.equal(state.credits, 10000 - 2, 'blocked request must not spend');
+    state.paying = true; assert.equal((await go()).status, 200);
+  });
   await import(bundle('studio-pay') + '?pay');
   await t('pay GET lists methods, packages and plans', async () => {
     const r = await call('GET');

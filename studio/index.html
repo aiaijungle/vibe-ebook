@@ -195,7 +195,7 @@ textarea:focus,input:focus{border-color:var(--border-2);outline:none}
 .sv video,.ba video,.sv img{width:100%;height:100%;object-fit:cover;display:block;border-radius:8px}
 .ba video{aspect-ratio:9/16}
 .posters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scroll-snap-type:x mandatory}
-@media(max-width:480px){.posters a{flex:0 0 120px;scroll-snap-align:start;aspect-ratio:2/3;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.posters a{flex:0 0 120px;scroll-snap-align:start;aspect-ratio:2/3;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
 .posters img{width:100%;height:100%;object-fit:cover;display:block}
 .show .sub{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;font-size:14px;font-weight:600}
 .show .sub a{font-weight:400;font-size:12px;color:var(--quiet)}
@@ -251,6 +251,10 @@ html:lang(ja) body{line-break:strict}
 .social{display:grid;gap:8px;margin-bottom:12px}
 .social button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border-2);background:var(--panel-2);border-radius:10px;padding:10px;font-size:14px}
 .social .kakao{background:#fee500;color:#191919;border-color:#fee500}
+#codeBox{margin-top:10px}#codeBox .lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}#loginCode{letter-spacing:.4em;font-size:20px;text-align:center}
+.today{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-top:12px}
+.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.vtabs button{border:1px solid var(--border-2);background:var(--panel-2);border-radius:999px;padding:7px 12px;font-size:13px}.vtabs button[aria-pressed=true]{background:var(--accent,#ff4d3d);border-color:transparent;color:#fff;font-weight:700}
+.exs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--quiet)}.exs button{border:1px solid var(--border-2);background:transparent;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
 .or{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:12px;margin:4px 0 10px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
 .legal{display:flex;gap:10px;flex-wrap:wrap;padding:0 10px 4px;font-size:12px}.legal a{color:var(--quiet)}
 .codebox{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 6px 6px 10px}
@@ -310,7 +314,10 @@ pre.code{background:var(--bg);border:1px solid var(--border);border-radius:8px;p
       <button type="button" class="kakao" data-provider="kakao"><span data-i18n="login.kakao"></span></button></div>
     <div class="or" data-i18n="login.or"></div>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
+    <div id="codeBox" hidden><label class="lbl" for="loginCode" data-i18n="login.codeLbl"></label>
+      <input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div>
     <div class="note" id="loginNote" role="status"></div>
+    <label class="today" id="loginToday" hidden><input type="checkbox" id="todayChk"> <span data-i18n="login.today"></span></label>
     <div class="row"><button type="button" class="btn ghost" id="loginCancel" data-i18n="login.close"></button><button class="btn primary" type="submit" data-i18n="login.send"></button></div>
   </form>
 </div>
@@ -554,9 +561,47 @@ function pickLang(){
 var LANG=pickLang();
 function t(k,vars){var s=(I18N[LANG]&&I18N[LANG][k]);if(s==null)s=I18N.en[k];if(s==null)s=I18N.ko[k];if(s==null)s=k;
   if(vars)s=s.replace(/\{(\w+)\}/g,function(_,v){return vars[v]!=null?vars[v]:'';});return s;}
+// v3 문구: 비디오 탭·코드 로그인·가입 안내·새 모델
+Object.assign(I18N.ko,{'vm.t2v':'텍스트 → 비디오','vm.i2v':'이미지 → 비디오','vm.ref':'레퍼런스 → 비디오','vm.edit':'비디오 편집','vm.extend':'비디오 확장','vm.motion':'모션 따라하기',
+  'login.codeLbl':'메일로 받은 6자리 코드','login.today':'오늘 하루 보지 않기','login.wTitle':'가입하면 크레딧을 바로 드려요','login.wBody':'이메일만 넣으면 끝. 지금 가입하면 <b>20 크레딧</b>을 바로 드립니다.',
+  'login.verify':'코드 확인','login.checking':'확인 중…','login.badCode':'코드가 맞지 않거나 만료됐습니다. 다시 받아 주세요.','login.wait':'잠시 뒤 다시 시도해 주세요 (메일은 1분에 한 번 보낼 수 있습니다).',
+  'login.sent':'{email} 로 메일을 보냈습니다. 메일의 6자리 코드를 아래에 넣거나, 메일의 버튼을 눌러 주세요.','login.body':'이메일로 바로 가입·로그인합니다. 처음 가입하면 <b>20 크레딧</b>을 드립니다.','login.send':'시작하기',
+  'ex.title':'예시','unit.min':'/분','err.video_unreadable':'영상을 읽지 못했습니다. MP4(또는 MOV) 파일을 올려 주세요. 크레딧은 차감되지 않았습니다.',
+  'err.video_too_long':'영상이 너무 깁니다. {max}초 이하로 잘라서 올려 주세요.','err.video_too_short':'영상이 너무 짧습니다. {min}초 이상이어야 합니다.',
+  'err.too_many_running':'동시에 만들 수 있는 개수를 넘었습니다. 진행 중인 작업이 끝나면 다시 눌러 주세요. 크레딧은 차감되지 않았습니다.'});
+Object.assign(I18N.en,{'vm.t2v':'Text → Video','vm.i2v':'Image → Video','vm.ref':'Reference → Video','vm.edit':'Edit video','vm.extend':'Extend video','vm.motion':'Copy motion',
+  'login.codeLbl':'6-digit code from the email','login.today':'Don’t show again today','login.wTitle':'Sign up and get credits right away','login.wBody':'Just your email. Sign up now and get <b>20 free credits</b>.',
+  'login.verify':'Verify code','login.checking':'Checking…','login.badCode':'That code is wrong or expired. Please request a new one.','login.wait':'Please try again shortly (one email per minute).',
+  'login.sent':'We emailed {email}. Enter the 6-digit code below, or press the button in the email.','login.body':'Sign up or sign in with just your email. New accounts get <b>20 free credits</b>.','login.send':'Continue',
+  'ex.title':'Examples','unit.min':'/min','err.video_unreadable':'We could not read that video. Please upload an MP4 (or MOV). No credits were used.',
+  'err.video_too_long':'The video is too long. Please trim it to {max} seconds or less.','err.video_too_short':'The video is too short. It must be at least {min} seconds.',
+  'err.too_many_running':'You have reached the limit of jobs running at once. Try again when one finishes. No credits were used.'});
+Object.assign(I18N.ja,{'vm.t2v':'テキスト → 動画','vm.i2v':'画像 → 動画','vm.ref':'リファレンス → 動画','vm.edit':'動画編集','vm.extend':'動画延長','vm.motion':'モーションまね',
+  'login.codeLbl':'メールに届いた6桁のコード','login.today':'今日は表示しない','login.wTitle':'登録するとすぐクレジットがもらえます','login.wBody':'メールアドレスだけでOK。今なら<b>20クレジット</b>をすぐプレゼント。',
+  'login.verify':'コードを確認','login.checking':'確認中…','login.badCode':'コードが違うか期限切れです。もう一度受け取ってください。','login.wait':'少し待ってからお試しください（メールは1分に1回送れます）。',
+  'login.sent':'{email} にメールを送りました。6桁のコードを下に入力するか、メールのボタンを押してください。','login.body':'メールアドレスだけで登録・ログイン。新規登録で<b>20クレジット</b>をプレゼント。','login.send':'はじめる',
+  'ex.title':'例','unit.min':'/分','err.video_unreadable':'動画を読み込めませんでした。MP4（またはMOV）をアップしてください。クレジットは消費されていません。',
+  'err.video_too_long':'動画が長すぎます。{max}秒以内にしてください。','err.video_too_short':'動画が短すぎます。{min}秒以上必要です。',
+  'err.too_many_running':'同時に作れる数の上限です。進行中の作業が終わってからもう一度押してください。クレジットは消費されていません。'});
+Object.assign(MODEL_T.en,{'seedance-ref':['Seedance 2.0 Reference','Keep the person, product or style from your reference images, with sound'],'video-edit':['Kling O1 Video Edit','Change an uploaded clip with words (background, outfit, props) · 3–10s'],
+  'video-extend':['Veo 3.1 Extend','Generate 7 more seconds that continue your clip, with sound'],'motion':['Copy motion','Put the moves from a dance/action clip onto your character photo (Kling 2.6)'],
+  'dubbing':['Video translation','Re-voice speech into another language (ElevenLabs dubbing) · billed per minute'],'reframe':['Vertical video','Turn landscape video into Shorts/Reels format; AI fills the edges'],'depth':['Depth map','Grayscale depth map of a photo for 3D/compositing']});
+Object.assign(MODEL_T.ja,{'seedance-ref':['Seedance 2.0 リファレンス','参考画像の人物・商品・スタイルをそのまま動画に・音声付き'],'video-edit':['Kling O1 動画編集','アップした動画を文章で修正（背景・服・小物）・3〜10秒'],
+  'video-extend':['Veo 3.1 動画延長','動画の続きを7秒つくる・音声付き'],'motion':['モーションまね','ダンス・動作動画の動きをキャラクター写真に（Kling 2.6）'],
+  'dubbing':['動画翻訳','話し声を別の言語の声に（ElevenLabs吹き替え）・1分単位'],'reframe':['縦動画に変換','横動画をショート・リール用の縦に。余白はAIが生成'],'depth':['デプスマップ','写真の奥行きを白黒の深度マップに']});
+Object.assign(FIELD_T.en,{image2:'Reference image 2 (optional)',image3:'Reference image 3 (optional)',keep:'Original sound',follow:'Orientation follows',lang:'Target language',
+  'seedance-ref.image':'Reference image 1','seedance-ref.prompt':'Scene (refer to images as @Image1, @Image2)','video-edit.video':'Source video (MP4 · 3–10s · 720p+)','video-edit.image':'Reference image (optional)','video-edit.prompt':'What should change?',
+  'video-extend.video':'Video to extend (MP4 · 720p/1080p · 16:9 or 9:16)','video-extend.prompt':'What happens next','video-extend.duration':'Added length (sec)',
+  'motion.video':'Motion video (MP4 · up to 30s · full or upper body)','motion.image':'Character photo','motion.prompt':'Extra notes (optional)',
+  'dubbing.video':'Talking video (MP4 · up to 5 min)','reframe.video':'Source video (MP4 · up to 60s)','reframe.aspect':'New aspect ratio'});
+Object.assign(FIELD_T.ja,{image2:'参考画像2（任意）',image3:'参考画像3（任意）',keep:'元の音声',follow:'向きの基準',lang:'変換する言語',
+  'seedance-ref.image':'参考画像1','seedance-ref.prompt':'シーンの説明（@Image1, @Image2 で参照）','video-edit.video':'元の動画（MP4・3〜10秒・720p以上）','video-edit.image':'参考画像（任意）','video-edit.prompt':'何を変えますか？',
+  'video-extend.video':'延長する動画（MP4・720p/1080p・16:9か9:16）','video-extend.prompt':'続きのシーン','video-extend.duration':'延長する長さ（秒）',
+  'motion.video':'動作の動画（MP4・30秒以内・全身か上半身）','motion.image':'キャラクター写真','motion.prompt':'追加の説明（任意）',
+  'dubbing.video':'話している動画（MP4・5分以内）','reframe.video':'元の動画（MP4・60秒以内）','reframe.aspect':'変換後の比率'});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
-function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
+function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
 function num(n){return Number(n).toLocaleString(LANG);}
 
 
@@ -617,7 +662,20 @@ function renderAuth(){
   $('#loginBtn').hidden=on;$('#logoutBtn').hidden=!on;$('#creditBadge').hidden=!on;
   if(on)$('#logoutBtn').title=session.user&&session.user.email||'';
 }
-function openLogin(msg){$('#loginNote').textContent=msg||'';$('#loginModal').hidden=false;$('#loginEmail').focus();}
+var codeFor=null;
+function openLogin(msg,welcome){
+  $('#loginNote').textContent=msg||'';$('#loginToday').hidden=!welcome;
+  $('#loginTitle').textContent=t(welcome?'login.wTitle':'login.title');$('#loginForm p').innerHTML=t(welcome?'login.wBody':'login.body');
+  $('#codeBox').hidden=!codeFor;$('#loginModal').hidden=false;$(codeFor?'#loginCode':'#loginEmail').focus();
+}
+// 처음 온 손님에게 가입 혜택 안내 (오늘 하루 보지 않기)
+function maybeWelcome(){
+  if(session)return;var day=new Date().toISOString().slice(0,10);
+  try{if(ls('vstudio.welcome')===day||sessionStorage.getItem('vstudio.welcomed'))return;}catch(e){return;}
+  setTimeout(function(){if(session||!$('#loginModal').hidden||!$('#payModal').hidden)return;
+    try{sessionStorage.setItem('vstudio.welcomed','1');}catch(e){}openLogin('',true);},2500);
+}
+$('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Date().toISOString().slice(0,10));$('#loginModal').hidden=true;}};
 $('#loginBtn').onclick=function(){openLogin();};
 $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
   var redirect=location.origin+location.pathname+'?lang='+LANG;
@@ -631,13 +689,26 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
   if(!shown){$('.social').hidden=true;$('#loginForm .or').hidden=true;}
 }).catch(function(){});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
+$('#loginEmail').oninput=function(){if(codeFor&&this.value.trim()!==codeFor){codeFor=null;$('#codeBox').hidden=true;$('#loginForm [type=submit]').textContent=t('login.send');}};
+function verifyCode(email,code){
+  $('#loginNote').textContent=t('login.checking');
+  return fetch(SB_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({type:'email',email:email,token:code})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok||!d.access_token)throw new Error('code');return d;});})
+    .then(function(d){saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(d.expires_in||3600),user:{id:d.user&&d.user.id,email:d.user&&d.user.email||email}});
+      codeFor=null;$('#codeBox').hidden=true;$('#loginCode').value='';$('#loginModal').hidden=true;toast(t('login.done'));
+      return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();});},
+      function(){$('#loginNote').textContent=t('login.badCode');});
+}
 $('#loginForm').onsubmit=function(e){
   e.preventDefault();var email=$('#loginEmail').value.trim();if(!email)return;
+  var code=$('#loginCode').value.replace(/\D/g,'');
+  if(codeFor===email&&code.length>=6){verifyCode(email,code);return;}
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
   fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email:email,create_user:true,data:{locale:LANG}})})
-    .then(function(r){$('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t('login.fail');})
+    .then(function(r){$('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t(r.status===429?'login.wait':'login.fail');
+      if(r.ok){codeFor=email;$('#codeBox').hidden=false;$('#loginForm [type=submit]').textContent=t('login.verify');$('#loginCode').focus();}})
     .catch(function(){$('#loginNote').textContent=t('login.net');});
 };
 $('#logoutBtn').onclick=function(){
@@ -825,6 +896,7 @@ function costOf(m,values){
   var rate=p.by?((p.table||{})[String(values[p.by])]||0):(p.base||0);
   if(p.unit==='second')return rate*Number(values.duration||0);
   if(p.unit==='kchar')return rate*Math.max(1,Math.ceil(String(values.text||'').length/1000));
+  if(p.unit==='minute')return rate*Math.max(1,Math.ceil(Number(values.duration||0)/60));
   return rate;
 }
 function afterText(c){return c>credits?'<span class="short">'+t('studio.shortBy',{n:num(c-credits)})+'</span>':t('studio.after',{n:num(credits-c)});}
@@ -832,10 +904,10 @@ function rateLabel(m){
   var p=m.price;if(!p)return m.credits+(m.perSecond?'/s':'')+'cr';
   var r=p.by?Object.keys(p.table).map(function(k){return p.table[k];}):[p.base];
   var lo=Math.min.apply(null,r),hi=Math.max.apply(null,r);
-  return (lo===hi?lo:lo+'–'+hi)+'cr'+(p.unit==='second'?'/s':p.unit==='kchar'?t('unit.kchar'):'');
+  return (lo===hi?lo:lo+'–'+hi)+'cr'+(p.unit==='second'?'/s':p.unit==='kchar'?t('unit.kchar'):p.unit==='minute'?t('unit.min'):'');
 }
 function generate(m,values,noteEl,btn){
-  if(!session){openLogin(t('login.needGen'));return;}
+  if(!session){try{if(JSON.stringify(values).length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
   if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});openPaywall(m,values,c);return;}
   btn.disabled=true;noteEl.textContent=t('gen.sending');
@@ -896,20 +968,24 @@ function readFile(file,types,cb,noteEl){
 }
 function mediaField(m,f,values,noteEl,onChange){
   var isVid=f.type==='video';
-  var types=isVid?['video/mp4','video/webm','video/quicktime']:['image/png','image/jpeg','image/webp'];
-  var wrap=h('<div class="sec"><div class="lbl">'+esc(fLabel(m,f))+' <small>'+(isVid?'MP4·WEBM':'PNG·JPG·WEBP')+' · '+t('form.limit')+'</small></div>'+
+  var probed=isVid&&m.probe&&m.probe.key===f.key; // 길이로 과금하는 모델은 길이를 읽을 수 있는 MP4·MOV만
+  var types=isVid?(probed?['video/mp4','video/quicktime']:['video/mp4','video/webm','video/quicktime']):['image/png','image/jpeg','image/webp'];
+  var wrap=h('<div class="sec"><div class="lbl">'+esc(fLabel(m,f))+' <small>'+(isVid?(probed?'MP4·MOV':'MP4·WEBM'):'PNG·JPG·WEBP')+' · '+t('form.limit')+'</small></div>'+
     '<label class="drop" tabindex="0"><span class="dt">'+t('form.media')+(isVid?'':t('form.paste'))+'</span><input type="file" class="sr" accept="'+types.join(',')+'"></label>'+
     '<select class="pick" aria-label="'+esc(t('form.pick'))+'"><option value="">'+t('form.pick')+'</option></select></div>');
   var drop=$('.drop',wrap),input=$('input',wrap),pick=$('.pick',wrap);
   var mine=jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&j.output.type===(isVid?'video':'image');}).slice(0,30);
   mine.forEach(function(j){var o=document.createElement('option');o.value=j.output.url;o.textContent=jobPrompt(j).slice(0,40)+' · '+ago(j.created_at);pick.appendChild(o);});
   if(!mine.length)pick.hidden=true;
-  function set(v){values[f.key]=v||undefined;paint();onChange();}
+  function set(v){values[f.key]=v||undefined;if(!v&&m.probe&&m.probe.key===f.key)delete values.duration;paint();onChange();}
   function paint(){
     $$('img,video,.x',drop).forEach(function(n){n.remove();});
     $('.dt',drop).hidden=!!values[f.key];
     if(values[f.key]){
-      drop.appendChild(isVid?h('<video src="'+esc(values[f.key])+'" muted playsinline></video>'):h('<img alt="'+esc(t('form.sel'))+'" src="'+esc(values[f.key])+'">'));
+      var el=isVid?h('<video src="'+esc(values[f.key])+'" muted playsinline preload="metadata"></video>'):h('<img alt="'+esc(t('form.sel'))+'" src="'+esc(values[f.key])+'">');
+      if(isVid&&m.probe&&m.probe.key===f.key)el.addEventListener('loadedmetadata',function(){if(isFinite(el.duration)&&el.duration>0){values.duration=Math.max(1,Math.ceil(el.duration-0.05));
+        var bad=el.duration>m.probe.max+0.05?t('err.video_too_long',{max:m.probe.max}):el.duration<m.probe.min-0.05?t('err.video_too_short',{min:m.probe.min}):'';noteEl.textContent=bad;onChange();}});
+      drop.appendChild(el);
       var x=h('<button type="button" class="x" aria-label="'+esc(t('form.clear'))+'">×</button>');x.onclick=function(e){e.preventDefault();input.value='';pick.value='';set(null);};drop.appendChild(x);
     }
   }
@@ -951,15 +1027,44 @@ function buildForm(box,m,values,noteEl,onChange){
 
 // ── 화면: 스튜디오 ────────────────────────────────────
 var lastModel=ls('vstudio.lastModel')||{};
+var VMODES=['t2v','i2v','ref','edit','extend','motion'];
+function modeView(m,mode){ // 텍스트→비디오는 시작 이미지 칸을 숨기고, 이미지→비디오는 필수로
+  if(mode==='t2v')return Object.assign({},m,{fields:m.fields.filter(function(f){return f.key!=='image';})});
+  if(mode==='i2v')return Object.assign({},m,{fields:m.fields.map(function(f){return f.key==='image'?Object.assign({},f,{required:true,label:'시작 이미지'}):f;})});
+  return m;
+}
+var EXAMPLES={
+  tts:{ko:[['밝은 인사','안녕하세요! 오늘도 와 주셔서 정말 반가워요. 지금부터 쉽고 재밌게 알려 드릴게요.'],['두 사람 대화','"이거 진짜 AI가 만든 거야?" "응, 문장 하나 썼더니 바로 나왔어."'],['속삭임','(작게 속삭이며) 이건 우리끼리만 아는 비밀이에요. 끝까지 들어 보세요.']],
+    en:[['Cheerful hello','Hi there! So glad you are here today. Let me walk you through it, nice and easy.'],['Two people','"Wait, AI made this?" "Yep. One sentence and it was done."'],['Whisper','(whispering) This stays between us. Listen until the very end.']],
+    ja:[['明るいあいさつ','こんにちは！来てくれて本当にうれしいです。今日はわかりやすく紹介しますね。'],['ふたりの会話','「これ本当にAIが作ったの？」「うん、一文書いたらすぐできたよ。」'],['ささやき','（小声で）これはふたりだけの秘密です。最後まで聞いてくださいね。']]},
+  music:{ko:[['카페 로파이','따뜻한 카페 로파이, 잔잔한 피아노와 비트, 편안한 분위기'],['광고 업비트','밝고 경쾌한 광고 음악, 박수와 신스, 자신감 있는 분위기'],['시네마틱','웅장한 시네마틱 오케스트라, 서서히 고조되는 긴장감']],
+    en:[['Cafe lo-fi','Warm cafe lo-fi, soft piano and beat, relaxed mood'],['Upbeat ad','Bright upbeat commercial music, claps and synths, confident'],['Cinematic','Epic cinematic orchestra, slowly building tension']],
+    ja:[['カフェLo-fi','温かいカフェのLo-fi、やさしいピアノとビート'],['明るい広告','明るく軽快なCM音楽、手拍子とシンセ'],['シネマティック','壮大なオーケストラ、少しずつ高まる緊張感']]},
+  'seedance-ref':{ko:[['제품 광고','@Image1 의 화장품을 든 여성이 햇살 드는 욕실에서 미소 지으며 제품을 카메라 쪽으로 보여 준다. 부드러운 클로즈업.'],['인물 그대로','@Image1 의 인물이 도시 거리를 걸으며 카메라를 보고 웃는다. 자연스러운 핸드헬드.']],
+    en:[['Product ad','The woman holds the cosmetic from @Image1 in a sunlit bathroom and shows it to camera with a smile. Soft close-up.'],['Same person','The person from @Image1 walks down a city street and smiles at the camera. Natural handheld.']],
+    ja:[['商品広告','@Image1 のコスメを持った女性が朝日の差すバスルームで微笑み、カメラに商品を見せる。やわらかいクローズアップ。'],['同じ人物で','@Image1 の人物が街を歩き、カメラに笑いかける。自然な手持ち撮影。']]}
+};
 function viewStudio(kind,v){
-  var list=(catalog||[]).filter(function(m){return m.kind===kind;});
+  var all=(catalog||[]).filter(function(m){return m.kind===kind;}),list=all,pick=null;
+  var vmode=kind==='video'?(ls('vstudio.vmode')||'t2v'):null;
+  if(kind==='video'){
+    var hm=handoff&&handoff.model&&BY[handoff.model];
+    if(hm&&hm.mode)vmode=hm.mode;else if(hm&&!hm.mode&&(vmode!=='t2v'&&vmode!=='i2v'))vmode='t2v';
+    if(handoff&&handoff.values&&handoff.values.image&&!(hm&&hm.mode)&&vmode==='t2v')vmode='i2v';
+    if(handoff&&handoff.vmode)vmode=handoff.vmode;
+    if(VMODES.indexOf(vmode)<0)vmode='t2v';
+    pick=function(md){return all.filter(function(m){return md==='t2v'?!m.mode:md==='i2v'?!m.mode&&m.acceptsImage:m.mode===md;});};
+    if(!pick(vmode).length)vmode='t2v';
+    list=pick(vmode);
+  }
+
   if(!list.length){v.appendChild(h('<div class="empty">'+t('studio.noCatalog')+'</div>'));return;}
   var ho=handoff;handoff=null;
   var mid=ho&&ho.model&&BY[ho.model]&&BY[ho.model].kind===kind?ho.model:(lastModel[kind]&&BY[lastModel[kind]]?lastModel[kind]:list[0].id);
   var values=ho&&ho.values?Object.assign({},ho.values):{};
   Object.keys(values).forEach(function(k){if(values[k]==='(업로드)')delete values[k];});
   var ctxChar=ho&&ho.character||null;
-  var root=h('<div class="studio"><form class="panel form" novalidate><div class="ctxbox"></div><div class="sec"><div class="lbl">'+t('studio.model')+'</div><div class="models"></div></div><div class="fields"></div>'+
+  var root=h('<div class="studio"><form class="panel form" novalidate>'+(kind==='video'?'<div class="vtabs" role="group"></div>':'')+'<div class="ctxbox"></div><div class="sec"><div class="lbl">'+t('studio.model')+'</div><div class="models"></div></div><div class="fields"></div>'+
     '<button class="go" type="submit"><span class="dot" style="background:#fff;box-shadow:none" aria-hidden="true"></span>'+t('studio.generate')+'</button><div class="cost"><span>'+t('studio.cost')+'</span><span class="cv">–</span></div><div class="note" role="status"></div></form>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('studio.results',{kind:kindLabel(kind)})+'</h2><span class="count"></span></div><div class="grid"></div></section></div>');
   v.appendChild(root);
@@ -969,17 +1074,27 @@ function viewStudio(kind,v){
     var cb=h('<div class="ctx">'+(ctxChar.image_url?'<img alt="" src="'+esc(ctxChar.image_url)+'">':'')+'<span>'+t('studio.char',{name:esc(ctxChar.name)})+'</span><button type="button" aria-label="'+esc(t('studio.charOff'))+'">×</button></div>');
     $('button',cb).onclick=function(){ctxChar=null;cb.remove();};$('.ctxbox',root).appendChild(cb);
   }
-  function model(){return BY[mid];}
+  if(kind==='video'){var tabs=$('.vtabs',root);
+    VMODES.forEach(function(md){if(!pick(md).length)return;var b=h('<button type="button">'+esc(t('vm.'+md))+'</button>');b.setAttribute('aria-pressed',String(md===vmode));
+      b.onclick=function(){if(md===vmode)return;ls('vstudio.vmode',md);var keep=Object.assign({},values);if(md==='t2v')delete keep.image;handoff={values:keep,vmode:md};route();};tabs.appendChild(b);});
+    if(list.every(function(m){return m.id!==mid;}))mid=list[0].id;}
+  function model(){var m=BY[mid];return vmode?modeView(m,vmode):m;}
   function cost(){var m=model();$('.cv',root).innerHTML=t('studio.creditsUnit',{n:num(costOf(m,values))})+(m.perSecond?t('studio.perSec',{n:rateLabel(m)}):'')+(session?afterText(costOf(m,values)):'');}
   function renderModels(){
     var box=$('.models',root);box.innerHTML='';
     list.forEach(function(m){var b=h('<button type="button" class="model"><b>'+esc(mLabel(m))+'</b><em>'+rateLabel(m)+'</em><span>'+esc(mDesc(m))+(m.acceptsImage?t('studio.canStart'):'')+'</span></button>');
       b.dataset.model=m.id;b.setAttribute('aria-pressed',String(m.id===mid));b.onclick=function(){mid=m.id;lastModel[kind]=mid;ls('vstudio.lastModel',lastModel);
         model().fields.forEach(function(f){if(f.type==='select'&&values[f.key]!=null&&f.options.map(String).indexOf(String(values[f.key]))<0)delete values[f.key];});
-        renderModels();paste=buildForm(fields,model(),values,note,cost);cost();};
+        delete values.duration;renderModels();paste=buildForm(fields,model(),values,note,cost);examples();cost();};
       box.appendChild(b);});
   }
-  renderModels();paste=buildForm(fields,model(),values,note,cost);cost();
+  function examples(){
+    var old=$('.exs',root);if(old)old.remove();var ex=EXAMPLES[mid];if(!ex)return;var list2=ex[LANG]||ex.en,key=model().fields.some(function(f){return f.key==='text';})?'text':'prompt';
+    var box=h('<div class="exs"><span>'+t('ex.title')+'</span></div>');
+    list2.forEach(function(x){var b=h('<button type="button">'+esc(x[0])+'</button>');b.onclick=function(){values[key]=x[1];paste=buildForm(fields,model(),values,note,cost);examples();cost();};box.appendChild(b);});
+    fields.parentNode.insertBefore(box,fields.nextSibling);
+  }
+  renderModels();paste=buildForm(fields,model(),values,note,cost);examples();cost();
   form.onsubmit=function(e){
     e.preventDefault();var m=model(),vals=Object.assign({},values);
     for(var i=0;i<m.fields.length;i++){var f=m.fields[i];if(f.required&&!vals[f.key]){note.textContent=t('form.required',{label:fLabel(m,f)});return;}}
@@ -997,7 +1112,7 @@ function viewStudio(kind,v){
 
 // ── 화면: 간편 생성 ───────────────────────────────────
 // ── 예시 갤러리: AI 영상 · 퇴근극장 포스터 (글자 없는 것만)
-var SHOW_CLIPS=['hf_cardoor','hf_waterfall','hf_cafe','hf_fashion','hf_portrait','hf_talk','hf_tip','hf_studio'];
+var SHOW_CLIPS=['hf_cardoor','hf_waterfall','hf_neon','hf_cafe','hf_rooftop','hf_fashion','hf_light','hf_friends','hf_portrait','hf_selfie','hf_datacenter','hf_talk','hf_duo','hf_tip','hf_mascot','hf_studio'];
 function vid(name){return '<video muted loop playsinline preload="none" poster="showcase/'+name+'.jpg" data-src="showcase/'+name+'.mp4"></video>';}
 var SHOW_POSTERS=['lasttrain.jpg','intern.jpg','gumiho.webp','mom.jpg','system.jpg','binson.jpg','glory.jpg','lift.jpg'];
 function showcase(){
@@ -1432,7 +1547,7 @@ function viewAdmin(v){
 
 // ── 시작 ──────────────────────────────────────────────
 applyStatic();renderAuth();
-consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();});
+consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 })();
