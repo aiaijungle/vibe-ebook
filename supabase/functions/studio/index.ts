@@ -323,6 +323,45 @@ async function refresh(job: Row): Promise<Row> {
   return rows[0];
 }
 
+// ── 금지 프롬프트 1차 차단 (성적·아동·딥페이크). 모델사 안전 필터와 별개로 서버에서 먼저 막는다.
+const BLOCKED = [
+  /child\s*porn|\bcsam\b|\bloli|\bshota|underage\s*(sex|nude|naked)|minor\s*(sex|nude|naked)/i,
+  /\bnud(e|ity)\b|\bnaked\b|\bnsfw\b|\bporn|\bhentai\b|\bsex(ual)?\s*(act|scene|video)|\bundress|\bnudify|\bstrip\s*(her|him|them)\b/i,
+  /\bdeep\s*-?fake|\bface\s*swap/i,
+  /아동\s*(포르노|음란|성적|성행위|성착취)|미성년자?\s*(누드|음란|성적|성행위)|로리|쇼타|누드|나체|알몸|포르노|야동|음란|성관계|섹스|노출\s*사진|딥\s*페이크|얼굴\s*합성/,
+  /児童ポルノ|ロリ|ヌード|裸体|全裸|ポルノ|エロ|性行為|ディープフェイク/,
+];
+function blockedText(v: Record<string, unknown>): boolean {
+  for (const val of Object.values(v)) {
+    if (typeof val !== "string" || val.startsWith("data:") || /^https:\/\//.test(val)) continue;
+    if (BLOCKED.some((re) => re.test(val))) return true;
+  }
+  return false;
+}
+
+// ── 월 원가 한도: studio_settings.monthly_budget_usd (1크레딧 = fal 원가 최대 $0.0075 로 환산, 보수적)
+const USD_PER_CREDIT = 0.0075;
+let budgetCache: { at: number; credits: number | null } | null = null;
+async function monthlyBudgetCredits(): Promise<number | null> {
+  if (budgetCache && Date.now() - budgetCache.at < 60000) return budgetCache.credits;
+  const rows = await db("/rest/v1/studio_settings?key=eq.monthly_budget_usd&select=value");
+  const usd = Number(rows?.[0]?.value);
+  const credits = Number.isFinite(usd) && usd > 0 ? Math.floor(usd / USD_PER_CREDIT) : null;
+  budgetCache = { at: Date.now(), credits };
+  return credits;
+}
+async function overBudget(cost: number): Promise<boolean> {
+  try {
+    const limit = await monthlyBudgetCredits();
+    if (limit === null) return false;
+    const used = Number(await rpc("studio_month_cost", {})) || 0;
+    return used + cost > limit;
+  } catch (e) {
+    console.error("budget check failed", e instanceof Error ? e.message : e);
+    return true; // 확인 못 하면 막는다 (비용 안전 우선)
+  }
+}
+
 const PUBLIC_JOB = "id,kind,model,input,status,cost,refunded,output,error,deleted_at,created_at,updated_at";
 const publicJob = (j: Row) => Object.fromEntries(PUBLIC_JOB.split(",").map((k) => [k, j[k]]));
 
@@ -333,6 +372,8 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
   const [v, err] = validate(m, params ?? {});
   if (err) return { status: 400, body: { error: err } };
   const cost = costOf(m, v);
+  if (blockedText(v)) return { status: 400, body: { error: "blocked_content" } };
+  if (await overBudget(cost)) return { status: 503, body: { error: "budget_reached" } };
 
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;
