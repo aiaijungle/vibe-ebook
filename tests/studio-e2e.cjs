@@ -84,10 +84,10 @@ async function catalog() {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { login: false });
     await page.goto(URL0); await page.waitForSelector('.hero');
-    await step('logged-out generate opens login with social options', async () => {
+    await step('logged-out generate opens login (social buttons hidden until providers are set up)', async () => {
       await page.fill('.quick textarea', '테스트'); await page.click('.quick .go');
       assert(await page.isVisible('#loginModal'));
-      assert(await page.isVisible('[data-provider="google"]')); assert(await page.isVisible('[data-provider="kakao"]'));
+      assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
       await page.waitForFunction(() => /메일함/.test(document.querySelector('#loginNote').textContent));
       assert.equal(st.otp.email, 'a@b.c');
