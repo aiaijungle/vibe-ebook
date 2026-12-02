@@ -1,0 +1,13 @@
+{
+  "name": "vibe-studio",
+  "owner": { "name": "JANDA" },
+  "metadata": { "description": "Vibe Studio — AI image, video, voice and music for Claude Code (MCP + director skill)" },
+  "plugins": [
+    {
+      "name": "vibe-studio",
+      "source": "./plugins/vibe-studio",
+      "description": "Make AI images, videos (Seedance, Kling, Veo, MiniMax), voice and music from Claude Code with your Vibe Studio credits.",
+      "category": "media"
+    }
+  ]
+}

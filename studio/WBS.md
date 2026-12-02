@@ -194,6 +194,10 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 15.5 | 소셜 로그인 확대: Google·Apple·카카오·Facebook(메타)·X·GitHub, Supabase에서 켠 것만 자동 표시 | ✅ (공급자 설정 🔑) |
 | 15.6 | AI 에이전트 모드 (대화로 목표를 말하면 샷별 프롬프트·모델·비용 제안 → 승인 후 생성) | ⬜ 다음 (FAL_KEY 후, fal LLM 사용) |
 | 15.7 | 신규 저가 영상 모델 프로모션 카드 (예: “1080p 초당 ₩44”식 가격 파괴 카드) | ⬜ 검토 |
+| 15.8 | 소개·미션 페이지 `studio/about.html` (한·영·일): “AI에게 질문 말고, 일을 시키세요” 미션, 만든 사람(JANDA), 원칙 6개, 문의 | ✅ |
+| 15.9 | 자주 묻는 질문 11개 (한·영·일): 요금 화면(로그인 전·후) 아래 아코디언 + 소개 페이지 + FAQPage 구조화 데이터. 실제 정책(자동 환불·1년 유효·7일 환불·동시 2/4개·권리)과 일치 | ✅ |
+| 15.10 | Claude Code 플러그인 마켓플레이스 (`.claude-plugin/marketplace.json`, `plugins/vibe-studio`): MCP 서버 + 연출 스킬(비용 먼저 확인, 100크레딧 넘으면 묻기), 설치 때 키를 민감 설정으로 받음. `claude plugin validate` 통과 | ✅ |
+| 15.11 | AI 연결 화면 Claude 탭 맨 위에 플러그인 두 줄 설치, 큰 푸터·sitemap에 소개 페이지 | ✅ |
 
 ## 7. 품질·운영
 | ID | 작업 | 상태 |

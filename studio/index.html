@@ -345,6 +345,16 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .bigfoot{margin:40px 0 8px;padding:28px 24px;border-radius:24px;background:var(--grad);color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:22px}
 .bigfoot h4{margin:0 0 10px;font-size:14px}.bigfoot a{display:block;color:rgba(255,255,255,.88);text-decoration:none;font-size:13px;padding:4px 0}.bigfoot a:hover{color:#fff;text-decoration:underline}
 .bigfoot .copy{grid-column:1/-1;font-size:12px;opacity:.8}
+
+/* 자주 묻는 질문 (2026-12-02) */
+.faq{margin:36px 0 8px;max-width:820px}.faq h2{font-size:18px;margin:0 0 12px}
+.faq-i{border-radius:16px;background:var(--panel);border:1px solid var(--border);margin-bottom:8px;overflow:hidden}
+.faq-i summary{cursor:pointer;list-style:none;padding:15px 44px 15px 18px;font-weight:700;font-size:14px;position:relative}
+.faq-i summary::-webkit-details-marker{display:none}
+.faq-i summary::after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--muted);transition:transform .2s}
+.faq-i[open] summary::after{transform:translateY(-50%) rotate(45deg);color:var(--g1)}
+.faq-i[open]{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad-v) border-box;border:1px solid transparent}
+.faq-i div{padding:0 18px 16px;font-size:14px;line-height:1.75;color:var(--muted)}.faq-i div a{color:var(--g1)}
 </style>
 </head>
 <body>
@@ -752,6 +762,10 @@ Object.assign(I18N.ja,{"bill.month": "月払い", "bill.year": "年払い", "bil
 Object.assign(I18N.ko,{"show.remix": "똑같이 만들기", "promo.t": "출시 기념", "promo.s": "첫 결제 크레딧 20% 더", "promo.go": "지금 받기", "ft.product": "제품", "ft.models": "모델", "ft.video": "영상 도구", "ft.image": "이미지 도구", "ft.reframe": "세로 영상 변환", "ft.dub": "영상 번역", "ft.img1": "AI 이미지 만들기", "ft.img2": "배경 제거", "ft.img3": "고화질 변환"});
 Object.assign(I18N.en,{"show.remix": "Make this", "promo.t": "Launch offer", "promo.s": "+20% credits on your first purchase", "promo.go": "Claim now", "ft.product": "Product", "ft.models": "Models", "ft.video": "Video tools", "ft.image": "Image tools", "ft.reframe": "Vertical video", "ft.dub": "Video translation", "ft.img1": "AI image generator", "ft.img2": "Remove background", "ft.img3": "Upscale"});
 Object.assign(I18N.ja,{"show.remix": "同じものを作る", "promo.t": "リリース記念", "promo.s": "初回購入クレジット20%増量", "promo.go": "今すぐ受け取る", "ft.product": "製品", "ft.models": "モデル", "ft.video": "動画ツール", "ft.image": "画像ツール", "ft.reframe": "縦動画に変換", "ft.dub": "動画翻訳", "ft.img1": "AI画像生成", "ft.img2": "背景除去", "ft.img3": "高画質化"});
+// v8 문구: 자주 묻는 질문 (리노이즈 요금 화면 참고)·소개 링크·플러그인
+Object.assign(I18N.ko,{"faq.title": "자주 묻는 질문", "faq.n": "11", "faq.q1": "크레딧이 뭔가요? 얼마나 드나요?", "faq.a1": "바이브 스튜디오의 모든 생성은 크레딧으로 계산합니다. 이미지는 몇 크레딧, 영상은 모델과 길이에 따라 달라지고, <b>만들기 전에 필요한 크레딧이 버튼 옆에 먼저 표시</b>됩니다. 모델별 단가는 생성 화면에서 볼 수 있습니다.", "faq.q2": "무료로 써 볼 수 있나요?", "faq.a2": "네. 가입하면 <b>20 크레딧</b>을 드려서 이미지 여러 장이나 짧은 영상을 바로 만들어 볼 수 있습니다. 첫 결제 때는 크레딧을 <b>20% 더</b> 드립니다.", "faq.q3": "생성이 실패하면 크레딧은요?", "faq.a3": "모델 오류나 안전 정책 등으로 결과가 나오지 않으면 쓴 크레딧이 <b>자동으로 환불</b>됩니다. 따로 신청할 필요가 없습니다.", "faq.q4": "크레딧 유효기간이 있나요?", "faq.a4": "결제로 받은 크레딧은 <b>지급일로부터 1년</b> 동안 쓸 수 있습니다.", "faq.q5": "월 결제와 연 결제는 뭐가 다른가요?", "faq.a5": "월 결제는 매달 크레딧이 충전되고, 연 결제는 <b>1년치 크레딧을 한 번에</b> 받고 월 결제보다 <b>최대 20% 저렴</b>합니다. 구독하면 1크레딧 단가가 가장 낮고 동시에 더 많이 만들 수 있습니다.", "faq.q6": "구독은 어떻게 해지하나요?", "faq.a6": "<b>언제든</b> 크레딧 화면의 구독 칸에서 해지할 수 있습니다. 해지해도 이미 받은 크레딧은 유효기간까지 그대로 쓸 수 있습니다.", "faq.q7": "어떤 결제 수단을 쓸 수 있나요?", "faq.a7": "PayPal로 결제합니다. <b>PayPal 계정이 없어도</b> 신용·체크카드로 결제할 수 있습니다. 전 세계 어디서나 같은 방식입니다.", "faq.q8": "환불받을 수 있나요?", "faq.a8": "결제일로부터 7일 이내이고 크레딧을 쓰지 않았다면 전액 환불됩니다. 일부 썼다면 쓴 만큼 빼고 환불합니다. 자세한 내용은 <a href=\"legal.html?doc=refund\" target=\"_blank\" rel=\"noopener\">환불 정책</a>을 확인하세요.", "faq.q9": "만든 결과물을 상업적으로 써도 되나요?", "faq.a9": "결과물의 권리는 관계 법령과 각 AI 모델 제공사의 정책이 허용하는 범위에서 <b>이용자에게</b> 있습니다. 광고·판매 등에 쓰기 전에는 실존 인물·상표·저작물이 들어가지 않았는지 확인해 주세요.", "faq.q10": "한 번에 몇 개까지 만들 수 있나요?", "faq.a10": "무료 이용자는 동시에 2개, 결제한 이용자는 동시에 4개까지 만들 수 있습니다. 앞의 작업이 끝나면 바로 다음 작업을 시작할 수 있습니다.", "faq.q11": "Claude나 ChatGPT에서 바로 쓸 수 있나요?", "faq.a11": "네. 메뉴의 <a href=\"#/connect\">AI 연결</a>에서 키를 만들고 안내대로 붙여 넣으면, 대화창에서 “영상 만들어 줘”라고 말하는 것만으로 생성됩니다. Claude Code는 플러그인 두 줄로 설치됩니다.", "nav.about": "소개·미션", "cn.plugin": "<b>Claude Code 플러그인</b> (추천): 아래 두 줄을 실행하면 키를 물어보고 연결됩니다. 영상 연출 스킬이 함께 설치됩니다."});
+Object.assign(I18N.en,{"faq.title": "Frequently asked questions", "faq.n": "11", "faq.q1": "What are credits and how much do things cost?", "faq.a1": "Every generation is priced in credits. Images take a few credits; video depends on the model and length. <b>The cost is shown next to the button before you generate</b>, and per-model prices are listed in the studio.", "faq.q2": "Can I try it for free?", "faq.a2": "Yes. You get <b>20 free credits</b> when you sign up — enough for several images or a short video. Your first purchase comes with <b>20% extra credits</b>.", "faq.q3": "What happens if a generation fails?", "faq.a3": "If a model error or safety policy stops a result, the credits are <b>refunded automatically</b>. No request needed.", "faq.q4": "Do credits expire?", "faq.a4": "Purchased credits are valid for <b>one year</b> from the day they are added.", "faq.q5": "Monthly or yearly — what is the difference?", "faq.a5": "Monthly refills credits every month. Yearly gives you <b>a full year of credits at once</b> for <b>up to 20% less</b>. Subscribers get the lowest price per credit and more jobs at once.", "faq.q6": "How do I cancel a subscription?", "faq.a6": "<b>Anytime</b>, from the subscription section of the Credits page. Credits you already received stay usable until they expire.", "faq.q7": "Which payment methods do you accept?", "faq.a7": "We use PayPal. <b>No PayPal account needed</b> — you can pay with a credit or debit card. It works the same worldwide.", "faq.q8": "Can I get a refund?", "faq.a8": "Within 7 days of purchase, unused credits are fully refundable; if you used some, we refund the rest. See the <a href=\"legal.html?doc=refund&lang=en\" target=\"_blank\" rel=\"noopener\">refund policy</a>.", "faq.q9": "Can I use my results commercially?", "faq.a9": "Rights to your results belong <b>to you</b> to the extent allowed by law and by each AI model provider’s policy. Before using them in ads or products, check they contain no real people, trademarks or copyrighted works.", "faq.q10": "How many jobs can run at once?", "faq.a10": "Free users can run 2 at a time; paying users can run 4. As soon as one finishes you can start the next.", "faq.q11": "Can I use it from Claude or ChatGPT?", "faq.a11": "Yes. Create a key in <a href=\"#/connect\">AI connect</a>, follow the steps, and just say “make me a video” in chat. In Claude Code it is a two-line plugin install.", "nav.about": "About & mission", "cn.plugin": "<b>Claude Code plugin</b> (recommended): run these two lines; it asks for your key and connects. A video-directing skill comes with it."});
+Object.assign(I18N.ja,{"faq.title": "よくある質問", "faq.n": "11", "faq.q1": "クレジットとは？いくらかかりますか？", "faq.a1": "すべての生成はクレジットで計算します。画像は数クレジット、動画はモデルと長さで変わります。<b>生成前にボタンの横へ必要なクレジットが表示</b>され、モデル別の単価はスタジオで確認できます。", "faq.q2": "無料で試せますか？", "faq.a2": "はい。登録すると<b>20クレジット</b>を差し上げます。画像数枚や短い動画をすぐ作れます。初回購入はクレジットが<b>20%増量</b>です。", "faq.q3": "生成に失敗したら？", "faq.a3": "モデルのエラーや安全ポリシーで結果が出なかった場合、クレジットは<b>自動で返却</b>されます。申請は不要です。", "faq.q4": "クレジットに有効期限はありますか？", "faq.a4": "購入したクレジットは付与日から<b>1年間</b>有効です。", "faq.q5": "月払いと年払いの違いは？", "faq.a5": "月払いは毎月クレジットをチャージ、年払いは<b>1年分をまとめて</b>受け取れて月払いより<b>最大20%お得</b>です。サブスクは1クレジット単価が最安で、同時生成数も増えます。", "faq.q6": "サブスクの解約方法は？", "faq.a6": "クレジット画面のサブスク欄から<b>いつでも</b>解約できます。受け取ったクレジットは有効期限まで使えます。", "faq.q7": "支払い方法は？", "faq.a7": "PayPalで決済します。<b>PayPalアカウントがなくても</b>クレジット・デビットカードで支払えます。世界中で同じ方法です。", "faq.q8": "返金できますか？", "faq.a8": "購入から7日以内で未使用なら全額返金、一部使用した場合は使用分を差し引いて返金します。詳しくは<a href=\"legal.html?doc=refund&lang=ja\" target=\"_blank\" rel=\"noopener\">返金ポリシー</a>をご覧ください。", "faq.q9": "作ったものを商用利用できますか？", "faq.a9": "成果物の権利は、法令と各AIモデル提供元のポリシーが認める範囲で<b>利用者</b>にあります。広告や販売に使う前に、実在人物・商標・著作物が含まれていないか確認してください。", "faq.q10": "同時にいくつ作れますか？", "faq.a10": "無料ユーザーは同時に2件、有料ユーザーは4件まで。前の作業が終わればすぐ次を始められます。", "faq.q11": "ClaudeやChatGPTから使えますか？", "faq.a11": "はい。メニューの<a href=\"#/connect\">AI接続</a>でキーを作り手順どおり貼り付ければ、チャットで「動画を作って」と言うだけで生成できます。Claude Codeはプラグイン2行でインストールできます。", "nav.about": "紹介・ミッション", "cn.plugin": "<b>Claude Codeプラグイン</b>（おすすめ）：次の2行を実行するとキーを聞かれて接続されます。動画演出スキルも一緒に入ります。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1350,7 +1364,7 @@ function vid(name){return '<video muted loop playsinline preload="none" poster="
 var SHOW_POSTERS=['lasttrain.jpg','intern.jpg','gumiho.webp','mom.jpg','system.jpg','binson.jpg','glory.jpg','lift.jpg'];
 function bigFooter(){
   var L=function(href,txt){return '<a href="'+href+'">'+esc(txt)+'</a>';};
-  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('#/credits',t('pr.title'))+L('#/connect',t('nav.connect'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
+  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/connect',t('nav.connect'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
     '<div><h4>'+t('ft.models')+'</h4>'+['Seedance 2.0','Kling 3.0 Pro','Veo 3.1','MiniMax H3','Seedream 4','Flux'].map(function(m){return L(/Seedream|Flux/.test(m)?'#/image':'#/video',m);}).join('')+'</div>'+
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
@@ -1585,6 +1599,12 @@ function planCard(p,info,cur,btn){
     (yr?'<span class="meq">'+t('sub.mEq',{p:CUR_FMT[cur]((Number(p.price[cur])/12).toFixed(cur==='USD'?2:0))})+(off>0?' · <span class="off">'+t('sub.yOff',{n:off})+'</span>':'')+'</span>':'')+
     '<span>'+t(yr?'sub.perYear':'sub.perMonth',{n:num(p.credits)})+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+planExtras(p,info,cur)+btn+'</div>';
 }
+// 자주 묻는 질문: 요금 화면 아래 아코디언 (답에 든 링크는 우리가 쓴 고정 문구)
+function faqBlock(){
+  var n=Number(t('faq.n'))||0,out='';
+  for(var i=1;i<=n;i++)out+='<details class="faq-i"><summary>'+esc(t('faq.q'+i))+'</summary><div>'+t('faq.a'+i).replace(/legal\.html\?doc=refund(?!&)/,'legal.html?doc=refund&lang='+LANG)+'</div></details>';
+  return '<section class="faq"><h2>'+esc(t('faq.title'))+'</h2>'+out+'</section>';
+}
 function trustLine(){return '<div class="trust">🔒 '+t('pay.trust')+' <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
 function perLine(price,cr,cur){var v=Number(price)/cr;return '<span class="per">'+t('eq.per',{p:cur==='USD'?'$'+v.toFixed(4):CUR_FMT[cur](Math.round(v*10)/10)})+'</span>';}
 // 로그인 전: 요금제를 먼저 보여 주고 로그인으로 연결 (구매 버튼은 로그인 후)
@@ -1593,7 +1613,7 @@ function viewPricingPublic(v){
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans"></div>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime"></div>'+
-    trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div></div>');
+    trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
   v.appendChild(root);$('#prLogin').onclick=function(){openLogin();};
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
@@ -1615,7 +1635,7 @@ function viewCredits(v){
     '<div class="subsec"></div>'+
     '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup"></div>'+
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
-    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section></div>');
+    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
   v.appendChild(root);
   var note=$('.paynote',root),sel=null,method=null;
   loadMyRef().then(function(d){var box=$('.refbox',root);if(!d||!box){if(box)box.remove();return;}
@@ -1774,7 +1794,7 @@ function viewConnect(v){
   function box(label,text,note){return '<div class="lbl" style="margin-top:12px">'+label+'</div>'+(text.indexOf('\n')>=0?'<div class="cn-pre"><pre class="code">'+esc(text)+'</pre><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>':
     '<div class="codebox"><code>'+esc(text)+'</code><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>')+(note?'<div class="small">'+note+'</div>':'');}
   var TABS={
-    claude:function(){return '<p>'+t('cn.claudeWeb')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+    claude:function(){return '<p>'+t('cn.plugin')+'</p>'+box(t('cn.cmd'),'claude plugin marketplace add aiaijungle/vibe-ebook\nclaude plugin install vibe-studio@vibe-studio')+'<p style="margin-top:16px">'+t('cn.claudeWeb')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
       '<p style="margin-top:16px">'+t('cn.claudeCode')+'</p>'+box(t('cn.cmd'),'claude mcp add --transport http vibe-studio '+MCP_URL+' --header "Authorization: Bearer '+K()+'"');},
     chatgpt:function(){return '<p>'+t('cn.gptConn')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
       '<p style="margin-top:16px">'+t('cn.gptActions')+'</p>'+box(t('cn.schemaUrl'),OPENAPI_URL)+box(t('cn.apiKey'),K(),t('cn.authHow'))+box(t('cn.privacy'),LEGAL_URL);},

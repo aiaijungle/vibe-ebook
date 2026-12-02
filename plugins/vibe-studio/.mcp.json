@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "vibe-studio": {
+      "type": "http",
+      "url": "https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/mcp",
+      "headers": { "Authorization": "Bearer ${user_config.api_key}" }
+    }
+  }
+}

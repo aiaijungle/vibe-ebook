@@ -1,0 +1,29 @@
+{
+  "name": "vibe-studio",
+  "version": "1.0.0",
+  "description": "Make AI images, videos (Seedance, Kling, Veo, MiniMax), voice and music from Claude Code with your Vibe Studio credits. Adds the Vibe Studio MCP server and a director skill that plans shots, picks models and checks cost before spending.",
+  "author": {
+    "name": "JANDA"
+  },
+  "homepage": "https://aiaijungle.github.io/vibe-ebook/studio/about.html",
+  "repository": "https://github.com/aiaijungle/vibe-ebook",
+  "license": "UNLICENSED",
+  "keywords": [
+    "video",
+    "image",
+    "seedance",
+    "kling",
+    "veo",
+    "mcp",
+    "ai-video"
+  ],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Vibe Studio API key",
+      "description": "Vibe Studio API key (vs_...). Create one at https://aiaijungle.github.io/vibe-ebook/studio/#/connect",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

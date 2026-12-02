@@ -257,4 +257,17 @@
   <url><loc>https://aiaijungle.github.io/vibe-ebook/ai-report-automation.html</loc><lastmod>2026-06-22</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
 <url><loc>https://aiaijungle.github.io/vibe-ebook/start-here.html</loc><lastmod>2026-10-31</lastmod></url>
 <url><loc>https://aiaijungle.github.io/vibe-ebook/en/first-workflow.html</loc><lastmod>2026-10-31</lastmod></url>
+  <!-- 바이브 스튜디오 -->
+  <url>
+    <loc>https://aiaijungle.github.io/vibe-ebook/studio/index.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://aiaijungle.github.io/vibe-ebook/studio/about.html</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

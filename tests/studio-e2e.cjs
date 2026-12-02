@@ -257,6 +257,11 @@ async function catalog() {
     assert.equal(await page.locator('.topup .pack').count(), 2);
     assert(await page.isVisible('.pack:has-text("₩19,900")')); assert(await page.isVisible('td:has-text("가입 보너스")'));
     assert.equal(await page.locator('.subsec .pack').count(), 2);
+    // 자주 묻는 질문: 11개, 닫힌 상태로 시작, 누르면 답이 보이고 환불 링크에 언어가 붙는다
+    assert.equal(await page.locator('.faq-i').count(), 11);
+    assert(!(await page.isVisible('.faq-i:nth-of-type(8) div')));
+    await page.click('.faq-i:has-text("환불받을 수 있나요") summary');
+    assert.equal(await page.getAttribute('.faq-i[open] a', 'href'), 'legal.html?doc=refund&lang=ko');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'credits-ko.png'), fullPage: true });
   });
   await step('stripe checkout round-trip confirms and adds credits', async () => {
@@ -387,6 +392,7 @@ async function catalog() {
       assert(await jp.isVisible('.pack:has-text("人気")'));
       await jp.goto(URL0 + '?lang=en#/credits'); await jp.waitForSelector('.pack'); assert.equal(await jp.textContent('#title'), 'Credits');
       assert(await jp.isVisible('td:has-text("Sign-up bonus")'));
+      assert(await jp.isVisible('.faq h2:has-text("Frequently asked questions")'));
       if (SHOTS) await jp.screenshot({ path: path.join(SHOTS, 'en-credits.png') });
     });
     await jp.close();
