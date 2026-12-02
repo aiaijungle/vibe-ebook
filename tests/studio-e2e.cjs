@@ -73,7 +73,7 @@ async function catalog() {
         return J(st.chars);
       }
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
-      if (p === '/auth/v1/settings') return J({ external: { email: true, google: !!opts.google, kakao: false } });
+      if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
       if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
       if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
@@ -109,12 +109,15 @@ async function catalog() {
     await page.close();
   }
   {
-    const gp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const gst = mock(gp, { login: false, google: true });
+    const gp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const gst = mock(gp, { login: false, providers: ['google', 'facebook', 'apple'] });
     await gp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
     await gp.goto(URL0 + '?lang=ko'); await gp.waitForSelector('.hero');
     await step('Google login: button shows once the provider is on and starts OAuth back to the studio', async () => {
       await gp.click('#loginBtn'); await gp.waitForSelector('[data-provider="google"]:visible');
-      assert(!(await gp.isVisible('[data-provider="kakao"]')), 'kakao stays hidden while off');
+      for (const on of ['facebook', 'apple']) assert(await gp.isVisible('[data-provider="' + on + '"]'), on + ' shows when on');
+      for (const off of ['kakao', 'twitter', 'github']) assert(!(await gp.isVisible('[data-provider="' + off + '"]')), off + ' stays hidden while off');
+      assert(!(await gp.isVisible('.social-row')), 'empty X/GitHub row is hidden');
+      assert.match(await gp.textContent('[data-provider="facebook"]'), /Facebook\(메타\)로 계속/);
       await gp.click('[data-provider="google"]'); await gp.waitForURL(/\/auth\/v1\/authorize/);
       const q = new URLSearchParams(gst.authorize);
       assert.equal(q.get('provider'), 'google'); assert.equal(q.get('redirect_to'), 'http://127.0.0.1:8000/studio/?lang=ko');

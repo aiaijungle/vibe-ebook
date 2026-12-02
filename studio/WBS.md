@@ -207,7 +207,12 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
       https://supabase.com/dashboard/project/hzobwciaqtbfaxxvcots/auth/providers
    5. Authentication → URL Configuration: Site URL `https://aiaijungle.github.io/vibe-ebook/studio/`, Redirect URLs에 `https://aiaijungle.github.io/vibe-ebook/studio/**`
       https://supabase.com/dashboard/project/hzobwciaqtbfaxxvcots/auth/url-configuration
-   (카카오도 같은 방식: Kakao Developers 앱의 REST 키·Client Secret → Supabase Kakao 공급자)
+   **다른 로그인** (모두 화면 준비 완료, Supabase → Sign In / Providers 에서 켜면 버튼이 자동으로 보인다. 콜백 주소는 모두 `https://hzobwciaqtbfaxxvcots.supabase.co/auth/v1/callback`)
+   - 카카오: https://developers.kakao.com → 내 애플리케이션 → 카카오 로그인 켜기·Redirect URI 등록 → REST API 키·Client Secret
+   - Facebook(메타): https://developers.facebook.com/apps → 앱 만들기(소비자) → Facebook 로그인 → 유효한 OAuth 리디렉션 URI → 앱 ID·시크릿
+   - Apple: https://developer.apple.com/account/resources/identifiers → Services ID·Sign in with Apple 키(유료 개발자 계정 필요)
+   - X(Twitter): https://developer.x.com/en/portal/dashboard → User authentication → Callback URI → API Key·Secret
+   - GitHub: https://github.com/settings/developers → New OAuth App → Authorization callback URL → Client ID·Secret
 4. **로그인 메일 3개 언어 + 6자리 코드**: Authentication → Email Templates → Magic Link 에 `supabase/templates/magic_link.html` 내용 붙여넣기. 붙여 넣어야 메일에 코드가 나와 화면을 떠나지 않고 로그인할 수 있다.
 5. **결제** (필요한 것만):
    - 토스: `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`

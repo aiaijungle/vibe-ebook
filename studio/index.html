@@ -259,6 +259,10 @@ html:lang(ja) body{line-break:strict}
 .social{display:grid;gap:8px;margin-bottom:12px}
 .social button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border-2);background:var(--panel-2);border-radius:10px;padding:10px;font-size:14px}
 .social .kakao{background:#fee500;color:#191919;border-color:#fee500}
+.social .apple{background:#fff;color:#000;border-color:#fff}.social .facebook{background:#1877f2;color:#fff;border-color:#1877f2}
+.social .x{background:#000;color:#fff;border-color:#3a3a3a}.social .github{background:#24292f;color:#fff;border-color:#24292f}
+.social-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.social-row:not(:has(button:not([hidden]))){display:none}
+.social button[data-provider="google"]{background:#fff;color:#1f1f1f;border-color:#fff;font-weight:600}
 #codeBox{margin-top:10px}#codeBox .lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}#loginCode{letter-spacing:.4em;font-size:20px;text-align:center}
 .today{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-top:12px}
 .vtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.vtabs button{border:1px solid var(--border-2);background:var(--panel-2);border-radius:999px;padding:7px 12px;font-size:13px}.vtabs button[aria-pressed=true]{background:var(--accent,#ff4d3d);border-color:transparent;color:#fff;font-weight:700}
@@ -362,9 +366,13 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
   <form class="panel box" id="loginForm">
     <h2 id="loginTitle" data-i18n="login.title"></h2>
     <p data-i18n-html="login.body"></p>
-    <div class="social"><button type="button" data-provider="google"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i18n="login.google"></span></button>
-      <button type="button" class="kakao" data-provider="kakao"><span data-i18n="login.kakao"></span></button></div>
-    <div class="or" data-i18n="login.or"></div>
+    <div class="social" hidden><button type="button" data-provider="google"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i18n="login.google"></span></button>
+      <button type="button" class="apple" data-provider="apple"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.6zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span data-i18n="login.apple"></span></button>
+      <button type="button" class="kakao" data-provider="kakao"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg><span data-i18n="login.kakao"></span></button>
+      <button type="button" class="facebook" data-provider="facebook"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span data-i18n="login.facebook"></span></button>
+      <div class="social-row"><button type="button" class="x" data-provider="twitter"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.3 5.5-6.3zm-1.2 17.9h1.9L7.1 4.2H5.1l11.9 16z"/></svg><span data-i18n="login.twitter"></span></button>
+      <button type="button" class="github" data-provider="github"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="login.github"></span></button></div></div>
+    <div class="or" data-i18n="login.or" hidden></div>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <div id="codeBox" hidden><label class="lbl" for="loginCode" data-i18n="login.codeLbl"></label>
       <input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div>
@@ -555,7 +563,7 @@ var FIELD_T={
 };
 // v2 문구 (결제 수단·구독·설정·API 키·관리자·약관)
 Object.assign(I18N.ko,{
-  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속','login.kakao':'카카오로 계속',
+  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속','login.kakao':'카카오로 계속','login.apple':'Apple로 계속','login.facebook':'Facebook(메타)로 계속','login.twitter':'X로 계속','login.github':'GitHub로 계속',
   'legal.terms':'이용약관','legal.privacy':'개인정보처리방침','legal.refund':'환불 정책',
   'pay.method':'결제 수단','pay.toss':'카드·간편결제 (원화)','pay.stripe':'카드 (Stripe)','pay.paypal':'PayPal','pay.buy':'{price} 결제하기','pay.redirect':'결제 페이지로 이동 중…',
   'pay.none':'아직 사용할 수 있는 결제 수단이 없습니다.','pay.failed':'결제가 취소되었거나 실패했습니다.','pay.pick':'먼저 패키지를 고르세요.',
@@ -571,7 +579,7 @@ Object.assign(I18N.ko,{
   'adm.adjust':'크레딧 조정','adm.delta':'변동량 (예: 100, -50)','adm.note':'메모','adm.apply':'적용','adm.applied':'적용했습니다. 잔액 {n}','adm.forbidden':'관리자만 볼 수 있습니다.','adm.ledger':'원장','adm.payments':'결제','adm.jobs':'작업'
 });
 Object.assign(I18N.en,{
-  'nav.settings':'Settings','nav.admin':'Admin','login.or':'or','login.google':'Continue with Google','login.kakao':'Continue with Kakao',
+  'nav.settings':'Settings','nav.admin':'Admin','login.or':'or','login.google':'Continue with Google','login.kakao':'Continue with Kakao','login.apple':'Continue with Apple','login.facebook':'Continue with Facebook','login.twitter':'Continue with X','login.github':'Continue with GitHub',
   'legal.terms':'Terms','legal.privacy':'Privacy','legal.refund':'Refunds',
   'pay.method':'Payment method','pay.toss':'Korean cards & wallets (KRW)','pay.stripe':'Card (Stripe)','pay.paypal':'PayPal','pay.buy':'Pay {price}','pay.redirect':'Redirecting to checkout…',
   'pay.none':'No payment method is available yet.','pay.failed':'The payment was canceled or failed.','pay.pick':'Pick a package first.',
@@ -587,7 +595,7 @@ Object.assign(I18N.en,{
   'adm.adjust':'Adjust credits','adm.delta':'Change (e.g. 100, -50)','adm.note':'Note','adm.apply':'Apply','adm.applied':'Applied. Balance {n}','adm.forbidden':'Admins only.','adm.ledger':'Ledger','adm.payments':'Payments','adm.jobs':'Jobs'
 });
 Object.assign(I18N.ja,{
-  'nav.settings':'設定','nav.admin':'管理','login.or':'または','login.google':'Googleで続ける','login.kakao':'Kakaoで続ける',
+  'nav.settings':'設定','nav.admin':'管理','login.or':'または','login.google':'Googleで続ける','login.kakao':'Kakaoで続ける','login.apple':'Appleで続ける','login.facebook':'Facebookで続ける','login.twitter':'Xで続ける','login.github':'GitHubで続ける',
   'legal.terms':'利用規約','legal.privacy':'プライバシー','legal.refund':'返金ポリシー',
   'pay.method':'お支払い方法','pay.toss':'韓国カード・簡単決済（KRW）','pay.stripe':'カード（Stripe）','pay.paypal':'PayPal','pay.buy':'{price} を支払う','pay.redirect':'決済ページへ移動中…',
   'pay.none':'利用できるお支払い方法がまだありません。','pay.failed':'決済がキャンセルされたか失敗しました。','pay.pick':'先にパッケージを選んでください。',
@@ -795,8 +803,8 @@ $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
 fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){return r.json();}).then(function(d){
   var ext=d&&d.external||{},shown=0;
   $$('.social [data-provider]').forEach(function(b){var on=!!ext[b.dataset.provider];b.hidden=!on;if(on)shown++;});
-  if(!shown){$('.social').hidden=true;$('#loginForm .or').hidden=true;}
-}).catch(function(){});
+  $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;
+}).catch(function(){$('.social').hidden=true;$('#loginForm .or').hidden=true;});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 $('#loginEmail').oninput=function(){if(codeFor&&this.value.trim()!==codeFor){codeFor=null;$('#codeBox').hidden=true;$('#loginForm [type=submit]').textContent=t('login.send');}};
 function verifyCode(email,code){
