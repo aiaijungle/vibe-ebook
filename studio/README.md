@@ -60,8 +60,25 @@
 ## 4. 테스트
 
 ```bash
-node tests/studio-functions.test.cjs   # 서버 31개
+node tests/studio-functions.test.cjs   # 서버 33개
 node tests/studio-e2e.cjs              # 브라우저 27개 (한·영·일)
+```
+
+## 4-1. API·MCP (Claude·ChatGPT 연결)
+
+스튜디오 화면 **AI 연결 (API·MCP)** 에서 키를 만들면 앱별 연결 방법과 키가 채워진 주소가 나온다. 자세한 표는 [WBS.md](WBS.md) 12장.
+
+| 용도 | 주소 |
+|---|---|
+| MCP (Claude·ChatGPT 커넥터) | `https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/mcp/<API키>` |
+| MCP (헤더 인증) | `…/functions/v1/studio/mcp` + `Authorization: Bearer <API키>` |
+| REST API | `…/functions/v1/studio/api/v1` (`/models` `/credits` `/estimate` `/generate` `/jobs` `/jobs/{id}` `/uploads`) |
+| OpenAPI (GPT 액션) | `…/functions/v1/studio/openapi.json` |
+
+```bash
+curl -X POST https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/api/v1/generate \
+  -H "Authorization: Bearer vs_..." -H "Content-Type: application/json" \
+  -d '{"model":"flux-schnell","params":{"prompt":"a cat in Seoul at night","aspect":"9:16"},"wait":30}'
 ```
 
 ## 5. 다국어

@@ -125,14 +125,56 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 11.7 | 예시 갤러리 영상 16편 (글자 없는 것만) | ✅ |
 | 11.8 | 부분 수정(마스크 그리기 인페인팅) | ⬜ (지금은 "이미지 편집"으로 문장 수정) |
 
+## 12. AI 연결: API·MCP (2026-12-02)
+누구나 Claude·ChatGPT·자동화 도구에서 스튜디오를 쓰게 한다. 인증은 사용자가 만드는 API 키(`vs_` + 40자리, 서버에는 SHA-256만 저장) 하나.
+
+| ID | 작업 | 산출물 | 상태 |
+|---|---|---|---|
+| 12.1 | REST API `/functions/v1/studio/api/v1`: models · credits · estimate · generate(wait) · jobs · jobs/{id}(wait) · uploads | `studio/index.ts` handleApi | ✅ |
+| 12.2 | OpenAPI 3.1 문서 `/functions/v1/studio/openapi.json` (GPT 액션 “URL에서 가져오기”용, 모델 목록 자동 반영) | openApiSpec | ✅ |
+| 12.3 | MCP 주소에 키 포함 `/mcp/<키>`: Claude.ai·ChatGPT 커넥터에 주소 하나로 추가 (헤더 방식 `/mcp` + Bearer도 유지) | handleMcp | ✅ |
+| 12.4 | MCP 도구 7개: list_models · get_credits · estimate_cost · generate · get_job · list_jobs · upload_media, 읽기 전용 표시(readOnlyHint) | MCP_TOOLS | ✅ |
+| 12.5 | generate가 결과를 최대 45초 기다려 주소를 바로 돌려줌 (REST는 `wait` 0~55초) | waitJob | ✅ |
+| 12.6 | 오류에 해결 방법 문장 포함 (키 없음·크레딧 부족·동시 생성 초과 등) | API_ERRORS | ✅ |
+| 12.7 | 서버 안내문: 비싼 작업은 비용 먼저 확인, 100크레딧 넘으면 사용자에게 묻기 | initialize instructions | ✅ |
+| 12.8 | 외부 파일 올리기 `/uploads`, `upload_media`: 공개 https 또는 data: URL → 우리 Storage 주소 | uploadMedia | ✅ |
+| 12.9 | 보안: IP·localhost·내부 도메인·비표준 포트·http 거부, 리다이렉트 최종 주소 재검사, 업로드 1분 10개, 50MB 제한, 앱이 다른 토큰을 보내도 주소 키만 인정 | publicHttps 외 | ✅ |
+| 12.10 | 화면 “AI 연결 (API·MCP)”: 키 만들기 → Claude·ChatGPT·REST·기타 MCP 탭별 단계 안내, 만든 키가 채워진 복사용 주소·명령, 예시 문장 4개 (3개 언어) | `#/connect` | ✅ |
+| 12.11 | 서버 테스트 (REST·OpenAPI·주소 키·업로드·차단 규칙) | `tests/studio-functions.test.cjs` 33개 | ✅ |
+| 12.12 | 브라우저 테스트 (연결 화면, 11개 화면 모바일 넘침) | `tests/studio-e2e.cjs` 27개 | ✅ |
+| 12.13 | 운영 서버 배포 (studio v7) 및 공개 경로 확인: openapi 7개 경로·22개 모델, MCP initialize, 키 없을 때 401 | 실서버 | ✅ |
+| 12.14 | 실서버에서 키로 호출하는 확인 (가입자가 아직 0명이라 테스트 키를 만들 계정이 없음) | 첫 가입 후 | ⬜ |
+| 12.15 | Claude.ai·ChatGPT 앱에 실제로 커넥터 추가해 보기 | 대표 확인 | 🔑 |
+
+### 연결 방법 요약
+| 앱 | 넣는 것 |
+|---|---|
+| Claude (웹·데스크톱·모바일) | 설정 → 커넥터 → 사용자 지정 커넥터 추가 → 연결 주소 `…/studio/mcp/<키>` |
+| Claude Code | `claude mcp add --transport http vibe-studio …/studio/mcp --header "Authorization: Bearer <키>"` |
+| ChatGPT 커넥터 | 설정 → 앱·커넥터 → 고급(개발자 모드) → 만들기 → 연결 주소, 인증 없음 |
+| 내 GPT(GPTs) 액션 | 스키마 URL `…/studio/openapi.json` 가져오기 → 인증 API Key · Bearer → 키 |
+| Cursor·VS Code 등 | mcp.json에 `…/studio/mcp` + Authorization 헤더 |
+| 직접 호출 | `POST …/studio/api/v1/generate` + `Authorization: Bearer <키>` |
+
+## 13. 다음 개선 후보 (우선순위 순)
+| ID | 할 일 | 이유 |
+|---|---|---|
+| 13.1 | `FAL_KEY` 등록 후 실제 생성 스모크 테스트 (이미지 1장·영상 1편·도구 1개) | 지금까지는 가짜 서버로만 확인 |
+| 13.2 | MCP OAuth 지원 (주소에 키를 넣지 않고 로그인으로 연결) | 키가 든 주소가 새는 위험 제거 |
+| 13.3 | 결과 공유 페이지 (작업 하나를 링크로 보여 주기) | AI가 결과를 보여 줄 때 보기 좋은 주소 |
+| 13.4 | 부분 수정 (마스크 그리기 인페인팅) | 지크 기능 중 남은 것 |
+| 13.5 | API 사용량 화면 (키별 호출 수·사용 크레딧) | 키 관리 |
+| 13.6 | 웹훅 알림 (`callback_url`: 끝나면 우리 쪽에서 호출) | 긴 영상 자동화 |
+| 13.7 | Google 로그인 켜기 (Supabase에서 공급자 설정) | 가입 마찰 감소 |
+
 ## 7. 품질·운영
 | ID | 작업 | 상태 |
 |---|---|---|
-| 7.1 | 브라우저 E2E 27개 + 서버 함수 테스트 31개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
+| 7.1 | 브라우저 E2E 27개 + 서버 함수 테스트 33개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
 | 7.2 | 실제 fal 호출 스모크 테스트 | 🔑 키 등록 후 |
 | 7.3 | 관리자 화면: 현황·모델별 사용량·실패 목록·사용자 검색·크레딧 조정 | ✅ |
 | 7.4 | 이용약관·개인정보처리방침·환불 정책 (`studio/legal.html`) | ✅ (사업자 정보 🔑) |
-| 7.5 | MCP 서버 (`/functions/v1/studio?mcp`, API 키 인증, 도구 5개) + API 키 관리 화면 | ✅ |
+| 7.5 | MCP 서버 + REST API + API 키 관리 화면 (자세한 내용은 12장) | ✅ |
 
 ## 운영자 체크리스트 (🔑) — 배포는 끝났고, 아래는 키·계정이 필요한 일
 
