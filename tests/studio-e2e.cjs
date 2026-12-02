@@ -9,9 +9,12 @@ const SHOTS = process.argv[2] || null;
 async function catalog() {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cat-')), 's.mjs');
   execFileSync('npx', ['-y', 'esbuild@0.24.0', path.join(ROOT, 'supabase/functions/studio/index.ts'), '--format=esm', '--log-level=error', '--outfile=' + out]);
-  let h; globalThis.Deno = { env: { get: (k) => (k === 'FAL_KEY' ? 'x' : '') }, serve: (f) => { h = f; } };
+  let h; globalThis.Deno = { env: { get: (k) => ({ FAL_KEY: 'x', STUDIO_DEV_ORIGINS: 'http://localhost:8000' })[k] ?? '' }, serve: (f) => { h = f; } };
   await import(out);
-  return (await h(new Request('https://x/', { headers: { origin: 'http://localhost:8000' } }))).json();
+  const res = await h(new Request('https://x/', { headers: { origin: 'http://localhost:8000' } }));
+  const cat = await res.json();
+  if (!Array.isArray(cat.models)) throw new Error('catalog unavailable: ' + JSON.stringify(cat));
+  return cat;
 }
 
 (async () => {
