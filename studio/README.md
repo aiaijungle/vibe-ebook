@@ -60,8 +60,8 @@
 ## 4. 테스트
 
 ```bash
-node tests/studio-functions.test.cjs   # 서버 33개
-node tests/studio-e2e.cjs              # 브라우저 29개 (한·영·일)
+node tests/studio-functions.test.cjs   # 서버 34개
+node tests/studio-e2e.cjs              # 브라우저 30개 (한·영·일)
 ```
 
 ## 4-1. API·MCP (Claude·ChatGPT 연결)
