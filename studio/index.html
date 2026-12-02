@@ -194,6 +194,20 @@ td.num{font-family:var(--mono);text-align:right}
 /* 모달·토스트 */
 .modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal .box{width:min(420px,100%);padding:22px}
+.modal .paybox{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.paybox h2{margin:0 0 4px;font-size:19px}
+.paybox .pm-sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.meter{position:relative;height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--border);overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--rec);border-radius:999px;transition:width .4s}
+.pm-nums{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--quiet);margin:6px 0 14px}
+.pm-nums b{color:var(--rec);font-weight:600}
+.paybox .packs{margin:0 0 12px}
+.paybox .pack .go{margin-top:6px;width:100%}
+.paybox .fit{justify-self:start;font-size:11px;color:var(--fg,inherit);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:1px 8px}
+.paybox .row{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.preset .free{display:inline-block;margin-top:6px;font-style:normal;font-size:10px;color:var(--rec);border:1px solid var(--rec);border-radius:999px;padding:0 6px}
+.cv .short,.qc .short{color:var(--rec)}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 .modal h2{margin:0 0 6px;font-size:18px}
 .modal p{color:var(--muted);font-size:14px;margin:0 0 14px}
 .modal .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
@@ -265,6 +279,17 @@ pre.code{background:var(--bg);border:1px solid var(--border);border-radius:8px;p
     <div class="note" id="loginNote" role="status"></div>
     <div class="row"><button type="button" class="btn ghost" id="loginCancel" data-i18n="login.close"></button><button class="btn primary" type="submit" data-i18n="login.send"></button></div>
   </form>
+</div>
+<div class="modal" id="payModal" hidden role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="panel box paybox">
+    <h2 id="payTitle"></h2>
+    <p class="pm-sub" id="paySub"></p>
+    <div class="meter" aria-hidden="true"><i id="payMeter"></i></div>
+    <div class="pm-nums" id="payNums"></div>
+    <div class="packs" id="payPacks"></div>
+    <div class="note" id="payNote" role="status"></div>
+    <div class="row"><button type="button" class="btn ghost" id="payClose"></button><a class="btn" href="#/credits" id="payAll"></a></div>
+  </div>
 </div>
 <div class="toast" id="toast" hidden role="status"><span id="toastText"></span><button type="button" id="toastAct" hidden></button></div>
 
@@ -433,7 +458,7 @@ Object.assign(I18N.ko,{
   'pay.none':'아직 사용할 수 있는 결제 수단이 없습니다.','pay.failed':'결제가 취소되었거나 실패했습니다.','pay.pick':'먼저 패키지를 고르세요.',
   'sub.title':'월 구독','sub.desc':'매달 크레딧이 자동 충전됩니다. 언제든 해지할 수 있습니다.','sub.month':'/월','sub.perMonth':'매달 {n} 크레딧','sub.go':'구독하기','sub.active':'구독 중: {plan} · 다음 갱신 {date}',
   'sub.manage':'구독 관리','sub.only':'PayPal 계정이나 카드로 결제합니다.','sub.cancel':'구독 해지','sub.confirmCancel':'구독을 해지할까요? 남은 크레딧은 그대로 쓸 수 있습니다.','sub.canceled':'구독을 해지했습니다.','sub.started':'구독이 시작됐습니다. 첫 크레딧이 곧 들어옵니다.',
-  'plan.monthly-basic':'베이직','plan.monthly-pro':'프로','badge.popular':'인기','badge.best':'최저 단가','eq.make':'이미지 약 {img}장 · 5초 영상 약 {vid}편','eq.per':'1크레딧 {p}','pr.title':'요금제','pr.sub':'쓰는 만큼만. 실패한 생성은 자동 환불, 유료 크레딧은 1년간 유효합니다.','pr.subs':'월 구독 — 매달 자동 충전','pr.packs':'한 번 충전','pr.start':'로그인하고 시작하기','pr.free':'가입하면 20 크레딧 무료','tpl.title':'원클릭 템플릿','tpl.hint':'고르고 주제만 적으세요','tpl.none':'직접 입력',
+  'plan.monthly-basic':'베이직','plan.monthly-pro':'프로','badge.popular':'인기','badge.best':'최저 단가','eq.make':'이미지 약 {img}장 · 5초 영상 약 {vid}편','eq.per':'1크레딧 {p}','pr.title':'요금제','pr.sub':'쓰는 만큼만. 실패한 생성은 자동 환불, 유료 크레딧은 1년간 유효합니다.','pr.subs':'월 구독 — 매달 자동 충전','pr.packs':'한 번 충전','pr.start':'로그인하고 시작하기','pr.free':'가입하면 20 크레딧 무료','tpl.title':'원클릭 템플릿','tpl.hint':'고르고 주제만 적으세요','tpl.none':'직접 입력','tpl.free':'무료 크레딧으로 가능','pw.title':'{n} 크레딧이 더 필요합니다','pw.sub':'충전하면 지금 입력한 내용 그대로 이어서 만듭니다.','pw.nums':'보유 {have} / 필요 {need}','pw.go':'충전하고 이어서 만들기','pw.fit':'이번 작업 가능','pw.all':'요금제 전체 보기','pw.later':'나중에','pw.after':'충전 후 남는 크레딧 {n}','pay.resume':'충전됐습니다. 만들던 작업을 이어서 할까요?','pay.resumeBtn':'이어서 만들기','studio.after':' · 생성 후 {n}','studio.shortBy':' · {n} 부족',
   'set.account':'계정','set.email':'이메일','set.lang':'언어','set.keys':'API 키 (MCP·자동화)','set.keysDesc':'Claude 같은 AI 에이전트나 자동화 도구에서 스튜디오를 쓸 때 필요합니다. 키는 만들 때 한 번만 보여 드립니다.',
   'set.keyName':'키 이름','set.keyNamePh':'예: Claude Desktop','set.create':'새 키 만들기','set.copy':'복사','set.copied':'복사했습니다.','set.newKey':'지금 복사해 두세요. 다시 볼 수 없습니다.',
   'set.revoke':'폐기','set.revoked':'폐기됨','set.lastUsed':'마지막 사용 {t}','set.never':'사용 기록 없음','set.noKeys':'아직 키가 없습니다.','set.confirmRevoke':'이 키를 폐기할까요? 이 키를 쓰는 도구는 더 이상 작동하지 않습니다.',
@@ -449,7 +474,7 @@ Object.assign(I18N.en,{
   'pay.none':'No payment method is available yet.','pay.failed':'The payment was canceled or failed.','pay.pick':'Pick a package first.',
   'sub.title':'Monthly plans','sub.desc':'Credits are added every month. Cancel anytime.','sub.month':'/mo','sub.perMonth':'{n} credits every month','sub.go':'Subscribe','sub.active':'Subscribed: {plan} · renews {date}',
   'sub.manage':'Manage subscription','sub.only':'Pay with PayPal or a card.','sub.cancel':'Cancel subscription','sub.confirmCancel':'Cancel your subscription? Credits you already have stay usable.','sub.canceled':'Subscription canceled.','sub.started':'Your subscription has started. First credits arrive shortly.',
-  'plan.monthly-basic':'Basic','plan.monthly-pro':'Pro','badge.popular':'Popular','badge.best':'Best value','eq.make':'~{img} images · ~{vid} five-second videos','eq.per':'{p} per credit','pr.title':'Pricing','pr.sub':'Pay for what you use. Failed generations are refunded automatically; paid credits last one year.','pr.subs':'Monthly — refills every month','pr.packs':'One-time top-up','pr.start':'Sign in to start','pr.free':'20 free credits when you sign up','tpl.title':'One-click templates','tpl.hint':'pick one, then type the topic','tpl.none':'Free prompt',
+  'plan.monthly-basic':'Basic','plan.monthly-pro':'Pro','badge.popular':'Popular','badge.best':'Best value','eq.make':'~{img} images · ~{vid} five-second videos','eq.per':'{p} per credit','pr.title':'Pricing','pr.sub':'Pay for what you use. Failed generations are refunded automatically; paid credits last one year.','pr.subs':'Monthly — refills every month','pr.packs':'One-time top-up','pr.start':'Sign in to start','pr.free':'20 free credits when you sign up','tpl.title':'One-click templates','tpl.hint':'pick one, then type the topic','tpl.none':'Free prompt','tpl.free':'Free credits cover this','pw.title':'You need {n} more credits','pw.sub':'Top up and we pick up exactly where you left off.','pw.nums':'You have {have} / need {need}','pw.go':'Top up and continue','pw.fit':'Covers this job','pw.all':'See all plans','pw.later':'Not now','pw.after':'{n} credits left after this job','pay.resume':'Credits added. Continue the job you started?','pay.resumeBtn':'Continue','studio.after':' · {n} left after','studio.shortBy':' · {n} short',
   'set.account':'Account','set.email':'Email','set.lang':'Language','set.keys':'API keys (MCP & automation)','set.keysDesc':'Use these to drive the studio from AI agents like Claude or from automation tools. A key is shown only once when created.',
   'set.keyName':'Key name','set.keyNamePh':'e.g. Claude Desktop','set.create':'Create key','set.copy':'Copy','set.copied':'Copied.','set.newKey':'Copy it now. You will not see it again.',
   'set.revoke':'Revoke','set.revoked':'revoked','set.lastUsed':'last used {t}','set.never':'never used','set.noKeys':'No keys yet.','set.confirmRevoke':'Revoke this key? Tools using it will stop working.',
@@ -465,7 +490,7 @@ Object.assign(I18N.ja,{
   'pay.none':'利用できるお支払い方法がまだありません。','pay.failed':'決済がキャンセルされたか失敗しました。','pay.pick':'先にパッケージを選んでください。',
   'sub.title':'月額プラン','sub.desc':'毎月クレジットが自動でチャージされます。いつでも解約できます。','sub.month':'/月','sub.perMonth':'毎月 {n} クレジット','sub.go':'申し込む','sub.active':'利用中: {plan} · 次回更新 {date}',
   'sub.manage':'プランを管理','sub.only':'PayPalまたはカードでお支払いいただけます。','sub.cancel':'解約する','sub.confirmCancel':'月額プランを解約しますか？保有中のクレジットはそのまま使えます。','sub.canceled':'解約しました。','sub.started':'プランが開始しました。まもなく最初のクレジットが付与されます。',
-  'plan.monthly-basic':'ベーシック','plan.monthly-pro':'プロ','badge.popular':'人気','badge.best':'最安単価','eq.make':'画像 約{img}枚 · 5秒動画 約{vid}本','eq.per':'1クレジット {p}','pr.title':'料金プラン','pr.sub':'使った分だけ。失敗した生成は自動返却、有料クレジットは1年間有効です。','pr.subs':'月額 — 毎月自動チャージ','pr.packs':'都度チャージ','pr.start':'ログインして始める','pr.free':'登録で20クレジット無料','tpl.title':'ワンクリックテンプレート','tpl.hint':'選んでテーマを書くだけ','tpl.none':'自由入力',
+  'plan.monthly-basic':'ベーシック','plan.monthly-pro':'プロ','badge.popular':'人気','badge.best':'最安単価','eq.make':'画像 約{img}枚 · 5秒動画 約{vid}本','eq.per':'1クレジット {p}','pr.title':'料金プラン','pr.sub':'使った分だけ。失敗した生成は自動返却、有料クレジットは1年間有効です。','pr.subs':'月額 — 毎月自動チャージ','pr.packs':'都度チャージ','pr.start':'ログインして始める','pr.free':'登録で20クレジット無料','tpl.title':'ワンクリックテンプレート','tpl.hint':'選んでテーマを書くだけ','tpl.none':'自由入力','tpl.free':'無料クレジットで作れます','pw.title':'あと {n} クレジット必要です','pw.sub':'チャージすると、入力した内容のまま続きを作ります。','pw.nums':'保有 {have} / 必要 {need}','pw.go':'チャージして続ける','pw.fit':'この作業に足ります','pw.all':'すべてのプランを見る','pw.later':'あとで','pw.after':'作成後の残り {n} クレジット','pay.resume':'チャージしました。作業の続きを作りますか？','pay.resumeBtn':'続ける','studio.after':' · 作成後 {n}','studio.shortBy':' · {n} 不足',
   'set.account':'アカウント','set.email':'メール','set.lang':'言語','set.keys':'APIキー（MCP・自動化）','set.keysDesc':'ClaudeなどのAIエージェントや自動化ツールからスタジオを使うときに必要です。キーは作成時に一度だけ表示されます。',
   'set.keyName':'キー名','set.keyNamePh':'例: Claude Desktop','set.create':'キーを作成','set.copy':'コピー','set.copied':'コピーしました。','set.newKey':'今すぐコピーしてください。再表示できません。',
   'set.revoke':'無効化','set.revoked':'無効','set.lastUsed':'最終使用 {t}','set.never':'未使用','set.noKeys':'キーはまだありません。','set.confirmRevoke':'このキーを無効化しますか？使っているツールは動かなくなります。',
@@ -513,8 +538,8 @@ function setLang(c){
 $('#langSel').onchange=function(){setLang(this.value);};
 
 var toastTimer,toastUndo=null;
-function toast(text,undo){
-  $('#toastText').textContent=text;$('#toastAct').hidden=!undo;toastUndo=undo||null;$('#toast').hidden=false;
+function toast(text,undo,label){
+  $('#toastText').textContent=text;$('#toastAct').textContent=label||t('job.undo');$('#toastAct').hidden=!undo;toastUndo=undo||null;$('#toast').hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('#toast').hidden=true;toastUndo=null;},undo?6000:3500);
 }
 $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=true;toastUndo=null;};
@@ -703,6 +728,7 @@ function costOf(m,values){
   if(p.unit==='kchar')return rate*Math.max(1,Math.ceil(String(values.text||'').length/1000));
   return rate;
 }
+function afterText(c){return c>credits?'<span class="short">'+t('studio.shortBy',{n:num(c-credits)})+'</span>':t('studio.after',{n:num(credits-c)});}
 function rateLabel(m){
   var p=m.price;if(!p)return m.credits+(m.perSecond?'/s':'')+'cr';
   var r=p.by?Object.keys(p.table).map(function(k){return p.table[k];}):[p.base];
@@ -712,13 +738,55 @@ function rateLabel(m){
 function generate(m,values,noteEl,btn){
   if(!session){openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
-  if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});return;}
+  if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});openPaywall(m,values,c);return;}
   btn.disabled=true;noteEl.textContent=t('gen.sending');
   fn('studio',{action:'generate',model:m.id,params:values}).then(function(d){
     jobs.unshift(d.job);setCredits(d.balance);
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();
-  }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);loadCredits();})
+  }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
+}
+
+// ── 결제 모달: 크레딧이 모자란 그 자리에서 충전 → 같은 입력으로 이어서 생성
+var PENDING='vstudio.pending',WANT='vstudio.wantPack';
+function openPaywall(m,values,need){
+  var have=credits,short=Math.max(0,need-have);
+  $('#payTitle').textContent=t('pw.title',{n:num(short)});
+  $('#paySub').textContent=t('pw.sub');
+  $('#payNums').innerHTML='<span>'+t('pw.nums',{have:num(have),need:num(need)})+'</span><b>-'+num(short)+'</b>';
+  $('#payMeter').style.width=Math.min(100,Math.round(have/Math.max(1,need)*100))+'%';
+  $('#payClose').textContent=t('pw.later');$('#payAll').textContent=t('pw.all');
+  var box=$('#payPacks'),note=$('#payNote');box.innerHTML='';note.textContent='';
+  $('#payModal').hidden=false;$('#payClose').focus();
+  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
+    var ready=info.methods&&(info.methods.paypal||info.methods.stripe||info.methods.toss);
+    var packs=(info.packages||[]).slice().sort(function(a,b){return a.credits-b.credits;});
+    var fit=packs.filter(function(p){return p.credits>=short;})[0];
+    var pop=packs.filter(function(p){return p.badge==='popular';})[0];
+    var show=[fit,pop].filter(function(p,i,a){return p&&a.indexOf(p)===i;});
+    if(!show.length)show=packs.slice(-1);
+    show.forEach(function(p){var cur='USD';if(!p.price[cur])return;
+      var c=h('<div class="pack'+(p===pop?' feat':'')+'">'+(p===fit?'<span class="fit">'+t('pw.fit')+'</span>':(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':''))+
+        '<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+
+        '<span class="eq">'+t('pw.after',{n:num(have+p.credits-need)})+'</span><button class="'+(p===fit?'go':'btn')+'" type="button" style="width:100%;margin-top:6px">'+t('pw.go')+'</button></div>');
+      var b=$('button',c);b.disabled=!ready;
+      b.onclick=function(){
+        try{var pv=JSON.stringify(values);if(pv.length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}
+        ls(WANT,p.id);$('#payModal').hidden=true;
+        if(location.hash==='#/credits')route();else location.hash='#/credits';};
+      box.appendChild(c);});
+    if(!ready)note.textContent=t('pay.none');
+  }).catch(function(){note.textContent=t('cr.loadFail');});
+}
+$('#payClose').onclick=function(){$('#payModal').hidden=true;};
+$('#payAll').onclick=function(){$('#payModal').hidden=true;};
+$('#payModal').addEventListener('keydown',function(e){if(e.key==='Escape')$('#payModal').hidden=true;});
+function resumePending(){
+  var p=ls(PENDING);if(!p)return;
+  if(!p.model||!BY[p.model]||Date.now()-(p.at||0)>3600000){lsDel(PENDING);return;}
+  var m=BY[p.model];if(costOf(m,p.values)>credits)return;
+  toast(t('pay.resume'),function(){lsDel(PENDING);var n=document.createElement('div'),b=document.createElement('button');
+    generate(m,p.values,n,b);location.hash='#/jobs';},t('pay.resumeBtn'));
 }
 
 function readFile(file,types,cb,noteEl){
@@ -803,7 +871,7 @@ function viewStudio(kind,v){
     $('button',cb).onclick=function(){ctxChar=null;cb.remove();};$('.ctxbox',root).appendChild(cb);
   }
   function model(){return BY[mid];}
-  function cost(){var m=model();$('.cv',root).textContent=t('studio.creditsUnit',{n:num(costOf(m,values))})+(m.perSecond?t('studio.perSec',{n:rateLabel(m)}):'')+(session?t('studio.have',{n:num(credits)}):'');}
+  function cost(){var m=model();$('.cv',root).innerHTML=t('studio.creditsUnit',{n:num(costOf(m,values))})+(m.perSecond?t('studio.perSec',{n:rateLabel(m)}):'')+(session?afterText(costOf(m,values)):'');}
   function renderModels(){
     var box=$('.models',root);box.innerHTML='';
     list.forEach(function(m){var b=h('<button type="button" class="model"><b>'+esc(mLabel(m))+'</b><em>'+rateLabel(m)+'</em><span>'+esc(mDesc(m))+(m.acceptsImage?t('studio.canStart'):'')+'</span></button>');
@@ -860,10 +928,11 @@ function viewHome(v){
   var pbox=$('.presets',root);
   function paintPresets(){pbox.innerHTML='';
     [{id:null}].concat(PRESETS).forEach(function(pr){var nm=pr.id?(pr.n[LANG]||pr.n.en):[t('tpl.none'),''];
-      var b=h('<button type="button" class="preset"><b>'+esc(nm[0])+'</b>'+(nm[1]?'<span>'+esc(nm[1])+'</span>':'')+'</button>');
+      var pm=pr.id&&BY[pr.model],free=pm&&costOf(pm,pr.extra)<=20;
+      var b=h('<button type="button" class="preset"><b>'+esc(nm[0])+'</b>'+(nm[1]?'<span>'+esc(nm[1])+'</span>':'')+(free?'<em class="free">'+t('tpl.free')+'</em>':'')+'</button>');
       b.setAttribute('aria-pressed',String((preset?preset.id:null)===pr.id));
       b.onclick=function(){preset=pr.id?pr:null;if(preset)kind=preset.kind;paintKind();paintPresets();ta.focus();};pbox.appendChild(b);});}
-  function paintKind(){$$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});var m=BY[QUICK[kind].model];if(preset){m=BY[preset.model];$('.qc',root).textContent=m?t('studio.creditsUnit',{n:costOf(m,preset.extra)}):'';return;}$('.qc',root).textContent=m?t('studio.creditsUnit',{n:costOf(m,QUICK[kind].extra)}):'';}
+  function paintKind(){$$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});var m=BY[QUICK[kind].model];var ex=QUICK[kind].extra;if(preset){m=BY[preset.model];ex=preset.extra;}if(!m){$('.qc',root).textContent='';return;}var qc=costOf(m,ex);$('.qc',root).innerHTML=t('studio.creditsUnit',{n:num(qc)})+(session?afterText(qc):'');}
   $$('[data-k]',root).forEach(function(b){b.onclick=function(){kind=b.dataset.k;ls('vstudio.quickKind',kind);if(preset&&preset.kind!==kind){preset=null;paintPresets();}paintKind();};});
   paintKind();paintPresets();
   $('form',root).onsubmit=function(e){e.preventDefault();var p=ta.value.trim();if(!p){note.textContent=t('home.needText');ta.focus();return;}
@@ -872,7 +941,7 @@ function viewHome(v){
     var q=QUICK[kind],m=BY[q.model];if(!m){note.textContent=t('studio.noCatalog');return;}
     generate(m,Object.assign({prompt:p},q.extra),note,$('.go',root));};
   var grid=$('.grid',root);
-  function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?t('home.empty'):t('home.emptyOut'));return true;}
+  function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?t('home.empty'):t('home.emptyOut'));paintPresets();paintKind();return true;}
   paint();refreshers.push(paint);
 }
 
@@ -1057,6 +1126,7 @@ function viewCredits(v){
     var ms=methodsFor(info);
     if(!ms.length){note.textContent=t('pay.none');}
     method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);
+    var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
   }).catch(function(){note.textContent=t('cr.loadFail');});
   function paintMethods(ms){
     var box=$('.methods',root);box.innerHTML='';
@@ -1078,7 +1148,7 @@ function viewCredits(v){
         window.paypal.Buttons({style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
           createOrder:function(){return fn('studio-pay',{action:'paypal-create',packageId:p.id}).then(function(d){return d.orderId;});},
           onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'paypal-capture',orderId:data.orderID}).then(function(d){
-            note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(route);});},
+            note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(route).then(resumePending);});},
           onError:function(){note.textContent=t('cr.payErr');}}).render(zone);
       }).catch(function(){note.textContent=t('cr.ppFail');});
       return;
@@ -1136,7 +1206,7 @@ function mountPayPalSub(card,plan,noteEl){
         // 첫 결제가 PayPal에 기록될 때까지 잠깐 걸릴 수 있어 두 번 확인한다
         var confirm=function(){return fn('studio-pay',{action:'paypal-sub-confirm',subscriptionId:data.subscriptionID});};
         return confirm().then(function(){return new Promise(function(r){setTimeout(r,4000);});}).then(confirm)
-          .then(function(){toast(t('sub.started'));return loadCredits();}).then(route).catch(function(e){noteEl.textContent=errText(e.code);});},
+          .then(function(){toast(t('sub.started'));return loadCredits();}).then(route).then(resumePending).catch(function(e){noteEl.textContent=errText(e.code);});},
       onError:function(){noteEl.textContent=t('cr.payErr');}}).render(box);
   }).catch(function(e){noteEl.textContent=e&&e.code?errText(e.code):t('cr.ppFail');});
 }
@@ -1147,13 +1217,13 @@ function handlePaymentReturn(){
     history.replaceState(null,'',u.pathname+u.search+'#/credits');};
   if(q.get('toss')==='success'&&session){
     var body={action:'toss-confirm',paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount')};clean();
-    return fn('studio-pay',body).then(function(d){toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));}).catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(loadCredits);
+    return fn('studio-pay',body).then(function(d){toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));}).catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(loadCredits).then(resumePending);
   }
   if(q.get('toss')==='fail'){clean();toast(t('pay.failed'));return Promise.resolve();}
   if(hq.get('stripe')&&session){
     var sid=hq.get('stripe');history.replaceState(null,'',location.pathname+location.search+'#/credits');
     return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})
-      .catch(function(e){toast(errText(e.code));}).then(function(){return new Promise(function(r){setTimeout(r,1500);});}).then(loadCredits);
+      .catch(function(e){toast(errText(e.code));}).then(function(){return new Promise(function(r){setTimeout(r,1500);});}).then(loadCredits).then(resumePending);
   }
   return Promise.resolve();
 }
