@@ -60,8 +60,8 @@
 ## 4. 테스트
 
 ```bash
-node tests/studio-functions.test.cjs   # 서버 26개
-node tests/studio-e2e.cjs              # 브라우저 24개 (한·영·일)
+node tests/studio-functions.test.cjs   # 서버 31개
+node tests/studio-e2e.cjs              # 브라우저 27개 (한·영·일)
 ```
 
 ## 5. 다국어

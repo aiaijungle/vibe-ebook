@@ -113,10 +113,22 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 마진 (크레딧 전부 사용 시, PayPal 수수료 차감 후) | 50~60% |
 | 가입 보너스 | 20 크레딧 (최대 원가 약 $0.15) |
 
+## 11. 지크 화면 참고 추가 (2026-12-02)
+| ID | 작업 | 상태 |
+|---|---|---|
+| 11.1 | 비디오 스튜디오 탭: 텍스트·이미지·레퍼런스→비디오, 비디오 편집(Kling O1), 비디오 확장(Veo 3.1), 모션 따라하기(Kling 2.6) | ✅ |
+| 11.2 | 빠른 도구: 영상 번역(ElevenLabs), 세로 영상 변환(MiniMax H3 Max), 뎁스 맵 | ✅ |
+| 11.3 | 올린 영상 길이로 과금 (서버가 MP4 헤더에서 길이 확인) | ✅ |
+| 11.4 | 동시 생성 한도: 무료 2개, 결제 고객 4개 | ✅ |
+| 11.5 | 6자리 코드 로그인 (앱 안 브라우저에서도 화면 유지) | ✅ (메일 템플릿 붙여넣기 🔑) |
+| 11.6 | 손님 가입 안내 창 + 오늘 하루 보지 않기, 로그인 전 입력 보존 | ✅ |
+| 11.7 | 예시 갤러리 영상 16편 (글자 없는 것만) | ✅ |
+| 11.8 | 부분 수정(마스크 그리기 인페인팅) | ⬜ (지금은 "이미지 편집"으로 문장 수정) |
+
 ## 7. 품질·운영
 | ID | 작업 | 상태 |
 |---|---|---|
-| 7.1 | 브라우저 E2E 24개 + 서버 함수 테스트 26개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
+| 7.1 | 브라우저 E2E 27개 + 서버 함수 테스트 31개 | ✅ `tests/studio-e2e.cjs`, `tests/studio-functions.test.cjs` |
 | 7.2 | 실제 fal 호출 스모크 테스트 | 🔑 키 등록 후 |
 | 7.3 | 관리자 화면: 현황·모델별 사용량·실패 목록·사용자 검색·크레딧 조정 | ✅ |
 | 7.4 | 이용약관·개인정보처리방침·환불 정책 (`studio/legal.html`) | ✅ (사업자 정보 🔑) |
@@ -127,7 +139,7 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 1. **AI 생성 켜기**: Supabase → Edge Functions → Secrets 에 `FAL_KEY` 등록. 등록 즉시 생성이 동작한다.
 2. **로그인 돌아올 주소**: Authentication → URL Configuration → Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/**` 추가.
 3. **소셜 로그인**: Authentication → Providers 에서 Google, Kakao 를 켜고 각 개발자 콘솔의 Client ID/Secret 입력.
-4. **로그인 메일 3개 언어**: Authentication → Email Templates → Magic Link 에 `supabase/templates/magic_link.html` 내용 붙여넣기.
+4. **로그인 메일 3개 언어 + 6자리 코드**: Authentication → Email Templates → Magic Link 에 `supabase/templates/magic_link.html` 내용 붙여넣기. 붙여 넣어야 메일에 코드가 나와 화면을 떠나지 않고 로그인할 수 있다.
 5. **결제** (필요한 것만):
    - 토스: `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`
    - Stripe: `STRIPE_SECRET_KEY`, 그리고 Stripe 대시보드 → Webhooks 에 `https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio-pay?webhook=stripe` 추가 (이벤트: checkout.session.completed, invoice.paid, customer.subscription.updated, customer.subscription.deleted) 후 `STRIPE_WEBHOOK_SECRET`
