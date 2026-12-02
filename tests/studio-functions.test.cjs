@@ -15,7 +15,7 @@ function bundle(name) {
 
 const ENV = { FAL_KEY: 'fal-test', SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc',
   PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SECRET: 'pp-secret', TOSS_CLIENT_KEY: 'test_ck', TOSS_SECRET_KEY: 'test_sk',
-  STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test', STUDIO_WEBHOOK_SECRET: 'hooksecret' };
+  STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test', STUDIO_WEBHOOK_SECRET: 'hooksecret', STUDIO_DEV_ORIGINS: 'http://localhost:8000' };
 let handler = null;
 globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handler = h; } };
 
@@ -33,7 +33,10 @@ globalThis.fetch = async (url, init = {}) => {
   if (typeof body === 'string' && (body[0] === '{' || body[0] === '[')) body = JSON.parse(body);
   calls.push({ url, method, body });
   const auth = init.headers && (init.headers.Authorization || init.headers.authorization);
-  if (url === 'https://sb.test/auth/v1/user') return auth === 'Bearer good' ? J({ id: 'user-1', email: 'boss@x.test' }) : J({}, 401);
+  if (url === 'https://sb.test/auth/v1/user') {
+    if (auth === 'Bearer unconfirmed') return J({ id: 'user-1', email: 'boss@x.test', email_confirmed_at: null });
+    return auth === 'Bearer good' ? J({ id: 'user-1', email: 'boss@x.test', email_confirmed_at: '2026-12-01T00:00:00Z' }) : J({}, 401);
+  }
   if (url.startsWith('https://sb.test/rest/v1/rpc/')) {
     const fn = url.split('/rpc/')[1];
     if (fn === 'studio_spend') { if (state.credits < body.p_amount) return J(-1); state.credits -= body.p_amount; return J(state.credits); }
@@ -137,6 +140,23 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     for (const k of ['image', 'video', 'audio', 'tool']) assert(kinds.has(k), k);
   });
   await t('rejects foreign origin', async () => { assert.equal((await call('GET', null, 'good', 'https://evil.test')).status, 403); });
+  await t('production origins only: localhost needs STUDIO_DEV_ORIGINS', async () => {
+    assert.equal((await call('GET', null, 'good', 'http://127.0.0.1:8000')).status, 403);
+    assert.equal((await call('GET', null, 'good', 'http://localhost:8000')).status, 200);
+  });
+  await t('unexpected error after spend refunds credits', async () => {
+    const f = globalThis.fetch;
+    globalThis.fetch = async (u, i) => { if (String(u).startsWith('https://queue.fal.run/')) throw new TypeError('boom'); return f(u, i); };
+    // fal 호출 오류는 기존 경로(provider_error)로, 그 뒤 DB 오류는 새 경로로 환불되는지 본다
+    let r = await call('POST', { action: 'generate', model: 'flux-dev', params: { prompt: 'x' } });
+    assert.equal(r.status, 502); assert.equal(state.credits, 50);
+    globalThis.fetch = async (u, i) => { if (String(u).startsWith('https://queue.fal.run/')) return new Response(JSON.stringify({ request_id: 'req-123456', status_url: 'https://queue.fal.run/x/requests/req-123456/status', response_url: 'https://queue.fal.run/x/requests/req-123456' }));
+      if (String(u).includes('studio_jobs') && i && i.method === 'PATCH' && String(i.body).includes('provider_status_url')) throw new TypeError('db down'); return f(u, i); };
+    r = await call('POST', { action: 'generate', model: 'flux-dev', params: { prompt: 'x' } });
+    globalThis.fetch = f;
+    assert.equal(r.status, 503); assert.equal(state.credits, 50);
+    assert.equal(Object.values(state.jobs).pop().status, 'FAILED');
+  });
   await t('requires login', async () => { assert.equal((await call('POST', { action: 'generate' }, 'bad')).status, 401); });
   await t('validates fields', async () => {
     let r = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '21:9', duration: 5 } });
@@ -249,6 +269,8 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await call('POST', { action: 'admin-stats' }); assert.equal(r.status, 403);
     state.admins.add('boss@x.test');
     r = await call('POST', { action: 'admin-check' }); assert.equal(r.data.admin, true);
+    r = await call('POST', { action: 'admin-check' }, 'unconfirmed'); assert.equal(r.data.admin, false, 'unconfirmed email must not be admin');
+    r = await call('POST', { action: 'admin-stats' }, 'unconfirmed'); assert.equal(r.status, 403);
     r = await call('POST', { action: 'admin-stats' }); assert.equal(r.data.stats.users, 3);
     r = await call('POST', { action: 'admin-user', email: 'u@x.test' }); assert.equal(r.data.user.id, 'user-2');
     r = await call('POST', { action: 'admin-user', email: 'nobody@x.test' }); assert.equal(r.status, 404);

@@ -6,7 +6,9 @@
 // 경로:   GET 카탈로그 · POST 생성/상태/삭제/API키/관리자 · ?webhook=fal (fal 완료 알림) · ?mcp (MCP 서버)
 // 주의:   fal 모델 ID는 자주 바뀐다. 배포 전에 https://fal.ai/models 에서 CATALOG의 endpoint를 확인할 것.
 
-const SITE_ORIGINS = new Set(["https://aiaijungle.github.io", "http://localhost:8000", "http://127.0.0.1:8000"]);
+// 운영 출처만 허용. 로컬 개발·테스트 출처는 STUDIO_DEV_ORIGINS(쉼표 구분)로만 켠다
+const SITE_ORIGINS = new Set(["https://aiaijungle.github.io",
+  ...(Deno.env.get("STUDIO_DEV_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter((s) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(s))]);
 const FAL_QUEUE = "https://queue.fal.run/";
 const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
 
@@ -177,7 +179,7 @@ async function sha256(s: string): Promise<string> {
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-interface User { id: string; email: string }
+interface User { id: string; email: string; emailConfirmed?: boolean }
 async function userFromJwt(req: Request): Promise<User | null> {
   const auth = req.headers.get("authorization") ?? "";
   if (!auth.startsWith("Bearer ") || auth.startsWith("Bearer vs_")) return null;
@@ -186,7 +188,7 @@ async function userFromJwt(req: Request): Promise<User | null> {
   });
   if (!res.ok) return null;
   const u = await res.json().catch(() => null);
-  return typeof u?.id === "string" ? { id: u.id, email: String(u.email ?? "") } : null;
+  return typeof u?.id === "string" ? { id: u.id, email: String(u.email ?? ""), emailConfirmed: !!(u.email_confirmed_at ?? u.confirmed_at) } : null;
 }
 async function userFromApiKey(req: Request): Promise<User | null> {
   const m = (req.headers.get("authorization") ?? "").match(/^Bearer (vs_[0-9a-f]{40})$/);
@@ -344,6 +346,18 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
     return { status: 402, body: { error: "insufficient_credits", cost } };
   }
 
+  try {
+    return await submitToFal(m, v, job, balance);
+  } catch (e) {
+    // 차감 뒤 예기치 못한 오류: 작업을 실패로 닫고 크레딧을 돌려준다
+    console.error("createJob error after spend", e instanceof Error ? e.message : e);
+    await db("/rest/v1/studio_jobs?id=eq." + job.id, { method: "PATCH", body: { status: "FAILED", error: "unavailable" } }).catch(() => {});
+    const refunded = await rpc("studio_refund_job", { p_job: job.id }).catch(() => null);
+    return { status: 503, body: { error: "unavailable", balance: refunded } };
+  }
+}
+
+async function submitToFal(m: Model, v: Row, job: Row, balance: number): Promise<{ status: number; body: Row }> {
   const endpoint = v.image && m.endpointWithImage ? m.endpointWithImage : m.endpoint;
   const hook = env("SUPABASE_URL") + "/functions/v1/studio?webhook=fal&token=" + await webhookSecret();
   let data: Row = {}, ok = false, status = 0;
@@ -408,7 +422,7 @@ const MCP_TOOLS = [
   { name: "get_credits", description: "Get the current credit balance.", inputSchema: { type: "object", properties: {} } },
   { name: "generate", description: "Start a generation job. Credits are charged up front and refunded automatically if it fails. Poll with get_job.",
     inputSchema: { type: "object", required: ["model", "params"], properties: {
-      model: { type: "string", description: "Model id from list_models, e.g. seedance-lite, flux-dev, tts" },
+      model: { type: "string", description: "Model id from list_models, e.g. seedance-fast, flux-dev, tts" },
       params: { type: "object", description: "Field values keyed by field key from list_models (prompt, image (https URL), aspect, duration, ...)" } } } },
   { name: "get_job", description: "Get a job's status and, when completed, the output URL.",
     inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" } } } },
@@ -471,7 +485,7 @@ async function handleMcp(req: Request): Promise<Response> {
 
 // ── 관리자
 async function isAdmin(u: User): Promise<boolean> {
-  if (!u.email) return false;
+  if (!u.email || !u.emailConfirmed) return false;
   const rows = await db("/rest/v1/studio_admins?email=eq." + encodeURIComponent(u.email.toLowerCase()) + "&select=email");
   return rows.length > 0;
 }

@@ -17,7 +17,9 @@
 //         STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 // 배포:   supabase functions deploy studio-pay --no-verify-jwt   (사용자 인증은 함수 안에서)
 
-const SITE_ORIGINS = new Set(["https://aiaijungle.github.io", "http://localhost:8000", "http://127.0.0.1:8000"]);
+// 운영 출처만 허용. 로컬 개발·테스트 출처는 STUDIO_DEV_ORIGINS(쉼표 구분)로만 켠다
+const SITE_ORIGINS = new Set(["https://aiaijungle.github.io",
+  ...(Deno.env.get("STUDIO_DEV_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter((s) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(s))]);
 const STUDIO_URL: Record<string, string> = {
   "https://aiaijungle.github.io": "https://aiaijungle.github.io/vibe-ebook/studio/",
   "http://localhost:8000": "http://localhost:8000/studio/",
