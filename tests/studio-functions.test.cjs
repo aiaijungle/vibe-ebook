@@ -282,7 +282,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   await t('pay GET lists methods, packages and plans', async () => {
     const r = await call('GET');
     assert.deepEqual(r.data.methods, { paypal: true, toss: true, stripe: true });
-    assert.equal(r.data.packages[0].price.KRW, '6900'); assert(r.data.plans.length >= 2);
+    assert.equal(r.data.packages[0].price.KRW, '8900'); assert(r.data.plans.length >= 2);
     assert.equal(r.data.tossClientKey, 'test_ck');
   });
   await t('paypal create → capture grants once', async () => {
@@ -297,16 +297,16 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   await t('paypal subscription: plan auto-created once, confirm grants each payment once', async () => {
     let r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(r.data.customId, 'user-1');
-    assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '9.00');
+    assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '12.00');
     assert.equal(state.hookBody.url, 'https://sb.test/functions/v1/studio-pay?webhook=paypal');
     r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(state.ppProducts, 1); assert.equal(state.ppPlans, 1); assert.equal(state.ppHooks, 1);
-    state.ppTx = [{ id: '8DE73622N1745201Y', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '9.00', currency_code: 'USD' } } }];
+    state.ppTx = [{ id: '8DE73622N1745201Y', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } }];
     r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' });
     assert.equal(r.data.ok, true); assert.equal(state.credits, 650); assert.equal(state.subs['I-SUB1AB'].provider, 'paypal');
     await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 650);
     // 다음 달: 웹훅은 판매 ID만 믿고 PayPal에 다시 확인
-    state.ppTx.push({ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '9.00', currency_code: 'USD' } } });
+    state.ppTx.push({ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } });
     r = await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M', amount: { total: '9999' } } }, null, null, '?webhook=paypal');
     assert.equal(r.status, 200); assert.equal(state.credits, 1250);
     await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal'); assert.equal(state.credits, 1250);
@@ -321,29 +321,29 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   });
   await t('toss: create → confirm checks amount and grants once', async () => {
     const c = await call('POST', { action: 'toss-create', packageId: 'starter' });
-    assert.match(c.data.orderId, /^vs[0-9a-f]{32}$/); assert.equal(c.data.amount, 6900);
+    assert.match(c.data.orderId, /^vs[0-9a-f]{32}$/); assert.equal(c.data.amount, 8900);
     let r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 100 });
     assert.equal(r.data.error, 'amount_mismatch'); assert.equal(state.credits, 50);
-    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 6900 });
+    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
     assert.equal(r.data.ok, true); assert.equal(state.credits, 350);
-    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 6900 });
+    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
     assert.equal(r.data.already, true); assert.equal(state.credits, 350);
   });
   await t('toss: provider not DONE grants nothing', async () => {
     const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); state.tossStatus = 'ABORTED';
-    const r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 6900 });
+    const r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
     assert.equal(r.status, 402); assert.equal(state.credits, 50);
   });
   await t('stripe checkout: JPY one-time and USD subscription params', async () => {
     let r = await call('POST', { action: 'stripe-checkout', packageId: 'creator', currency: 'JPY', lang: 'ja' });
     assert.equal(r.data.url, 'https://checkout.stripe.com/c/pay/cs_test');
-    assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '2200');
+    assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '2800');
     assert.equal(state.lastStripe.get('line_items[0][price_data][currency]'), 'jpy');
     assert.equal(state.lastStripe.get('mode'), 'payment'); assert.equal(state.lastStripe.get('locale'), 'ja');
     assert(state.lastStripe.get('success_url').startsWith('http://localhost:8000/studio/?lang=ja#/credits?stripe='));
     r = await call('POST', { action: 'stripe-checkout', planId: 'monthly-pro', currency: 'USD', lang: 'en' });
     assert.equal(state.lastStripe.get('mode'), 'subscription');
-    assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '2500');
+    assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '3500');
     assert.equal(state.lastStripe.get('line_items[0][price_data][recurring][interval]'), 'month');
     assert.equal(state.lastStripe.get('subscription_data[metadata][plan]'), 'monthly-pro');
   });

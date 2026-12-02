@@ -26,15 +26,17 @@ const STUDIO_URL: Record<string, string> = {
   "http://127.0.0.1:8000": "http://127.0.0.1:8000/studio/",
 };
 
-// 통화별 가격. 크레딧 수는 같고 가격만 다르다
+// 통화별 가격. 크레딧 수는 같고 가격만 다르다.
+// 가격 원칙 (2026-12-02): 1크레딧 fal 원가 최대 $0.0075. PayPal 수수료(약 4.4% + $0.30)를 뺀 매출에서
+// fal 원가가 50%를 넘지 않게 잡았다 → 크레딧을 전부 써도 상품별 마진 50~60%.
 const PACKAGES = [
-  { id: "starter", credits: 300, price: { USD: "5.00", KRW: "6900", JPY: "750" } },
-  { id: "creator", credits: 1000, price: { USD: "15.00", KRW: "19900", JPY: "2200" }, badge: "popular" },
-  { id: "studio", credits: 3500, price: { USD: "45.00", KRW: "59000", JPY: "6600" }, badge: "best" },
+  { id: "starter", credits: 300, price: { USD: "6.00", KRW: "8900", JPY: "900" } },
+  { id: "creator", credits: 1000, price: { USD: "19.00", KRW: "25900", JPY: "2800" }, badge: "popular" },
+  { id: "studio", credits: 3500, price: { USD: "55.00", KRW: "72900", JPY: "8100" }, badge: "best" },
 ];
 const PLANS = [
-  { id: "monthly-basic", credits: 600, price: { USD: "9.00", JPY: "1300" } },
-  { id: "monthly-pro", credits: 2000, price: { USD: "25.00", JPY: "3600" }, badge: "popular" },
+  { id: "monthly-basic", credits: 600, price: { USD: "12.00", JPY: "1700" } },
+  { id: "monthly-pro", credits: 2000, price: { USD: "35.00", JPY: "5000" }, badge: "popular" },
 ];
 type Currency = "USD" | "KRW" | "JPY";
 const ZERO_DECIMAL = new Set(["KRW", "JPY"]);
@@ -196,7 +198,8 @@ async function pp(path: string, method = "GET", body?: unknown): Promise<{ ok: b
   return { ok: res.ok, status: res.status, data: text ? JSON.parse(text) : {} };
 }
 async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
-  const saved = await setting(ppKey("plan:" + plan.id));
+  const planKey = "plan:" + plan.id + ":" + plan.price.USD;
+  const saved = await setting(ppKey(planKey));
   if (saved) return saved;
   let product = await setting(ppKey("product"));
   if (!product) {
@@ -212,7 +215,7 @@ async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
     payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 1 },
   });
   if (!r.ok) throw new Error("paypal plan " + r.status);
-  await saveSetting(ppKey("plan:" + plan.id), String(r.data.id));
+  await saveSetting(ppKey(planKey), String(r.data.id));
   await saveSetting(ppKey("planid:" + r.data.id), plan.id);
   return String(r.data.id);
 }
