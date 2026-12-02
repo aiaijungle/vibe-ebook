@@ -36,7 +36,8 @@ async function catalog() {
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET') return J(CAT);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
-        plans: [{ id: 'monthly-basic', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' }],
+        plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
+          { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
         methods: opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck' });
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
@@ -64,7 +65,7 @@ async function catalog() {
       if (p === '/rest/v1/studio_profiles') return J([{ credits: st.credits }]);
       if (p === '/rest/v1/studio_jobs') return J(st.jobs);
       if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
-      if (p === '/rest/v1/studio_subscriptions') return J([]);
+      if (p === '/rest/v1/studio_subscriptions') return J(opts.subscribed ? [{ plan_id: 'monthly-pro', status: 'active', provider: 'paypal' }] : []);
       if (p === '/rest/v1/studio_boards') { if (m === 'POST') { st.board = body; return r.fulfill({ status: 201, body: '' }); } return J([]); }
       if (p === '/rest/v1/studio_ledger') return J([{ delta: 50, balance: 50, reason: 'signup_bonus', created_at: new Date().toISOString() }]);
       if (p === '/rest/v1/studio_characters') {
@@ -180,6 +181,20 @@ async function catalog() {
     assert.match(await page.inputValue('#f_prompt'), /red supercar/); assert.equal(await page.textContent('#title'), '이미지 스튜디오');
     await page.goto(URL0 + '#/video'); await page.waitForSelector('.model[data-model="seedance-fast"]');
   });
+  await step('nudges: upgrade button and promo for non-subscribers, low-credit bar hides for today', async () => {
+    assert(await page.isVisible('#upBtn')); assert(await page.isVisible('#sidePromo'));
+    assert(!(await page.isVisible('#lowBar')), 'enough credits: no low bar');
+    const lp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(lp, { credits: 15 });
+    await lp.goto(URL0 + '#/image'); await lp.waitForSelector('#lowBar:not([hidden])');
+    assert.match(await lp.textContent('#lowBar'), /크레딧이 15 남았어요/);
+    await lp.click('#lowBar .x'); assert(!(await lp.isVisible('#lowBar')));
+    await lp.reload(); await lp.waitForSelector('.studio'); await lp.waitForTimeout(400); assert(!(await lp.isVisible('#lowBar')), 'hidden for today');
+    await lp.close();
+    const sp = await browser.newPage({ viewport: { width: 1280, height: 800 } }); mock(sp, { subscribed: true });
+    await sp.goto(URL0); await sp.waitForSelector('.hero'); await sp.waitForTimeout(500);
+    assert(!(await sp.isVisible('#upBtn')) && !(await sp.isVisible('#sidePromo')), 'subscribers see no upsell');
+    await sp.close();
+  });
   await step('insufficient credits blocked client-side', async () => {
     await page.click('.model[data-model="seedance-pro"]'); await page.click('.chip:text-is("15")'); await page.click('.chip:text-is("1080p")');
     assert.match(await page.textContent('.cv'), /^1,365 크레딧/);
@@ -285,6 +300,14 @@ async function catalog() {
       await pp.click('.topup .pack:has-text("1,000 cr")');
       await pp.waitForSelector('.payzone .paysum'); assert.match(await pp.textContent('.payzone .paysum'), /1,000 cr.*\$15\.00/);
       assert.equal(await pp.locator('.subsec .pack').count(), 2); assert(await pp.isVisible('.subsec .pack:has-text("/월")'), 'picking a pack must not replace the plans');
+      // 연 결제로 바꾸면 연간 플랜만, 월 환산가와 할인율 표시
+      await pp.click('.subsec .billsw button[data-b="year"]');
+      assert.equal(await pp.locator('.subsec .pack').count(), 2);
+      const yt = await pp.textContent('.subsec .pack:has-text("$240.00")');
+      assert.match(yt, /\/년/); assert.match(yt, /월 \$20\.00 꼴/); assert.match(yt, /월 결제보다 20% 할인/); assert.match(yt, /1년치 21,000 크레딧/);
+      await pp.click('.subsec .pack:has-text("$240.00") button'); await pp.waitForSelector('.subsec .fake-pp');
+      assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'yearly-pro'));
+      await pp.click('.subsec .billsw button[data-b="month"]'); assert.equal(await pp.locator('.subsec .pack:has-text("/월")').count(), 2);
       if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'credits-paypal.png'), fullPage: true });
     });
     await pp.close();

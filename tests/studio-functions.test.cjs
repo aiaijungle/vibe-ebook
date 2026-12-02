@@ -116,7 +116,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes('paypal.com/v1/billing/subscriptions/')) {
     if (url.endsWith('/cancel')) { state.ppCanceled = true; return new Response(null, { status: 204 }); }
     if (url.includes('/transactions')) return J({ transactions: state.ppTx || [] });
-    return J({ id: 'I-SUB1AB', custom_id: state.ppSubUser || 'user-1', plan_id: 'P-PLAN1', status: 'ACTIVE', create_time: '2026-12-01T00:00:00Z', billing_info: { next_billing_time: '2027-01-01T00:00:00Z' } });
+    return J({ id: 'I-SUB1AB', custom_id: state.ppSubUser || 'user-1', plan_id: state.ppPlanId || 'P-PLAN1', status: 'ACTIVE', create_time: '2026-12-01T00:00:00Z', billing_info: { next_billing_time: '2027-01-01T00:00:00Z' } });
   }
   if (url.includes('paypal.com/v1/payments/sale/')) return J({ id: url.split('/').pop(), state: 'completed', billing_agreement_id: 'I-SUB1AB' });
   if (url.includes('paypal.com/v2/checkout/orders') && url.endsWith('/capture')) {
@@ -439,6 +439,18 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.status, 200); assert.equal(state.credits, 1450);
     await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal'); assert.equal(state.credits, 1450);
     r = await call('POST', { action: 'paypal-sub-cancel' }); assert.equal(r.data.ok, true); assert(state.ppCanceled); assert.equal(state.subs['I-SUB1AB'].status, 'canceled');
+  });
+  await t('paypal yearly plan: YEAR billing cycle, full year of credits per payment', async () => {
+    let r = await call('POST', { action: 'paypal-sub-plan', planId: 'yearly-pro' });
+    assert.equal(state.lastPlan.billing_cycles[0].frequency.interval_unit, 'YEAR');
+    assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '336.00');
+    assert.equal(state.lastPlan.name, 'Vibe Studio 21400 credits / year');
+    state.ppPlanId = r.data.paypalPlanId;
+    state.ppTx = [{ id: '7YR00000000000001', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '336.00', currency_code: 'USD' } } }];
+    r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUBYEAR1' });
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 50 + 21400);
+    r = await call('GET'); const y = r.data.plans.filter((p) => p.interval === 'year');
+    assert.equal(y.length, 2); assert(r.data.plans.every((p) => ['month', 'year'].includes(p.interval)));
   });
   await t('paypal subscription: another user\'s subscription is rejected, underpaid tx ignored', async () => {
     await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });

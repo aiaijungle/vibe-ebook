@@ -1,7 +1,7 @@
 // 바이브 스튜디오 결제 — 기본은 PayPal(USD, 1회 충전 + 월 구독).
 // 토스페이먼츠(KRW)·Stripe(USD/JPY)는 키를 넣을 때만 켜진다.
 //
-// POST {action:"paypal-sub-plan", planId} → PayPal 플랜 ID (없으면 자동 생성)
+// POST {action:"paypal-sub-plan", planId} → PayPal 플랜 ID (없으면 자동 생성). 월·연 구독 모두
 // POST {action:"paypal-sub-confirm", subscriptionId} / {action:"paypal-sub-cancel"}
 // POST ?webhook=paypal                                 (본문 불신, PayPal API로 재조회)
 // GET                         → 패키지·구독 플랜·사용 가능한 결제 수단
@@ -36,8 +36,12 @@ const PACKAGES = [
 ];
 const PLANS = [
   // 구독은 1회 충전보다 크레딧 단가가 낮게: 베이직 $0.0171, 프로 $0.0159 (충전 $0.0157~0.02). 마진 50% 이상 유지
-  { id: "monthly-basic", credits: 700, price: { USD: "12.00", JPY: "1700" } },
-  { id: "monthly-pro", credits: 2200, price: { USD: "35.00", JPY: "5000" }, badge: "popular" },
+  { id: "monthly-basic", interval: "month", credits: 700, price: { USD: "12.00", JPY: "1700" } },
+  { id: "monthly-pro", interval: "month", credits: 2200, price: { USD: "35.00", JPY: "5000" }, badge: "popular" },
+  // 연간: 월 요금 대비 약 17~20% 할인, 1년치 크레딧을 결제할 때 한 번에 지급. 마진 50% 이상 유지
+  //   베이직 $120/년(월 $10) 7,600cr = $0.0158 · 프로 $336/년(월 $28) 21,400cr = $0.0157
+  { id: "yearly-basic", interval: "year", credits: 7600, price: { USD: "120.00", JPY: "18000" } },
+  { id: "yearly-pro", interval: "year", credits: 21400, price: { USD: "336.00", JPY: "50400" }, badge: "best" },
 ];
 type Currency = "USD" | "KRW" | "JPY";
 const ZERO_DECIMAL = new Set(["KRW", "JPY"]);
@@ -210,8 +214,8 @@ async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
     await saveSetting(ppKey("product"), product);
   }
   const r = await pp("/v1/billing/plans", "POST", {
-    product_id: product, name: `Vibe Studio ${plan.credits} credits / month`, status: "ACTIVE",
-    billing_cycles: [{ frequency: { interval_unit: "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0,
+    product_id: product, name: `Vibe Studio ${plan.credits} credits / ${plan.interval}`, status: "ACTIVE",
+    billing_cycles: [{ frequency: { interval_unit: plan.interval === "year" ? "YEAR" : "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0,
       pricing_scheme: { fixed_price: { value: plan.price.USD, currency_code: "USD" } } }],
     payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 1 },
   });
@@ -420,12 +424,12 @@ Deno.serve(async (req: Request) => {
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": cur.toLowerCase(),
         "line_items[0][price_data][unit_amount]": String(minorUnits(item.price[cur]!, cur)),
-        "line_items[0][price_data][product_data][name]": plan ? `Vibe Studio monthly · ${plan.credits} credits/month` : `Vibe Studio · ${item.credits} credits`,
+        "line_items[0][price_data][product_data][name]": plan ? `Vibe Studio ${plan.interval === "year" ? "yearly" : "monthly"} · ${plan.credits} credits/${plan.interval}` : `Vibe Studio · ${item.credits} credits`,
         "metadata[user]": user.id,
         "metadata[credits]": String(item.credits),
       };
       if (plan) {
-        p["line_items[0][price_data][recurring][interval]"] = "month";
+        p["line_items[0][price_data][recurring][interval]"] = plan.interval;
         p["metadata[plan]"] = plan.id;
         p["subscription_data[metadata][user]"] = user.id;
         p["subscription_data[metadata][plan]"] = plan.id;
