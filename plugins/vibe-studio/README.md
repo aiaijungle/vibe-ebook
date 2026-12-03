@@ -15,13 +15,15 @@ The key is stored as a sensitive setting and is never written into the plugin fi
 
 ## What you get
 
-- **MCP server `vibe-studio`** with 7 tools:
+- **MCP server `vibe-studio`** with 9 tools:
   - `list_models`
   - `get_credits`
   - `estimate_cost`
   - `generate`
   - `get_job`
   - `list_jobs`
+  - `plan_story`: AI writes a storyboard for a comic, short, drama or lecture (1 credit)
+  - `make_comic`: story plus every panel in one call, same style and main character (about 17 credits for 4 panels)
   - `upload_media`
 - **Skill `vibe-studio`**, a director that plans shots, picks the model, checks the cost first (and asks before spending more than 100 credits), then writes camera- and lighting-aware prompts.
 
@@ -30,6 +32,8 @@ The key is stored as a sensitive setting and is never written into the plugin fi
 > Make a 5-second vertical product video of a pink perfume bottle on wet black stone, slow orbit, neon rim light.
 
 > Turn this photo into a 9:16 short: https://…/photo.jpg
+
+> Make a 4-panel webtoon about a cat who secretly starts a YouTube channel.
 
 ## Links
 

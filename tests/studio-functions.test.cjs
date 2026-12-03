@@ -411,12 +411,29 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await api('POST', '/uploads', { url: 'https://redir.test/a.mp4' }, k); assert.equal(r.data.error, 'fetch_failed', 'redirect to internal host is rejected');
     state.redirectTo = null;
   });
+  await t('MCP: plan_story and make_comic (story + every panel in one call, same style and character)', async () => {
+    state.credits = 100; state.falStatus = 'COMPLETED'; state.planOut = null;
+    const k = (await call('POST', { action: 'apikey-create', name: 'Agent' })).data.key;
+    const mcp = (name, args) => call('POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, null, null, 'functions/v1/studio/mcp/' + k);
+    let r = await mcp('plan_story', { kind: 'shorts', topic: 'night shift', scenes: 3, lang: 'ko' });
+    assert.equal(r.data.result.structuredContent.plan.scenes.length, 3); assert.equal(state.credits, 99);
+    const before = calls.length;
+    r = await mcp('make_comic', { topic: 'a cat visits a night store', panels: 2, style: 'manga', character: 'a clerk with round glasses' });
+    const out = r.data.result.structuredContent; assert(!r.data.result.isError, r.data.result.content[0].text);
+    assert.equal(out.panels.length, 2); assert(out.panels.every((x) => x.status === 'COMPLETED' && x.image_url && x.line));
+    assert.match(r.data.result.content[0].text, /2\/2 panels ready/);
+    const subs = calls.slice(before).filter((c) => c.url.startsWith('https://queue.fal.run/') && c.method === 'POST');
+    assert.equal(subs.length, 2); assert(subs.every((c) => /screentone/.test(c.body.prompt) && /Main character: a clerk with round glasses/.test(c.body.prompt) && /no speech bubbles/.test(c.body.prompt)));
+    assert.equal(state.credits, 99 - 1 - 8);
+    state.credits = 5; r = await mcp('make_comic', { topic: 'x', panels: 4 });
+    assert.equal(r.data.result.isError, true); assert.match(r.data.result.content[0].text, /needs about 17 credits/);
+  });
   await t('MCP: key in URL (Claude.ai / ChatGPT connectors), estimate + upload tools', async () => {
     state.credits = 100;
     const k = (await call('POST', { action: 'apikey-create', name: 'Claude' })).data.key;
     const mcp = (msg, path) => call('POST', { jsonrpc: '2.0', id: 1, ...msg }, null, null, 'functions/v1/studio/mcp' + path);
     let r = await mcp({ method: 'tools/list' }, '/' + k);
-    assert.deepEqual(r.data.result.tools.map((x) => x.name), ['list_models', 'get_credits', 'estimate_cost', 'generate', 'get_job', 'list_jobs', 'upload_media']);
+    assert.deepEqual(r.data.result.tools.map((x) => x.name), ['list_models', 'get_credits', 'estimate_cost', 'generate', 'get_job', 'list_jobs', 'plan_story', 'make_comic', 'upload_media']);
     assert.equal(r.data.result.tools.find((x) => x.name === 'list_models').annotations.readOnlyHint, true);
     r = await mcp({ method: 'tools/list' }, '/vs_' + 'f'.repeat(40)); assert.equal(r.status, 401);
     r = await call('POST', { jsonrpc: '2.0', id: 9, method: 'tools/list' }, 'some-oauth-token', null, 'functions/v1/studio/mcp/' + k);

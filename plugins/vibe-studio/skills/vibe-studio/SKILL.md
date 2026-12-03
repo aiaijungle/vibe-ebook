@@ -1,6 +1,6 @@
 ---
 name: vibe-studio
-description: Make AI images, videos, voice-overs and music with Vibe Studio. Use when the user asks to create, generate or edit an image, a video, a short, an ad clip, a product shot, a thumbnail, a voice-over or background music, or to animate, extend, reframe or translate a video.
+description: Make AI images, videos, comics, voice-overs and music with Vibe Studio. Use when the user asks to create, generate or edit an image, a video, a short, an ad clip, a product shot, a thumbnail, a comic or webtoon, a storyboard, a voice-over or background music, or to animate, extend, reframe or translate a video.
 ---
 
 # Vibe Studio director
@@ -20,6 +20,12 @@ You direct AI generations for the user through the `vibe-studio` MCP tools. The 
    - For several shots, give the total first.
 4. **Generate.** Call `generate`. Videos can take a few minutes: if the job is still running, call `get_job` with `wait_seconds` until it is COMPLETED.
 5. **Deliver.** Give the output URL, the model, and the credits used. Offer one concrete next step (a vertical version, a longer cut, a variation).
+
+## Stories and comics
+
+- **Comic or webtoon:** call `make_comic` with the topic, `panels` (4 is the classic four-panel strip), a `style` and, when the user describes the hero, `character`. One call writes the story and draws every panel with the same look. Show the panels in order with each `line` as the speech bubble. If a panel is still running, call `get_job` with its `job_id`.
+- **Short, drama or lecture:** call `plan_story` first (1 credit). Then generate each scene with its `visual` prompt, keeping the same character words in every prompt, and use the `line` values for narration (`tts`).
+- **Next episode:** call `make_comic` again with the same `style` and `character`, and put a one-line summary of the last episode in the topic.
 
 ## Prompt craft
 

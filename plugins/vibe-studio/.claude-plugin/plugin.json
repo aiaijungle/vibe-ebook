@@ -1,7 +1,7 @@
 {
   "name": "vibe-studio",
-  "version": "1.0.0",
-  "description": "Make AI images, videos (Seedance, Kling, Veo, MiniMax), voice and music from Claude Code with your Vibe Studio credits. Adds the Vibe Studio MCP server and a director skill that plans shots, picks models and checks cost before spending.",
+  "version": "1.1.0",
+  "description": "Make AI images, videos (Seedance, Kling, Veo, MiniMax), voice and music from Claude Code with your Vibe Studio credits. Makes multi-panel comics and storyboards in one call. Adds the Vibe Studio MCP server and a director skill that plans shots, picks models and checks cost before spending.",
   "author": {
     "name": "JANDA"
   },
@@ -15,7 +15,10 @@
     "kling",
     "veo",
     "mcp",
-    "ai-video"
+    "ai-video",
+    "comic",
+    "webtoon",
+    "storyboard"
   ],
   "userConfig": {
     "api_key": {

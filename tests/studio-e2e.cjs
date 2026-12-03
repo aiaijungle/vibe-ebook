@@ -423,7 +423,7 @@ async function catalog() {
     const gens = []; sp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData()); if (b.action === 'generate') gens.push(b); } });
     await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-sol');
     await step('solutions hub: 4 makers, 8 recipes, linked from home and the menu', async () => {
-      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 17); assert(await sp.isVisible('.or-banner'));
+      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 21); assert(await sp.isVisible('.or-banner'));
       assert(await sp.isVisible('.nav a[href="#/make"]'));
       await sp.goto(URL0 + '#/'); await sp.waitForSelector('.mk-strip .mk-sol'); assert.equal(await sp.locator('.mk-strip .mk-sol').count(), 4);
     });
@@ -457,7 +457,18 @@ async function catalog() {
       await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-themes');
       await sp.click('.mk-themes .chip[data-th="senior"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
       await sp.click('.mk-themes .chip[data-th="science"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
-      await sp.click('.mk-themes .chip[data-th="all"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 17);
+      await sp.click('.mk-themes .chip[data-th="all"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 21);
+    });
+    await step('fun: fun recipes fit the free sign-up credits, and "surprise me" fills a topic', async () => {
+      await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-themes');
+      await sp.click('.mk-themes .chip[data-th="fun"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
+      assert.equal(await sp.locator('.mk-rc:not([hidden]) .free').count(), 4);
+      assert.equal(await sp.locator('.mk-rc:has-text("성인") .free, .mk-rc:has-text("직장인 브이로그") .free').count(), 0);
+      await sp.click('.mk-rc:has-text("공룡의 첫 출근")'); await sp.waitForSelector('#mkTopic');
+      await sp.fill('#mkTopic', ''); await sp.click('.mk-dice'); const t1 = await sp.inputValue('#mkTopic'); assert(t1.length > 5);
+      await sp.click('.mk-dice'); assert.notEqual(await sp.inputValue('#mkTopic'), t1);
+      const tv = await sp.inputValue('#mkTopic'); await sp.waitForTimeout(450); assert(await sp.evaluate((v) => JSON.parse(localStorage.getItem('vstudio.projects.u1')).some((x) => x.kind === 'comic' && x.topic === v), tv), 'the picked topic is saved');
+      await sp.goto(URL0 + '#/make/lecture'); await sp.waitForSelector('.mk-dice'); await sp.click('.mk-dice'); assert.match(await sp.inputValue('#mkTopic'), /[?？]|과학|이유/);
     });
     await step('senior lecture: large slides, slow narration in the chosen voice', async () => {
       gens.length = 0;

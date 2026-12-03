@@ -820,6 +820,14 @@ function openApiSpec(): Row {
   };
 }
 
+// 만화 화풍 (화면의 STYLE_P와 같은 문구)
+const COMIC_STYLE: Record<string, string> = {
+  webtoon: "Korean webtoon style, clean line art, flat soft colors, expressive faces",
+  manga: "black and white manga style, screentone shading, dynamic panel composition",
+  cartoon: "cute simple cartoon style, thick outlines, bright flat colors",
+  manhwa: "cinematic Korean manhwa style, bold clean linework, soft cel shading, teal and amber color grade, dramatic rim light",
+  animefilm: "cinematic anime film still, painterly yet crisp, volumetric light, glowing dust particles, highly detailed backgrounds",
+};
 // ── MCP (Streamable HTTP, JSON 응답)
 const RO = { readOnlyHint: true, openWorldHint: false };
 const MCP_TOOLS = [
@@ -841,6 +849,21 @@ const MCP_TOOLS = [
     inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" }, wait_seconds: { type: "integer", minimum: 0, maximum: 55, default: 30 } } } },
   { name: "list_jobs", title: "Recent jobs", annotations: RO, description: "List the user's recent jobs with output URLs.",
     inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50 } } } },
+  { name: "plan_story", title: "Plan a story", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    description: "Write a storyboard with AI for a comic, short video, drama or lecture: a title and scenes, each with an English visual prompt, " +
+      "on-screen text and a spoken or speech-bubble line. Costs 1 credit. Use the visual prompts with generate.",
+    inputSchema: { type: "object", required: ["kind", "topic"], properties: {
+      kind: { type: "string", enum: ["comic", "shorts", "drama", "lecture"] }, topic: { type: "string", description: "What the story is about, in any language" },
+      scenes: { type: "integer", minimum: 2, maximum: 12, default: 4 }, lang: { type: "string", enum: ["ko", "en", "ja"], default: "en", description: "Language of the lines and text" },
+      style: { type: "string", description: "Visual style, e.g. 'warm watercolor'" }, character: { type: "string", description: "Main character's look, kept the same in every scene" } } } },
+  { name: "make_comic", title: "Make a comic", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    description: "Make a short comic in one call: AI writes the story, then draws every panel in the same style with the same main character. " +
+      "Returns panel image URLs in reading order with each panel's line for the speech bubble. Costs about 1 credit plus 4 per panel (17 for 4 panels).",
+    inputSchema: { type: "object", required: ["topic"], properties: {
+      topic: { type: "string" }, panels: { type: "integer", enum: [1, 2, 4, 6], default: 4 },
+      style: { type: "string", enum: Object.keys(COMIC_STYLE), default: "webtoon" },
+      character: { type: "string", description: "Main character's look, e.g. 'a woman in her 20s with a short bob and a yellow hoodie'" },
+      lang: { type: "string", enum: ["ko", "en", "ja"], default: "en" } } } },
   { name: "upload_media", title: "Upload media", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     description: "Copy an image, video or audio from a public URL into studio storage and return a stable URL to use as a model input (e.g. for video edit, motion, dubbing).",
     inputSchema: { type: "object", required: ["url"], properties: { url: { type: "string" } } } },
@@ -849,6 +872,44 @@ function summary(j: Row): string {
   if (j.status === "COMPLETED") return "Done (" + j.cost + " credits). " + (j.output_type ?? "file") + ": " + j.output_url;
   if (j.status === "FAILED") return "Failed: " + (j.error ?? "error") + (j.refunded ? " (credits refunded)" : "");
   return "Still " + j.status + ". Call get_job with id " + j.id + " and wait_seconds to get the result.";
+}
+// 만화 한 번에: 기획 → 칸마다 같은 화풍·주인공으로 그림. 동시 실행 한도에 걸리면 앞 칸이 끝나길 기다렸다가 이어서 낸다
+async function makeComic(user: string, a: Row): Promise<[string, Row]> {
+  const n = [1, 2, 4, 6].includes(Number(a.panels)) ? Number(a.panels) : 4;
+  const styleKey = COMIC_STYLE[String(a.style)] ? String(a.style) : "webtoon";
+  const look = clip(a.character, 600);
+  const need = PLAN_COST + n * costOf(BY_ID.get("seedream")!, { aspect: "1:1" });
+  const have = await creditsOf(user);
+  if (have < need) throw new Error("insufficient_credits: this comic needs about " + need + " credits, you have " + have);
+  const [st, body] = await makePlan(user, { kind: "comic", topic: a.topic, scenes: n, lang: a.lang ?? "en", style: COMIC_STYLE[styleKey], character: look });
+  if (st !== 200) throw new Error(String(body.error));
+  const scenes = (body.plan.scenes as Row[]).slice(0, n);
+  const who = look ? " Main character: " + look + "." : "";
+  const started = Date.now(), ids: (string | null)[] = [], errors: string[] = [];
+  let wi = 0;   // 동시 실행 한도에 걸리면 앞서 낸 칸부터 차례로 끝나길 기다린다
+  for (const sc of scenes) {
+    let id: string | null = null;
+    while (Date.now() - started < 80000) {
+      const r = await createJob(user, "seedream", { prompt: sc.visual + "." + who + " " + COMIC_STYLE[styleKey] + ". Comic panel, no text, no speech bubbles, no letters.", aspect: "1:1" });
+      if (r.status === 200) { id = r.body.job.id; break; }
+      if (r.body.error !== "too_many_running") { errors.push(String(r.body.error)); break; }
+      while (wi < ids.length && !ids[wi]) wi++;
+      if (wi < ids.length) await waitJob(user, ids[wi++]!, 20); else await new Promise((res) => setTimeout(res, 3000));
+    }
+    ids.push(id);
+    if (errors.length) break;
+  }
+  const left = Math.max(0, Math.floor((95000 - (Date.now() - started)) / 1000));
+  const jobs = await Promise.all(ids.map((id) => id ? waitJob(user, id, Math.min(55, left)) : Promise.resolve(null)));
+  const panels = scenes.map((sc, i) => {
+    const j = jobs[i] ? jobView(jobs[i]!) : null;
+    return { panel: i + 1, line: sc.line, caption: sc.text, status: j ? j.status : "NOT_STARTED", image_url: j?.output_url ?? null, job_id: j?.id ?? null };
+  });
+  const done = panels.filter((x) => x.image_url).length;
+  const text = "Comic \"" + body.plan.title + "\": " + done + "/" + n + " panels ready." +
+    (done < n ? " Call get_job with each job_id that is not COMPLETED." : "") + (errors.length ? " Stopped: " + errors[0] + "." : "") +
+    " Show the panels in order and put each line in a speech bubble.";
+  return [text, { title: body.plan.title, style: styleKey, panels, balance: await creditsOf(user) }];
 }
 async function mcpCall(user: string, name: string, a: Row): Promise<[string, Row]> {
   if (name === "list_models") return ["", { models: modelsForAgents(a.kind ? String(a.kind) : undefined) }];
@@ -879,6 +940,14 @@ async function mcpCall(user: string, name: string, a: Row): Promise<[string, Row
     const rows = await db("/rest/v1/studio_jobs?user_id=eq." + user + "&deleted_at=is.null&order=created_at.desc&limit=" + n + "&select=" + PUBLIC_JOB);
     return ["", { jobs: rows.map(jobView) }];
   }
+  if (name === "plan_story" || name === "make_comic") {
+    if (!underLimit(user)) throw new Error("rate_limited");
+    if (!env("FAL_KEY")) throw new Error("not_configured");
+    if (name === "make_comic") return await makeComic(user, a);
+    const [st, body] = await makePlan(user, a);
+    if (st !== 200) throw new Error(String(body.error) + (body.error === "insufficient_credits" ? ": " + API_ERRORS.insufficient_credits : ""));
+    return ["Plan ready (" + body.cost + " credit). Use each scene's visual as a generate prompt.", body];
+  }
   if (name === "upload_media") {
     const r = await uploadMedia(user, String(a.url ?? ""));
     if (r.error) throw new Error(String(r.error));
@@ -905,7 +974,8 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
     return reply({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: false } },
       serverInfo: { name: "vibe-studio", title: "Vibe Studio", version: API_VERSION },
       instructions: "Vibe Studio makes AI images, videos, voice and music and charges the user's credits. " +
-        "Use list_models to pick a model and its params, estimate_cost for anything expensive (video), then generate. " +
+        "For a comic use make_comic; for a short, drama or lecture, plan_story writes the scenes. " +
+        "Otherwise use list_models to pick a model and its params, estimate_cost for anything expensive (video), then generate. " +
         "generate waits for the result and returns an output URL; show that URL to the user. Ask before spending more than ~100 credits." });
   }
   if (typeof msg?.method === "string" && msg.method.startsWith("notifications/")) return new Response(null, { status: 202, headers: { "Access-Control-Allow-Origin": o } });
