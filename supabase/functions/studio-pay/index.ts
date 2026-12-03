@@ -78,6 +78,8 @@ async function db(path: string, method = "GET", body?: unknown, prefer?: string)
   return text ? JSON.parse(text) : null;
 }
 const completePayment = (orderId: string) => db("/rest/v1/rpc/studio_complete_payment", "POST", { p_order: orderId });
+// 환불·지불 거절: 지급한 크레딧(첫 결제 보너스 포함)을 잔액 안에서 회수. 결제 1건당 한 번
+const revokePayment = (orderId: string, reason: string) => db("/rest/v1/rpc/studio_revoke_payment", "POST", { p_order: orderId, p_reason: reason });
 
 async function currentUser(req: Request): Promise<{ id: string; email: string } | null> {
   const auth = req.headers.get("authorization") ?? "";
@@ -173,6 +175,14 @@ async function handleStripeWebhook(req: Request): Promise<Response> {
           { status: "active", updated_at: new Date().toISOString(), ...(end ? { current_period_end: new Date(end * 1000).toISOString() } : {}) });
       }
     }
+  } else if ((ev.type === "charge.refunded" && o.refunded === true) || ev.type === "charge.dispute.created") {
+    const charge: Row = ev.type === "charge.refunded" ? o : await stripe("charges/" + encodeURIComponent(String(o.charge ?? "")));
+    const reason = ev.type === "charge.refunded" ? "refund" : "dispute";
+    if (charge.invoice) await revokePayment(String(charge.invoice), reason);
+    else if (charge.payment_intent) {
+      const ss = await stripe("checkout/sessions?limit=1&payment_intent=" + encodeURIComponent(String(charge.payment_intent)));
+      if (ss.data?.[0]?.id) await revokePayment(ss.data[0].id, reason);
+    }
   } else if (ev.type === "customer.subscription.updated" || ev.type === "customer.subscription.deleted") {
     await db("/rest/v1/studio_subscriptions?subscription_id=eq." + encodeURIComponent(o.id), "PATCH", {
       status: ev.type === "customer.subscription.deleted" ? "canceled" : o.status, updated_at: new Date().toISOString(),
@@ -229,7 +239,8 @@ async function ensurePayPalWebhook() {
   const r = await pp("/v1/notifications/webhooks", "POST", {
     url: env("SUPABASE_URL") + "/functions/v1/studio-pay?webhook=paypal",
     event_types: ["PAYMENT.SALE.COMPLETED", "BILLING.SUBSCRIPTION.ACTIVATED", "BILLING.SUBSCRIPTION.CANCELLED",
-      "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED"].map((name) => ({ name })),
+      "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED",
+      "PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED", "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED"].map((name) => ({ name })),
   });
   if (r.ok || r.data?.name === "WEBHOOK_URL_ALREADY_EXISTS") await saveSetting(ppKey("webhook"), String(r.data?.id ?? "exists"));
   else console.error("paypal webhook setup failed", r.status, r.data?.name);
@@ -273,7 +284,24 @@ async function handlePayPalWebhook(req: Request): Promise<Response> {
     subId = String(res.id ?? "");
   }
   if (/^I-[A-Z0-9]{6,40}$/.test(subId)) await syncPayPalSubscription(subId);
+  await handlePayPalRefund(String(ev?.event_type ?? ""), res);
   return json("null", { received: true });
+}
+
+// 환불·지불 거절도 본문을 믿지 않고 PayPal에서 다시 조회한 상태로만 회수한다
+async function handlePayPalRefund(type: string, res: Row) {
+  if (type === "PAYMENT.SALE.REFUNDED" || type === "PAYMENT.SALE.REVERSED") {   // 구독 결제
+    const saleId = String(type.endsWith("REFUNDED") ? res.sale_id ?? "" : res.id ?? "");
+    if (!/^[A-Z0-9]{8,40}$/.test(saleId)) return;
+    const sale = await pp("/v1/payments/sale/" + saleId);
+    if (sale.ok && ["refunded", "reversed"].includes(String(sale.data.state))) await revokePayment("pp:" + saleId, String(sale.data.state));
+  } else if (type === "PAYMENT.CAPTURE.REFUNDED" || type === "PAYMENT.CAPTURE.REVERSED") {   // 1회 충전
+    const orderId = String(res.supplementary_data?.related_ids?.order_id ?? "");
+    if (!/^[A-Z0-9]{5,40}$/.test(orderId)) return;
+    const o = await pp("/v2/checkout/orders/" + orderId);
+    const st = String(o.data?.purchase_units?.[0]?.payments?.captures?.[0]?.status ?? "");
+    if (o.ok && (st === "REFUNDED" || st === "REVERSED")) await revokePayment(orderId, st.toLowerCase());
+  }
 }
 
 Deno.serve(async (req: Request) => {

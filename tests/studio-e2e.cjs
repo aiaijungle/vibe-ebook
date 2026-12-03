@@ -29,6 +29,8 @@ async function catalog() {
   function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
     page.on('pageerror', (e) => errors.push(e.message));
+    // 보안 규칙(CSP)에 막힌 요청이 있으면 실패로 본다 (결제·폰트·저장소 주소가 빠졌는지 확인)
+    page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push('CSP: ' + m.text().slice(0, 200)); });
     page.route('**/www.paypal.com/**', (r) => r.abort());
     page.route('https://hzobwciaqtbfaxxvcots.supabase.co/**', async (r) => {
       const u = new URL(r.request().url()), m = r.request().method(), body = r.request().postData() ? JSON.parse(r.request().postData()) : null;

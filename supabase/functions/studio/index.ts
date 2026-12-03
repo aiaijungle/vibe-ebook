@@ -953,6 +953,8 @@ Deno.serve(async (req: Request) => {
     }
     if (b.action === "apikey-create") {
       const name = String(b.name ?? "").trim().slice(0, 40) || "MCP";
+      const live = await db("/rest/v1/studio_api_keys?user_id=eq." + user.id + "&revoked_at=is.null&select=id");
+      if ((live?.length ?? 0) >= 10) return json(origin, { error: "too_many_keys" }, 400);   // 키 남발 방지: 살아 있는 키 10개까지
       const raw = new Uint8Array(20); crypto.getRandomValues(raw);
       const key = "vs_" + Array.from(raw, (x) => x.toString(16).padStart(2, "0")).join("");
       const [row] = await db("/rest/v1/studio_api_keys", {
