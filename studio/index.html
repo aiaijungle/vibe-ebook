@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run; frame-src https://*.paypal.com https://*.tosspayments.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -358,6 +358,8 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .faq-i[open] summary::after{transform:translateY(-50%) rotate(45deg);color:var(--g1)}
 .faq-i[open]{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad-v) border-box;border:1px solid transparent}
 .faq-i div{padding:0 18px 16px;font-size:14px;line-height:1.75;color:var(--muted)}.faq-i div a{color:var(--g1)}
+
+.captcha:empty{display:none}.captcha{margin:8px 0 2px;min-height:0}
 </style>
 </head>
 <body>
@@ -421,6 +423,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <div id="codeBox" hidden><label class="lbl" for="loginCode" data-i18n="login.codeLbl"></label>
       <input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div>
+    <div id="captchaBox" class="captcha"></div>
     <div class="note" id="loginNote" role="status"></div>
     <label class="today" id="loginToday" hidden><input type="checkbox" id="todayChk"> <span data-i18n="login.today"></span></label>
     <div class="row"><button type="button" class="btn ghost" id="loginCancel" data-i18n="login.close"></button><button class="btn primary" type="submit" data-i18n="login.send"></button></div>
@@ -773,6 +776,10 @@ Object.assign(I18N.ja,{"faq.title": "よくある質問", "faq.n": "11", "faq.q1
 Object.assign(I18N.ko,{"cr.r.refund_revoke": "환불·취소로 회수", "err.too_many_keys": "API 키는 10개까지 만들 수 있어요. 안 쓰는 키를 폐기해 주세요."});
 Object.assign(I18N.en,{"cr.r.refund_revoke": "Reclaimed after refund", "err.too_many_keys": "You can have up to 10 API keys. Revoke one you no longer use."});
 Object.assign(I18N.ja,{"cr.r.refund_revoke": "返金・取消により回収", "err.too_many_keys": "APIキーは10個まで作れます。使わないキーを削除してください。"});
+// v10 문구: 가입 남용 방지
+Object.assign(I18N.ko,{"login.captcha": "자동 가입 방지 확인이 끝나지 않았어요. 잠시 뒤 다시 눌러 주세요."});
+Object.assign(I18N.en,{"login.captcha": "The anti-bot check did not finish. Please try again in a moment."});
+Object.assign(I18N.ja,{"login.captcha": "ボット対策の確認が終わっていません。少し待ってからもう一度押してください。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -840,7 +847,7 @@ var codeFor=null;
 function openLogin(msg,welcome){
   $('#loginNote').textContent=msg||'';$('#loginToday').hidden=!welcome;
   $('#loginTitle').textContent=t(welcome?'login.wTitle':'login.title');$('#loginForm p').innerHTML=t(welcome?'login.wBody':'login.body');
-  $('#codeBox').hidden=!codeFor;$('#loginModal').hidden=false;$(codeFor?'#loginCode':'#loginEmail').focus();
+  $('#codeBox').hidden=!codeFor;$('#loginModal').hidden=false;captchaMount();$(codeFor?'#loginCode':'#loginEmail').focus();
 }
 // 처음 온 손님에게 가입 혜택 안내 (오늘 하루 보지 않기)
 function maybeWelcome(){
@@ -880,10 +887,16 @@ $('#loginForm').onsubmit=function(e){
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
-  fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email:email,create_user:true,data:{locale:LANG}})})
-    .then(function(r){$('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t(r.status===429?'login.wait':'login.fail');
+  captchaGet().then(function(tk){
+    if(captchaKey&&!tk)throw {captcha:true};
+    var body={email:email,create_user:true,data:{locale:LANG}};if(tk)body.gotrue_meta_security={captcha_token:tk};
+    return fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  })
+    .then(function(r){captchaUsed();
+      if(!r.ok&&r.status===400)return r.json().catch(function(){return {};}).then(function(d){$('#loginNote').textContent=t(/captcha/i.test(JSON.stringify(d))?'login.captcha':'login.fail');});
+      $('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t(r.status===429?'login.wait':'login.fail');
       if(r.ok){codeFor=email;$('#codeBox').hidden=false;$('#loginForm [type=submit]').textContent=t('login.verify');$('#loginCode').focus();}})
-    .catch(function(){$('#loginNote').textContent=t('login.net');});
+    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');});
 };
 $('#logoutBtn').onclick=function(){
   var tk=session&&session.access_token;
@@ -911,10 +924,32 @@ function fn(name,body){
 }
 
 // ── 데이터 ────────────────────────────────────────────
+// ── 가입 남용 방지 (Cloudflare Turnstile). 사이트 키가 있을 때만 켜진다. 보통은 보이지 않게 자동 통과
+var captchaKey='',captchaToken='',captchaId=null,captchaLoading=null;
+function captchaScript(){
+  if(window.turnstile)return Promise.resolve();
+  if(captchaLoading)return captchaLoading;
+  captchaLoading=new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=ok;sc.onerror=function(){captchaLoading=null;no();};document.head.appendChild(sc);});
+  return captchaLoading;
+}
+function captchaMount(){
+  if(!captchaKey)return Promise.resolve();
+  return captchaScript().then(function(){
+    var box=$('#captchaBox');if(!box||captchaId!==null)return;
+    captchaId=window.turnstile.render(box,{sitekey:captchaKey,appearance:'interaction-only',size:'flexible',language:LANG,
+      callback:function(tk){captchaToken=tk;},'expired-callback':function(){captchaToken='';},'error-callback':function(){captchaToken='';}});
+  }).catch(function(){});
+}
+// 토큰은 한 번만 쓸 수 있다: 받을 때까지 최대 15초 기다리고, 쓰고 나면 새로 받는다
+function captchaGet(){
+  if(!captchaKey)return Promise.resolve('');
+  return captchaMount().then(function(){return new Promise(function(ok){var n=0;(function w(){if(captchaToken||n++>60)return ok(captchaToken);setTimeout(w,250);})();});});
+}
+function captchaUsed(){captchaToken='';if(window.turnstile&&captchaId!==null)try{window.turnstile.reset(captchaId);}catch(e){}}
 var catalog=null, catalogConfigured=true, jobs=[], credits=0, characters=null;
 var BY={};
 function loadCatalog(){
-  return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;BY={};catalog.forEach(function(m){BY[m.id]=m;});})
+  return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
     .catch(function(){catalog=catalog||[];});
 }
 function setCredits(n){credits=n;$('#creditNum').textContent=num(credits);paintNudges();}

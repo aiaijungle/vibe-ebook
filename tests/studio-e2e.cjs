@@ -32,11 +32,14 @@ async function catalog() {
     // 보안 규칙(CSP)에 막힌 요청이 있으면 실패로 본다 (결제·폰트·저장소 주소가 빠졌는지 확인)
     page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push('CSP: ' + m.text().slice(0, 200)); });
     page.route('**/www.paypal.com/**', (r) => r.abort());
+    // 가짜 Turnstile: render 하면 바로 토큰을 주고, reset 하면 새 토큰을 준다
+    page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body:
+      'window.__ts={n:0,renders:0};window.turnstile={render:function(el,o){window.__ts.renders++;window.__ts.cb=o.callback;setTimeout(function(){o.callback("tok-"+(++window.__ts.n));},10);return "w1";},reset:function(){setTimeout(function(){window.__ts.cb("tok-"+(++window.__ts.n));},10);}};' }));
     page.route('https://hzobwciaqtbfaxxvcots.supabase.co/**', async (r) => {
       const u = new URL(r.request().url()), m = r.request().method(), body = r.request().postData() ? JSON.parse(r.request().postData()) : null;
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
-      if (p === '/functions/v1/studio' && m === 'GET') return J(CAT);
+      if (p === '/functions/v1/studio' && m === 'GET') return J(opts.captcha ? { ...CAT, captchaSiteKey: '0x4AAAAtest' } : CAT);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
@@ -96,7 +99,7 @@ async function catalog() {
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
       await page.waitForFunction(() => /6자리/.test(document.querySelector('#loginNote').textContent));
-      assert.equal(st.otp.email, 'a@b.c');
+      assert.equal(st.otp.email, 'a@b.c'); assert(!st.otp.gotrue_meta_security, 'no captcha token without a site key');
     });
     await step('email code signs in without leaving the page', async () => {
       assert(await page.isVisible('#loginCode'));
@@ -109,6 +112,18 @@ async function catalog() {
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('vstudio.session'))).access_token, 'tok');
     });
     await page.close();
+  }
+  {
+    const cp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const cst = mock(cp, { login: false, captcha: true });
+    await cp.goto(URL0); await cp.waitForSelector('.hero');
+    await step('CAPTCHA: Turnstile token rides along with the email code request, fresh token per send', async () => {
+      await cp.click('#loginBtn'); await cp.waitForFunction(() => window.__ts && window.__ts.renders === 1);
+      await cp.fill('#loginEmail', 'c@d.e'); await cp.click('#loginForm button[type=submit]');
+      await cp.waitForFunction(() => /6자리/.test(document.querySelector('#loginNote').textContent));
+      assert.deepEqual(cst.otp.gotrue_meta_security, { captcha_token: 'tok-1' });
+      await cp.waitForFunction(() => window.__ts.n >= 2);
+    });
+    await cp.close();
   }
   {
     const gp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const gst = mock(gp, { login: false, providers: ['google', 'facebook', 'apple'] });

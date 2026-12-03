@@ -211,8 +211,9 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 16.7 | 내부 주소 접근(SSRF) 차단: 영상 길이 확인·업로드 URL은 공개 https만, 리다이렉트도 검사 | ✅ |
 | 16.8 | 화면 XSS: 사용자 입력은 모두 이스케이프 / CSP·리퍼러 정책·다른 사이트 안에 넣기(클릭재킹) 차단 추가 | ✅ 신규 (E2E가 CSP 위반 시 실패) |
 | 16.9 | 결과물 저장소: 공개 키 업로드 거부, 이미지·영상·오디오 형식만 허용 (HTML 업로드 415) | ✅ 신규 |
-| 16.10 | 남용 방지: 분당 60회, 동시 생성 2/4개, 무료 사용자 월 원가 한도 $20, 업로드 분당 10개, API 키 10개 | ✅ (API 키 상한은 studio 함수 다음 배포 때 반영) |
+| 16.10 | 남용 방지: 분당 60회, 동시 생성 2/4개, 무료 사용자 월 원가 한도 $20, 업로드 분당 10개, API 키 10개 | ✅ |
 | 16.11 | 금지 프롬프트(성적·아동·딥페이크) 서버 1차 차단 | ✅ |
+| 16.12 | 가입 CAPTCHA(Cloudflare Turnstile): 로그인 창에 보이지 않는 위젯, 코드 요청마다 새 토큰. 사이트 키는 함수 비밀 `TURNSTILE_SITE_KEY`로 받아 키가 없으면 꺼진 상태 | ✅ (키 등록은 운영자) |
 
 ### 출시 전 대표님이 꼭 해야 할 일 (🔑)
 1. **이메일 발송(SMTP) 연결 — 가장 급함.** Supabase 기본 메일은 팀원 주소로만, 시간당 몇 통만 보냅니다. 일반 고객은 로그인 코드를 못 받습니다. Supabase → Authentication → Emails → SMTP Settings 에 Resend·SendGrid 등 연결.
@@ -220,7 +221,7 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 3. `FAL_KEY` (생성), PayPal 키 3개 (결제) — Supabase → Edge Functions → Secrets.
 4. Authentication → URL Configuration: Site URL과 Redirect URL에 `https://aiaijungle.github.io/vibe-ebook/studio/` 추가.
 5. Supabase 요금제 확인: 무료 요금제는 1주일 쓰지 않으면 프로젝트가 멈추고 자동 백업이 없습니다. 유료 판매 시작 전 Pro 권장.
-6. (선택) 가입 남용 방지: Authentication → Bot and Abuse Protection 에서 CAPTCHA(Turnstile) 켜기.
+6. 가입 남용 방지(CAPTCHA) 순서: ① Cloudflare → Turnstile 에서 위젯 추가(호스트 aiaijungle.github.io, Managed) → ② Supabase Edge Functions → Secrets 에 `TURNSTILE_SITE_KEY`=사이트 키 → ③ 로그인 창에서 코드 메일이 오는지 확인 → ④ 마지막에 Authentication → Bot and Abuse Protection 에서 CAPTCHA 켜고 Turnstile 비밀 키 입력. ②보다 ④를 먼저 하면 이메일 로그인이 막힌다.
 
 ## 7. 품질·운영
 | ID | 작업 | 상태 |

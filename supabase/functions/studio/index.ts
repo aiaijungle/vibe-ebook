@@ -928,7 +928,8 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (!SITE_ORIGINS.has(origin)) return json("null", { error: "origin_not_allowed" }, 403);
   if (req.method === "OPTIONS") return json(origin, { ok: true });
-  if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), models: catalogPublic() });
+  // captchaSiteKey: Cloudflare Turnstile 사이트 키(공개값). 비밀 키는 Supabase Auth 설정에만 넣는다
+  if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), captchaSiteKey: env("TURNSTILE_SITE_KEY") || null, models: catalogPublic() });
   if (req.method !== "POST") return json(origin, { error: "method_not_allowed" }, 405);
 
   const user = await userFromJwt(req);
