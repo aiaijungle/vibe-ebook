@@ -125,7 +125,7 @@ ja:{back:'← スタジオへ戻る',updated:'施行日 '+UPDATED,todo:'運営�
     ['申請方法','登録メールアドレスと決済日時を下記メールまでお送りください。3営業日以内に返信し、返金は決済手段により3〜7営業日かかります。']]}
 };
 var q=new URLSearchParams(location.search);
-var stored=null;try{stored=JSON.parse(localStorage.getItem('vstudio.lang')||'null');}catch(e){}
+var stored=null;try{stored=JSON.parse(localStorage.getItem('vstudio.langPick')||'null');}catch(e){}
 var nav0=String((navigator.languages&&navigator.languages[0])||navigator.language||'en').slice(0,2);
 var lang=T[q.get('lang')]?q.get('lang'):T[stored]?stored:T[nav0]?nav0:'en';
 var doc=['terms','privacy','refund'].indexOf(q.get('doc'))>=0?q.get('doc'):'terms';

@@ -724,8 +724,9 @@ Object.assign(I18N.ja,{
 });
 
 function pickLang(){
-  var q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q]){ls('vstudio.lang',q);return q;}
-  var s=ls('vstudio.lang');if(s&&LANGS[s])return s;
+  // 주소의 ?lang= 은 이번 방문에만 쓴다. 저장은 사용자가 화면에서 직접 고를 때만 (예전 키 vstudio.lang은 링크만 열어도 저장돼서 버림)
+  var q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q])return q;
+  var s=ls('vstudio.langPick');if(s&&LANGS[s])return s;
   var nav=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']);
   for(var i=0;i<nav.length;i++){var c=String(nav[i]).slice(0,2).toLowerCase();if(LANGS[c])return c;}
   return 'en';
@@ -881,7 +882,7 @@ function applyStatic(){
   Object.keys(LANGS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=LANGS[c];o.selected=c===LANG;sel.appendChild(o);});
 }
 function setLang(c){
-  LANG=c;ls('vstudio.lang',LANG);
+  LANG=c;ls('vstudio.langPick',LANG);
   var u=new URL(location.href);u.searchParams.set('lang',LANG);history.replaceState(null,'',u.pathname+u.search+u.hash);
   applyStatic();route();
 }

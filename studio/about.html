@@ -148,7 +148,7 @@ footer{margin-top:56px;font-size:13px;color:var(--quiet)}
 <script>
 (function(){
   var q=new URLSearchParams(location.search).get('lang'),saved=null;
-  try{saved=JSON.parse(localStorage.getItem('vstudio.lang'));}catch(e){}
+  try{saved=JSON.parse(localStorage.getItem('vstudio.langPick'));}catch(e){}
   var nav=(navigator.language||'en').slice(0,2),l=['ko','en','ja'].indexOf(q)>=0?q:(['ko','en','ja'].indexOf(saved)>=0?saved:(['ko','ja'].indexOf(nav)>=0?nav:'en'));
   document.documentElement.lang=l;
   document.querySelectorAll('[data-l]').forEach(function(a){a.classList.toggle('on',a.dataset.l===l);});

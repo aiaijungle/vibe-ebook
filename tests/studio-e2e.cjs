@@ -85,7 +85,7 @@ async function catalog() {
       if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
     });
-    if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.lang')) localStorage.setItem('vstudio.lang', JSON.stringify(l)); }, opts.lang || 'ko');
+    if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
     if (opts.login !== false) page.addInitScript(() => localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.c' } })));
     return st;
   }
@@ -413,6 +413,13 @@ async function catalog() {
       assert(await jp.isVisible('td:has-text("Sign-up bonus")'));
       assert(await jp.isVisible('.faq h2:has-text("Frequently asked questions")'));
       if (SHOTS) await jp.screenshot({ path: path.join(SHOTS, 'en-credits.png') });
+    });
+    await step('a ?lang= link applies to that visit only; only picking a language in the app sticks', async () => {
+      await jp.goto(URL0 + '#/credits'); await jp.reload(); await jp.waitForSelector('.pack');
+      assert.equal(await jp.textContent('#title'), 'クレジット', 'after a ?lang=en visit, the next plain visit follows the browser language again');
+      await jp.selectOption('#langSel', 'ko'); await jp.goto(URL0 + '#/credits'); await jp.reload(); await jp.waitForSelector('.pack');
+      assert.equal(await jp.textContent('#title'), '크레딧', 'an explicit pick is remembered');
+      await jp.evaluate(() => localStorage.removeItem('vstudio.langPick'));
     });
     await jp.close();
   }
