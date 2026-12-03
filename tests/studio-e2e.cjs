@@ -600,6 +600,11 @@ async function catalog() {
       await page.goto(URL0 + '#/jobs'); await page.reload(); await page.waitForSelector('[data-a="logo"]');
       const dl = page.waitForEvent('download'); await page.click('[data-a="logo"]'); assert(/logo\.png$/.test((await dl).suggestedFilename()));
     });
+    await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
+      await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');
+      assert.equal(await page.locator('.dfy-card').count(), 3);
+      const href = await page.getAttribute('.dfy-card a', 'href'); assert(/^mailto:[^?]+\?subject=/.test(href) && /%EA%B0%80%EA%B2%8C/.test(href));
+    });
     await step('ads: admin sees traffic sources and the opt-in count', async () => {
       await page.goto(URL0 + '#/admin'); await page.waitForSelector('.srcs td');
       assert(/instagram/.test(await page.textContent('.srcs'))); assert(/1/.test(await page.textContent('.mktline')));
