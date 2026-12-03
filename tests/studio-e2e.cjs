@@ -515,7 +515,7 @@ async function catalog() {
     await step('originals: anime short with captions, style pack starts a comic in that style, free B-roll downloads', async () => {
       await sp.goto(URL0 + '#/originals'); await sp.waitForSelector('.or-player video');
       assert(await sp.isVisible('.nav a[href="#/originals"]'));
-      assert.equal(await sp.locator('.or-st').count(), 4); assert.equal(await sp.locator('.or-bv').count(), 10); assert.equal(await sp.locator('.or-il').count(), 5);
+      assert.equal(await sp.locator('.or-st').count(), 4); assert.equal(await sp.locator('.or-bv').count(), 15); assert.equal(await sp.locator('.or-il').count(), 5);
       for (const f of ['anime-230am.mp4', 'style/manga.jpg', 'broll/arch-waterfall.mp4', 'broll/arch-waterfall.jpg']) {
         const r = await sp.request.get(URL0.replace(/\?.*$/, '').replace(/#.*$/, '') + 'originals/' + f); assert.equal(r.status(), 200, f);
       }
