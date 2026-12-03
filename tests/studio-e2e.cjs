@@ -69,7 +69,11 @@ async function catalog() {
         if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
-      if (p === '/rest/v1/studio_profiles') return J([{ credits: st.credits }]);
+      if (p === '/rest/v1/rpc/studio_set_marketing') { st.mkt = body; return J({ on: body.p_on, at: '2026-12-03T01:02:03Z' }); }
+      if (p === '/rest/v1/rpc/studio_set_source') { st.src = body; return r.fulfill({ status: 204, body: '' }); }
+      if (p === '/rest/v1/rpc/studio_admin_sources') return J([{ source: 'instagram', campaign: 'dec', signups: 5, paying: 1 }]);
+      if (p === '/rest/v1/rpc/studio_admin_marketing') return J([{ email: 'x@y.z', opted_at: '2026-12-01T00:00:00Z', source: { utm_source: 'instagram' } }]);
+      if (p === '/rest/v1/studio_profiles') return J([{ credits: st.credits, created_at: new Date().toISOString(), marketing_opt_in: false, marketing_at: null }]);
       if (p === '/rest/v1/studio_jobs') return J(st.jobs);
       if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
       if (p === '/rest/v1/studio_subscriptions') return J(opts.subscribed ? [{ plan_id: 'monthly-pro', status: 'active', provider: 'paypal' }] : []);
@@ -559,6 +563,48 @@ async function catalog() {
       assert.equal(await gp.evaluate(() => localStorage.getItem('vstudio.wantSol')), JSON.stringify('monthly-basic'));
     });
     await gp.close();
+  }
+
+  // 광고: 가입 안내 · 수신 동의 · 유입 경로 · 브랜드 로고
+  {
+    const gp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const gst = mock(gp, { login: false, providers: ['kakao'] });
+    await gp.goto(URL0 + '?utm_source=instagram&utm_campaign=dec#/'); await gp.waitForSelector('.g-cta');
+    await step('ads: guests see a sign-up banner listing the enabled login ways', async () => {
+      await gp.waitForFunction(() => /Kakao/.test(document.querySelector('.g-cta .ways').textContent));
+      await gp.click('.g-cta .go'); await gp.waitForSelector('#loginModal', { state: 'visible' });
+      assert.equal(await gp.isChecked('#mktChk'), false, 'marketing consent must start unchecked');
+      await gp.check('#mktChk');
+      assert.deepEqual(JSON.parse(await gp.evaluate(() => localStorage.getItem('vstudio.src'))).utm_source, 'instagram');
+    });
+    await step('ads: after sign-in, consent and first-touch source are saved once', async () => {
+      await gp.fill('#loginEmail', 'n@b.c'); await gp.click('#loginForm button[type=submit]'); await gp.waitForSelector('#loginCode', { state: 'visible' });
+      await gp.fill('#loginCode', '123456'); await gp.click('#loginForm button[type=submit]');
+      await gp.waitForFunction(() => !!localStorage.getItem('vstudio.srcSent.u9'));
+      assert.equal(gst.mkt.p_on, true); assert.equal(gst.src.p_src.utm_campaign, 'dec');
+      await gp.goto(URL0 + '#/'); await gp.waitForTimeout(300); assert.equal(await gp.locator('.g-cta').count(), 0, 'no banner once signed in');
+    });
+    await gp.close();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st = mock(page, { admin: true });
+    await step('ads: settings can turn email news on, recording the time', async () => {
+      await page.goto(URL0 + '#/settings'); await page.waitForSelector('#mktSet');
+      await page.check('#mktSet'); await page.waitForFunction(() => /2026/.test(document.querySelector('.mktwhen').textContent));
+      assert.equal(st.mkt.p_on, true);
+    });
+    await step('ads: brand logo is saved and offered on image results', async () => {
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJAQoAHxcCAr7IFqkAAAAASUVORK5CYII=', 'base64');
+      await page.setInputFiles('.brandbox input[type=file]', { name: 'logo.png', mimeType: 'image/png', buffer: png });
+      await page.waitForSelector('.brand-prev img'); await page.click('.brandbox .chip:has-text("왼쪽 위")');
+      const b = await page.evaluate(() => JSON.parse(localStorage.getItem('vstudio.brand.u1')));
+      assert.equal(b.pos, 'tl'); assert(/^data:image\/png/.test(b.logo));
+      st.jobs.unshift({ id: 'j-logo', kind: 'image', model: 'flux-dev', input: {}, status: 'COMPLETED', cost: 1, created_at: new Date().toISOString(), output: { type: 'image', url: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#345"/></svg>') } });
+      await page.goto(URL0 + '#/jobs'); await page.reload(); await page.waitForSelector('[data-a="logo"]');
+      const dl = page.waitForEvent('download'); await page.click('[data-a="logo"]'); assert(/logo\.png$/.test((await dl).suggestedFilename()));
+    });
+    await step('ads: admin sees traffic sources and the opt-in count', async () => {
+      await page.goto(URL0 + '#/admin'); await page.waitForSelector('.srcs td');
+      assert(/instagram/.test(await page.textContent('.srcs'))); assert(/1/.test(await page.textContent('.mktline')));
+    });
+    await page.close();
   }
 
   // 모바일 가로 넘침

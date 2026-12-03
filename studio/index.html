@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run https://www.facebook.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -422,6 +422,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .mk-themes{margin:10px 0 12px}.mk-series{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin-bottom:12px;border-radius:12px;background:rgba(255,140,66,.12);border:1px solid rgba(255,140,66,.35)}.mk-series span{font-size:13px;opacity:.8}
 .sol{margin:0 0 22px}.sol h3{font-size:16px;margin:0 0 4px}.sol>p{margin:0 0 4px;color:var(--muted);font-size:13px}.sol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin:12px 0 8px}.sol-card .sol-n{font-size:19px}.sol-eq{font-size:16px;font-weight:700;color:var(--text)}.sol-alt{font-size:13px;color:var(--muted)}.sol-price{display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--border)}.sol-price b{font-size:22px}.sol-price b small{font-size:13px;font-weight:400;margin-left:2px}.sol-price span{font-size:12px;color:var(--quiet)}.sol-card .mk-row{display:flex;gap:8px;flex-wrap:wrap}.sol-note{color:var(--quiet);font-size:12px}.pack.plan.picked{outline:2px solid var(--rec);outline-offset:2px}
 .mk-dice{margin-top:6px;font-size:13px}.mk-rc .free{font-style:normal;font-size:11px;font-weight:600;color:var(--ok);margin-left:4px;padding:1px 6px;border-radius:999px;border:1px solid currentColor}
+.g-cta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:16px 18px;border-radius:var(--radius);background:linear-gradient(120deg,rgba(255,61,129,.18),rgba(139,92,246,.16) 55%,rgba(255,122,61,.14));border:1px solid rgba(255,255,255,.1)}.g-cta div{display:flex;flex-direction:column;gap:4px;min-width:0}.g-cta b{font-size:17px}.g-cta span{font-size:13.5px;color:var(--muted)}.g-cta small{font-size:12px;color:var(--quiet)}.g-cta .go{width:auto;padding:12px 22px}.brand-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.brand-prev{width:120px;height:80px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(rgba(255,255,255,.06) 0 25%,transparent 0 50%) 0 0/16px 16px}.brand-prev img{max-width:100%;max-height:100%;object-fit:contain}.brand-prev span{font-size:12px;color:var(--quiet)}.brand-acts{display:flex;gap:8px;flex-wrap:wrap}.brand-acts label{cursor:pointer}.today.mkt{margin-top:2px}.adm-mkt table{width:100%}.adm-mkt th{text-align:left;font-size:12px;color:var(--quiet)}.mktline{display:flex;gap:10px;align-items:center}
 </style>
 </head>
 <body>
@@ -487,6 +488,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <div id="codeBox" hidden><label class="lbl" for="loginCode" data-i18n="login.codeLbl"></label>
       <input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div>
+    <label class="today mkt" id="mktRow"><input type="checkbox" id="mktChk"> <span data-i18n="login.mkt"></span></label>
     <div id="captchaBox" class="captcha"></div>
     <div class="note" id="loginNote" role="status"></div>
     <label class="today" id="loginToday" hidden><input type="checkbox" id="todayChk"> <span data-i18n="login.today"></span></label>
@@ -861,6 +863,9 @@ Object.assign(I18N.ja,{"sol.title": "ソリューションプラン", "sol.sub":
 Object.assign(I18N.ko,{"mk.th.fun": "펀 · 재미", "mk.dice": "🎲 아무거나 뽑기"});
 Object.assign(I18N.en,{"mk.th.fun": "Fun", "mk.dice": "🎲 Surprise me"});
 Object.assign(I18N.ja,{"mk.th.fun": "おもしろ", "mk.dice": "🎲 おまかせ"});
+Object.assign(I18N.ko,{"login.mkt": "(선택) 이벤트·할인 소식을 이메일로 받기", "cta.title": "가입하면 20크레딧 무료", "cta.sub": "10초면 가입 끝. 4컷 만화 한 편을 바로 만들 수 있어요.", "cta.email": "이메일", "cta.go": "무료로 시작하기", "brand.title": "브랜드 로고", "brand.desc": "로고를 올려 두면 만화 저장, 강의 슬라이드에 자동으로 들어가고, 이미지 결과는 '로고 넣어 저장'으로 받을 수 있어요. 광고물에 바로 쓰세요. (이 기기에 저장)", "brand.none": "로고 없음", "brand.upload": "로고 올리기", "brand.change": "로고 바꾸기", "brand.remove": "지우기", "brand.saved": "로고를 저장했어요", "brand.fail": "로고를 넣지 못했어요. 다른 파일로 해 보세요.", "brand.big": "5MB 이하 이미지만 올릴 수 있어요", "brand.save": "로고 넣어 저장", "brand.onLbl": "사용", "brand.on.true": "켜기", "brand.on.false": "끄기", "brand.posLbl": "위치", "brand.pos.tl": "왼쪽 위", "brand.pos.tr": "오른쪽 위", "brand.pos.bl": "왼쪽 아래", "brand.pos.br": "오른쪽 아래", "brand.sizeLbl": "크기", "brand.size.s": "작게", "brand.size.m": "보통", "brand.size.l": "크게", "mkt.title": "이벤트·할인 소식", "mkt.label": "이메일로 이벤트·할인 소식 받기 (선택)", "mkt.on": "수신 동의 · {date}", "mkt.off": "수신 거부 · {date}", "mkt.savedOn": "소식 받기를 켰어요", "mkt.savedOff": "소식 받기를 껐어요", "mkt.fail": "저장하지 못했어요. 다시 시도해 주세요.", "adm.sources": "유입 경로 (첫 방문 기준)", "adm.src": "경로", "adm.camp": "캠페인", "adm.signups": "가입", "adm.paying": "결제 고객", "adm.mkt": "이벤트 소식 수신 동의", "adm.mktN": "동의한 회원 {n}명", "adm.csv": "CSV 받기", "adm.mktRule": "보낼 때 제목 앞에 (광고), 본문에 보낸 곳과 수신 거부 방법(설정 화면에서 끄기)을 꼭 넣으세요. 밤 9시~아침 8시에는 보내지 마세요."});
+Object.assign(I18N.en,{"login.mkt": "(Optional) Email me about events and discounts", "cta.title": "Sign up and get 20 free credits", "cta.sub": "Takes 10 seconds. Make a four-panel comic right away.", "cta.email": "Email", "cta.go": "Start free", "brand.title": "Brand logo", "brand.desc": "Upload your logo and it goes on saved comics and lecture slides automatically; image results get a 'Save with logo' button. Ready for your ads. (Stored on this device)", "brand.none": "No logo", "brand.upload": "Upload logo", "brand.change": "Change logo", "brand.remove": "Remove", "brand.saved": "Logo saved", "brand.fail": "Couldn't add the logo. Try another file.", "brand.big": "Images up to 5 MB only", "brand.save": "Save with logo", "brand.onLbl": "Use", "brand.on.true": "On", "brand.on.false": "Off", "brand.posLbl": "Position", "brand.pos.tl": "Top left", "brand.pos.tr": "Top right", "brand.pos.bl": "Bottom left", "brand.pos.br": "Bottom right", "brand.sizeLbl": "Size", "brand.size.s": "Small", "brand.size.m": "Medium", "brand.size.l": "Large", "mkt.title": "Events and discounts", "mkt.label": "Email me about events and discounts (optional)", "mkt.on": "Subscribed · {date}", "mkt.off": "Unsubscribed · {date}", "mkt.savedOn": "You'll get our news", "mkt.savedOff": "Unsubscribed", "mkt.fail": "Couldn't save. Please try again.", "adm.sources": "Traffic sources (first visit)", "adm.src": "Source", "adm.camp": "Campaign", "adm.signups": "Sign-ups", "adm.paying": "Paying", "adm.mkt": "Marketing opt-ins", "adm.mktN": "{n} members opted in", "adm.csv": "Download CSV", "adm.mktRule": "Mark the subject as an ad, and include the sender and how to unsubscribe (turn it off in Settings). Don't send between 9 p.m. and 8 a.m."});
+Object.assign(I18N.ja,{"login.mkt": "（任意）イベント・割引情報をメールで受け取る", "cta.title": "登録で20クレジット無料", "cta.sub": "10秒で登録完了。4コママンガをすぐ作れます。", "cta.email": "メール", "cta.go": "無料で始める", "brand.title": "ブランドロゴ", "brand.desc": "ロゴを登録すると、マンガ保存・講義スライドに自動で入り、画像結果は「ロゴ入りで保存」できます。広告にそのまま使えます。（この端末に保存）", "brand.none": "ロゴなし", "brand.upload": "ロゴを登録", "brand.change": "ロゴを変更", "brand.remove": "削除", "brand.saved": "ロゴを保存しました", "brand.fail": "ロゴを入れられませんでした。別のファイルでお試しください。", "brand.big": "5MB以下の画像のみ", "brand.save": "ロゴ入りで保存", "brand.onLbl": "使用", "brand.on.true": "オン", "brand.on.false": "オフ", "brand.posLbl": "位置", "brand.pos.tl": "左上", "brand.pos.tr": "右上", "brand.pos.bl": "左下", "brand.pos.br": "右下", "brand.sizeLbl": "大きさ", "brand.size.s": "小", "brand.size.m": "中", "brand.size.l": "大", "mkt.title": "イベント・割引情報", "mkt.label": "イベント・割引情報をメールで受け取る（任意）", "mkt.on": "受信に同意 · {date}", "mkt.off": "受信を停止 · {date}", "mkt.savedOn": "お知らせ受信をオンにしました", "mkt.savedOff": "お知らせ受信をオフにしました", "mkt.fail": "保存できませんでした。もう一度お試しください。", "adm.sources": "流入経路（初回訪問）", "adm.src": "経路", "adm.camp": "キャンペーン", "adm.signups": "登録", "adm.paying": "有料顧客", "adm.mkt": "お知らせ受信の同意", "adm.mktN": "同意した会員 {n}人", "adm.csv": "CSVを保存", "adm.mktRule": "件名に広告である旨、本文に送信者と配信停止方法（設定でオフ）を必ず入れてください。夜9時〜朝8時は送らないでください。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -944,10 +949,14 @@ $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
   location.href=SB_URL+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(redirect);
 };});
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
+$('#mktChk').onchange=function(){ls('vstudio.mktWant',this.checked?1:0);};
+// 켜진 소셜 로그인 이름 (가입 안내 문구에 쓴다)
+var authWays=[];
 // 켜진 로그인 방식만 보여 준다 (Supabase에서 꺼진 구글·카카오 버튼 숨김)
 fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){return r.json();}).then(function(d){
   var ext=d&&d.external||{},shown=0;
-  $$('.social [data-provider]').forEach(function(b){var on=!!ext[b.dataset.provider];b.hidden=!on;if(on)shown++;});
+  $$('.social [data-provider]').forEach(function(b){var on=!!ext[b.dataset.provider];b.hidden=!on;if(on){shown++;authWays.push(b.dataset.provider);}});
+  $$('.g-cta .ways').forEach(function(x){x.textContent=waysText();});
   $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;
 }).catch(function(){$('.social').hidden=true;$('#loginForm .or').hidden=true;});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
@@ -1066,7 +1075,70 @@ var REFK='vstudio.ref',myRef=null;
 function studioUrl(){var u='https://aiaijungle.github.io/vibe-ebook/studio/';return myRef&&myRef.code?u+'?ref='+myRef.code:u;}
 function loadMyRef(){if(!session)return Promise.resolve(null);
   return rest('rpc/studio_my_ref',{method:'POST',body:{}}).then(function(d){myRef=d;return d;}).catch(function(){return null;});}
-function claimRef(){var c=ls(REFK);if(!c||!session)return Promise.resolve();
+// ── 광고 성과 추적 ─────────────────
+// 메타 픽셀·구글 애널리틱스(GA4) ID를 넣으면 켜진다. 비워 두면 외부 스크립트를 하나도 불러오지 않는다
+var TRACK={metaPixel:'',ga4:''};
+var SRCK='vstudio.src';
+// 첫 유입 경로: 광고 주소의 utm_* 와 들어온 사이트. 가입하면 프로필에 한 번 저장 (관리자 화면의 유입 경로 표)
+(function(){try{var q=new URLSearchParams(location.search),s={};
+  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var x=q.get(k);if(x)s[k]=x.slice(0,100);});
+  if(document.referrer){try{var rh=new URL(document.referrer).hostname;if(rh&&rh!==location.hostname)s.ref_host=rh.slice(0,100);}catch(e){}}
+  if(q.get('ref')&&!s.utm_source)s.utm_source='referral';
+  if(Object.keys(s).length&&!ls(SRCK)){s.landing=(location.hash||'#/').slice(0,60);ls(SRCK,s);}}catch(e){}})();
+(function(){
+  if(TRACK.metaPixel){(function(f,b,e,v,n,tt,sc){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];tt=b.createElement(e);tt.async=!0;tt.src=v;sc=b.getElementsByTagName(e)[0];sc.parentNode.insertBefore(tt,sc);})
+    (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.fbq('init',TRACK.metaPixel);window.fbq('track','PageView');}
+  if(TRACK.ga4){var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(TRACK.ga4);document.head.appendChild(gs);
+    window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',TRACK.ga4);}
+})();
+function track(ev,data){try{
+  if(window.fbq){var m={signup:'CompleteRegistration',purchase:'Purchase',checkout:'InitiateCheckout'}[ev];if(m)window.fbq('track',m,data||{});}
+  if(window.gtag){window.gtag('event',{signup:'sign_up',purchase:'purchase',checkout:'begin_checkout'}[ev]||ev,data||{});}
+}catch(e){}}
+// 로그인 직후: 새 가입이면 전환 기록, 가입 때 고른 수신 동의 저장, 유입 경로 저장
+var myProfile=null;
+function afterLogin(){
+  if(!session||!session.user)return Promise.resolve();var uid=session.user.id;
+  return rest('studio_profiles?select=created_at,marketing_opt_in,marketing_at').then(function(rows){myProfile=rows&&rows[0]||null;
+    var nk='vstudio.seen.'+uid;
+    if(!ls(nk)){ls(nk,1);if(myProfile&&Date.now()-new Date(myProfile.created_at).getTime()<30*60000)track('signup');}
+    var want=ls('vstudio.mktWant');lsDel('vstudio.mktWant');
+    var jobs=[];
+    if(want===1&&!(myProfile&&myProfile.marketing_opt_in))jobs.push(rest('rpc/studio_set_marketing',{method:'POST',body:{p_on:true}}).then(function(d){if(myProfile){myProfile.marketing_opt_in=true;myProfile.marketing_at=d.at;}}));
+    var src=ls(SRCK),sk='vstudio.srcSent.'+uid;
+    if(src&&!ls(sk))jobs.push(rest('rpc/studio_set_source',{method:'POST',body:{p_src:src}}).then(function(){ls(sk,1);}));
+    return Promise.all(jobs);
+  }).catch(function(){});
+}
+// 가입 안내: 켜진 로그인 방식 이름
+var WAY_NAME={google:'Google',kakao:'Kakao',apple:'Apple',facebook:'Facebook',twitter:'X',github:'GitHub'};
+function waysText(){var w=authWays.map(function(k){return WAY_NAME[k]||k;});w.push(t('cta.email'));return w.join(' · ');}
+function guestCta(){
+  var el=h('<section class="g-cta"><div><b>'+t('cta.title')+'</b><span>'+t('cta.sub')+'</span><small class="ways">'+esc(waysText())+'</small></div><button type="button" class="go">'+t('cta.go')+'</button></section>');
+  $('button',el).onclick=function(){openLogin(t('cta.title'));};return el;
+}
+// ── 브랜드 로고: 광고물에 내 로고를 넣는다 (만화 저장·강의 슬라이드·이미지 결과). 이 기기에 저장
+function brandKey(){return 'vstudio.brand.'+(session&&session.user?session.user.id:'guest');}
+function getBrand(){var b=ls(brandKey());return b&&b.logo?b:null;}
+var brandCache=null;
+function brandImg(){var b=getBrand();if(!b||b.on===false)return Promise.resolve(null);
+  if(brandCache&&brandCache.src===b.logo)return Promise.resolve(brandCache);
+  return new Promise(function(ok){var im=new Image();im.onload=function(){brandCache=im;ok(im);};im.onerror=function(){ok(null);};im.src=b.logo;});}
+function drawLogo(g,W,H,im){
+  var b=getBrand();if(!im||!b)return;
+  var box=Math.min(W,H)*({s:0.1,m:0.15,l:0.22}[b.size]||0.15),k=Math.min(box/im.width,box/im.height),w=im.width*k,hh=im.height*k,m=Math.round(Math.min(W,H)*0.035),pos=b.pos||'br';
+  var x=pos.charAt(1)==='l'?m:W-m-w,y=pos.charAt(0)==='t'?m:H-m-hh;
+  g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=Math.round(box*0.06);g.drawImage(im,x,y,w,hh);g.restore();
+}
+function saveWithLogo(url,name){
+  return Promise.all([loadImg(url),brandImg()]).then(function(r){var im=r[0],c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;
+    var g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);drawLogo(g,c.width,c.height,r[1]);return canvasBlob(c);})
+    .then(function(blob){var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name||'vibe-studio-logo.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);})
+    .catch(function(){toast(t('brand.fail'));});
+}
+function claimRef(){return Promise.resolve(claimRef0()).then(afterLogin);}
+function claimRef0(){var c=ls(REFK);if(!c||!session)return Promise.resolve();
   return rest('rpc/studio_claim_ref',{method:'POST',body:{p_code:c}}).then(function(d){lsDel(REFK);
     if(d&&d.ok&&d.bonus){toast(t('ref.claimed',{n:d.bonus}));return loadCredits();}}).catch(function(){});}
 function copyText(text){
@@ -1180,11 +1252,13 @@ function jobCard(j){
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div><div class="acts">'+
     (done?'<a href="'+esc(j.output.url)+'" target="_blank" rel="noopener" download>'+t('job.download')+'</a>':'')+
+    (done&&j.output.type==='image'&&getBrand()&&getBrand().on!==false?'<button type="button" data-a="logo">'+t('brand.save')+'</button>':'')+
     (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+'<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
+  on('logo',function(){saveWithLogo(j.output.url,'vibe-studio-'+String(j.id).slice(0,8)+'-logo.png');});
   on('share',function(){openShare({job:true,fileUrl:j.output.url,text:t('sh.textJob')});});
   on('reuse',function(){go(studioPath(j.kind),{model:j.model,values:j.input});});
   on('video',function(){go('video',{values:{image:j.output.url}});});
@@ -1522,6 +1596,7 @@ function viewHome(v){
     '<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
+  if(!session)v.appendChild(guestCta());
   v.appendChild(root);
   $('.showslot',root).replaceWith(showcase());
   $('.tiles',root).before(solStrip());
@@ -1681,6 +1756,7 @@ function viewMake(v){
   var root=h('<div class="mk"><section class="hero mk-hero"><h2>'+t('mk.title')+'</h2><p>'+t('mk.sub')+'</p></section>'+
     '<a class="panel or-banner" href="#/originals"><b>'+t('or.bannerT')+'</b><span>'+t('or.bannerD')+'</span><i>'+t('or.go')+' →</i></a><div class="mk-sols"></div><section class="panel mk-sec"><h2>'+t('mk.recipes')+'</h2><p class="mut">'+t('mk.recipesSub')+'</p><div class="mk-recipes"></div></section>'+
     '<section class="panel mk-sec mk-mine" hidden><h2>'+t('mk.mine')+'</h2><div class="mk-list"></div></section></div>');
+  if(!session)v.appendChild(guestCta());
   v.appendChild(root);
   SOL_ORDER.forEach(function(k){var s=SOLS[k],ex=newProject(k,RECIPES.filter(function(r){return r.kind===k&&r.sc;})[0]);
     var c=h('<a class="panel mk-sol" href="#/make/'+k+'"><span class="mk-ico" aria-hidden="true">'+s.icon+'</span><b>'+t('mk.k.'+k)+'</b><span>'+t('mk.d.'+k)+'</span>'+
@@ -1913,11 +1989,11 @@ function bubble(g,text,x,y,w,fs){
 }
 // 만화: 4컷(2열 격자) · 세로 웹툰 · 인스타 캐러셀(4:5 여러 장)
 function comicExport(p,urls){
-  return Promise.all(urls.map(loadImg)).then(function(ims){
+  return Promise.all([Promise.all(urls.map(loadImg)),brandImg()]).then(function(rr){var ims=rr[0],lg=rr[1];
     var font=getComputedStyle(document.body).fontFamily,files=[],title=p.title||'';
     if(p.layout==='carousel'){
       return Promise.all(ims.map(function(im,i){var c=document.createElement('canvas');c.width=1080;c.height=1350;var g=c.getContext('2d');
-        g.fillStyle='#fff';g.fillRect(0,0,1080,1350);drawCover(g,im,0,0,1080,1350);bubble(g,p.scenes[i].l,48,48,760,44);
+        g.fillStyle='#fff';g.fillRect(0,0,1080,1350);drawCover(g,im,0,0,1080,1350);bubble(g,p.scenes[i].l,48,48,760,44);drawLogo(g,1080,1350,lg);
         return canvasBlob(c).then(function(b){return {blob:b,name:'comic-'+(i+1)+'.png'};});}));
     }
     var c=document.createElement('canvas'),g=c.getContext('2d'),pad=28,gap=18,head=title?90:pad;
@@ -1929,12 +2005,12 @@ function comicExport(p,urls){
       ims.forEach(function(im,i){var x=pad+(i%cols)*(P+gap),y=head+Math.floor(i/cols)*(P+gap);drawCover(g,im,x,y,P,P);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(x,y,P,P);bubble(g,p.scenes[i].l,x+20,y+20,400,26);});
     }
     if(title){g.fillStyle='#111';g.font='800 40px '+font;g.textBaseline='middle';g.fillText(title,pad,head/2+4);}
-    g.fillStyle='#999';g.font='500 16px '+font;g.textBaseline='bottom';g.fillText('Vibe Studio',c.width-pad-100,c.height-6);
+    if(lg)drawLogo(g,c.width,c.height,lg);else{g.fillStyle='#999';g.font='500 16px '+font;g.textBaseline='bottom';g.fillText('Vibe Studio',c.width-pad-100,c.height-6);}
     return canvasBlob(c).then(function(b){files.push({blob:b,name:'comic.png'});return files;});
   });
 }
 // 강의 슬라이드: 배경(단색 그라데이션 또는 AI 배경) + 제목 + 핵심 문장. 브라우저에서 그려 저장소에 올린다
-function renderSlide(p,i,bgImg){
+function renderSlide(p,i,bgImg,lg){
   var tall=p.aspect==='9:16',W=tall?1080:1920,H=tall?1920:1080,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
   var font=getComputedStyle(document.body).fontFamily,pal=[['#14213d','#274c77'],['#2b2d42','#5c4d7d'],['#0b3d2e','#1f6f50'],['#3d1d3d','#7a3e65'],['#1b263b','#415a77']][i%5];
   if(bgImg){drawCover(g,bgImg,0,0,W,H);g.fillStyle='rgba(8,10,14,.62)';g.fillRect(0,0,W,H);}
@@ -1949,6 +2025,7 @@ function renderSlide(p,i,bgImg){
     lines.slice(1,1+maxB).forEach(function(l){wrapLines(g,'•  '+l,maxW).slice(0,p.big&&!tall?1:2).forEach(function(x){g.fillText(x,pad,y);y+=bs*1.45;});});}
   g.font='500 30px '+font;g.fillStyle='rgba(255,255,255,.55)';g.textBaseline='bottom';
   g.fillText((p.title?p.title+'  ·  ':'')+(i+1)+' / '+p.scenes.length,pad,H-50);
+  if(lg)drawLogo(g,W,H,lg);
   return canvasBlob(c,'image/jpeg',0.9).then(function(b){return new Promise(function(ok){var r=new FileReader();r.onload=function(){ok(r.result);};r.readAsDataURL(b);});});
 }
 function composeTracks(p,note){
@@ -1960,7 +2037,7 @@ function composeTracks(p,note){
       return (function next(){
         if(k>=p.scenes.length){var tr=[{type:'image',keyframes:kf}];if(narr)tr.push({type:'audio',keyframes:[{url:narr,timestamp:0,duration:Math.round(total)}]});return tr;}
         note.textContent=t('mk.slideN',{a:k+1,b:p.scenes.length});
-        var i=k;return (urls[i]?loadImg(urls[i]).catch(function(){return null;}):Promise.resolve(null)).then(function(im){return renderSlide(p,i,im);})
+        var i=k;return (urls[i]?loadImg(urls[i]).catch(function(){return null;}):Promise.resolve(null)).then(function(im){return brandImg().then(function(lg){return renderSlide(p,i,im,lg);});})
           .then(function(data){return fn('studio',{action:'upload',data:data});}).then(function(d){
             var du=Math.max(2500,Math.round(total*weights[i]/sum));if(i===p.scenes.length-1)du=Math.max(2500,Math.round(total-ts));
             kf.push({url:d.url,timestamp:Math.round(ts),duration:du});ts+=du;k++;return next();});
@@ -2480,12 +2557,12 @@ function handlePaymentReturn(){
     history.replaceState(null,'',u.pathname+u.search+'#/credits');};
   if(q.get('toss')==='success'&&session){
     var body={action:'toss-confirm',paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount')};clean();
-    return fn('studio-pay',body).then(function(d){toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));}).catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(loadCredits).then(resumePending);
+    return fn('studio-pay',body).then(function(d){track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));}).catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(loadCredits).then(resumePending);
   }
   if(q.get('toss')==='fail'){clean();toast(t('pay.failed'));return Promise.resolve();}
   if(hq.get('stripe')&&session){
     var sid=hq.get('stripe');history.replaceState(null,'',location.pathname+location.search+'#/credits');
-    return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})
+    return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){track('purchase',{});toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})
       .catch(function(e){toast(errText(e.code));}).then(function(){return new Promise(function(r){setTimeout(r,1500);});}).then(loadCredits).then(resumePending);
   }
   return Promise.resolve();
@@ -2500,10 +2577,36 @@ function viewSettings(v){
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 12px;font-size:16px">'+t('set.account')+'</h2>'+
       '<div class="lbl">'+t('set.email')+'</div><div style="margin-bottom:12px">'+esc(session.user&&session.user.email||'')+'</div>'+
       '<div class="lbl">'+t('set.lang')+'</div><div class="chips langs"></div></section>'+
+    '<section class="panel brand" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('brand.title')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('brand.desc')+'</p><div class="brandbox"></div></section>'+
+    '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('mkt.title')+'</h2><label class="today mktset"><input type="checkbox" id="mktSet"> <span>'+t('mkt.label')+'</span></label><div class="small mktwhen" style="margin-top:6px;color:var(--quiet)"></div></section>'+
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('nav.connect')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('cn.lead')+'</p>'+
       '<a class="btn primary" href="#/connect">'+t('cn.open')+'</a></section></div>');
   v.appendChild(root);
   Object.keys(LANGS).forEach(function(c){var b=h('<button type="button" class="chip">'+LANGS[c]+'</button>');b.setAttribute('aria-pressed',String(c===LANG));b.onclick=function(){setLang(c);};$('.langs',root).appendChild(b);});
+  // 이벤트 소식 수신 (선택). 켜고 끈 일시를 서버에 남긴다
+  var ms=$('#mktSet',root),mw=$('.mktwhen',root);
+  function paintMkt(){ms.checked=!!(myProfile&&myProfile.marketing_opt_in);mw.textContent=myProfile&&myProfile.marketing_at?t(ms.checked?'mkt.on':'mkt.off',{date:new Date(myProfile.marketing_at).toLocaleString(LANG)}):'';}
+  (myProfile?Promise.resolve():afterLogin()).then(paintMkt);
+  ms.onchange=function(){var on=ms.checked;ms.disabled=true;rest('rpc/studio_set_marketing',{method:'POST',body:{p_on:on}}).then(function(d){myProfile=myProfile||{};myProfile.marketing_opt_in=on;myProfile.marketing_at=d.at;toast(t(on?'mkt.savedOn':'mkt.savedOff'));})
+    .catch(function(){ms.checked=!on;toast(t('mkt.fail'));}).then(function(){ms.disabled=false;paintMkt();});};
+  paintBrand($('.brandbox',root));
+}
+function paintBrand(box){
+  var b=getBrand();box.innerHTML='';
+  var up=h('<div class="brand-row"><div class="brand-prev">'+(b?'<img alt="'+esc(t('brand.title'))+'" src="'+b.logo+'">':'<span>'+t('brand.none')+'</span>')+'</div>'+
+    '<div class="brand-acts"><label class="btn primary">'+t(b?'brand.change':'brand.upload')+'<input type="file" accept="image/png,image/jpeg,image/webp" hidden></label>'+(b?'<button type="button" class="btn ghost brand-del">'+t('brand.remove')+'</button>':'')+'</div></div>');
+  box.appendChild(up);
+  $('input',up).onchange=function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>5*1024*1024){toast(t('brand.big'));return;}
+    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      var nb=getBrand()||{pos:'br',size:'m',on:true};nb.logo=c.toDataURL('image/png');ls(brandKey(),nb);brandCache=null;toast(t('brand.saved'));paintBrand(box);};
+      im.onerror=function(){toast(t('brand.fail'));};im.src=r.result;};r.readAsDataURL(f);};
+  if(!b)return;
+  $('.brand-del',up).onclick=function(){lsDel(brandKey());brandCache=null;paintBrand(box);};
+  function chipRow(label,key,opts){var row=h('<div class="sec"><div class="lbl">'+label+'</div><div class="chips"></div></div>');
+    opts.forEach(function(o){var c=h('<button type="button" class="chip">'+t('brand.'+key+'.'+o)+'</button>');c.setAttribute('aria-pressed',String(String(b[key])===String(o)));
+      c.onclick=function(){b[key]=o==='true'?true:o==='false'?false:o;ls(brandKey(),b);paintBrand(box);};$('.chips',row).appendChild(c);});box.appendChild(row);}
+  chipRow(t('brand.onLbl'),'on',['true','false']);chipRow(t('brand.posLbl'),'pos',['tl','tr','bl','br']);chipRow(t('brand.sizeLbl'),'size',['s','m','l']);
 }
 // ── 화면: AI 연결 (API·MCP) — 키 하나로 Claude·ChatGPT·스크립트에서 스튜디오를 쓴다
 function viewConnect(v){
@@ -2578,6 +2681,16 @@ function viewAdmin(v){
       '<section class="panel" style="padding:16px;overflow-x:auto"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.failedList')+'</h2><table class="failed"><tbody></tbody></table></section></div>'+
     '<section class="panel" style="padding:16px"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.find')+'</h2>'+
       '<form class="find" style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" required style="flex:1;min-width:200px" placeholder="'+esc(t('adm.findPh'))+'" aria-label="'+esc(t('adm.findPh'))+'"><button class="btn primary" type="submit">'+t('adm.search')+'</button></form><div class="who" style="margin-top:12px"></div></section></div>');
+  root.appendChild(h('<section class="panel adm-mkt" style="padding:16px;overflow-x:auto"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.sources')+'</h2><table class="srcs"><tbody></tbody></table>'+
+    '<h2 style="font-size:15px;margin:16px 0 8px">'+t('adm.mkt')+'</h2><p class="small" style="color:var(--muted)">'+t('adm.mktRule')+'</p><div class="mktline"></div></section>'));
+  rest('rpc/studio_admin_sources',{method:'POST',body:{}}).then(function(rows){var tb=$('.srcs tbody',root);
+    tb.innerHTML='<tr><th>'+t('adm.src')+'</th><th>'+t('adm.camp')+'</th><th style="text-align:right">'+t('adm.signups')+'</th><th style="text-align:right">'+t('adm.paying')+'</th></tr>'+
+      (rows||[]).map(function(r){return '<tr><td>'+esc(r.source)+'</td><td>'+esc(r.campaign)+'</td><td class="num">'+num(r.signups)+'</td><td class="num">'+num(r.paying)+'</td></tr>';}).join('');}).catch(function(){});
+  rest('rpc/studio_admin_marketing',{method:'POST',body:{}}).then(function(rows){rows=rows||[];var box=$('.mktline',root);
+    box.innerHTML='<span>'+t('adm.mktN',{n:num(rows.length)})+'</span> <button type="button" class="btn">'+t('adm.csv')+'</button>';
+    $('button',box).onclick=function(){var q=function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';};
+      var csv='email,opted_at,utm_source,utm_campaign\n'+rows.map(function(r){var s=r.source||{};return [r.email,r.opted_at,s.utm_source||s.ref_host,s.utm_campaign].map(q).join(',');}).join('\n');
+      var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.href=u;a.download='vibe-studio-subscribers.csv';document.body.appendChild(a);a.click();a.remove();};}).catch(function(){});
   v.appendChild(root);
   fn('studio',{action:'admin-stats'}).then(function(d){
     var s=d.stats||{};var pay=Object.keys(s.payments_30d||{}).map(function(c){return CUR_FMT[c]?CUR_FMT[c](s.payments_30d[c]):c+' '+s.payments_30d[c];}).join(' · ')||'0';
