@@ -398,6 +398,27 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .mk-files figure{margin:0;display:grid;gap:6px}.mk-files img{width:100%;border-radius:10px;border:1px solid var(--border);background:#fff}
 .st-err{color:var(--rec)}
 @media (max-width:900px){.mk-sols{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-scene{grid-template-columns:22px minmax(0,1fr)}.mk-side{grid-column:1/-1}}
+.orig,.or-sec{min-width:0;max-width:100%}.or-illust{max-width:100%;min-width:0}
+.or-hero .or-jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.or-sec{margin:18px 0;padding:22px}.or-sec h2{margin:6px 0 4px}.or-h3{margin:26px 0 4px;font-size:16px}
+.or-badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent,#ff8c42);color:#111}
+.or-player{position:relative;margin:14px 0 12px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.or-player video{width:100%;height:100%;display:block;object-fit:cover}
+.or-cap{position:absolute;left:0;right:0;bottom:56px;text-align:center;padding:0 16px;font-size:clamp(14px,2.4vw,22px);font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85);pointer-events:none}
+.or-acts{display:flex;gap:10px;flex-wrap:wrap}.or-how{font-size:13px;opacity:.75;margin-top:10px}
+.or-styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.or-st{margin:0;border-radius:14px;overflow:hidden;background:rgba(127,127,127,.08)}.or-st img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.or-st figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px}.or-st figcaption span{font-size:13px;opacity:.7;flex:1 1 140px}.or-st figcaption .btn{margin-left:auto}
+.or-illust{display:flex;gap:12px;overflow-x:auto;padding:12px 0 4px;scroll-snap-type:x mandatory}
+.or-il{position:relative;margin:0;flex:0 0 auto;height:220px;border-radius:12px;overflow:hidden;scroll-snap-align:start}.or-il img{height:100%;width:auto;display:block}
+.or-il .remix{position:absolute;right:8px;bottom:8px}
+.or-cats{margin:12px 0}.or-broll{columns:4 180px;column-gap:12px}
+.or-bv{break-inside:avoid;margin:0 0 12px;border-radius:12px;overflow:hidden;background:rgba(127,127,127,.08)}
+.or-bv video{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;background:#111}.or-bv.tall video{aspect-ratio:9/16}
+.or-bv figcaption{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px}.or-bv figcaption b{flex:1;min-width:0}
+.or-lic{font-size:12px;opacity:.7;margin-top:6px}
+.or-banner{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 14px;padding:14px 18px;text-decoration:none;color:inherit}.or-banner span{opacity:.75;flex:1 1 200px}.or-banner i{font-style:normal;font-weight:700}
+@media (max-width:700px){.bigfoot{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px 16px}.or-styles{grid-template-columns:minmax(0,1fr)}.or-sec{padding:16px}.or-il{height:170px}.or-cap{bottom:48px}}
 </style>
 </head>
 <body>
@@ -407,6 +428,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
     <nav class="nav" aria-label="Studio">
       <a href="#/"><span class="ico">✦</span><span data-i18n="nav.home"></span></a>
       <a href="#/make"><span class="ico">✚</span><span data-i18n="nav.make"></span></a>
+      <a href="#/originals"><span class="ico">✸</span><span data-i18n="nav.originals"></span></a>
       <a href="#/image"><span class="ico">▣</span><span data-i18n="nav.image"></span></a>
       <a href="#/video"><span class="ico">▶</span><span data-i18n="nav.video"></span></a>
       <a href="#/audio"><span class="ico">♪</span><span data-i18n="nav.audio"></span></a>
@@ -497,7 +519,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',make:'nav.make',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin'};
+var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin'};
 var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -823,6 +845,9 @@ Object.assign(I18N.ko,{"nav.make": "솔루션", "tile.make": "AI 드라마 · �
 Object.assign(I18N.en,{"nav.make": "Solutions", "tile.make": "AI drama · comics · shorts · lectures, start to finish", "mk.title": "Solutions: write a topic, get a finished piece", "mk.sub": "AI plans it, splits it into scenes, makes each one and joins them into one video or comic. Edit or remake any scene.", "mk.recipes": "Start from a recipe", "mk.recipesSub": "Recipes made by Vibe Studio. Open one, change the names and lines, and it's yours.", "mk.mine": "My projects", "mk.k.drama": "AI drama", "mk.k.comic": "Comics · webtoons", "mk.k.shorts": "Shorts · Reels", "mk.k.lecture": "Lecture video", "mk.d.drama": "One-line plot → scenes with dialogue → one episode", "mk.d.comic": "4-panel, vertical webtoon or Instagram carousel, with clean speech bubbles", "mk.d.shorts": "Vertical scenes + voice-over + music in a 15–30s video", "mk.d.lecture": "Slides + AI voice. Training, online courses, explainers", "mk.est": "Example ≈ {n} credits", "mk.start": "Start", "mk.rcReady": "Scenes ready · ≈ {n} credits", "mk.rcPlan": "Starts with AI planning (1 credit)", "mk.untitled": "Untitled", "mk.confirmDel": "Delete this project? (Results stay in your Jobs.)", "mk.back": "Solutions", "mk.s1": "Plan", "mk.ptitle": "Title", "mk.topic": "Topic · plot", "mk.ph.drama": "e.g. A night-shift store clerk and a strange customer who comes every night. Twist at the end.", "mk.ph.comic": "e.g. An office worker who turns off the Monday alarm and falls back asleep", "mk.ph.shorts": "e.g. A 15-second short about our neighborhood bakery's salt bread", "mk.ph.lecture": "e.g. A 5-minute lesson on writing good work emails for new hires", "mk.plan": "Split into scenes with AI (1 credit)", "mk.manual": "Write my own", "mk.s2": "Scenes", "mk.s2h.drama": "Edit each scene's line and shot description. Lines are spoken by the character in the video.", "mk.s2h.comic": "Edit the bubble text and the picture. Text is never drawn by AI; it's added cleanly at the end.", "mk.s2h.shorts": "Scene 1 is the hook. Voice-over lines are read in one voice.", "mk.s2h.lecture": "Write the slide text (first line = title) and what the teacher says. A designed background costs nothing.", "mk.addScene": "Add scene", "mk.genAll": "Make all", "mk.s3": "Finish", "mk.style": "Style", "mk.aspect": "Aspect", "mk.layout": "Format", "mk.count": "Scenes", "mk.cuts": "", "mk.st.cinematic": "Cinematic", "mk.st.kdrama": "K-drama", "mk.st.anime": "Anime", "mk.st.noir": "Noir", "mk.st.webtoon": "Webtoon", "mk.st.manga": "B&W manga", "mk.st.ghibli": "Watercolor anime", "mk.st.cartoon": "Cute cartoon", "mk.st.product": "Product ad", "mk.st.vlog": "Vlog", "mk.st.clean": "Clean illustration", "mk.st.whiteboard": "Whiteboard", "mk.st.3d": "3D", "mk.st.photo": "Photo", "mk.lay.4cut": "4-panel grid", "mk.lay.webtoon": "Vertical webtoon", "mk.lay.carousel": "Instagram carousel", "mk.bg": "Slide background", "mk.bg.plain": "Designed (free)", "mk.bg.ai": "AI picture (4 each)", "mk.narr": "AI voice-over", "mk.music": "Music", "mk.on": "On", "mk.off": "Off", "mk.voice": "Voice", "mk.char": "Main character", "mk.charHint": "Pick a character with a photo to keep the same face in every scene", "mk.charNone": "None", "mk.needTopic": "Write a topic first.", "mk.replace": "Replace the current scenes with an AI plan?", "mk.planning": "AI is splitting it into scenes… (10–30s)", "mk.planned": "Made {n} scenes. Edit anything, then press 'Make all'.", "mk.slideAuto": "Slides are drawn automatically when you finish", "mk.notYet": "Not made yet", "mk.noScenes": "Split into scenes with AI above, or press 'Write my own'.", "mk.line.drama": "Line", "mk.line.comic": "Speech bubble", "mk.line.shorts": "Voice-over", "mk.line.lecture": "Teacher says", "mk.slideText": "Slide text (first line = title)", "mk.visual": "Shot description", "mk.visualHint": "English works best", "mk.regen": "Remake", "mk.cost": "Left to spend <b>{n}</b> credits", "mk.costAll": "(total {n})", "mk.needVisual": "Some scenes have no shot description.", "mk.needLine": "Write at least one line for the teacher.", "mk.allDone": "All scenes are ready. Finish below.", "mk.sent": "Started. Each scene shows up as soon as it's done.", "mk.waitSlot": "You're at the limit of jobs running at once. The rest will be sent automatically…", "mk.waitAll": "{a}/{b} scenes done. You can finish when all are done.", "mk.comicMake": "Finish the comic (free)", "mk.drawing": "Adding speech bubbles…", "mk.drawFail": "Couldn't load the pictures. Try again in a moment.", "mk.recompose": "Join again", "mk.composing": "Joining into one video… (usually under a minute)", "mk.compose": "Join into one video ({n} credits)", "mk.preview": "Preview in order", "mk.preparing": "Preparing…", "mk.composeFail": "Couldn't start joining. Please try again.", "mk.slideN": "Drawing slide {a}/{b}", "err.plan_failed": "AI planning failed. No credits were used. Please try again."});
 Object.assign(I18N.ja,{"nav.make": "ソリューション", "tile.make": "AIドラマ・漫画・ショート・講義を完成まで", "mk.title": "ソリューション：テーマを書くだけで完成まで", "mk.sub": "AIが企画してシーンに分け、それぞれ作って1本の動画や漫画にまとめます。シーンごとに直したり作り直したりできます。", "mk.recipes": "レシピから作る", "mk.recipesSub": "Vibe Studioが用意したレシピです。名前やセリフを変えればあなたの作品に。", "mk.mine": "マイプロジェクト", "mk.k.drama": "AIドラマ", "mk.k.comic": "漫画・ウェブトゥーン", "mk.k.shorts": "ショート・リール", "mk.k.lecture": "講義動画", "mk.d.drama": "あらすじ1行 → セリフ入りのシーン → 1話のエピソード", "mk.d.comic": "4コマ・縦読み・インスタのカルーセル。吹き出しの文字もきれい", "mk.d.shorts": "縦のシーン＋ナレーション＋BGMで15〜30秒の動画に", "mk.d.lecture": "スライド＋AI音声の講義。社内研修・オンライン講座・解説動画", "mk.est": "例 約{n}クレジット", "mk.start": "はじめる", "mk.rcReady": "シーン準備済み・約{n}クレジット", "mk.rcPlan": "AI企画から（1クレジット）", "mk.untitled": "無題", "mk.confirmDel": "このプロジェクトを削除しますか？（作った結果はジョブに残ります）", "mk.back": "ソリューション", "mk.s1": "企画", "mk.ptitle": "タイトル", "mk.topic": "テーマ・あらすじ", "mk.ph.drama": "例）深夜のコンビニ店員と毎晩来る不思議な客。最後にどんでん返し", "mk.ph.comic": "例）月曜の朝、アラームを止めて二度寝する会社員", "mk.ph.shorts": "例）近所のパン屋の塩パンを紹介する15秒ショート", "mk.ph.lecture": "例）新入社員向け、仕事のメールの書き方5分講座", "mk.plan": "AIでシーンに分ける（1クレジット）", "mk.manual": "自分で書く", "mk.s2": "シーン", "mk.s2h.drama": "シーンごとにセリフと画面の説明を直せます。セリフは動画の人物が話します。", "mk.s2h.comic": "吹き出しのセリフと絵の説明を直してください。文字は最後にきれいに載せます。", "mk.s2h.shorts": "最初のシーンがフック。ナレーションは1つの声で続けて読みます。", "mk.s2h.lecture": "スライドの文（1行目はタイトル）と講師が話す内容を書きます。デザイン背景なら画像生成の費用はかかりません。", "mk.addScene": "シーン追加", "mk.genAll": "すべて作る", "mk.s3": "完成", "mk.style": "画風", "mk.aspect": "画面比", "mk.layout": "形式", "mk.count": "シーン数", "mk.cuts": "", "mk.st.cinematic": "シネマティック", "mk.st.kdrama": "韓国ドラマ", "mk.st.anime": "アニメ", "mk.st.noir": "ノワール", "mk.st.webtoon": "ウェブトゥーン", "mk.st.manga": "白黒マンガ", "mk.st.ghibli": "水彩アニメ", "mk.st.cartoon": "かわいいカートゥーン", "mk.st.product": "商品広告", "mk.st.vlog": "Vlog", "mk.st.clean": "すっきりイラスト", "mk.st.whiteboard": "ホワイトボード", "mk.st.3d": "3D", "mk.st.photo": "写真", "mk.lay.4cut": "4コマ（格子）", "mk.lay.webtoon": "縦読み", "mk.lay.carousel": "インスタ カルーセル", "mk.bg": "スライド背景", "mk.bg.plain": "デザイン背景（無料）", "mk.bg.ai": "AI画像背景（1枚4）", "mk.narr": "AIナレーション", "mk.music": "BGM", "mk.on": "入れる", "mk.off": "なし", "mk.voice": "声", "mk.char": "主人公キャラクター", "mk.charHint": "写真付きのキャラを選ぶと全シーンで同じ顔になります", "mk.charNone": "選ばない", "mk.needTopic": "先にテーマを書いてください。", "mk.replace": "今のシーンをAI企画で置き換えますか？", "mk.planning": "AIがシーンに分けています…（10〜30秒）", "mk.planned": "{n}個のシーンを作りました。直してから「すべて作る」を押してください。", "mk.slideAuto": "スライドは完成のときに自動で描きます", "mk.notYet": "まだ作っていません", "mk.noScenes": "上でAIでシーンに分けるか「自分で書く」を押してください。", "mk.line.drama": "セリフ", "mk.line.comic": "吹き出し", "mk.line.shorts": "ナレーション", "mk.line.lecture": "講師のことば", "mk.slideText": "スライドの文（1行目＝タイトル）", "mk.visual": "画面の説明", "mk.visualHint": "英語だとより正確です", "mk.regen": "作り直す", "mk.cost": "残りの費用 <b>{n}</b> クレジット", "mk.costAll": "（合計 {n}）", "mk.needVisual": "画面の説明が空のシーンがあります。", "mk.needLine": "講師のことばを1行以上書いてください。", "mk.allDone": "すべてのシーンができました。下で完成させてください。", "mk.sent": "生成を始めました。終わったシーンから表示します。", "mk.waitSlot": "同時に作れる数の上限です。1つ終わると自動で続けて送ります…", "mk.waitAll": "シーン {a}/{b} 完了。すべて終わると完成できます。", "mk.comicMake": "漫画を完成させる（無料）", "mk.drawing": "吹き出しを載せています…", "mk.drawFail": "画像を読み込めませんでした。少し待ってからもう一度。", "mk.recompose": "もう一度まとめる", "mk.composing": "1本にまとめています…（通常1分以内）", "mk.compose": "1本にまとめる（{n}クレジット）", "mk.preview": "続けてプレビュー", "mk.preparing": "準備中…", "mk.composeFail": "まとめ処理を始められませんでした。もう一度押してください。", "mk.slideN": "スライドを描いています {a}/{b}", "err.plan_failed": "AI企画に失敗しました。クレジットは使われていません。もう一度押してください。"});
 Object.assign(MODEL_T.en,{'compose':['Join video','Join scenes, slides, voice and music into one MP4']});Object.assign(MODEL_T.ja,{'compose':['動画をまとめる','シーン・スライド・音声・音楽を1本のMP4に']});
+Object.assign(I18N.ko,{"nav.originals": "오리지널", "or.title": "바이브 오리지널", "or.sub": "바이브 스튜디오가 직접 만든 작품과 소스예요. 보고, 받아 쓰고, 같은 방식으로 내 작품을 만들어 보세요.", "or.s1": "애니 단편", "or.s2": "화풍 팩", "or.s3": "무료 영상", "or.badge1": "오리지널 애니", "or.animeT": "새벽 2:30", "or.animeD": "야근에 지친 직장인이 AI에게 일을 맡기고 잠든 밤의 이야기. 그림 4장과 움직임 4컷으로 만든 18초 애니메이션이에요.", "or.animeRemake": "이 이야기로 내 만화 만들기", "or.animeHow": "만든 방법: 극장판 애니 화풍으로 장면 4장 → 장면마다 5초 움직임 → 한 편으로 합치기. 솔루션 메이커에서 같은 순서로 만들 수 있어요.", "or.dlFree": "무료 다운로드", "or.dl": "받기", "or.badge2": "화풍 팩", "or.styleT": "같은 장면, 4가지 화풍", "or.styleD": "'새벽 2시 야근' 한 장면을 4가지 그림체로 그렸어요. 마음에 드는 화풍을 누르면 그 화풍으로 4컷 만화를 바로 시작해요.", "or.useStyle": "이 화풍으로 만화 만들기", "or.illustT": "일러스트 · 표지 · 마스코트", "or.illustD": "전자책 표지와 브랜드 마스코트로 쓴 그림이에요. '따라 만들기'를 누르면 같은 프롬프트가 채워져요.", "or.badge3": "무료 소스", "or.brollT": "무료 B롤 영상 팩", "or.brollD": "건축 · 도시 · 테크 · 제품 영상 10개. 회원이면 누구나 무료로 받아서 쇼츠·광고·강의에 넣을 수 있어요.", "or.cat.all": "전체", "or.cat.arch": "건축 · 도시", "or.cat.tech": "테크 · 업무", "or.cat.nature": "자연 · 제품", "or.license": "라이선스: 바이브 스튜디오가 AI로 만든 영상이에요. 개인·상업 영상에 자유롭게 넣을 수 있어요(출처 표기 환영). 파일 자체를 되팔거나 다른 소스 사이트에 올리는 것은 안 돼요.", "or.loginDl": "무료 다운로드는 회원만 받을 수 있어요. 10초면 가입돼요.", "or.bannerT": "✸ 바이브 오리지널", "or.bannerD": "직접 만든 애니 단편 · 화풍 팩 · 무료 B롤 영상", "or.go": "보러 가기", "mk.st.manhwa": "시네마틱 만화", "mk.st.animefilm": "극장판 애니"});
+Object.assign(I18N.en,{"nav.originals": "Originals", "or.title": "Vibe Originals", "or.sub": "Work and assets made by Vibe Studio. Watch them, use them, and make your own the same way.", "or.s1": "Anime short", "or.s2": "Style pack", "or.s3": "Free videos", "or.badge1": "Original anime", "or.animeT": "2:30 a.m.", "or.animeD": "An exhausted office worker hands the night's work to AI and falls asleep. An 18-second animation made from 4 pictures and 4 motion shots.", "or.animeRemake": "Make my own comic from this story", "or.animeHow": "How it was made: 4 anime-film style pictures → 5 seconds of motion each → joined into one. You can do the same in the Solutions maker.", "or.dlFree": "Free download", "or.dl": "Download", "or.badge2": "Style pack", "or.styleT": "One scene, four styles", "or.styleD": "The same '2 a.m. overtime' scene in four art styles. Pick one to start a 4-panel comic in that style.", "or.useStyle": "Make a comic in this style", "or.illustT": "Illustrations · covers · mascot", "or.illustD": "Art we used for e-book covers and our mascot. 'Remix' fills in the same prompt.", "or.badge3": "Free assets", "or.brollT": "Free B-roll pack", "or.brollD": "10 clips: architecture, city, tech and product. Free for every member to use in shorts, ads and lessons.", "or.cat.all": "All", "or.cat.arch": "Architecture · city", "or.cat.tech": "Tech · work", "or.cat.nature": "Nature · product", "or.license": "License: AI videos made by Vibe Studio. Use them freely in personal and commercial videos (credit appreciated). Don't resell the files or upload them to other stock sites.", "or.loginDl": "Free downloads are for members. Signing up takes 10 seconds.", "or.bannerT": "✸ Vibe Originals", "or.bannerD": "Our anime short, style pack and free B-roll videos", "or.go": "Take a look", "mk.st.manhwa": "Cinematic manhwa", "mk.st.animefilm": "Anime film"});
+Object.assign(I18N.ja,{"nav.originals": "オリジナル", "or.title": "Vibeオリジナル", "or.sub": "Vibe Studioが自分で作った作品と素材です。見て、使って、同じ方法で自分の作品を作ってみてください。", "or.s1": "アニメ短編", "or.s2": "画風パック", "or.s3": "無料動画", "or.badge1": "オリジナルアニメ", "or.animeT": "午前2:30", "or.animeD": "残業に疲れた会社員がAIに仕事を任せて眠った夜の物語。絵4枚と動き4カットで作った18秒のアニメーションです。", "or.animeRemake": "この物語で自分の漫画を作る", "or.animeHow": "作り方：劇場版アニメの画風でシーン4枚 → それぞれ5秒の動き → 1本にまとめる。ソリューションで同じ手順で作れます。", "or.dlFree": "無料ダウンロード", "or.dl": "ダウンロード", "or.badge2": "画風パック", "or.styleT": "同じシーン、4つの画風", "or.styleD": "「午前2時の残業」の同じシーンを4つの画風で描きました。気に入った画風を押すと、その画風で4コマ漫画を始められます。", "or.useStyle": "この画風で漫画を作る", "or.illustT": "イラスト・表紙・マスコット", "or.illustD": "電子書籍の表紙とマスコットに使った絵です。「真似して作る」で同じプロンプトが入ります。", "or.badge3": "無料素材", "or.brollT": "無料Bロール動画パック", "or.brollD": "建築・都市・テック・商品の動画10本。会員なら誰でも無料でショート・広告・講義に使えます。", "or.cat.all": "すべて", "or.cat.arch": "建築・都市", "or.cat.tech": "テック・仕事", "or.cat.nature": "自然・商品", "or.license": "ライセンス：Vibe StudioがAIで作った動画です。個人・商用の動画に自由に使えます（クレジット歓迎）。ファイル自体の再販売や他の素材サイトへのアップロードはできません。", "or.loginDl": "無料ダウンロードは会員限定です。登録は10秒で終わります。", "or.bannerT": "✸ Vibeオリジナル", "or.bannerD": "自作のアニメ短編・画風パック・無料Bロール動画", "or.go": "見てみる", "mk.st.manhwa": "シネマ風マンファ", "mk.st.animefilm": "劇場版アニメ"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1106,7 +1131,7 @@ function route(){
   $$('.nav a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#/'+r?'page':'false');});
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
-  ({'':viewHome,make:viewMake,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
+  ({'':viewHome,make:viewMake,originals:viewOriginals,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
     characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,settings:viewSettings,connect:viewConnect,admin:viewAdmin})[r](v);
   window.scrollTo(0,0);
 }
@@ -1625,7 +1650,7 @@ function viewMake(v){
   var parts=location.hash.replace(/^#\/?/,'').split('?')[0].split('/'),kind=parts[1],pid=parts[2];
   if(kind&&SOLS[kind])return makeEditor(v,kind,pid);
   var root=h('<div class="mk"><section class="hero mk-hero"><h2>'+t('mk.title')+'</h2><p>'+t('mk.sub')+'</p></section>'+
-    '<div class="mk-sols"></div><section class="panel mk-sec"><h2>'+t('mk.recipes')+'</h2><p class="mut">'+t('mk.recipesSub')+'</p><div class="mk-recipes"></div></section>'+
+    '<a class="panel or-banner" href="#/originals"><b>'+t('or.bannerT')+'</b><span>'+t('or.bannerD')+'</span><i>'+t('or.go')+' →</i></a><div class="mk-sols"></div><section class="panel mk-sec"><h2>'+t('mk.recipes')+'</h2><p class="mut">'+t('mk.recipesSub')+'</p><div class="mk-recipes"></div></section>'+
     '<section class="panel mk-sec mk-mine" hidden><h2>'+t('mk.mine')+'</h2><div class="mk-list"></div></section></div>');
   v.appendChild(root);
   SOL_ORDER.forEach(function(k){var s=SOLS[k],ex=newProject(k,RECIPES.filter(function(r){return r.kind===k&&r.sc;})[0]);
@@ -1907,6 +1932,101 @@ function solStrip(){
   var el=h('<section class="mk-strip"><div class="out-hd"><h2>'+t('mk.title')+'</h2><span class="sp"></span><a class="btn ghost" href="#/make">'+t('home.all')+'</a></div><div class="mk-sols"></div></section>');
   SOL_ORDER.forEach(function(k){$('.mk-sols',el).appendChild(h('<a class="panel mk-sol" href="#/make/'+k+'"><span class="mk-ico" aria-hidden="true">'+SOLS[k].icon+'</span><b>'+t('mk.k.'+k)+'</b><span>'+t('mk.d.'+k)+'</span><i>'+t('mk.start')+' →</i></a>'));});
   return el;
+}
+
+// ── 화면: 오리지널 (우리가 만든 애니 단편 · 화풍 팩 · 무료 B롤 영상) ─────────────
+// 파일은 studio/originals/ 에 있다. 무료 다운로드는 로그인한 회원만 (가입 유도)
+var ORIG_DIR='originals/';
+var ANIME_CAPS=[[0,4.3,{ko:'새벽 2시 30분. 오늘도 끝나지 않는 일.',en:'2:30 a.m. The work never ends.',ja:'午前2時30分。今日も終わらない仕事。'}],
+  [4.6,8.7,{ko:'그날 밤, 그는 AI에게 일을 맡기고 잠들었다.',en:'That night, he handed the work to AI and went to sleep.',ja:'その夜、彼はAIに仕事を任せて眠った。'}],
+  [9.1,13.1,{ko:'아침. 일은 이미 끝나 있었다.',en:'Morning. The work was already done.',ja:'朝。仕事はもう終わっていた。'}],
+  [13.5,18.4,{ko:'당신의 AI 동료, 바이브 스튜디오',en:'Your AI teammate, Vibe Studio',ja:'あなたのAIの相棒、Vibe Studio'}]];
+var STYLE_PACK=[
+  {id:'manga',st:'manga',n:{ko:'흑백 망가',en:'B&W manga',ja:'白黒マンガ'},d:{ko:'스크린톤 · 집중선 · 극적인 명암',en:'Screentone, speed lines, drama',ja:'スクリーントーン・集中線'}},
+  {id:'webtoon',st:'webtoon',n:{ko:'밝은 웹툰',en:'Bright webtoon',ja:'明るいウェブトゥーン'},d:{ko:'굵은 선 · 플랫 컬러 · 귀여운 표정',en:'Bold lines, flat colors, cute faces',ja:'太い線・フラットカラー'}},
+  {id:'manhwa',st:'manhwa',n:{ko:'시네마틱 만화',en:'Cinematic manhwa',ja:'シネマ風マンファ'},d:{ko:'네온 · 셀 셰이딩 · 영화 같은 구도',en:'Neon, cel shading, film framing',ja:'ネオン・セル塗り・映画的'}},
+  {id:'animefilm',st:'animefilm',n:{ko:'극장판 애니',en:'Anime film',ja:'劇場版アニメ'},d:{ko:'빛 번짐 · 디테일 배경 · 감성',en:'Glow, detailed backgrounds, emotion',ja:'光・緻密な背景・情感'}}];
+var ILLUST_PACK=[
+  {id:'cover-painterly',a:'2:3',p:'Fine-art painterly book cover illustration: a child seen from behind on a grassy hill at night, arms raised like a conductor, glowing translucent orbs and holographic panels floating in front, deep navy starry sky, warm amber rim light, no text'},
+  {id:'cover-navy',a:'2:3',p:'Minimal editorial book cover illustration: a child silhouette with arms raised wide, floating glowing orbs and thin holographic panels, deep navy gradient night sky, faint city skyline, orange-amber rim light, no text'},
+  {id:'mascot',a:'16:9',p:'Cute chibi AI guide mascot with a sleek visor and glowing amber accents, big expressive eyes, thumbs up, full body, dark navy gradient background with amber glow, polished anime key visual, no text'},
+  {id:'anime-morning',a:'16:9',p:'Cinematic anime film still: a young man in bed in the morning looking at his laptop in amazement, warm golden sunlight flooding the room, glowing dust, painterly yet crisp, no text'},
+  {id:'anime-sleep',a:'16:9',p:'Cinematic anime film still: a young office worker peacefully asleep at night, soft moonlight through the window, calm blue tones, glowing dust, no text'}];
+var BROLL=[
+  {id:'arch-waterfall',c:'arch',v:1,n:{ko:'빌딩 폭포',en:'Waterfall building',ja:'ビルの滝'}},
+  {id:'city-rooftop',c:'arch',v:1,n:{ko:'옥상 일출 · AI 도시',en:'Rooftop sunrise · AI city',ja:'屋上の日の出・AI都市'}},
+  {id:'nature-dragon',c:'nature',v:1,n:{ko:'설산 위 용',en:'Dragon over snowy peaks',ja:'雪山の竜'}},
+  {id:'product-perfume',c:'nature',v:1,n:{ko:'향수 스플래시',en:'Perfume splash',ja:'香水スプラッシュ'}},
+  {id:'tech-control-room',c:'tech',n:{ko:'AI 컨트롤룸',en:'AI control room',ja:'AIコントロールルーム'}},
+  {id:'tech-hologram',c:'tech',v:1,n:{ko:'홀로그램 인터페이스',en:'Hologram interface',ja:'ホログラムUI'}},
+  {id:'work-code-to-app',c:'tech',v:1,n:{ko:'코드가 앱이 되는 순간',en:'Code turns into an app',ja:'コードがアプリに'}},
+  {id:'work-error-night',c:'tech',v:1,n:{ko:'새벽의 에러 폭탄',en:'Error alerts at night',ja:'深夜のエラー'}},
+  {id:'work-dashboard-morning',c:'tech',v:1,n:{ko:'아침 매출 대시보드',en:'Morning revenue dashboard',ja:'朝の売上ダッシュボード'}},
+  {id:'object-book',c:'nature',n:{ko:'빛나는 책',en:'Glowing book',ja:'光る本'}}];
+// 애니 단편을 만화로 다시 만드는 레시피 (솔루션 허브에도 노출)
+RECIPES.unshift({id:'am230',kind:'comic',o:{layout:'4cut',n:4,style:'animefilm'},n:{ko:'오리지널: 새벽 2:30',en:'Original: 2:30 a.m.',ja:'オリジナル：午前2:30'},
+  topic:{ko:'새벽까지 일하던 직장인이 AI에게 일을 맡기고 잠들었더니, 아침에 일이 끝나 있었다',en:'An office worker hands the late-night work to AI, sleeps, and wakes up to find it done',ja:'深夜まで働く会社員がAIに仕事を任せて眠ると、朝には終わっていた'},
+  sc:[['A tired young office worker slumped at a desk at 2:30 a.m., glowing laptop, towering paperwork, neon city bokeh through the window',{ko:'또 새벽 2시 반…',en:'2:30 a.m. again...',ja:'また午前2時半…'}],
+    ['The same young office worker smiling and pressing enter, a small cute glowing AI robot mascot pops out of the laptop screen giving a thumbs up',{ko:'AI야, 나머지 부탁해!',en:'AI, you take the rest!',ja:'AI、あとは頼んだ！'}],
+    ['The same young office worker peacefully asleep in bed at night, soft moonlight, the laptop on the desk still glowing softly',{ko:'(쿨쿨)',en:'(zzz)',ja:'（すやすや）'}],
+    ['The same young office worker in the morning sunlight, sitting up in bed, amazed at the laptop showing a finished project',{ko:'벌써 다 됐다고?!',en:'It\'s already done?!',ja:'もう終わってる！？'}]]});
+SOLS.comic.styles=SOLS.comic.styles.concat(['manhwa','animefilm']);
+STYLE_P.manhwa='cinematic Korean manhwa style, bold clean linework, soft cel shading, teal and amber color grade, dramatic rim light';
+STYLE_P.animefilm='cinematic anime film still, painterly yet crisp, volumetric light, glowing dust particles, highly detailed backgrounds';
+
+function autoplayIn(el){
+  var vs=$$('video[data-src]',el),calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(calm||!('IntersectionObserver' in window)){vs.forEach(function(x){x.src=x.dataset.src;x.preload='metadata';});return;}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){var x=e.target;
+    if(e.isIntersecting){if(!x.src)x.src=x.dataset.src;var pr=x.play();if(pr&&pr.catch)pr.catch(function(){});}else if(!x.paused)x.pause();});},{threshold:0.35});
+  vs.forEach(function(x){io.observe(x);});
+}
+// 무료 다운로드: 회원만. 같은 출처 파일이라 download 속성으로 바로 저장된다
+function freeDownload(path,name){
+  if(!session){openLogin(t('or.loginDl'));return;}
+  var a=document.createElement('a');a.href=path;a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+function startComicWith(rc){var np=newProject('comic',rc);saveProject(np);location.hash='#/make/comic/'+np.id;}
+
+function viewOriginals(v){
+  var root=h('<div class="orig">'+
+    '<section class="hero or-hero"><h2>'+t('or.title')+'</h2><p>'+t('or.sub')+'</p>'+
+      '<div class="or-jump"><a class="chip" href="#or-anime">'+t('or.s1')+'</a><a class="chip" href="#or-style">'+t('or.s2')+'</a><a class="chip" href="#or-broll">'+t('or.s3')+'</a></div></section>'+
+    '<section class="panel or-sec" id="or-anime"><div class="or-badge">'+t('or.badge1')+'</div><h2>'+t('or.animeT')+'</h2><p class="mut">'+t('or.animeD')+'</p>'+
+      '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'anime-230am.jpg" src="'+ORIG_DIR+'anime-230am.mp4"></video><div class="or-cap" aria-live="polite"></div></div>'+
+      '<div class="or-acts"><button type="button" class="go or-remake">'+t('or.animeRemake')+'</button><button type="button" class="btn ghost or-dl" data-p="anime-230am.mp4">'+t('or.dlFree')+'</button></div>'+
+      '<p class="or-how">'+t('or.animeHow')+'</p></section>'+
+    '<section class="panel or-sec" id="or-style"><div class="or-badge">'+t('or.badge2')+'</div><h2>'+t('or.styleT')+'</h2><p class="mut">'+t('or.styleD')+'</p><div class="or-styles"></div>'+
+      '<h3 class="or-h3">'+t('or.illustT')+'</h3><p class="mut">'+t('or.illustD')+'</p><div class="or-illust"></div></section>'+
+    '<section class="panel or-sec" id="or-broll"><div class="or-badge">'+t('or.badge3')+'</div><h2>'+t('or.brollT')+'</h2><p class="mut">'+t('or.brollD')+'</p>'+
+      '<div class="chips or-cats"></div><div class="or-broll"></div><p class="or-lic">'+t('or.license')+'</p></section></div>');
+  v.appendChild(root);
+  // 애니 단편: 자막은 영상에 굽지 않고 화면 언어로 얹는다
+  var vid=$('.or-player video',root),cap=$('.or-cap',root);
+  vid.addEventListener('timeupdate',function(){var s=vid.currentTime,c='';ANIME_CAPS.forEach(function(x){if(s>=x[0]&&s<x[1])c=rcText(x[2]);});if(cap.textContent!==c)cap.textContent=c;});
+  $('.or-remake',root).onclick=function(){startComicWith(RECIPES.filter(function(r){return r.id==='am230';})[0]);};
+  STYLE_PACK.forEach(function(s){
+    var c=h('<figure class="or-st"><img loading="lazy" alt="'+esc(rcText(s.n))+'" src="'+ORIG_DIR+'style/'+s.id+'.jpg"><figcaption><b>'+esc(rcText(s.n))+'</b><span>'+esc(rcText(s.d))+'</span>'+
+      '<button type="button" class="btn">'+t('or.useStyle')+'</button></figcaption></figure>');
+    $('button',c).onclick=function(){startComicWith({o:{layout:'4cut',n:4,style:s.st},n:{ko:rcText(s.n)+' 4컷',en:rcText(s.n)+' 4-panel',ja:rcText(s.n)+' 4コマ'}});};
+    $('.or-styles',root).appendChild(c);});
+  ILLUST_PACK.forEach(function(s){
+    var c=h('<figure class="or-il'+(s.a==='2:3'?' tall':'')+'"><img loading="lazy" alt="" src="'+ORIG_DIR+'style/'+s.id+'.jpg"><button type="button" class="remix">'+t('show.remix')+'</button></figure>');
+    $('button',c).onclick=function(){go('image',{model:'seedream',values:{prompt:s.p,aspect:s.a==='2:3'?'3:4':s.a}});};
+    $('.or-illust',root).appendChild(c);});
+  var cat='all',cats=['all','arch','tech','nature'];
+  cats.forEach(function(k){var b=h('<button type="button" class="chip'+(k===cat?' on':'')+'">'+t('or.cat.'+k)+'</button>');
+    b.onclick=function(){cat=k;$$('.or-cats .chip',root).forEach(function(x){x.classList.toggle('on',x===b);});$$('.or-bv',root).forEach(function(x){x.hidden=cat!=='all'&&x.dataset.c!==cat;});};
+    $('.or-cats',root).appendChild(b);});
+  BROLL.forEach(function(b){
+    var c=h('<figure class="or-bv'+(b.v?' tall':'')+'" data-c="'+b.c+'"><video muted loop playsinline preload="none" poster="'+ORIG_DIR+'broll/'+b.id+'.jpg" data-src="'+ORIG_DIR+'broll/'+b.id+'.mp4"></video>'+
+      '<figcaption><b>'+esc(rcText(b.n))+'</b><button type="button" class="btn ghost">'+t('or.dl')+'</button></figcaption></figure>');
+    $('button',c).onclick=function(){freeDownload(ORIG_DIR+'broll/'+b.id+'.mp4','vibe-studio-'+b.id+'.mp4');};
+    $('.or-broll',root).appendChild(c);});
+  $('.or-dl',root).onclick=function(){freeDownload(ORIG_DIR+'anime-230am.mp4','vibe-studio-anime-230am.mp4');};
+  $$('.or-jump a',root).forEach(function(a){a.onclick=function(e){e.preventDefault();var x=$(a.getAttribute('href'),root);if(x)x.scrollIntoView({behavior:'smooth',block:'start'});};});
+  autoplayIn(root);
+  root.appendChild(bigFooter());
 }
 
 // ── 화면: 작업 ────────────────────────────────────────

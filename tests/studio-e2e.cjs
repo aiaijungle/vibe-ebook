@@ -423,7 +423,7 @@ async function catalog() {
     const gens = []; sp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData()); if (b.action === 'generate') gens.push(b); } });
     await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-sol');
     await step('solutions hub: 4 makers, 8 recipes, linked from home and the menu', async () => {
-      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 8);
+      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 9); assert(await sp.isVisible('.or-banner'));
       assert(await sp.isVisible('.nav a[href="#/make"]'));
       await sp.goto(URL0 + '#/'); await sp.waitForSelector('.mk-strip .mk-sol'); assert.equal(await sp.locator('.mk-strip .mk-sol').count(), 4);
     });
@@ -453,17 +453,47 @@ async function catalog() {
       assert.equal(c.params.tracks[0].type, 'image'); assert.equal(c.params.tracks[0].keyframes.length, 4); assert.equal(sst.uploads, 4);
       assert.equal(c.params.tracks[1].type, 'audio');
     });
+    await step('originals: anime short with captions, style pack starts a comic in that style, free B-roll downloads', async () => {
+      await sp.goto(URL0 + '#/originals'); await sp.waitForSelector('.or-player video');
+      assert(await sp.isVisible('.nav a[href="#/originals"]'));
+      assert.equal(await sp.locator('.or-st').count(), 4); assert.equal(await sp.locator('.or-bv').count(), 10); assert.equal(await sp.locator('.or-il').count(), 5);
+      for (const f of ['anime-230am.mp4', 'style/manga.jpg', 'broll/arch-waterfall.mp4', 'broll/arch-waterfall.jpg']) {
+        const r = await sp.request.get(URL0.replace(/\?.*$/, '').replace(/#.*$/, '') + 'originals/' + f); assert.equal(r.status(), 200, f);
+      }
+      await sp.evaluate(() => { const v = document.querySelector('.or-player video'); Object.defineProperty(v, 'currentTime', { get: () => 10, configurable: true }); v.dispatchEvent(new Event('timeupdate')); });
+      assert.match(await sp.textContent('.or-cap'), /아침/);
+      await sp.click('.or-cats .chip:has-text("건축")'); assert.equal(await sp.locator('.or-bv:not([hidden])').count(), 2);
+      const [dl] = await Promise.all([sp.waitForEvent('download'), sp.click('.or-bv:not([hidden]) button >> nth=0')]);
+      assert.equal(dl.suggestedFilename(), 'vibe-studio-arch-waterfall.mp4');
+      await sp.click('.or-st:has-text("흑백 망가") button'); await sp.waitForSelector('#mkTopic');
+      const proj = await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0]);
+      assert.equal(proj.kind, 'comic'); assert.equal(proj.style, 'manga');
+      await sp.goto(URL0 + '#/originals'); await sp.click('.or-remake'); await sp.waitForSelector('.mk-scene');
+      assert.equal(await sp.locator('.mk-scene').count(), 4);
+      assert.equal((await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0])).style, 'animefilm');
+      if (SHOTS) { await sp.goto(URL0 + '#/originals'); await sp.waitForTimeout(600); await sp.screenshot({ path: path.join(SHOTS, 'originals.png'), fullPage: true }); }
+    });
     await sp.close();
+  }
+  {
+    const gp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(gp, { login: false });
+    await gp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+    await gp.goto(URL0 + '#/originals'); await gp.waitForSelector('.or-bv');
+    await step('originals: guests are asked to sign up before a free download', async () => {
+      await gp.click('.or-dl'); await gp.waitForSelector('#loginModal', { state: 'visible' });
+    });
+    await gp.close();
   }
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'make', 'make/lecture', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'make', 'make/lecture', 'originals', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
-    assert(w <= 390, lang + ' ' + r + ' overflows: ' + w);
+    const wide = w <= 390 ? '' : await mp.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(-4).map((e) => e.tagName + '.' + e.className).join(' | '));
+    assert(w <= 390, lang + ' ' + r + ' overflows: ' + w + ' ' + wide);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 13 routes × 3 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 14 routes × 3 languages');
   if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 
