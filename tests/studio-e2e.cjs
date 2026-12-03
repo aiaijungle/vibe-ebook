@@ -510,6 +510,21 @@ async function catalog() {
       assert.equal((await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0])).style, 'animefilm');
       if (SHOTS) { await sp.goto(URL0 + '#/originals'); await sp.waitForTimeout(600); await sp.screenshot({ path: path.join(SHOTS, 'originals.png'), fullPage: true }); }
     });
+    await step('solution plans: counts come from real prices, picking one opens that subscription', async () => {
+      await sp.goto(URL0 + '#/credits'); await sp.waitForSelector('.sol-card');
+      assert.equal(await sp.locator('.sol-card').count(), 2);
+      const eq = await sp.textContent('.sol-card[data-sol="comic"] .sol-eq'); const n = Number(eq.match(/약 (\d+)화/)[1]);
+      assert(n >= 10, eq);
+      sst.payCalls = []; await sp.click('.sol-card[data-sol="senior"] .sol-go');
+      await sp.waitForFunction(() => location.hash.includes('stripe=') || document.querySelector('.pack.plan.picked'));
+      assert((sst.payCalls || []).some((c) => c.action === 'stripe-checkout' && c.planId === 'monthly-basic'));
+    });
+    await step('solution plans: "try an example" opens a senior lecture with AI backgrounds', async () => {
+      await sp.goto(URL0 + '#/credits'); await sp.waitForSelector('.sol-card');
+      await sp.click('.sol-card[data-sol="senior"] .sol-try'); await sp.waitForSelector('.mk-scene');
+      assert.equal(await sp.getAttribute('.chip:has-text("시니어")', 'aria-pressed'), 'true');
+      const proj = await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0]); assert.equal(proj.bg, 'ai'); assert.equal(proj.tone, 'senior');
+    });
     await sp.close();
   }
   {
@@ -518,6 +533,11 @@ async function catalog() {
     await gp.goto(URL0 + '#/originals'); await gp.waitForSelector('.or-bv');
     await step('originals: guests are asked to sign up before a free download', async () => {
       await gp.click('.or-dl'); await gp.waitForSelector('#loginModal', { state: 'visible' });
+    });
+    await step('solution plans: guests see them on the pricing page and are asked to sign in', async () => {
+      await gp.goto(URL0 + '#/credits'); await gp.reload(); await gp.waitForSelector('.sol-card'); assert.equal(await gp.locator('.sol-card').count(), 2);
+      await gp.click('.sol-card[data-sol="comic"] .sol-go'); await gp.waitForSelector('#loginModal', { state: 'visible' });
+      assert.equal(await gp.evaluate(() => localStorage.getItem('vstudio.wantSol')), JSON.stringify('monthly-basic'));
     });
     await gp.close();
   }
