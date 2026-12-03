@@ -360,6 +360,44 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .faq-i div{padding:0 18px 16px;font-size:14px;line-height:1.75;color:var(--muted)}.faq-i div a{color:var(--g1)}
 
 .captcha:empty{display:none}.captcha{margin:8px 0 2px;min-height:0}
+
+/* 솔루션 메이커 */
+.mk-sols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.mk-sol{display:flex;flex-direction:column;gap:6px;padding:16px;text-decoration:none;border:1px solid var(--border);transition:border-color .15s,transform .15s}
+.mk-sol:hover{border-color:var(--rec);transform:translateY(-2px)}
+.mk-sol b{font-size:16px}.mk-sol span{color:var(--muted);font-size:13px;line-height:1.5}
+.mk-sol em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--warn)}.mk-sol i{font-style:normal;margin-top:auto;color:var(--rec);font-size:13px;font-weight:600}
+.mk-ico{font-size:26px}
+.mk-strip{margin:18px 0}.mk-strip .out-hd{margin-bottom:10px}.mk-strip h2{font-size:16px;margin:0}
+.mk-sec{padding:18px;margin-bottom:14px}.mk-sec h2,.mk-sec h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+.mut{color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.55}
+.mk-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mk-rc{display:flex;flex-direction:column;gap:5px;text-align:left;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:12px}
+.mk-rc:hover{border-color:var(--border-2)}.mk-rc small{color:var(--quiet);font-size:12px}.mk-rc span{color:var(--muted);font-size:12.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mk-rc em{font-style:normal;font-size:12px;color:var(--ok);margin-top:auto}
+.mk-list{display:grid;gap:8px}.mk-item{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.mk-item a{flex:1;text-decoration:none;display:flex;flex-direction:column;gap:2px;min-width:0}.mk-item small{color:var(--quiet);font-size:12px}
+.mk-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}.mk-top h2{margin:0;font-size:18px}
+.mk-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--rec);color:#fff;font-size:13px;font-family:var(--mono)}
+.mk-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 18px}
+.mk-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.mk-row .sp{flex:1}.mk-row .go{width:auto;padding-left:18px;padding-right:18px}
+.mk-row .cost{margin:0}
+.mk-scenes{display:grid;gap:10px}
+.mk-scene{display:grid;grid-template-columns:28px minmax(0,1fr) 220px;gap:12px;border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--bg-2)}
+.mk-idx{font-family:var(--mono);color:var(--quiet);font-size:14px;padding-top:4px}
+.mk-fields{display:grid;gap:8px}.mk-fields label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}.mk-fields small{color:var(--quiet)}
+.mk-fields textarea{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:8px 10px;resize:vertical;min-height:0;font-size:14px;color:var(--text)}
+.mk-side{display:flex;flex-direction:column;gap:8px}
+.mk-th{aspect-ratio:16/10;border-radius:10px;background:var(--panel);border:1px dashed var(--border-2);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--quiet);overflow:hidden;padding:6px}
+.mk-th img,.mk-th video{width:100%;height:100%;object-fit:cover;display:block}.mk-th:has(img),.mk-th:has(video){padding:0;border-style:solid}
+.mk-th .bar{width:80%;height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px}.mk-th .bar i{display:block;height:100%;width:40%;background:var(--rec);animation:mkbar 1.2s infinite ease-in-out}
+@keyframes mkbar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.mk-acts{display:flex;gap:6px}.mk-acts .btn{padding:6px 10px;font-size:12px}.mk-acts [data-a="re"]{flex:1}
+.mk-out video{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block}
+.mk-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.mk-files figure{margin:0;display:grid;gap:6px}.mk-files img{width:100%;border-radius:10px;border:1px solid var(--border);background:#fff}
+.st-err{color:var(--rec)}
+@media (max-width:900px){.mk-sols{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-scene{grid-template-columns:22px minmax(0,1fr)}.mk-side{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -368,6 +406,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
     <a class="brand" href="#/"><span class="dot" aria-hidden="true"></span>Vibe Studio</a>
     <nav class="nav" aria-label="Studio">
       <a href="#/"><span class="ico">✦</span><span data-i18n="nav.home"></span></a>
+      <a href="#/make"><span class="ico">✚</span><span data-i18n="nav.make"></span></a>
       <a href="#/image"><span class="ico">▣</span><span data-i18n="nav.image"></span></a>
       <a href="#/video"><span class="ico">▶</span><span data-i18n="nav.video"></span></a>
       <a href="#/audio"><span class="ico">♪</span><span data-i18n="nav.audio"></span></a>
@@ -458,7 +497,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin'};
+var ROUTES={'':'nav.home',make:'nav.make',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin'};
 var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -780,6 +819,10 @@ Object.assign(I18N.ja,{"cr.r.refund_revoke": "返金・取消により回収", "
 Object.assign(I18N.ko,{"login.captcha": "자동 가입 방지 확인이 끝나지 않았어요. 잠시 뒤 다시 눌러 주세요."});
 Object.assign(I18N.en,{"login.captcha": "The anti-bot check did not finish. Please try again in a moment."});
 Object.assign(I18N.ja,{"login.captcha": "ボット対策の確認が終わっていません。少し待ってからもう一度押してください。"});
+Object.assign(I18N.ko,{"nav.make": "솔루션", "tile.make": "AI 드라마 · 만화 · 쇼츠 · 강의를 완성까지", "mk.title": "솔루션: 주제만 쓰면 완성까지", "mk.sub": "AI가 기획하고 장면을 나눠 만든 뒤, 한 편의 영상·만화로 합쳐 드려요. 장면마다 고치고 다시 만들 수 있어요.", "mk.recipes": "바로 따라 만들기", "mk.recipesSub": "바이브 스튜디오가 준비한 레시피예요. 눌러서 이름·대사만 바꾸면 내 작품이 됩니다.", "mk.mine": "내 프로젝트", "mk.k.drama": "AI 드라마", "mk.k.comic": "만화 · 웹툰", "mk.k.shorts": "쇼츠 · 릴스", "mk.k.lecture": "강의 영상", "mk.d.drama": "줄거리 한 줄 → 대사가 들어간 장면들 → 한 편의 에피소드", "mk.d.comic": "4컷 · 세로 웹툰 · 인스타 캐러셀. 말풍선 한글이 깨지지 않아요", "mk.d.shorts": "세로 장면 + 나레이션 + 배경음악을 15~30초 영상으로", "mk.d.lecture": "슬라이드 + AI 목소리 강의. 사내 교육·온라인 강의·설명 영상", "mk.est": "예시 약 {n} 크레딧", "mk.start": "시작하기", "mk.rcReady": "장면 준비됨 · 약 {n} 크레딧", "mk.rcPlan": "AI 기획부터 (1 크레딧)", "mk.untitled": "제목 없음", "mk.confirmDel": "이 프로젝트를 지울까요? (만든 결과물은 작업 목록에 남아요)", "mk.back": "솔루션", "mk.s1": "기획", "mk.ptitle": "제목", "mk.topic": "주제 · 줄거리", "mk.ph.drama": "예) 새벽 편의점 알바생과 매일 오는 이상한 손님. 마지막에 반전", "mk.ph.comic": "예) 월요일 아침 알람을 끄고 다시 잠든 직장인", "mk.ph.shorts": "예) 우리 동네 빵집의 소금빵을 소개하는 15초 쇼츠", "mk.ph.lecture": "예) 신입 사원을 위한 이메일 잘 쓰는 법 5분 강의", "mk.plan": "AI로 장면 나누기 (1 크레딧)", "mk.manual": "직접 쓰기", "mk.s2": "장면", "mk.s2h.drama": "장면마다 대사와 화면 설명을 고칠 수 있어요. 대사는 영상 속 인물이 말하도록 넣어요.", "mk.s2h.comic": "말풍선 대사와 그림 설명을 고치세요. 글자는 그림에 넣지 않고 마지막에 깔끔하게 얹어요.", "mk.s2h.shorts": "첫 장면이 훅이에요. 나레이션 문장은 이어서 한 목소리로 읽어요.", "mk.s2h.lecture": "슬라이드 글(첫 줄은 제목)과 강사가 읽을 말을 적어요. 배경을 '디자인 배경'으로 두면 그림 생성 비용이 들지 않아요.", "mk.addScene": "장면 추가", "mk.genAll": "전체 만들기", "mk.s3": "완성", "mk.style": "그림체", "mk.aspect": "화면비", "mk.layout": "형식", "mk.count": "장면 수", "mk.cuts": "개", "mk.st.cinematic": "시네마틱", "mk.st.kdrama": "K-드라마", "mk.st.anime": "애니메이션", "mk.st.noir": "누아르", "mk.st.webtoon": "웹툰", "mk.st.manga": "흑백 망가", "mk.st.ghibli": "수채화 애니", "mk.st.cartoon": "귀여운 카툰", "mk.st.product": "제품 광고", "mk.st.vlog": "브이로그", "mk.st.clean": "깔끔한 일러스트", "mk.st.whiteboard": "화이트보드", "mk.st.3d": "3D", "mk.st.photo": "사진", "mk.lay.4cut": "4컷 (격자)", "mk.lay.webtoon": "세로 웹툰", "mk.lay.carousel": "인스타 캐러셀", "mk.bg": "슬라이드 배경", "mk.bg.plain": "디자인 배경 (무료)", "mk.bg.ai": "AI 그림 배경 (장당 4)", "mk.narr": "AI 나레이션", "mk.music": "배경음악", "mk.on": "넣기", "mk.off": "빼기", "mk.voice": "목소리", "mk.char": "주인공 캐릭터", "mk.charHint": "사진이 있는 캐릭터를 고르면 모든 장면에 같은 얼굴로 나와요", "mk.charNone": "선택 안 함", "mk.needTopic": "주제를 먼저 적어 주세요.", "mk.replace": "지금 장면을 AI 기획으로 바꿀까요?", "mk.planning": "AI가 장면을 나누는 중… (10~30초)", "mk.planned": "{n}개 장면을 만들었어요. 고칠 곳을 고친 뒤 '전체 만들기'를 누르세요.", "mk.slideAuto": "슬라이드는 완성 단계에서 자동으로 그려요", "mk.notYet": "아직 안 만들었어요", "mk.noScenes": "위에서 AI로 장면을 나누거나 '직접 쓰기'를 누르세요.", "mk.line.drama": "대사", "mk.line.comic": "말풍선", "mk.line.shorts": "나레이션", "mk.line.lecture": "강사 멘트", "mk.slideText": "슬라이드 글 (첫 줄 = 제목)", "mk.visual": "화면 설명", "mk.visualHint": "영어로 쓰면 더 정확해요", "mk.regen": "다시 만들기", "mk.cost": "남은 비용 <b>{n}</b> 크레딧", "mk.costAll": "(전체 {n})", "mk.needVisual": "화면 설명이 빈 장면이 있어요.", "mk.needLine": "강사 멘트를 한 줄 이상 적어 주세요.", "mk.allDone": "모든 장면이 준비됐어요. 아래에서 완성하세요.", "mk.sent": "생성을 시작했어요. 장면마다 끝나는 대로 보여 드려요.", "mk.waitSlot": "동시에 만들 수 있는 개수를 다 썼어요. 하나가 끝나면 이어서 자동으로 보내요…", "mk.waitAll": "장면 {a}/{b}개 완료. 모두 끝나면 완성할 수 있어요.", "mk.comicMake": "만화 완성하기 (무료)", "mk.drawing": "말풍선을 얹는 중…", "mk.drawFail": "그림을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.", "mk.recompose": "다시 합치기", "mk.composing": "한 편으로 합치는 중… (보통 1분 안쪽)", "mk.compose": "한 편으로 합치기 ({n} 크레딧)", "mk.preview": "이어서 미리보기", "mk.preparing": "준비 중…", "mk.composeFail": "합치기를 시작하지 못했어요. 다시 눌러 주세요.", "mk.slideN": "슬라이드 그리는 중 {a}/{b}", "err.plan_failed": "AI 기획에 실패했어요. 크레딧은 빠지지 않았어요. 다시 눌러 주세요."});
+Object.assign(I18N.en,{"nav.make": "Solutions", "tile.make": "AI drama · comics · shorts · lectures, start to finish", "mk.title": "Solutions: write a topic, get a finished piece", "mk.sub": "AI plans it, splits it into scenes, makes each one and joins them into one video or comic. Edit or remake any scene.", "mk.recipes": "Start from a recipe", "mk.recipesSub": "Recipes made by Vibe Studio. Open one, change the names and lines, and it's yours.", "mk.mine": "My projects", "mk.k.drama": "AI drama", "mk.k.comic": "Comics · webtoons", "mk.k.shorts": "Shorts · Reels", "mk.k.lecture": "Lecture video", "mk.d.drama": "One-line plot → scenes with dialogue → one episode", "mk.d.comic": "4-panel, vertical webtoon or Instagram carousel, with clean speech bubbles", "mk.d.shorts": "Vertical scenes + voice-over + music in a 15–30s video", "mk.d.lecture": "Slides + AI voice. Training, online courses, explainers", "mk.est": "Example ≈ {n} credits", "mk.start": "Start", "mk.rcReady": "Scenes ready · ≈ {n} credits", "mk.rcPlan": "Starts with AI planning (1 credit)", "mk.untitled": "Untitled", "mk.confirmDel": "Delete this project? (Results stay in your Jobs.)", "mk.back": "Solutions", "mk.s1": "Plan", "mk.ptitle": "Title", "mk.topic": "Topic · plot", "mk.ph.drama": "e.g. A night-shift store clerk and a strange customer who comes every night. Twist at the end.", "mk.ph.comic": "e.g. An office worker who turns off the Monday alarm and falls back asleep", "mk.ph.shorts": "e.g. A 15-second short about our neighborhood bakery's salt bread", "mk.ph.lecture": "e.g. A 5-minute lesson on writing good work emails for new hires", "mk.plan": "Split into scenes with AI (1 credit)", "mk.manual": "Write my own", "mk.s2": "Scenes", "mk.s2h.drama": "Edit each scene's line and shot description. Lines are spoken by the character in the video.", "mk.s2h.comic": "Edit the bubble text and the picture. Text is never drawn by AI; it's added cleanly at the end.", "mk.s2h.shorts": "Scene 1 is the hook. Voice-over lines are read in one voice.", "mk.s2h.lecture": "Write the slide text (first line = title) and what the teacher says. A designed background costs nothing.", "mk.addScene": "Add scene", "mk.genAll": "Make all", "mk.s3": "Finish", "mk.style": "Style", "mk.aspect": "Aspect", "mk.layout": "Format", "mk.count": "Scenes", "mk.cuts": "", "mk.st.cinematic": "Cinematic", "mk.st.kdrama": "K-drama", "mk.st.anime": "Anime", "mk.st.noir": "Noir", "mk.st.webtoon": "Webtoon", "mk.st.manga": "B&W manga", "mk.st.ghibli": "Watercolor anime", "mk.st.cartoon": "Cute cartoon", "mk.st.product": "Product ad", "mk.st.vlog": "Vlog", "mk.st.clean": "Clean illustration", "mk.st.whiteboard": "Whiteboard", "mk.st.3d": "3D", "mk.st.photo": "Photo", "mk.lay.4cut": "4-panel grid", "mk.lay.webtoon": "Vertical webtoon", "mk.lay.carousel": "Instagram carousel", "mk.bg": "Slide background", "mk.bg.plain": "Designed (free)", "mk.bg.ai": "AI picture (4 each)", "mk.narr": "AI voice-over", "mk.music": "Music", "mk.on": "On", "mk.off": "Off", "mk.voice": "Voice", "mk.char": "Main character", "mk.charHint": "Pick a character with a photo to keep the same face in every scene", "mk.charNone": "None", "mk.needTopic": "Write a topic first.", "mk.replace": "Replace the current scenes with an AI plan?", "mk.planning": "AI is splitting it into scenes… (10–30s)", "mk.planned": "Made {n} scenes. Edit anything, then press 'Make all'.", "mk.slideAuto": "Slides are drawn automatically when you finish", "mk.notYet": "Not made yet", "mk.noScenes": "Split into scenes with AI above, or press 'Write my own'.", "mk.line.drama": "Line", "mk.line.comic": "Speech bubble", "mk.line.shorts": "Voice-over", "mk.line.lecture": "Teacher says", "mk.slideText": "Slide text (first line = title)", "mk.visual": "Shot description", "mk.visualHint": "English works best", "mk.regen": "Remake", "mk.cost": "Left to spend <b>{n}</b> credits", "mk.costAll": "(total {n})", "mk.needVisual": "Some scenes have no shot description.", "mk.needLine": "Write at least one line for the teacher.", "mk.allDone": "All scenes are ready. Finish below.", "mk.sent": "Started. Each scene shows up as soon as it's done.", "mk.waitSlot": "You're at the limit of jobs running at once. The rest will be sent automatically…", "mk.waitAll": "{a}/{b} scenes done. You can finish when all are done.", "mk.comicMake": "Finish the comic (free)", "mk.drawing": "Adding speech bubbles…", "mk.drawFail": "Couldn't load the pictures. Try again in a moment.", "mk.recompose": "Join again", "mk.composing": "Joining into one video… (usually under a minute)", "mk.compose": "Join into one video ({n} credits)", "mk.preview": "Preview in order", "mk.preparing": "Preparing…", "mk.composeFail": "Couldn't start joining. Please try again.", "mk.slideN": "Drawing slide {a}/{b}", "err.plan_failed": "AI planning failed. No credits were used. Please try again."});
+Object.assign(I18N.ja,{"nav.make": "ソリューション", "tile.make": "AIドラマ・漫画・ショート・講義を完成まで", "mk.title": "ソリューション：テーマを書くだけで完成まで", "mk.sub": "AIが企画してシーンに分け、それぞれ作って1本の動画や漫画にまとめます。シーンごとに直したり作り直したりできます。", "mk.recipes": "レシピから作る", "mk.recipesSub": "Vibe Studioが用意したレシピです。名前やセリフを変えればあなたの作品に。", "mk.mine": "マイプロジェクト", "mk.k.drama": "AIドラマ", "mk.k.comic": "漫画・ウェブトゥーン", "mk.k.shorts": "ショート・リール", "mk.k.lecture": "講義動画", "mk.d.drama": "あらすじ1行 → セリフ入りのシーン → 1話のエピソード", "mk.d.comic": "4コマ・縦読み・インスタのカルーセル。吹き出しの文字もきれい", "mk.d.shorts": "縦のシーン＋ナレーション＋BGMで15〜30秒の動画に", "mk.d.lecture": "スライド＋AI音声の講義。社内研修・オンライン講座・解説動画", "mk.est": "例 約{n}クレジット", "mk.start": "はじめる", "mk.rcReady": "シーン準備済み・約{n}クレジット", "mk.rcPlan": "AI企画から（1クレジット）", "mk.untitled": "無題", "mk.confirmDel": "このプロジェクトを削除しますか？（作った結果はジョブに残ります）", "mk.back": "ソリューション", "mk.s1": "企画", "mk.ptitle": "タイトル", "mk.topic": "テーマ・あらすじ", "mk.ph.drama": "例）深夜のコンビニ店員と毎晩来る不思議な客。最後にどんでん返し", "mk.ph.comic": "例）月曜の朝、アラームを止めて二度寝する会社員", "mk.ph.shorts": "例）近所のパン屋の塩パンを紹介する15秒ショート", "mk.ph.lecture": "例）新入社員向け、仕事のメールの書き方5分講座", "mk.plan": "AIでシーンに分ける（1クレジット）", "mk.manual": "自分で書く", "mk.s2": "シーン", "mk.s2h.drama": "シーンごとにセリフと画面の説明を直せます。セリフは動画の人物が話します。", "mk.s2h.comic": "吹き出しのセリフと絵の説明を直してください。文字は最後にきれいに載せます。", "mk.s2h.shorts": "最初のシーンがフック。ナレーションは1つの声で続けて読みます。", "mk.s2h.lecture": "スライドの文（1行目はタイトル）と講師が話す内容を書きます。デザイン背景なら画像生成の費用はかかりません。", "mk.addScene": "シーン追加", "mk.genAll": "すべて作る", "mk.s3": "完成", "mk.style": "画風", "mk.aspect": "画面比", "mk.layout": "形式", "mk.count": "シーン数", "mk.cuts": "", "mk.st.cinematic": "シネマティック", "mk.st.kdrama": "韓国ドラマ", "mk.st.anime": "アニメ", "mk.st.noir": "ノワール", "mk.st.webtoon": "ウェブトゥーン", "mk.st.manga": "白黒マンガ", "mk.st.ghibli": "水彩アニメ", "mk.st.cartoon": "かわいいカートゥーン", "mk.st.product": "商品広告", "mk.st.vlog": "Vlog", "mk.st.clean": "すっきりイラスト", "mk.st.whiteboard": "ホワイトボード", "mk.st.3d": "3D", "mk.st.photo": "写真", "mk.lay.4cut": "4コマ（格子）", "mk.lay.webtoon": "縦読み", "mk.lay.carousel": "インスタ カルーセル", "mk.bg": "スライド背景", "mk.bg.plain": "デザイン背景（無料）", "mk.bg.ai": "AI画像背景（1枚4）", "mk.narr": "AIナレーション", "mk.music": "BGM", "mk.on": "入れる", "mk.off": "なし", "mk.voice": "声", "mk.char": "主人公キャラクター", "mk.charHint": "写真付きのキャラを選ぶと全シーンで同じ顔になります", "mk.charNone": "選ばない", "mk.needTopic": "先にテーマを書いてください。", "mk.replace": "今のシーンをAI企画で置き換えますか？", "mk.planning": "AIがシーンに分けています…（10〜30秒）", "mk.planned": "{n}個のシーンを作りました。直してから「すべて作る」を押してください。", "mk.slideAuto": "スライドは完成のときに自動で描きます", "mk.notYet": "まだ作っていません", "mk.noScenes": "上でAIでシーンに分けるか「自分で書く」を押してください。", "mk.line.drama": "セリフ", "mk.line.comic": "吹き出し", "mk.line.shorts": "ナレーション", "mk.line.lecture": "講師のことば", "mk.slideText": "スライドの文（1行目＝タイトル）", "mk.visual": "画面の説明", "mk.visualHint": "英語だとより正確です", "mk.regen": "作り直す", "mk.cost": "残りの費用 <b>{n}</b> クレジット", "mk.costAll": "（合計 {n}）", "mk.needVisual": "画面の説明が空のシーンがあります。", "mk.needLine": "講師のことばを1行以上書いてください。", "mk.allDone": "すべてのシーンができました。下で完成させてください。", "mk.sent": "生成を始めました。終わったシーンから表示します。", "mk.waitSlot": "同時に作れる数の上限です。1つ終わると自動で続けて送ります…", "mk.waitAll": "シーン {a}/{b} 完了。すべて終わると完成できます。", "mk.comicMake": "漫画を完成させる（無料）", "mk.drawing": "吹き出しを載せています…", "mk.drawFail": "画像を読み込めませんでした。少し待ってからもう一度。", "mk.recompose": "もう一度まとめる", "mk.composing": "1本にまとめています…（通常1分以内）", "mk.compose": "1本にまとめる（{n}クレジット）", "mk.preview": "続けてプレビュー", "mk.preparing": "準備中…", "mk.composeFail": "まとめ処理を始められませんでした。もう一度押してください。", "mk.slideN": "スライドを描いています {a}/{b}", "err.plan_failed": "AI企画に失敗しました。クレジットは使われていません。もう一度押してください。"});
+Object.assign(MODEL_T.en,{'compose':['Join video','Join scenes, slides, voice and music into one MP4']});Object.assign(MODEL_T.ja,{'compose':['動画をまとめる','シーン・スライド・音声・音楽を1本のMP4に']});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1063,7 +1106,7 @@ function route(){
   $$('.nav a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#/'+r?'page':'false');});
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
-  ({'':viewHome,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
+  ({'':viewHome,make:viewMake,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
     characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,settings:viewSettings,connect:viewConnect,admin:viewAdmin})[r](v);
   window.scrollTo(0,0);
 }
@@ -1288,7 +1331,7 @@ var EXAMPLES={
     ja:[['商品広告','@Image1 のコスメを持った女性が朝日の差すバスルームで微笑み、カメラに商品を見せる。やわらかいクローズアップ。'],['同じ人物で','@Image1 の人物が街を歩き、カメラに笑いかける。自然な手持ち撮影。']]}
 };
 function viewStudio(kind,v){
-  var all=(catalog||[]).filter(function(m){return m.kind===kind;}),list=all,pick=null;
+  var all=(catalog||[]).filter(function(m){return m.kind===kind&&!m.hidden;}),list=all,pick=null;
   var vmode=kind==='video'?(ls('vstudio.vmode')||'t2v'):null;
   if(kind==='video'){
     var hm=handoff&&handoff.model&&BY[handoff.model];
@@ -1441,6 +1484,7 @@ function viewHome(v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   v.appendChild(root);
   $('.showslot',root).replaceWith(showcase());
+  $('.tiles',root).before(solStrip());
   root.appendChild(bigFooter());
   var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'}}};
   var ta=$('textarea',root),note=$('.note',root),preset=null;
@@ -1477,6 +1521,392 @@ function viewHome(v){
   var grid=$('.grid',root);
   function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?t('home.empty'):t('home.emptyOut'));paintPresets();paintKind();return true;}
   paint();refreshers.push(paint);
+}
+
+// ── 화면: 솔루션 메이커 (AI 드라마 · 만화 · 쇼츠·릴스 · 강의) ───────────────────
+// 주제 → AI 기획(장면 나누기) → 장면별 생성 → 완성(만화는 브라우저에서 합치고, 영상은 FFmpeg compose로 MP4 한 편)
+var SOL_ORDER=['drama','comic','shorts','lecture'];
+var SOLS={
+  drama:{icon:'🎬',n:[3,4,6,8],def:{aspect:'16:9',n:4,style:'cinematic'},aspects:['16:9','9:16'],styles:['cinematic','kdrama','anime','noir']},
+  comic:{icon:'💬',n:[1,2,4,6,8],def:{layout:'4cut',n:4,style:'webtoon'},layouts:['4cut','webtoon','carousel'],styles:['webtoon','manga','ghibli','cartoon']},
+  shorts:{icon:'📱',n:[3,4,5,6],def:{aspect:'9:16',n:4,style:'cinematic',narr:true,music:true},aspects:['9:16','1:1'],styles:['cinematic','product','vlog','anime']},
+  lecture:{icon:'🎓',n:[3,4,5,6,8,10],def:{aspect:'16:9',n:5,style:'clean',bg:'plain',narr:true},aspects:['16:9','9:16'],styles:['clean','whiteboard','3d','photo']}
+};
+var STYLE_P={cinematic:'cinematic film look, natural light, shallow depth of field',kdrama:'Korean drama look, soft warm lighting, emotional close-ups',
+  anime:'high quality anime style, clean line art, vibrant colors',noir:'moody noir style, high contrast, rain and neon reflections',
+  webtoon:'Korean webtoon style, clean line art, flat soft colors, expressive faces',manga:'black and white manga style, screentone shading, dynamic panel composition',
+  ghibli:'warm hand-painted watercolor animation style, cozy details',cartoon:'cute simple cartoon style, thick outlines, bright flat colors',
+  product:'premium commercial look, glossy studio lighting',vlog:'natural handheld vlog look, bright daylight',
+  clean:'clean minimal flat illustration, soft pastel colors, lots of empty space',whiteboard:'hand-drawn whiteboard sketch, black marker on white',
+  '3d':'soft 3D render, clay style, soft global illumination',photo:'clean stock photo style, soft focus background'};
+// 바로 따라 만들기: 장면까지 들어 있는 레시피(무료로 바로 생성) + 주제만 있는 레시피(AI 기획 1크레딧)
+var RECIPES=[
+  {id:'night',kind:'drama',o:{aspect:'9:16',n:4,style:'kdrama'},
+   n:{ko:'편의점 야간 알바',en:'Night shift at the store',ja:'コンビニ夜勤'},
+   topic:{ko:'새벽 3시 편의점 야간 알바생에게 매일 같은 시간에 오는 이상한 손님. 알고 보니 길 잃은 고양이를 찾던 할머니였다.',en:'A strange customer visits a convenience store clerk at 3 a.m. every night. She turns out to be a grandmother looking for her lost cat.',ja:'毎晩午前3時にコンビニに来る不思議な客。実は迷子の猫を探すおばあさんだった。'},
+   sc:[['A tired young convenience store clerk in a green vest behind the counter at 3 a.m., fluorescent light, empty store, slow push-in',{ko:'오늘도 그 손님 오려나…',en:'Will she come again tonight...',ja:'今夜もあのお客さん来るかな…'}],
+    ['The automatic door slides open, an elderly woman in a long coat walks in slowly holding a flashlight, the clerk looks up surprised',{ko:'어서 오세요… 또 오셨네요.',en:'Welcome... you came again.',ja:'いらっしゃいませ…また来ましたね。'}],
+    ['Close-up of the elderly woman showing a worn photo of an orange cat to the clerk, warm emotional light',{ko:'우리 나비, 혹시 못 봤어요?',en:'Have you seen my cat, Nabi?',ja:'うちのナビ、見ませんでしたか？'}],
+    ['Outside the store at dawn, an orange cat sits on a bench, the clerk and the elderly woman smile, soft sunrise light, wide shot',{ko:'나비야! 여기 있었구나.',en:'Nabi! There you are.',ja:'ナビ！ここにいたのね。'}]]},
+  {id:'office',kind:'drama',o:{aspect:'16:9',n:4,style:'cinematic'},n:{ko:'첫 출근 날',en:'First day at work',ja:'初出勤の日'},
+   topic:{ko:'신입 사원의 첫 출근 날, 실수투성이지만 따뜻한 선배 덕분에 하루를 버티는 이야기',en:'A new hire\'s clumsy first day at the office, saved by a kind senior colleague',ja:'新入社員の失敗だらけの初出勤日、やさしい先輩のおかげで乗り切る話'}},
+  {id:'monday',kind:'comic',o:{layout:'4cut',n:4,style:'webtoon'},n:{ko:'월요병 4컷',en:'Monday blues 4-panel',ja:'月曜病4コマ'},
+   topic:{ko:'월요일 아침 알람을 끄고 다시 잠든 직장인의 4컷 만화',en:'A 4-panel comic about an office worker who turns off the Monday alarm and falls back asleep',ja:'月曜の朝、アラームを止めて二度寝する会社員の4コマ'},
+   sc:[['A sleepy young office worker in pajamas in bed, alarm clock ringing 7:00, morning light, top-down view',{ko:'5분만… 딱 5분만…',en:'Five more minutes...',ja:'あと5分だけ…'}],
+    ['The same office worker sleeping happily, hugging a pillow, little sparkles of peaceful dreams',{ko:'(행복)',en:'(bliss)',ja:'（しあわせ）'}],
+    ['The same office worker sitting up in shock looking at the clock showing 8:50, sweat drops, dramatic expression',{ko:'8시 50분?!',en:'8:50?!',ja:'8時50分！？'}],
+    ['The same office worker running down the street with toast in mouth, tie flying, speed lines',{ko:'월요일 미워!!',en:'I hate Mondays!!',ja:'月曜日きらい！！'}]]},
+  {id:'diet',kind:'comic',o:{layout:'webtoon',n:4,style:'cartoon'},n:{ko:'다이어트 1일차',en:'Diet day 1',ja:'ダイエット1日目'},
+   topic:{ko:'다이어트 첫날 야식의 유혹에 무너지는 귀여운 고양이 캐릭터',en:'A cute cat character who gives in to a midnight snack on diet day 1',ja:'ダイエット初日に夜食の誘惑に負けるかわいい猫キャラ'}},
+  {id:'cafe',kind:'shorts',o:{aspect:'9:16',n:4,style:'product'},n:{ko:'동네 카페 홍보 쇼츠',en:'Local cafe promo short',ja:'街のカフェ紹介ショート'},
+   topic:{ko:'골목 안 작은 카페의 시그니처 딸기 라떼를 소개하는 15초 쇼츠',en:'A 15-second short introducing the signature strawberry latte of a small alley cafe',ja:'路地裏の小さなカフェの看板いちごラテを紹介する15秒ショート'},
+   sc:[['Extreme close-up of fresh strawberry milk being poured into a glass with ice, slow motion splash, bright pink, vertical',{ko:'이 골목에 숨은 맛집, 알고 계셨어요?',en:'Did you know about this hidden gem?',ja:'この路地の隠れた名店、知ってました？'}],
+    ['A cozy small cafe in a narrow alley, warm lights, plants by the window, handheld walk-in shot, vertical',{ko:'골목 끝 작은 카페',en:'A tiny cafe at the end of the alley',ja:'路地の奥の小さなカフェ'}],
+    ['A barista topping a strawberry latte with whipped cream and fresh strawberry slices, close-up, vertical',{ko:'직접 만든 딸기청으로 만든 시그니처 라떼',en:'Our signature latte with homemade strawberry syrup',ja:'自家製いちごシロップの看板ラテ'}],
+    ['A smiling young woman holding the strawberry latte up to the camera by the window, soft daylight, vertical',{ko:'오늘 퇴근길에 들러 보세요!',en:'Stop by on your way home today!',ja:'今日の帰りに寄ってみて！'}]]},
+  {id:'tips',kind:'shorts',o:{aspect:'9:16',n:4,style:'vlog'},n:{ko:'정보형 쇼츠: 아침 루틴 3가지',en:'Tips short: 3 morning habits',ja:'情報ショート：朝の習慣3つ'},
+   topic:{ko:'하루가 바뀌는 아침 습관 3가지를 알려 주는 정보형 쇼츠',en:'An informative short sharing 3 morning habits that change your day',ja:'一日が変わる朝の習慣3つを紹介する情報ショート'}},
+  {id:'ai101',kind:'lecture',o:{aspect:'16:9',n:4,style:'clean',bg:'plain'},n:{ko:'3분 강의: 생성형 AI란?',en:'3-min lecture: What is generative AI?',ja:'3分講義：生成AIとは？'},
+   topic:{ko:'생성형 AI가 무엇인지 처음 듣는 사람에게 설명하는 짧은 강의',en:'A short lecture explaining generative AI to complete beginners',ja:'生成AIを初めて聞く人向けの短い講義'},
+   sc:[['Abstract friendly illustration of a glowing brain made of soft shapes',{ko:'안녕하세요! 오늘은 요즘 어디서나 들리는 생성형 AI가 무엇인지 3분 만에 알아보겠습니다.',en:'Hi! In three minutes, let\'s learn what generative AI really is.',ja:'こんにちは！今日は話題の生成AIとは何か、3分で見ていきましょう。'},{ko:'생성형 AI란?\n새로운 것을 만들어 내는 AI\n글 · 그림 · 영상 · 음성',en:'What is generative AI?\nAI that creates new things\nText · images · video · voice',ja:'生成AIとは？\n新しいものを作り出すAI\n文章・画像・動画・音声'}],
+    ['Illustration of many books and pictures flowing into a computer',{ko:'생성형 AI는 엄청나게 많은 글과 그림을 보고 배운 다음, 그 패턴을 이용해 세상에 없던 새 결과물을 만들어 냅니다.',en:'Generative AI learns patterns from huge amounts of text and images, then uses them to create brand-new results.',ja:'生成AIは大量の文章や画像からパターンを学び、それを使ってこれまでにない新しいものを作ります。'},{ko:'어떻게 만들까?\n많은 자료로 패턴을 배움\n배운 패턴으로 새로 생성',en:'How does it work?\nLearns patterns from data\nCreates something new',ja:'どうやって作る？\n大量のデータで学習\n学んだパターンで生成'}],
+    ['Illustration of a laptop showing a chat window, a picture and a video player',{ko:'예를 들어 문장 하나만 쓰면 블로그 글, 광고 이미지, 짧은 영상까지 몇 초 만에 받아 볼 수 있어요.',en:'For example, one sentence can turn into a blog post, an ad image or a short video in seconds.',ja:'たとえば一文書くだけで、ブログ記事や広告画像、短い動画まで数秒でできます。'},{ko:'무엇을 할 수 있나?\n글쓰기 · 이미지 · 영상\n몇 초 만에 결과',en:'What can it do?\nWriting · images · video\nResults in seconds',ja:'何ができる？\n文章・画像・動画\n数秒で結果'}],
+    ['Illustration of a person checking a document with a magnifying glass and a checklist',{ko:'다만 AI가 틀린 내용을 그럴듯하게 말할 수도 있으니, 중요한 정보는 꼭 직접 확인하세요. 오늘 강의는 여기까지입니다!',en:'But AI can sound confident and still be wrong, so always double-check important facts. That\'s it for today!',ja:'ただしAIはもっともらしく間違えることもあるので、大事な情報は必ず確認しましょう。今日はここまで！'},{ko:'꼭 기억하세요\n틀릴 수 있다\n중요한 건 직접 확인',en:'Remember\nAI can be wrong\nDouble-check facts',ja:'覚えておこう\nAIも間違える\n大事なことは確認'}]]},
+  {id:'excel',kind:'lecture',o:{aspect:'16:9',n:5,style:'clean',bg:'plain'},n:{ko:'사내 교육: 엑셀 단축키 5가지',en:'Training: 5 Excel shortcuts',ja:'社内研修：Excelショートカット5選'},
+   topic:{ko:'신입 사원 교육용, 업무 시간을 줄여 주는 엑셀 단축키 5가지',en:'5 Excel shortcuts that save time, for new employee training',ja:'新入社員研修向け、作業時間を減らすExcelショートカット5選'}}
+];
+function rcText(o){return o?(o[LANG]||o.en||o.ko||''):'';}
+function projKey(){return 'vstudio.projects.'+(session&&session.user?session.user.id:'guest');}
+function getProjects(){return ls(projKey())||[];}
+function saveProject(p){p.updated=Date.now();var a=getProjects().filter(function(x){return x.id!==p.id;});a.unshift(p);ls(projKey(),a.slice(0,30));}
+function newProject(kind,rc){
+  var s=SOLS[kind],p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind:kind,title:'',topic:'',jobs:{},scenes:[],music:''};
+  Object.keys(s.def).forEach(function(k){p[k]=s.def[k];});
+  if(rc){Object.keys(rc.o||{}).forEach(function(k){p[k]=rc.o[k];});p.title=rcText(rc.n);p.topic=rcText(rc.topic);
+    if(rc.sc)p.scenes=rc.sc.map(function(x){return {v:x[0],l:rcText(x[1]),t:rcText(x[2])};});}
+  return p;
+}
+function jobById(id){if(!id)return null;for(var i=0;i<jobs.length;i++)if(jobs[i].id===id)return jobs[i];return null;}
+function jobUrl(id){var j=jobById(id);return j&&j.status==='COMPLETED'&&j.output?j.output.url:null;}
+function jobDone(id){return !!jobUrl(id);}
+function jobFailed(id){var j=jobById(id);return !!(j&&j.status==='FAILED');}
+function jobBusy(id){var j=jobById(id);return !!(j&&(j.status==='IN_QUEUE'||j.status==='IN_PROGRESS'));}
+
+// 장면 하나에서 만들 작업 목록 [key, model, params]
+function sceneTasks(p,i){
+  var sc=p.scenes[i],ch=p.char||null,st=STYLE_P[p.style]||'',out=[];
+  var who=ch&&ch.description?' Main character: '+ch.description+'.':'';
+  if(p.kind==='comic'){
+    var asp=p.layout==='4cut'?'1:1':'3:4';
+    if(ch&&ch.image_url)out.push(['s'+i,'image-edit',{image:ch.image_url,prompt:'Same character as in the image. '+sc.v+'. '+st+'. No text, no speech bubbles.'}]);
+    else out.push(['s'+i,'seedream',{prompt:sc.v+'.'+who+' '+st+'. Comic panel, no text, no speech bubbles, no letters.',aspect:asp}]);
+  }else if(p.kind==='drama'){
+    var say=sc.l?' The character says: "'+sc.l+'"':'';
+    if(ch&&ch.image_url)out.push(['s'+i,'seedance-ref',{image:ch.image_url,prompt:'@Image1 '+sc.v+'. '+st+'.'+say,aspect:p.aspect,duration:5,resolution:'480p'}]);
+    else out.push(['s'+i,'seedance-fast',{prompt:sc.v+'.'+who+' '+st+'.'+say,aspect:p.aspect,duration:5,resolution:'480p'}]);
+  }else if(p.kind==='shorts'){
+    out.push(['s'+i,'seedance-fast',{prompt:sc.v+'.'+who+' '+st+'. Vertical short-form video, no text.',aspect:p.aspect,duration:5,resolution:'480p'}]);
+  }else if(p.kind==='lecture'&&p.bg==='ai'){
+    out.push(['s'+i,'flux-dev',{prompt:sc.v+'. '+st+'. Presentation slide background, no text, no letters, calm composition.',aspect:p.aspect==='9:16'?'9:16':'16:9'}]);
+  }
+  return out;
+}
+function narrText(p){return p.scenes.map(function(s){return (s.l||'').trim();}).filter(Boolean).join('\n');}
+function projTasks(p){
+  var out=[];p.scenes.forEach(function(_,i){out=out.concat(sceneTasks(p,i));});
+  if((p.kind==='shorts'&&p.narr)||p.kind==='lecture'){var tx=narrText(p);if(tx&&(p.kind==='shorts'||p.narr))out.push(['narr','tts',{text:tx.slice(0,5000),voice:p.voice||'Calm_Woman',speed:1}]);}
+  if((p.kind==='shorts'||p.kind==='drama')&&p.music){out.push(['music','music',{prompt:p.musicPrompt||'gentle upbeat background music for a short video',seconds:p.scenes.length*5>30?47:30}]);}
+  return out;
+}
+function taskCost(tk){var m=BY[tk[1]];return m?costOf(m,tk[2]):0;}
+function projCost(p,onlyTodo){return projTasks(p).filter(function(tk){return !onlyTodo||!(jobDone(p.jobs[tk[0]])||jobBusy(p.jobs[tk[0]]));}).reduce(function(a,tk){return a+taskCost(tk);},0);}
+
+function viewMake(v){
+  var parts=location.hash.replace(/^#\/?/,'').split('?')[0].split('/'),kind=parts[1],pid=parts[2];
+  if(kind&&SOLS[kind])return makeEditor(v,kind,pid);
+  var root=h('<div class="mk"><section class="hero mk-hero"><h2>'+t('mk.title')+'</h2><p>'+t('mk.sub')+'</p></section>'+
+    '<div class="mk-sols"></div><section class="panel mk-sec"><h2>'+t('mk.recipes')+'</h2><p class="mut">'+t('mk.recipesSub')+'</p><div class="mk-recipes"></div></section>'+
+    '<section class="panel mk-sec mk-mine" hidden><h2>'+t('mk.mine')+'</h2><div class="mk-list"></div></section></div>');
+  v.appendChild(root);
+  SOL_ORDER.forEach(function(k){var s=SOLS[k],ex=newProject(k,RECIPES.filter(function(r){return r.kind===k&&r.sc;})[0]);
+    var c=h('<a class="panel mk-sol" href="#/make/'+k+'"><span class="mk-ico" aria-hidden="true">'+s.icon+'</span><b>'+t('mk.k.'+k)+'</b><span>'+t('mk.d.'+k)+'</span>'+
+      '<em>'+t('mk.est',{n:num(projCost(ex))})+'</em><i>'+t('mk.start')+' →</i></a>');
+    $('.mk-sols',root).appendChild(c);});
+  RECIPES.forEach(function(rc){var p=newProject(rc.kind,rc);
+    var b=h('<button type="button" class="mk-rc"><small>'+SOLS[rc.kind].icon+' '+t('mk.k.'+rc.kind)+'</small><b>'+esc(rcText(rc.n))+'</b><span>'+esc(rcText(rc.topic))+'</span>'+
+      '<em>'+(rc.sc?t('mk.rcReady',{n:num(projCost(p))}):t('mk.rcPlan'))+'</em></button>');
+    b.onclick=function(){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;};
+    $('.mk-recipes',root).appendChild(b);});
+  var mine=getProjects();
+  if(mine.length){$('.mk-mine',root).hidden=false;mine.forEach(function(p){
+    var e=h('<div class="mk-item"><a href="#/make/'+p.kind+'/'+p.id+'"><small>'+SOLS[p.kind].icon+' '+t('mk.k.'+p.kind)+' · '+ago(new Date(p.updated||Date.now()).toISOString())+'</small><b>'+esc(p.title||p.topic.slice(0,40)||t('mk.untitled'))+'</b></a>'+
+      '<button type="button" class="btn ghost" aria-label="'+esc(t('job.delete'))+'">×</button></div>');
+    $('button',e).onclick=function(){if(!confirm(t('mk.confirmDel')))return;ls(projKey(),getProjects().filter(function(x){return x.id!==p.id;}));e.remove();};
+    $('.mk-list',root).appendChild(e);});}
+  root.appendChild(bigFooter());
+}
+
+function makeEditor(v,kind,pid){
+  var S=SOLS[kind],p=null;
+  if(pid)p=getProjects().filter(function(x){return x.id===pid&&x.kind===kind;})[0]||null;
+  if(pid&&!p){location.replace('#/make/'+kind);return;}
+  if(!p)p=newProject(kind);
+  var saveT=null;function save(){clearTimeout(saveT);saveT=setTimeout(function(){if(p.topic||p.scenes.length){saveProject(p);if(location.hash!=='#/make/'+kind+'/'+p.id)history.replaceState(null,'','#/make/'+kind+'/'+p.id);}},300);}
+  var root=h('<div class="mk mk-ed">'+
+    '<div class="mk-top"><a class="btn ghost" href="#/make">← '+t('mk.back')+'</a><h2>'+S.icon+' '+t('mk.k.'+kind)+'</h2></div>'+
+    '<section class="panel mk-sec"><h3><span class="mk-n">1</span>'+t('mk.s1')+'</h3>'+
+      '<div class="sec"><div class="lbl"><label for="mkTitle">'+t('mk.ptitle')+'</label></div><input type="text" id="mkTitle" maxlength="100"></div>'+
+      '<div class="sec"><div class="lbl"><label for="mkTopic">'+t('mk.topic')+'</label></div><textarea id="mkTopic" maxlength="2000" placeholder="'+esc(t('mk.ph.'+kind))+'"></textarea></div>'+
+      '<div class="mk-opts"></div>'+
+      '<div class="mk-row"><button type="button" class="go mk-plan">'+t('mk.plan')+'</button><button type="button" class="btn mk-add">'+t('mk.manual')+'</button></div>'+
+      '<div class="note mk-pnote" role="status"></div></section>'+
+    '<section class="panel mk-sec"><h3><span class="mk-n">2</span>'+t('mk.s2')+'</h3><p class="mut">'+t('mk.s2h.'+kind)+'</p><div class="mk-scenes"></div>'+
+      '<div class="mk-row"><button type="button" class="btn mk-add2">+ '+t('mk.addScene')+'</button><span class="sp"></span><span class="cost mk-cost"></span><button type="button" class="go mk-gen">'+t('mk.genAll')+'</button></div>'+
+      '<div class="note mk-gnote" role="status"></div></section>'+
+    '<section class="panel mk-sec"><h3><span class="mk-n">3</span>'+t('mk.s3')+'</h3><div class="mk-final"></div><div class="note mk-fnote" role="status"></div></section></div>');
+  v.appendChild(root);
+  var pnote=$('.mk-pnote',root),gnote=$('.mk-gnote',root),fnote=$('.mk-fnote',root);
+  $('#mkTitle',root).value=p.title||'';$('#mkTopic',root).value=p.topic||'';
+  $('#mkTitle',root).oninput=function(){p.title=this.value;save();};
+  $('#mkTopic',root).oninput=function(){p.topic=this.value;save();};
+
+  // 옵션: 그림체 · 화면비/레이아웃 · 장면 수 · 캐릭터 · (강의) 배경 · 나레이션 · 음악
+  function chips(label,key,opts,lab,after){
+    var s=h('<div class="sec"><div class="lbl">'+label+'</div><div class="chips"></div></div>');
+    opts.forEach(function(o){var b=h('<button type="button" class="chip">'+esc(lab?lab(o):o)+'</button>');b.setAttribute('aria-pressed',String(p[key]===o));
+      b.onclick=function(){p[key]=o;$$('.chip',s).forEach(function(c){c.setAttribute('aria-pressed',String(c===b));});save();if(after)after();paintScenes();paintFinal();};$('.chips',s).appendChild(b);});
+    return s;
+  }
+  var ob=$('.mk-opts',root);
+  ob.appendChild(chips(t('mk.style'),'style',S.styles,function(o){return t('mk.st.'+o);}));
+  if(S.aspects)ob.appendChild(chips(t('mk.aspect'),'aspect',S.aspects));
+  if(S.layouts)ob.appendChild(chips(t('mk.layout'),'layout',S.layouts,function(o){return t('mk.lay.'+o);}));
+  ob.appendChild(chips(t('mk.count'),'n',S.n,function(o){return o+t('mk.cuts');}));
+  if(kind==='lecture'){ob.appendChild(chips(t('mk.bg'),'bg',['plain','ai'],function(o){return t('mk.bg.'+o);}));}
+  if(kind==='shorts'||kind==='lecture'){ob.appendChild(chips(t('mk.narr'),'narr',[true,false],function(o){return o?t('mk.on'):t('mk.off');}));}
+  if(kind==='shorts'||kind==='drama'){ob.appendChild(chips(t('mk.music'),'music',[true,false],function(o){return o?t('mk.on'):t('mk.off');}));}
+  if(kind==='shorts'||kind==='lecture'){var tm=BY.tts,vf=tm&&tm.fields.filter(function(f){return f.key==='voice';})[0];
+    if(vf)ob.appendChild(chips(t('mk.voice'),'voice',vf.options,function(o){return String(o).replace(/_/g,' ');}));if(!p.voice)p.voice='Calm_Woman';}
+  if(kind!=='lecture'){
+    var cs=h('<div class="sec"><div class="lbl"><label for="mkChar">'+t('mk.char')+'</label><small>'+t('mk.charHint')+'</small></div><select class="pick" id="mkChar"><option value="">'+t('mk.charNone')+'</option></select></div>');
+    ob.appendChild(cs);var sel=$('select',cs);
+    var fillChars=function(){(characters||[]).forEach(function(c){var o=document.createElement('option');o.value=c.id;o.textContent=c.name+(c.image_url?' 🖼':'');sel.appendChild(o);});
+      if(p.char)sel.value=p.char.id;};
+    if(characters)fillChars();else if(session)rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=r||[];fillChars();}).catch(function(){});
+    sel.onchange=function(){var c=(characters||[]).filter(function(x){return String(x.id)===sel.value;})[0];p.char=c?{id:c.id,name:c.name,description:c.description,image_url:c.image_url}:null;save();paintScenes();};
+  }
+
+  // AI 기획
+  $('.mk-plan',root).onclick=function(){
+    if(!session){openLogin(t('login.needGen'));return;}
+    if(!p.topic.trim()){pnote.textContent=t('mk.needTopic');$('#mkTopic',root).focus();return;}
+    if(p.scenes.some(function(s){return s.v;})&&!confirm(t('mk.replace')))return;
+    var b=this;b.disabled=true;pnote.textContent=t('mk.planning');
+    fn('studio',{action:'plan',kind:kind,topic:p.topic,scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description}).then(function(d){
+      setCredits(d.balance);p.scenes=d.plan.scenes.map(function(x){return {v:x.visual,l:x.line,t:x.text};});
+      if(d.plan.title&&!p.title){p.title=d.plan.title;$('#mkTitle',root).value=p.title;}
+      if(d.plan.music)p.musicPrompt=d.plan.music;p.jobs={};p.final=null;save();
+      pnote.textContent=t('mk.planned',{n:p.scenes.length});paintScenes();paintFinal();
+    }).catch(function(e){pnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')pnote.innerHTML=t('gen.short',{need:1,have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';})
+      .then(function(){b.disabled=false;});
+  };
+  function addScene(){p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var all=$$('.mk-scene textarea',root);if(all.length)all[all.length-1].focus();}
+  $('.mk-add',root).onclick=function(){if(!p.scenes.length)for(var i=0;i<p.n;i++)p.scenes.push({v:'',l:'',t:''});else p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var f=$('.mk-scene textarea',root);if(f)f.focus();};
+  $('.mk-add2',root).onclick=addScene;
+
+  // 장면 목록
+  var box=$('.mk-scenes',root);
+  function thumb(i){
+    var keys=sceneTasks(p,i).map(function(tk){return tk[0];}),id=keys.length?p.jobs[keys[0]]:null;
+    if(!keys.length)return kind==='lecture'?'<div class="mk-th mk-slide">'+t('mk.slideAuto')+'</div>':'';
+    var j=jobById(id);
+    if(!j)return '<div class="mk-th">'+t('mk.notYet')+'</div>';
+    if(j.status==='COMPLETED'&&j.output)return '<div class="mk-th">'+(j.output.type==='video'?'<video src="'+esc(j.output.url)+'" muted playsinline loop preload="metadata" controls></video>':'<img alt="" src="'+esc(j.output.url)+'">')+'</div>';
+    if(j.status==='FAILED')return '<div class="mk-th st-err">'+t('job.failed')+'<br>'+esc(errText(j.error)||'')+'</div>';
+    return '<div class="mk-th"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+'</span><div class="bar"><i></i></div></div>';
+  }
+  function paintScenes(){
+    box.innerHTML='';
+    if(!p.scenes.length){box.appendChild(h('<div class="empty">'+t('mk.noScenes')+'</div>'));}
+    p.scenes.forEach(function(sc,i){
+      var lineLbl=t('mk.line.'+kind);
+      var el=h('<div class="mk-scene"><div class="mk-idx">'+(i+1)+'</div><div class="mk-fields">'+
+        (kind==='lecture'?'<label>'+t('mk.slideText')+'<textarea data-k="t" maxlength="300" rows="3"></textarea></label>':'')+
+        '<label>'+lineLbl+'<textarea data-k="l" maxlength="400" rows="2"></textarea></label>'+
+        (kind!=='lecture'||p.bg==='ai'?'<label>'+t('mk.visual')+' <small>'+t('mk.visualHint')+'</small><textarea data-k="v" maxlength="1500" rows="2"></textarea></label>':'')+
+        '</div><div class="mk-side">'+thumb(i)+'<div class="mk-acts"><button type="button" class="btn" data-a="re">'+t('mk.regen')+'</button><button type="button" class="btn ghost" data-a="up" aria-label="up">↑</button><button type="button" class="btn ghost" data-a="del" aria-label="'+esc(t('job.delete'))+'">×</button></div></div></div>');
+      $$('textarea',el).forEach(function(ta){ta.value=sc[ta.dataset.k]||'';ta.oninput=function(){sc[ta.dataset.k]=ta.value;save();paintCost();};});
+      var re=$('[data-a="re"]',el);if(!sceneTasks(p,i).length)re.hidden=true;
+      re.onclick=function(){sceneTasks(p,i).forEach(function(tk){delete p.jobs[tk[0]];});p.final=null;save();pump([i]);};
+      $('[data-a="up"]',el).onclick=function(){if(!i)return;var x=p.scenes[i];p.scenes[i]=p.scenes[i-1];p.scenes[i-1]=x;var a=p.jobs['s'+i];p.jobs['s'+i]=p.jobs['s'+(i-1)];p.jobs['s'+(i-1)]=a;p.final=null;save();paintScenes();};
+      $('[data-a="del"]',el).onclick=function(){p.scenes.splice(i,1);var nj={};Object.keys(p.jobs).forEach(function(k){var m=k.match(/^s(\d+)$/);if(!m)nj[k]=p.jobs[k];else if(+m[1]<i)nj[k]=p.jobs[k];else if(+m[1]>i)nj['s'+(m[1]-1)]=p.jobs[k];});p.jobs=nj;p.final=null;save();paintScenes();paintFinal();};
+      box.appendChild(el);
+    });
+    paintCost();
+  }
+  function paintCost(){var all=projCost(p),todo=projCost(p,true);
+    $('.mk-cost',root).innerHTML=p.scenes.length?t('mk.cost',{n:num(todo)})+(todo!==all?' <small>'+t('mk.costAll',{n:num(all)})+'</small>':'')+' · '+afterText(todo):'';
+    $('.mk-gen',root).disabled=!p.scenes.length;}
+
+  // 생성 펌프: 동시 실행 한도(무료 2·결제 4)에 걸리면 잠시 뒤 이어서 제출
+  var pumping=false,retryT=null;
+  function pump(only){
+    if(!session){openLogin(t('login.needGen'));return;}
+    if(p.scenes.some(function(s,i){return (kind!=='lecture'||p.bg==='ai')&&!s.v.trim();})){gnote.textContent=t('mk.needVisual');return;}
+    if(kind==='lecture'&&p.narr&&!narrText(p)){gnote.textContent=t('mk.needLine');return;}
+    var list=projTasks(p).filter(function(tk){var id=p.jobs[tk[0]];return !(jobDone(id)||jobBusy(id))&&(!only||only.some(function(i){return tk[0]==='s'+i;}));});
+    var need=list.reduce(function(a,tk){return a+taskCost(tk);},0);
+    if(!list.length){gnote.textContent=t('mk.allDone');paintFinal();return;}
+    if(need>credits){gnote.innerHTML=t('gen.short',{need:num(need),have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';return;}
+    if(pumping)return;pumping=true;clearTimeout(retryT);
+    var k=0;gnote.textContent=t('gen.sending');
+    (function next(){
+      if(k>=list.length){pumping=false;gnote.textContent=t('mk.sent');paintScenes();return;}
+      var tk=list[k],m=BY[tk[1]];if(!m){k++;return next();}
+      fn('studio',{action:'generate',model:tk[1],params:tk[2]}).then(function(d){jobs.unshift(d.job);setCredits(d.balance);p.jobs[tk[0]]=d.job.id;p.final=null;save();k++;paintScenes();next();})
+        .catch(function(e){pumping=false;
+          if(e.code==='too_many_running'){gnote.textContent=t('mk.waitSlot');if(root.isConnected)retryT=setTimeout(function(){pump(only);},8000);paintScenes();return;}
+          gnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);loadCredits();paintScenes();});
+    })();
+  }
+  $('.mk-gen',root).onclick=function(){pump(null);};
+
+  // 완성 단계
+  var fbox=$('.mk-final',root);
+  function sceneUrls(){return p.scenes.map(function(_,i){return jobUrl(p.jobs['s'+i]);});}
+  function paintFinal(){
+    fbox.innerHTML='';
+    var tasks=projTasks(p),done=tasks.filter(function(tk){return jobDone(p.jobs[tk[0]]);}).length,total=tasks.length;
+    var ready=p.scenes.length&&done===total;
+    if(kind==='comic'){
+      if(!ready){fbox.appendChild(h('<p class="mut">'+t('mk.waitAll',{a:done,b:total})+'</p>'));return;}
+      var bt=h('<div class="mk-row"><button type="button" class="go">'+t('mk.comicMake')+'</button></div>');fbox.appendChild(bt);
+      $('button',bt).onclick=function(){fnote.textContent=t('mk.drawing');comicExport(p,sceneUrls()).then(function(files){fnote.textContent='';showFiles(files);}).catch(function(){fnote.textContent=t('mk.drawFail');});};
+      return;
+    }
+    if(p.final){var fj=jobById(p.final);
+      if(fj&&fj.status==='COMPLETED'&&fj.output){fbox.appendChild(h('<div class="mk-out"><video src="'+esc(fj.output.url)+'" controls playsinline preload="metadata"></video><div class="mk-row"><a class="go" href="'+esc(fj.output.url)+'" download target="_blank" rel="noopener">'+t('job.download')+'</a><button type="button" class="btn mk-sh">'+t('job.share')+'</button><button type="button" class="btn mk-again">'+t('mk.recompose')+'</button></div></div>'));
+        $('.mk-sh',fbox).onclick=function(){openShare({job:true,fileUrl:fj.output.url,text:t('sh.textJob')});};
+        $('.mk-again',fbox).onclick=function(){p.final=null;save();paintFinal();};return;}
+      if(fj&&(fj.status==='IN_QUEUE'||fj.status==='IN_PROGRESS')){fbox.appendChild(h('<p class="mut">'+t('mk.composing')+'</p>'));return;}
+      if(fj&&fj.status==='FAILED'){fbox.appendChild(h('<p class="st-err">'+t('job.failed')+' · '+esc(errText(fj.error)||'')+'</p>'));p.final=null;}
+    }
+    if(!ready){fbox.appendChild(h('<p class="mut">'+t('mk.waitAll',{a:done,b:total})+'</p>'));if(kind!=='lecture'||!total)return;}
+    if(kind==='lecture'&&!p.scenes.length)return;
+    var cm=BY.compose,cc=cm?costOf(cm,{}):2;
+    var b=h('<div class="mk-row"><button type="button" class="go">'+t('mk.compose',{n:cc})+'</button>'+(kind!=='lecture'?'<button type="button" class="btn mk-prev">'+t('mk.preview')+'</button>':'')+'</div>');fbox.appendChild(b);
+    if(!ready)$('.go',b).disabled=true;
+    var pv=$('.mk-prev',b);if(pv)pv.onclick=function(){previewSeq(fbox,sceneUrls().filter(Boolean));};
+    $('.go',b).onclick=function(){var btn=this;btn.disabled=true;fnote.textContent=t('mk.preparing');
+      composeTracks(p,fnote).then(function(tracks){return fn('studio',{action:'generate',model:'compose',params:{tracks:tracks}});})
+        .then(function(d){jobs.unshift(d.job);setCredits(d.balance);p.final=d.job.id;save();fnote.textContent='';paintFinal();})
+        .catch(function(e){btn.disabled=false;fnote.textContent=e&&e.code?errText(e.code):t('mk.composeFail');});};
+  }
+  function showFiles(files){
+    var g=h('<div class="mk-files"></div>');
+    files.forEach(function(f,i){var u=URL.createObjectURL(f.blob);
+      g.appendChild(h('<figure><img alt="" src="'+u+'"><figcaption><a class="btn" href="'+u+'" download="'+esc(f.name)+'">'+t('job.download')+(files.length>1?' '+(i+1):'')+'</a></figcaption></figure>'));});
+    fbox.appendChild(g);
+  }
+  paintScenes();paintFinal();
+  var last='';
+  function tick(){if(!root.isConnected)return false;
+    var sig=Object.keys(p.jobs).map(function(k){var j=jobById(p.jobs[k]);return k+(j?j.status:'');}).join()+(p.final?(jobById(p.final)||{}).status:'');
+    if(sig!==last){last=sig;paintScenes();paintFinal();}return true;}
+  refreshers.push(tick);
+}
+
+// 영상 순서대로 이어서 미리보기 (합치기 전에 흐름 확인)
+function previewSeq(box,urls){
+  var old=$('.mk-pv',box);if(old)old.remove();if(!urls.length)return;
+  var w=h('<div class="mk-out mk-pv"><video playsinline controls autoplay></video></div>'),vd=$('video',w),i=0;
+  vd.src=urls[0];vd.onended=function(){i++;if(i<urls.length){vd.src=urls[i];vd.play().catch(function(){});}};
+  box.appendChild(w);
+}
+function loadImg(url){return new Promise(function(ok,no){var im=new Image();im.crossOrigin='anonymous';im.onload=function(){ok(im);};im.onerror=no;
+  im.src=/^https?:/.test(url)?url+(url.indexOf('?')<0?'?':'&')+'cors=1':url;});}
+function audioSeconds(url){return new Promise(function(ok){var a=new Audio();a.preload='metadata';var done=function(x){a.onloadedmetadata=a.onerror=null;ok(x);};
+  a.onloadedmetadata=function(){done(isFinite(a.duration)&&a.duration>0?a.duration:0);};a.onerror=function(){done(0);};a.src=url;setTimeout(function(){done(0);},15000);});}
+function canvasBlob(c,type,q){return new Promise(function(ok,no){try{c.toBlob(function(b){b?ok(b):no(new Error('blob'));},type||'image/png',q);}catch(e){no(e);}});}
+function drawCover(g,im,x,y,w,hh){var r=Math.max(w/im.width,hh/im.height),sw=w/r,sh=hh/r;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,hh);}
+function wrapLines(g,text,maxW){var out=[];String(text||'').split('\n').forEach(function(par){var line='';
+  Array.from(par).forEach(function(ch){var tt=line+ch;if(g.measureText(tt).width>maxW&&line){var sp=line.lastIndexOf(' ');
+    if(sp>0&&/[A-Za-z]/.test(ch)){out.push(line.slice(0,sp));line=line.slice(sp+1)+ch;}else{out.push(line);line=ch.trim()?ch:'';}}else line=tt;});out.push(line);});return out;}
+function roundRect(g,x,y,w,hh,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+hh,r);g.arcTo(x+w,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function bubble(g,text,x,y,w,fs){
+  if(!text)return;var font=getComputedStyle(document.body).fontFamily;g.font='700 '+fs+'px '+font;
+  var lines=wrapLines(g,text,w-fs*1.6).slice(0,4),lh=fs*1.3,bw=Math.min(w,Math.max.apply(null,lines.map(function(l){return g.measureText(l).width;}))+fs*1.6),bh=lines.length*lh+fs*1.1;
+  g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=Math.max(2,fs/8);roundRect(g,x,y,bw,bh,fs*0.9);g.fill();g.stroke();
+  g.beginPath();g.moveTo(x+bw*0.25,y+bh-1);g.lineTo(x+bw*0.2,y+bh+fs*0.8);g.lineTo(x+bw*0.4,y+bh-1);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#111';g.textBaseline='top';lines.forEach(function(l,i){g.fillText(l,x+fs*0.8,y+fs*0.55+i*lh);});
+}
+// 만화: 4컷(2열 격자) · 세로 웹툰 · 인스타 캐러셀(4:5 여러 장)
+function comicExport(p,urls){
+  return Promise.all(urls.map(loadImg)).then(function(ims){
+    var font=getComputedStyle(document.body).fontFamily,files=[],title=p.title||'';
+    if(p.layout==='carousel'){
+      return Promise.all(ims.map(function(im,i){var c=document.createElement('canvas');c.width=1080;c.height=1350;var g=c.getContext('2d');
+        g.fillStyle='#fff';g.fillRect(0,0,1080,1350);drawCover(g,im,0,0,1080,1350);bubble(g,p.scenes[i].l,48,48,760,44);
+        return canvasBlob(c).then(function(b){return {blob:b,name:'comic-'+(i+1)+'.png'};});}));
+    }
+    var c=document.createElement('canvas'),g=c.getContext('2d'),pad=28,gap=18,head=title?90:pad;
+    if(p.layout==='webtoon'){var W=800,H=1067;c.width=W+pad*2;c.height=head+ims.length*(H+gap)-gap+pad;
+      g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      ims.forEach(function(im,i){var y=head+i*(H+gap);drawCover(g,im,pad,y,W,H);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(pad,y,W,H);bubble(g,p.scenes[i].l,pad+30,y+30,560,34);});
+    }else{var cols=ims.length>1?2:1,P=540,rows=Math.ceil(ims.length/cols);c.width=pad*2+cols*P+(cols-1)*gap;c.height=head+rows*(P+gap)-gap+pad;
+      g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      ims.forEach(function(im,i){var x=pad+(i%cols)*(P+gap),y=head+Math.floor(i/cols)*(P+gap);drawCover(g,im,x,y,P,P);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(x,y,P,P);bubble(g,p.scenes[i].l,x+20,y+20,400,26);});
+    }
+    if(title){g.fillStyle='#111';g.font='800 40px '+font;g.textBaseline='middle';g.fillText(title,pad,head/2+4);}
+    g.fillStyle='#999';g.font='500 16px '+font;g.textBaseline='bottom';g.fillText('Vibe Studio',c.width-pad-100,c.height-6);
+    return canvasBlob(c).then(function(b){files.push({blob:b,name:'comic.png'});return files;});
+  });
+}
+// 강의 슬라이드: 배경(단색 그라데이션 또는 AI 배경) + 제목 + 핵심 문장. 브라우저에서 그려 저장소에 올린다
+function renderSlide(p,i,bgImg){
+  var tall=p.aspect==='9:16',W=tall?1080:1920,H=tall?1920:1080,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
+  var font=getComputedStyle(document.body).fontFamily,pal=[['#14213d','#274c77'],['#2b2d42','#5c4d7d'],['#0b3d2e','#1f6f50'],['#3d1d3d','#7a3e65'],['#1b263b','#415a77']][i%5];
+  if(bgImg){drawCover(g,bgImg,0,0,W,H);g.fillStyle='rgba(8,10,14,.62)';g.fillRect(0,0,W,H);}
+  else{var gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,pal[0]);gr.addColorStop(1,pal[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.fillStyle='rgba(255,255,255,.06)';g.beginPath();g.arc(W*0.86,H*0.18,H*0.32,0,7);g.fill();}
+  var lines=String(p.scenes[i].t||p.scenes[i].l||'').split('\n').map(function(s){return s.trim();}).filter(Boolean),pad=tall?90:140,maxW=W-pad*2,y=tall?H*0.28:H*0.22;
+  g.textBaseline='top';g.fillStyle='#fff';
+  if(lines.length){var ts=tall?84:88;g.font='800 '+ts+'px '+font;wrapLines(g,lines[0],maxW).slice(0,3).forEach(function(l){g.fillText(l,pad,y);y+=ts*1.25;});
+    g.fillStyle='#ff4d3d';g.fillRect(pad,y+14,120,8);y+=tall?90:80;
+    var bs=tall?54:52;g.font='500 '+bs+'px '+font;g.fillStyle='rgba(255,255,255,.92)';
+    lines.slice(1,6).forEach(function(l){wrapLines(g,'•  '+l,maxW).slice(0,2).forEach(function(x){g.fillText(x,pad,y);y+=bs*1.45;});});}
+  g.font='500 30px '+font;g.fillStyle='rgba(255,255,255,.55)';g.textBaseline='bottom';
+  g.fillText((p.title?p.title+'  ·  ':'')+(i+1)+' / '+p.scenes.length,pad,H-50);
+  return canvasBlob(c,'image/jpeg',0.9).then(function(b){return new Promise(function(ok){var r=new FileReader();r.onload=function(){ok(r.result);};r.readAsDataURL(b);});});
+}
+function composeTracks(p,note){
+  var urls=p.scenes.map(function(_,i){return jobUrl(p.jobs['s'+i]);}),narr=jobUrl(p.jobs.narr),music=jobUrl(p.jobs.music);
+  if(p.kind==='lecture'){
+    var weights=p.scenes.map(function(s){return Math.max(25,(s.l||'').length);}),sum=weights.reduce(function(a,b){return a+b;},0);
+    return (narr?audioSeconds(narr):Promise.resolve(0)).then(function(sec){
+      var total=sec>0?sec*1000:p.scenes.length*6000,ts=0,kf=[],k=0;
+      return (function next(){
+        if(k>=p.scenes.length){var tr=[{type:'image',keyframes:kf}];if(narr)tr.push({type:'audio',keyframes:[{url:narr,timestamp:0,duration:Math.round(total)}]});return tr;}
+        note.textContent=t('mk.slideN',{a:k+1,b:p.scenes.length});
+        var i=k;return (urls[i]?loadImg(urls[i]).catch(function(){return null;}):Promise.resolve(null)).then(function(im){return renderSlide(p,i,im);})
+          .then(function(data){return fn('studio',{action:'upload',data:data});}).then(function(d){
+            var du=Math.max(2500,Math.round(total*weights[i]/sum));if(i===p.scenes.length-1)du=Math.max(2500,Math.round(total-ts));
+            kf.push({url:d.url,timestamp:Math.round(ts),duration:du});ts+=du;k++;return next();});
+      })();
+    });
+  }
+  var ts=0,kf=[];
+  p.scenes.forEach(function(_,i){var j=jobById(p.jobs['s'+i]);if(!urls[i])return;var du=Math.round((Number(j&&j.input&&j.input.duration)||5)*1000);kf.push({url:urls[i],timestamp:ts,duration:du});ts+=du;});
+  if(!kf.length)return Promise.reject({code:'invalid_tracks'});
+  var tr=[{type:'video',keyframes:kf}],adds=[];
+  if(narr)adds.push(audioSeconds(narr).then(function(s){tr.push({type:'audio',keyframes:[{url:narr,timestamp:0,duration:Math.round(Math.min(ts,s>0?s*1000:ts))}]});}));
+  if(music)adds.push(audioSeconds(music).then(function(s){tr.push({type:'audio',keyframes:[{url:music,timestamp:0,duration:Math.round(Math.min(ts,s>0?s*1000:ts))}]});}));
+  return Promise.all(adds).then(function(){return tr;});
+}
+function solStrip(){
+  var el=h('<section class="mk-strip"><div class="out-hd"><h2>'+t('mk.title')+'</h2><span class="sp"></span><a class="btn ghost" href="#/make">'+t('home.all')+'</a></div><div class="mk-sols"></div></section>');
+  SOL_ORDER.forEach(function(k){$('.mk-sols',el).appendChild(h('<a class="panel mk-sol" href="#/make/'+k+'"><span class="mk-ico" aria-hidden="true">'+SOLS[k].icon+'</span><b>'+t('mk.k.'+k)+'</b><span>'+t('mk.d.'+k)+'</span><i>'+t('mk.start')+' →</i></a>'));});
+  return el;
 }
 
 // ── 화면: 작업 ────────────────────────────────────────

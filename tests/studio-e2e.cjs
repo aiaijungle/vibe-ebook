@@ -62,6 +62,8 @@ async function catalog() {
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
+        if (body.action === 'plan') { st.planBody = body; st.credits -= 1; return J({ plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits, cost: 1 }); }
+        if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
         if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
@@ -415,14 +417,53 @@ async function catalog() {
     await jp.close();
   }
 
+  // 솔루션 메이커
+  {
+    const sp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const sst = mock(sp, { credits: 500 });
+    const gens = []; sp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData()); if (b.action === 'generate') gens.push(b); } });
+    await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-sol');
+    await step('solutions hub: 4 makers, 8 recipes, linked from home and the menu', async () => {
+      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 8);
+      assert(await sp.isVisible('.nav a[href="#/make"]'));
+      await sp.goto(URL0 + '#/'); await sp.waitForSelector('.mk-strip .mk-sol'); assert.equal(await sp.locator('.mk-strip .mk-sol').count(), 4);
+    });
+    await step('comic recipe: 4 panels made with one click, finished in the browser with speech bubbles', async () => {
+      await sp.goto(URL0 + '#/make'); await sp.click('.mk-rc:has-text("월요병")'); await sp.waitForSelector('.mk-scene');
+      assert.equal(await sp.locator('.mk-scene').count(), 4); assert.match(await sp.textContent('.mk-cost'), /16/);
+      await sp.click('.mk-gen'); await sp.waitForFunction(() => document.querySelectorAll('.mk-th img').length === 4, null, { timeout: 20000 });
+      assert.equal(gens.length, 4); assert(gens.every((g) => g.model === 'seedream' && g.params.aspect === '1:1' && /no speech bubbles/.test(g.params.prompt)));
+      await sp.click('.mk-final .go'); await sp.waitForSelector('.mk-files img');
+      const proj = await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1')));
+      assert.equal(proj[0].kind, 'comic'); assert.equal(Object.keys(proj[0].jobs).length, 4);
+    });
+    await step('AI plan splits a drama topic into scenes for 1 credit', async () => {
+      await sp.goto(URL0 + '#/make/drama'); await sp.waitForSelector('#mkTopic');
+      await sp.fill('#mkTopic', '편의점 야간 알바'); await sp.click('.mk-plan'); await sp.waitForSelector('.mk-scene');
+      assert.equal(await sp.locator('.mk-scene').count(), 4); assert.equal(sst.planBody.kind, 'drama'); assert.equal(sst.planBody.lang, 'ko');
+      assert.equal(await sp.inputValue('#mkTitle'), 'AI 제목');
+    });
+    await step('lecture: free designed slides + one narration, joined into one MP4 with compose', async () => {
+      gens.length = 0;
+      await sp.goto(URL0 + '#/make'); await sp.click('.mk-rc:has-text("생성형 AI")'); await sp.waitForSelector('.mk-scene');
+      assert.match(await sp.textContent('.mk-cost'), /14/);
+      await sp.click('.mk-gen'); await sp.waitForFunction(() => { const b = document.querySelector('.mk-final .go'); return b && !b.disabled; }, null, { timeout: 20000 });
+      assert.deepEqual(gens.map((g) => g.model), ['tts']);
+      await sp.click('.mk-final .go'); await sp.waitForFunction(() => document.querySelector('.mk-final video, .mk-final .mut'), null, { timeout: 20000 });
+      const c = gens.find((g) => g.model === 'compose'); assert(c, 'compose was called');
+      assert.equal(c.params.tracks[0].type, 'image'); assert.equal(c.params.tracks[0].keyframes.length, 4); assert.equal(sst.uploads, 4);
+      assert.equal(c.params.tracks[1].type, 'audio');
+    });
+    await sp.close();
+  }
+
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'make', 'make/lecture', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     assert(w <= 390, lang + ' ' + r + ' overflows: ' + w);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 11 routes × 3 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 13 routes × 3 languages');
   if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 

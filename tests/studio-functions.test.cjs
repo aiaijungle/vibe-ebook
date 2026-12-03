@@ -101,6 +101,11 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (url.startsWith('https://sb.test/storage/v1/object/studio-outputs/')) { state.uploads.push({ url, type: init.headers['Content-Type'], size: body.byteLength }); return J({ Key: 'ok' }); }
   if (url === 'https://v.fal.media/out.mp4') return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'video/mp4', 'content-length': '4' } });
+  if (url === 'https://fal.run/openrouter/router') {
+    state.planCalls = (state.planCalls || 0) + 1; state.planBody = body;
+    if (state.planOut === 'bad') return J({ output: 'sorry, no json' });
+    return J({ output: '```json\n' + JSON.stringify({ title: '야간 알바', music: 'calm lofi', scenes: [{ visual: 'a clerk at a store at night', line: '어서 오세요', text: '' }, { visual: 'a cat walks in', line: '고양이?', text: '' }, { visual: 'x', line: 'y' }] }) + '\n```' });
+  }
   if (url.startsWith('https://queue.fal.run/')) {
     if (method === 'POST') return state.falOk ? J({ request_id: 'req-123456', status_url: 'https://queue.fal.run/x/requests/req-123456/status', response_url: 'https://queue.fal.run/x/requests/req-123456' }) : J({ detail: 'bad' }, 422);
     if (url.includes('/status')) return J({ status: state.falStatus });
@@ -171,6 +176,37 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     globalThis.fetch = f;
     assert.equal(r.status, 503); assert.equal(state.credits, 50);
     assert.equal(Object.values(state.jobs).pop().status, 'FAILED');
+  });
+  await t('solutions: AI plan charges 1 credit only on success and returns scenes', async () => {
+    let r = await call('POST', { action: 'plan', kind: 'drama', topic: '편의점 야간 알바의 이상한 손님', scenes: 2, lang: 'ko' });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.plan.scenes.length, 2); assert.equal(r.data.plan.scenes[0].line, '어서 오세요');
+    assert.equal(state.credits, 49); assert.equal(state.planBody.model, 'google/gemini-2.5-flash'); assert(/exactly 2 scenes/i.test(state.planBody.system_prompt));
+    state.planOut = 'bad'; r = await call('POST', { action: 'plan', kind: 'comic', topic: '월요일' });
+    assert.equal(r.status, 502); assert.equal(r.data.error, 'plan_failed'); assert.equal(state.credits, 49);
+    r = await call('POST', { action: 'plan', kind: 'comic', topic: 'nude photo' }); assert.equal(r.data.error, 'blocked_content');
+    r = await call('POST', { action: 'plan', kind: 'nope', topic: 'x' }); assert.equal(r.status, 400);
+    state.credits = 0; const before = state.planCalls; r = await call('POST', { action: 'plan', kind: 'lecture', topic: 'x' });
+    assert.equal(r.status, 402); assert.equal(state.planCalls, before, 'no LLM call without credits');
+  });
+  await t('solutions: compose only accepts our own media and one visual track', async () => {
+    state.credits = 100;
+    const own = 'https://sb.test/storage/v1/object/public/studio-outputs/user-1/a.mp4';
+    let r = await call('POST', { action: 'generate', model: 'compose', params: { tracks: [{ type: 'video', keyframes: [{ url: 'https://evil.test/a.mp4', timestamp: 0, duration: 5000 }] }] } });
+    assert.equal(r.data.error, 'invalid_tracks');
+    r = await call('POST', { action: 'generate', model: 'compose', params: { tracks: [{ type: 'audio', keyframes: [{ url: own, timestamp: 0, duration: 5000 }] }] } });
+    assert.equal(r.data.error, 'invalid_tracks', 'needs a visual track');
+    r = await call('POST', { action: 'generate', model: 'compose', params: { tracks: [
+      { type: 'video', keyframes: [{ url: own, timestamp: 0, duration: 5000 }, { url: 'https://v3.fal.media/files/b.mp4', timestamp: 5000, duration: 5000 }] },
+      { type: 'audio', keyframes: [{ url: own.replace('a.mp4', 'n.mp3'), timestamp: 0, duration: 10000 }] }] } });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.job.cost, 2);
+    const sub = calls.filter((c) => c.url.startsWith('https://queue.fal.run/')).pop();
+    assert.equal(new URL(sub.url).pathname, '/fal-ai/ffmpeg-api/compose'); assert.equal(sub.body.tracks.length, 2); assert.equal(sub.body.tracks[0].keyframes[1].timestamp, 5000);
+    const cat = await call('GET'); assert.equal(cat.data.models.find((m) => m.id === 'compose').hidden, true);
+  });
+  await t('solutions: browser upload takes data URLs only', async () => {
+    let r = await call('POST', { action: 'upload', data: 'https://evil.test/x.png' }); assert.equal(r.status, 400);
+    r = await call('POST', { action: 'upload', data: 'data:image/jpeg;base64,' + Buffer.from('jpg').toString('base64') });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert(/\/storage\/v1\/object\/public\/studio-outputs\/uploads\/user-1\/.+\.jpg$/.test(r.data.url));
   });
   await t('requires login', async () => { assert.equal((await call('POST', { action: 'generate' }, 'bad')).status, 401); });
   await t('validates fields', async () => {
@@ -394,7 +430,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.data.result.isError, true); assert.match(r.data.result.content[0].text, /insufficient_credits: Not enough credits/);
     r = await mcp({ method: 'tools/call', params: { name: 'get_job', arguments: { id: 'x' } } }, '/' + k); assert.equal(r.data.result.isError, true);
     r = await call('GET', null, null, null, 'functions/v1/studio/mcp/' + k); assert.equal(r.status, 405);
-    let last; for (let i = 0; i < 11; i++) last = await mcp({ method: 'tools/call', params: { name: 'upload_media', arguments: { url: 'https://v3b.fal.media/files/z.mp4' } } }, '/' + k);
+    let last; for (let i = 0; i < 31; i++) last = await mcp({ method: 'tools/call', params: { name: 'upload_media', arguments: { url: 'https://v3b.fal.media/files/z.mp4' } } }, '/' + k);
     assert.equal(last.data.result.isError, true); assert.match(last.data.result.content[0].text, /rate_limited/, 'uploads are capped per minute');
   });
   await t('concurrency cap: free users 2 running jobs, paying users 4', async () => {

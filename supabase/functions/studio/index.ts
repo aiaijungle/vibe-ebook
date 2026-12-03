@@ -38,6 +38,44 @@ interface Model {
   // 올린 영상 길이로 과금: 서버가 MP4 헤더에서 길이를 읽어 v.duration(초)에 넣는다
   probe?: { key: string; min: number; max: number };
   buildWithImage?: (v: Record<string, unknown>) => Record<string, unknown>;
+  hidden?: boolean;   // 일반 도구 목록에는 숨김 (솔루션 메이커·AI 에이전트용)
+  parse?: (raw: Record<string, unknown>) => [Record<string, unknown>, string | null];   // fields 대신 쓰는 검사
+}
+
+// ── 영상 합치기(FFmpeg compose) 입력 검사: 우리 저장소·fal 결과 주소만, 트랙 4개·키프레임 40개·5분까지
+function okMediaUrl(u: unknown): boolean {
+  if (typeof u !== "string" || u.length > 2000) return false;
+  try {
+    const x = new URL(u);
+    if (x.protocol !== "https:" || x.username || x.port) return false;
+    const sb = new URL(Deno.env.get("SUPABASE_URL") || "https://invalid.local").hostname;
+    return (x.hostname === sb && x.pathname.startsWith("/storage/v1/object/public/studio-outputs/")) ||
+      x.hostname === "fal.media" || x.hostname.endsWith(".fal.media");
+  } catch { return false; }
+}
+function parseCompose(raw: Record<string, unknown>): [Record<string, unknown>, string | null] {
+  const tracks = raw.tracks;
+  if (!Array.isArray(tracks) || !tracks.length || tracks.length > 4) return [{}, "invalid_tracks"];
+  let visual = 0, end = 0;
+  const out: Record<string, unknown>[] = [];
+  for (let i = 0; i < tracks.length; i++) {
+    const tr = tracks[i] as Record<string, unknown>;
+    const type = String(tr?.type ?? "");
+    if (!["video", "image", "audio"].includes(type)) return [{}, "invalid_tracks"];
+    if (type !== "audio") visual++;
+    const kfs = tr.keyframes;
+    if (!Array.isArray(kfs) || !kfs.length || kfs.length > 40) return [{}, "invalid_tracks"];
+    const keyframes = [];
+    for (const k of kfs as Record<string, unknown>[]) {
+      const ts = Number(k?.timestamp), du = Number(k?.duration);
+      if (!okMediaUrl(k?.url) || !Number.isFinite(ts) || !Number.isFinite(du) || ts < 0 || du <= 0 || ts + du > 300000) return [{}, "invalid_tracks"];
+      end = Math.max(end, ts + du);
+      keyframes.push({ url: k.url, timestamp: Math.round(ts), duration: Math.round(du) });
+    }
+    out.push({ id: type + i, type, keyframes });
+  }
+  if (visual !== 1) return [{}, "invalid_tracks"];
+  return [{ tracks: out, seconds: Math.ceil(end / 1000) }, null];
 }
 
 const ASPECTS_IMG = ["1:1", "16:9", "9:16", "4:3", "3:4"];
@@ -170,6 +208,9 @@ const CATALOG: Model[] = [
     fields: [needVideo("원본 영상 (MP4 · 60초 이하)"), sel("aspect", "바꿀 화면비", ["9:16", "1:1", "3:4", "16:9"]),
       sel("resolution", "해상도", ["480p", "768p", "1080p"], "768p")],
     build: (v) => ({ video_url: v.video, aspect_ratio: v.aspect, resolution: v.resolution }) },
+  { id: "compose", kind: "tool", hidden: true, label: "영상 합치기", desc: "장면 영상·슬라이드 이미지·음성·음악을 한 편의 MP4로 합치기 (솔루션 메이커용)",
+    endpoint: "fal-ai/ffmpeg-api/compose", price: { unit: "item", base: 2 }, fields: [], parse: parseCompose,
+    build: (v) => ({ tracks: v.tracks }) },
   { id: "depth", kind: "tool", label: "뎁스 맵", desc: "사진의 거리감을 흑백 깊이 지도로 (3D·합성용)", endpoint: "fal-ai/image-preprocessors/depth-anything/v2",
     price: { unit: "item", base: 1 }, fields: [needImage], build: (v) => ({ image_url: v.image }) },
 ];
@@ -341,7 +382,7 @@ function validate(m: Model, raw: Record<string, unknown>): [Record<string, unkno
 // deno-lint-ignore no-explicit-any
 function pickOutput(o: Record<string, any>): { url: string; type: string } | null {
   const cands: [unknown, string][] = [
-    [o?.video?.url, "video"], [o?.videos?.[0]?.url, "video"],
+    [o?.video?.url, "video"], [o?.videos?.[0]?.url, "video"], [o?.video_url, "video"],
     [o?.images?.[0]?.url, "image"], [o?.image?.url, "image"],
     [o?.audio?.url, "audio"], [o?.audio_file?.url, "audio"], [o?.audio_url, "audio"],
   ];
@@ -477,7 +518,7 @@ const publicJob = (j: Row) => Object.fromEntries(PUBLIC_JOB.split(",").map((k) =
 async function createJob(user: string, modelId: string, params: Row): Promise<{ status: number; body: Row }> {
   const m = BY_ID.get(modelId);
   if (!m) return { status: 400, body: { error: "unknown_model" } };
-  const [v, err] = validate(m, params ?? {});
+  const [v, err] = m.parse ? m.parse(params ?? {}) : validate(m, params ?? {});
   if (err) return { status: 400, body: { error: err } };
   if (m.probe) {
     const sec = await videoSeconds(v[m.probe.key]);
@@ -554,9 +595,9 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
 }
 
 function catalogPublic() {
-  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe }) => {
+  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
     const rates = price.by ? Object.values(price.table ?? {}) : [price.base ?? 0];
-    return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage, mode, probe,
+    return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage, mode, probe, hidden,
       credits: Math.min(...rates), perSecond: price.unit === "second" };   // credits/perSecond: 예전 화면 호환
   });
 }
@@ -611,7 +652,7 @@ function jobView(j: Row): Row {
 function estimate(modelId: string, params: Row): Row {
   const m = BY_ID.get(modelId);
   if (!m) return { error: "unknown_model" };
-  const [v, err] = validate(m, params ?? {});
+  const [v, err] = m.parse ? m.parse(params ?? {}) : validate(m, params ?? {});
   if (err && !err.endsWith("_video")) return { error: err };
   if (m.probe) return { model: m.id, credits: null, note: "Billed by the uploaded video's length: " + costLabel(m) };
   return { model: m.id, credits: costOf(m, v), unit_price: costLabel(m) };
@@ -622,7 +663,8 @@ function costLabel(m: Model): string {
 }
 function modelsForAgents(kind?: string) {
   return CATALOG.filter((m) => !kind || m.kind === kind).map((m) => ({
-    id: m.id, kind: m.kind, name: m.label, description: m.desc, price: costLabel(m),
+    id: m.id, kind: m.kind, name: m.label, price: costLabel(m),
+    description: m.desc + (m.id === "compose" ? " params: {\"tracks\":[{\"type\":\"video|image|audio\",\"keyframes\":[{\"url\":\"https://...\",\"timestamp\":0,\"duration\":5000}]}]} (exactly one video or image track, times in ms, URLs from your own results or upload_media)" : ""),
     tab: m.mode ?? (m.kind === "video" ? "text-or-image-to-video" : undefined),
     params: m.fields.map((f) => ({ key: f.key, type: f.type === "image" || f.type === "video" ? f.type + "_url" : f.type,
       required: !!f.required, label: f.label, options: f.options, default: f.default, max_length: f.type === "text" ? f.max : undefined })),
@@ -638,7 +680,7 @@ const uploadsPerMin = new Map<string, { start: number; count: number }>();
 async function uploadMedia(user: string, src: string): Promise<Row> {
   const now = Date.now(), u = uploadsPerMin.get(user);
   if (!u || now - u.start >= 60000) uploadsPerMin.set(user, { start: now, count: 1 });
-  else if (++u.count > 10) return { error: "rate_limited" };   // 저장 공간 남용 방지: 1분에 10개
+  else if (++u.count > 30) return { error: "rate_limited" };   // 저장 공간 남용 방지: 1분에 30개 (강의 슬라이드 묶음 업로드 고려)
   let bytes: Uint8Array, ctype = "";
   const m = typeof src === "string" ? src.match(/^data:([\w/+.-]+);base64,(.*)$/s) : null;
   if (m) {
@@ -881,6 +923,60 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
   return fail(-32601, "Method not found");
 }
 
+// ── 솔루션 메이커: AI 기획 (대본·장면 나누기). fal의 OpenRouter 라우터로 LLM을 부른다. 성공했을 때만 1크레딧
+const PLAN_COST = 1;
+const PLAN_MODEL = "google/gemini-2.5-flash";
+const PLAN_GUIDE: Record<string, string> = {
+  drama: "A short live-action style AI drama episode with a clear beginning, twist and ending. 'line' is one short spoken line of dialogue (or narration) for that shot, max 80 characters. 'text' is empty.",
+  comic: "A comic strip with a setup and a punchline in the last panel. 'line' is the speech-bubble text, max 40 characters. 'text' is empty. In 'visual', state the art style and the character's pose and expression.",
+  shorts: "A vertical short-form video (YouTube Shorts / Reels). Scene 1 must be a strong visual hook. 'line' is one voice-over narration sentence, max 70 characters. 'text' is empty.",
+  lecture: "A short explainer lecture as slides. 'text' is the slide: a title on the first line, then 2-3 short bullet lines (max 28 characters each), separated by \\n. 'line' is what the teacher says on that slide, 2-3 sentences, max 220 characters. 'visual' is a clean illustrative background picture for the slide, no text, no letters.",
+};
+const LANG_NAME: Record<string, string> = { ko: "Korean", en: "English", ja: "Japanese" };
+const clip = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+function parsePlan(out: string, n: number): Row | null {
+  const a = out.indexOf("{"), b = out.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  let d: Row;
+  try { d = JSON.parse(out.slice(a, b + 1)); } catch { return null; }
+  if (!Array.isArray(d?.scenes)) return null;
+  const scenes = d.scenes.slice(0, n).map((x: Row) => ({ visual: clip(x?.visual, 1500), text: clip(x?.text, 300), line: clip(x?.line, 400) }))
+    .filter((x: Row) => x.visual);
+  return scenes.length ? { title: clip(d.title, 100), music: clip(d.music, 300), scenes } : null;
+}
+async function makePlan(user: string, b: Row): Promise<[number, Row]> {
+  const kind = String(b.kind ?? "");
+  if (!PLAN_GUIDE[kind]) return [400, { error: "invalid_request" }];
+  const topic = clip(b.topic, 2000);
+  if (!topic) return [400, { error: "missing_topic" }];
+  if (blockedText({ topic, style: clip(b.style, 300), character: clip(b.character, 600) })) return [400, { error: "blocked_content" }];
+  const n = Math.min(12, Math.max(2, Math.round(Number(b.scenes) || 4)));
+  const lang = LANG_NAME[String(b.lang)] ?? "Korean";
+  if (await creditsOf(user) < PLAN_COST) return [402, { error: "insufficient_credits", cost: PLAN_COST }];
+  const system = "You are a storyboard writer for short AI-generated content. Reply with JSON only, no markdown, in this shape: " +
+    '{"title":string,"music":string,"scenes":[{"visual":string,"text":string,"line":string}]}. ' +
+    "Write exactly " + n + " scenes. 'visual' is a vivid English prompt for an image/video model: subject, action, setting, camera, lighting. " +
+    "Never ask for written text, captions or letters inside the picture. Describe a recurring character with the same words in every scene. " +
+    "'line', 'text' and 'title' are written in " + lang + ". 'music' is a short English prompt for background music. " +
+    "Keep everything safe for all ages: no sexual content, no real people, no violence against real groups. " + PLAN_GUIDE[kind];
+  const prompt = "Topic: " + topic + (b.style ? "\nVisual style: " + clip(b.style, 300) : "") + (b.character ? "\nMain character: " + clip(b.character, 600) : "");
+  let out = "";
+  try {
+    const res = await fetch("https://fal.run/openrouter/router", {
+      method: "POST", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json" },
+      body: JSON.stringify({ model: PLAN_MODEL, system_prompt: system, prompt, temperature: 0.8, max_tokens: 3000 }), signal: AbortSignal.timeout(50000),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) out = String(d?.output ?? "");
+    else console.error("plan failed", res.status, JSON.stringify(d).slice(0, 300));
+  } catch (e) { console.error("plan error", e instanceof Error ? e.message : e); }
+  const plan = parsePlan(out, n);
+  if (!plan) return [502, { error: "plan_failed" }];
+  const balance = await rpc("studio_spend", { p_user: user, p_amount: PLAN_COST, p_ref: "plan:" + crypto.randomUUID() });
+  if (balance < 0) return [402, { error: "insufficient_credits", cost: PLAN_COST }];
+  return [200, { plan, balance, cost: PLAN_COST }];
+}
+
 // ── 관리자
 async function isAdmin(u: User): Promise<boolean> {
   if (!u.email || !u.emailConfirmed) return false;
@@ -970,7 +1066,17 @@ Deno.serve(async (req: Request) => {
       return json(origin, { ok: true });
     }
 
-    if (!env("FAL_KEY") && (b.action === "generate" || b.action === "status")) return json(origin, { error: "not_configured" }, 503);
+    if (b.action === "upload") {   // 솔루션 메이커가 브라우저에서 그린 슬라이드·만화 페이지를 저장소에 올린다 (data: URL만)
+      const d = String(b.data ?? "");
+      if (!/^data:(image\/(png|jpeg|webp)|audio\/(mpeg|wav));base64,/.test(d)) return json(origin, { error: "invalid_request" }, 400);
+      const r = await uploadMedia(user.id, d);
+      return json(origin, r, r.error ? (r.error === "rate_limited" ? 429 : 400) : 200);
+    }
+    if (!env("FAL_KEY") && (b.action === "generate" || b.action === "status" || b.action === "plan")) return json(origin, { error: "not_configured" }, 503);
+    if (b.action === "plan") {
+      const [st, body] = await makePlan(user.id, b);
+      return json(origin, body, st);
+    }
     if (b.action === "generate") {
       const r = await createJob(user.id, String(b.model), b.params ?? {});
       return json(origin, r.body, r.status);
