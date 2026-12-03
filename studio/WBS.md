@@ -199,6 +199,29 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 15.10 | Claude Code 플러그인 마켓플레이스 (`.claude-plugin/marketplace.json`, `plugins/vibe-studio`): MCP 서버 + 연출 스킬(비용 먼저 확인, 100크레딧 넘으면 묻기), 설치 때 키를 민감 설정으로 받음. `claude plugin validate` 통과 | ✅ |
 | 15.11 | AI 연결 화면 Claude 탭 맨 위에 플러그인 두 줄 설치, 큰 푸터·sitemap에 소개 페이지 | ✅ |
 
+## 16. 출시 전 보안·운영 점검 (2026-12-03)
+| ID | 점검 항목 | 결과 |
+|---|---|---|
+| 16.1 | DB 행 단위 보안(RLS): 공개 키로 크레딧·결제·키·관리자 표 읽기/쓰기 | ✅ 모두 거부 (42501) |
+| 16.2 | 크레딧 변경 함수(지급·차감·조정·결제 완료·회수) 외부 호출 | ✅ 서버 전용, 공개 키 호출 불가 |
+| 16.3 | 결제 위변조: 금액·통화를 PayPal·토스·Stripe에 서버가 재확인, 결제 1건당 1회 지급 | ✅ |
+| 16.4 | 환불·지불 거절(차지백) 시 크레딧 회수 (PayPal 1회·구독, Stripe 환불·분쟁) + 회수된 결제 재지급 차단 + 환불 후 첫 결제 보너스 재수령 차단 | ✅ 신규 |
+| 16.5 | 웹훅: fal(비밀 토큰), Stripe(서명), PayPal(본문 불신·재조회) | ✅ 잘못된 요청 403/400 |
+| 16.6 | 출처 제한(CORS): 우리 사이트 외 요청 403 | ✅ |
+| 16.7 | 내부 주소 접근(SSRF) 차단: 영상 길이 확인·업로드 URL은 공개 https만, 리다이렉트도 검사 | ✅ |
+| 16.8 | 화면 XSS: 사용자 입력은 모두 이스케이프 / CSP·리퍼러 정책·다른 사이트 안에 넣기(클릭재킹) 차단 추가 | ✅ 신규 (E2E가 CSP 위반 시 실패) |
+| 16.9 | 결과물 저장소: 공개 키 업로드 거부, 이미지·영상·오디오 형식만 허용 (HTML 업로드 415) | ✅ 신규 |
+| 16.10 | 남용 방지: 분당 60회, 동시 생성 2/4개, 무료 사용자 월 원가 한도 $20, 업로드 분당 10개, API 키 10개 | ✅ (API 키 상한은 studio 함수 다음 배포 때 반영) |
+| 16.11 | 금지 프롬프트(성적·아동·딥페이크) 서버 1차 차단 | ✅ |
+
+### 출시 전 대표님이 꼭 해야 할 일 (🔑)
+1. **이메일 발송(SMTP) 연결 — 가장 급함.** Supabase 기본 메일은 팀원 주소로만, 시간당 몇 통만 보냅니다. 일반 고객은 로그인 코드를 못 받습니다. Supabase → Authentication → Emails → SMTP Settings 에 Resend·SendGrid 등 연결.
+2. **통신판매업 신고번호** 기재 (`studio/legal.html` OPERATOR.mailOrderNo). 유료 판매 전 법적 필수.
+3. `FAL_KEY` (생성), PayPal 키 3개 (결제) — Supabase → Edge Functions → Secrets.
+4. Authentication → URL Configuration: Site URL과 Redirect URL에 `https://aiaijungle.github.io/vibe-ebook/studio/` 추가.
+5. Supabase 요금제 확인: 무료 요금제는 1주일 쓰지 않으면 프로젝트가 멈추고 자동 백업이 없습니다. 유료 판매 시작 전 Pro 권장.
+6. (선택) 가입 남용 방지: Authentication → Bot and Abuse Protection 에서 CAPTCHA(Turnstile) 켜기.
+
 ## 7. 품질·운영
 | ID | 작업 | 상태 |
 |---|---|---|
