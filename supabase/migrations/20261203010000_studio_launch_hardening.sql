@@ -27,3 +27,38 @@ update storage.buckets set allowed_mime_types = array[
   'video/mp4','video/webm','video/quicktime',
   'audio/mpeg','audio/wav','audio/x-wav','audio/ogg','audio/mp4'
 ] where id = 'studio-outputs';
+
+-- 3) 환불로 회수된 결제는 웹훅·확인 요청이 다시 와도 다시 지급하지 않는다 (REFUNDED → COMPLETED 금지).
+--    첫 결제 보너스도 환불된 결제를 '이미 결제한 것'으로 세어, 환불 후 재결제로 보너스를 또 받지 못하게 한다.
+create or replace function public.studio_complete_payment(p_order text)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v_user uuid; v_credits integer; v_balance integer; v_pct integer; v_done integer;
+        v_referrer uuid; v_rpct integer; v_cap integer; v_month integer; v_reward integer;
+begin
+  update studio_payments set status = 'COMPLETED', completed_at = now()
+    where order_id = p_order and status not in ('COMPLETED', 'REFUNDED')
+    returning user_id, credits into v_user, v_credits;
+  if v_user is null then return null; end if;
+  v_balance := studio_grant(v_user, v_credits, 'purchase', p_order);
+  select count(*) into v_done from studio_payments where user_id = v_user and status in ('COMPLETED', 'REFUNDED');
+  if v_done = 1 then
+    select coalesce(nullif(value, '')::integer, 0) into v_pct from studio_settings where key = 'first_bonus_pct';
+    if coalesce(v_pct, 0) > 0 then
+      v_balance := studio_grant(v_user, ceil(v_credits * v_pct / 100.0)::integer, 'first_bonus', p_order || ':bonus');
+    end if;
+    select referrer into v_referrer from studio_referrals where referee = v_user and rewarded_at is null;
+    if v_referrer is not null then
+      select coalesce(nullif(value, '')::integer, 0) into v_rpct from studio_settings where key = 'ref_reward_pct';
+      select coalesce(nullif(value, '')::integer, 0) into v_cap from studio_settings where key = 'ref_monthly_cap';
+      select count(*) into v_month from studio_referrals
+        where referrer = v_referrer and rewarded_at >= date_trunc('month', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul';
+      if coalesce(v_rpct, 0) > 0 and v_month < coalesce(v_cap, 0) then
+        v_reward := ceil(v_credits * v_rpct / 100.0)::integer;
+        perform studio_grant(v_referrer, v_reward, 'ref_reward', p_order || ':ref');
+        update studio_referrals set rewarded_at = now(), reward_credits = v_reward where referee = v_user;
+      end if;
+    end if;
+  end if;
+  return v_balance;
+end $$;
+revoke all on function public.studio_complete_payment(text) from public, anon, authenticated;
