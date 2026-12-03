@@ -423,7 +423,7 @@ async function catalog() {
     const gens = []; sp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData()); if (b.action === 'generate') gens.push(b); } });
     await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-sol');
     await step('solutions hub: 4 makers, 8 recipes, linked from home and the menu', async () => {
-      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 9); assert(await sp.isVisible('.or-banner'));
+      assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 17); assert(await sp.isVisible('.or-banner'));
       assert(await sp.isVisible('.nav a[href="#/make"]'));
       await sp.goto(URL0 + '#/'); await sp.waitForSelector('.mk-strip .mk-sol'); assert.equal(await sp.locator('.mk-strip .mk-sol').count(), 4);
     });
@@ -452,6 +452,43 @@ async function catalog() {
       const c = gens.find((g) => g.model === 'compose'); assert(c, 'compose was called');
       assert.equal(c.params.tracks[0].type, 'image'); assert.equal(c.params.tracks[0].keyframes.length, 4); assert.equal(sst.uploads, 4);
       assert.equal(c.params.tracks[1].type, 'audio');
+    });
+    await step('themes: senior and science recipes, filtered on the hub', async () => {
+      await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-themes');
+      await sp.click('.mk-themes .chip[data-th="senior"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
+      await sp.click('.mk-themes .chip[data-th="science"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
+      await sp.click('.mk-themes .chip[data-th="all"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 17);
+    });
+    await step('senior lecture: large slides, slow narration in the chosen voice', async () => {
+      gens.length = 0;
+      await sp.goto(URL0 + '#/make'); await sp.click('.mk-rc:has-text("아침 물 한 잔")'); await sp.waitForSelector('.mk-scene');
+      assert.equal(await sp.locator('.mk-scene').count(), 4);
+      assert.equal(await sp.getAttribute('.chip:has-text("시니어")', 'aria-pressed'), 'true');
+      assert.equal(await sp.getAttribute('.chip:has-text("천천히")', 'aria-pressed'), 'true');
+      await sp.click('.mk-gen'); await sp.waitForFunction(() => { const b = document.querySelector('.mk-final .go'); return b && !b.disabled; }, null, { timeout: 20000 });
+      const tts = gens.find((g) => g.model === 'tts'); assert(tts); assert.equal(tts.params.speed, 0.8); assert.equal(tts.params.voice, 'Wise_Woman');
+      const proj = await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0]); assert.equal(proj.big, true);
+    });
+    await step('tone: choosing seniors slows the voice and adds an audience hint to the AI plan', async () => {
+      await sp.goto(URL0 + '#/make/shorts'); await sp.waitForSelector('#mkTopic');
+      await sp.click('.chip:has-text("시니어")'); await sp.waitForSelector('.chip:has-text("천천히")[aria-pressed="true"]');
+      await sp.fill('#mkTopic', '봄나물 무치는 법'); await sp.click('.mk-plan'); await sp.waitForSelector('.mk-scene');
+      assert.match(sst.planBody.topic, /^봄나물 무치는 법\nAudience: people in their 60s/); assert.equal(sst.planBody.kind, 'shorts');
+    });
+    await step('comic series: next episode keeps style, layout and look, and passes the last episode to the AI plan', async () => {
+      await sp.goto(URL0 + '#/make'); await sp.click('.mk-rc:has-text("월요병")'); await sp.waitForSelector('.mk-scene');
+      await sp.fill('#mkLook', '노란 후드티를 입은 단발머리 직장인');
+      await sp.click('.mk-gen'); await sp.waitForSelector('.mk-final .mk-next', { timeout: 20000 });
+      await sp.click('.mk-final .mk-next'); await sp.waitForSelector('.mk-series');
+      assert.match(await sp.textContent('.mk-series'), /2화/); assert.match(await sp.inputValue('#mkTitle'), /2화$/);
+      assert.equal(await sp.inputValue('#mkLook'), '노란 후드티를 입은 단발머리 직장인');
+      const [ep2, ep1] = await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1')));
+      assert.equal(ep2.series.ep, 2); assert.equal(ep2.series.id, ep1.series.id); assert.equal(ep2.style, 'webtoon'); assert.equal(ep2.layout, '4cut');
+      await sp.fill('#mkTopic', '화요일 아침'); await sp.click('.mk-plan'); await sp.waitForSelector('.mk-scene');
+      assert.match(sst.planBody.topic, /episode 2 of a series\. Previous episode: .*5분만/); assert.match(sst.planBody.topic, /노란 후드티/);
+      gens.length = 0; await sp.click('.mk-gen'); await sp.waitForFunction(() => document.querySelectorAll('.mk-th img').length === 4, null, { timeout: 20000 });
+      assert(gens.every((g) => /Main character: 노란 후드티/.test(g.params.prompt)));
+      await sp.goto(URL0 + '#/make'); assert.match(await sp.textContent('.mk-list'), /2화/);
     });
     await step('originals: anime short with captions, style pack starts a comic in that style, free B-roll downloads', async () => {
       await sp.goto(URL0 + '#/originals'); await sp.waitForSelector('.or-player video');

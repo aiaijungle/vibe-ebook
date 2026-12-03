@@ -303,7 +303,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .pack.feat,.model[aria-pressed="true"]{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad-v) border-box;border:1.5px solid transparent;box-shadow:0 10px 40px -18px rgba(255,61,129,.7)}
 .pack.plan.feat{background:linear-gradient(160deg,rgba(255,61,129,.14),rgba(139,92,246,.08) 60%,transparent) padding-box,linear-gradient(var(--panel),var(--panel)) padding-box,var(--grad-v) border-box}
 .badge{background:var(--grad);color:#fff!important;border:0!important}
-.chip[aria-pressed="true"],.vtabs button[aria-pressed=true]{background:var(--grad-v);border-color:transparent;color:#fff}
+.chip.on,.chip[aria-pressed="true"],.vtabs button[aria-pressed=true]{background:var(--grad-v);border-color:transparent;color:#fff}
 .credit{border-color:transparent;background:linear-gradient(var(--bg-2),var(--bg-2)) padding-box,var(--grad) border-box;border:1px solid transparent}
 .credit b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .save{background:linear-gradient(120deg,#34d399,#22d3ee);color:#05261c}
@@ -419,6 +419,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .or-lic{font-size:12px;opacity:.7;margin-top:6px}
 .or-banner{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 14px;padding:14px 18px;text-decoration:none;color:inherit}.or-banner span{opacity:.75;flex:1 1 200px}.or-banner i{font-style:normal;font-weight:700}
 @media (max-width:700px){.bigfoot{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px 16px}.or-styles{grid-template-columns:minmax(0,1fr)}.or-sec{padding:16px}.or-il{height:170px}.or-cap{bottom:48px}}
+.mk-themes{margin:10px 0 12px}.mk-series{display:flex;flex-direction:column;gap:4px;padding:10px 12px;margin-bottom:12px;border-radius:12px;background:rgba(255,140,66,.12);border:1px solid rgba(255,140,66,.35)}.mk-series span{font-size:13px;opacity:.8}
 </style>
 </head>
 <body>
@@ -848,6 +849,9 @@ Object.assign(MODEL_T.en,{'compose':['Join video','Join scenes, slides, voice an
 Object.assign(I18N.ko,{"nav.originals": "오리지널", "or.title": "바이브 오리지널", "or.sub": "바이브 스튜디오가 직접 만든 작품과 소스예요. 보고, 받아 쓰고, 같은 방식으로 내 작품을 만들어 보세요.", "or.s1": "애니 단편", "or.s2": "화풍 팩", "or.s3": "무료 영상", "or.badge1": "오리지널 애니", "or.animeT": "새벽 2:30", "or.animeD": "야근에 지친 직장인이 AI에게 일을 맡기고 잠든 밤의 이야기. 그림 4장과 움직임 4컷으로 만든 18초 애니메이션이에요.", "or.animeRemake": "이 이야기로 내 만화 만들기", "or.animeHow": "만든 방법: 극장판 애니 화풍으로 장면 4장 → 장면마다 5초 움직임 → 한 편으로 합치기. 솔루션 메이커에서 같은 순서로 만들 수 있어요.", "or.dlFree": "무료 다운로드", "or.dl": "받기", "or.badge2": "화풍 팩", "or.styleT": "같은 장면, 4가지 화풍", "or.styleD": "'새벽 2시 야근' 한 장면을 4가지 그림체로 그렸어요. 마음에 드는 화풍을 누르면 그 화풍으로 4컷 만화를 바로 시작해요.", "or.useStyle": "이 화풍으로 만화 만들기", "or.illustT": "일러스트 · 표지 · 마스코트", "or.illustD": "전자책 표지와 브랜드 마스코트로 쓴 그림이에요. '따라 만들기'를 누르면 같은 프롬프트가 채워져요.", "or.badge3": "무료 소스", "or.brollT": "무료 B롤 영상 팩", "or.brollD": "건축 · 도시 · 테크 · 제품 영상 10개. 회원이면 누구나 무료로 받아서 쇼츠·광고·강의에 넣을 수 있어요.", "or.cat.all": "전체", "or.cat.arch": "건축 · 도시", "or.cat.tech": "테크 · 업무", "or.cat.nature": "자연 · 제품", "or.license": "라이선스: 바이브 스튜디오가 AI로 만든 영상이에요. 개인·상업 영상에 자유롭게 넣을 수 있어요(출처 표기 환영). 파일 자체를 되팔거나 다른 소스 사이트에 올리는 것은 안 돼요.", "or.loginDl": "무료 다운로드는 회원만 받을 수 있어요. 10초면 가입돼요.", "or.bannerT": "✸ 바이브 오리지널", "or.bannerD": "직접 만든 애니 단편 · 화풍 팩 · 무료 B롤 영상", "or.go": "보러 가기", "mk.st.manhwa": "시네마틱 만화", "mk.st.animefilm": "극장판 애니"});
 Object.assign(I18N.en,{"nav.originals": "Originals", "or.title": "Vibe Originals", "or.sub": "Work and assets made by Vibe Studio. Watch them, use them, and make your own the same way.", "or.s1": "Anime short", "or.s2": "Style pack", "or.s3": "Free videos", "or.badge1": "Original anime", "or.animeT": "2:30 a.m.", "or.animeD": "An exhausted office worker hands the night's work to AI and falls asleep. An 18-second animation made from 4 pictures and 4 motion shots.", "or.animeRemake": "Make my own comic from this story", "or.animeHow": "How it was made: 4 anime-film style pictures → 5 seconds of motion each → joined into one. You can do the same in the Solutions maker.", "or.dlFree": "Free download", "or.dl": "Download", "or.badge2": "Style pack", "or.styleT": "One scene, four styles", "or.styleD": "The same '2 a.m. overtime' scene in four art styles. Pick one to start a 4-panel comic in that style.", "or.useStyle": "Make a comic in this style", "or.illustT": "Illustrations · covers · mascot", "or.illustD": "Art we used for e-book covers and our mascot. 'Remix' fills in the same prompt.", "or.badge3": "Free assets", "or.brollT": "Free B-roll pack", "or.brollD": "10 clips: architecture, city, tech and product. Free for every member to use in shorts, ads and lessons.", "or.cat.all": "All", "or.cat.arch": "Architecture · city", "or.cat.tech": "Tech · work", "or.cat.nature": "Nature · product", "or.license": "License: AI videos made by Vibe Studio. Use them freely in personal and commercial videos (credit appreciated). Don't resell the files or upload them to other stock sites.", "or.loginDl": "Free downloads are for members. Signing up takes 10 seconds.", "or.bannerT": "✸ Vibe Originals", "or.bannerD": "Our anime short, style pack and free B-roll videos", "or.go": "Take a look", "mk.st.manhwa": "Cinematic manhwa", "mk.st.animefilm": "Anime film"});
 Object.assign(I18N.ja,{"nav.originals": "オリジナル", "or.title": "Vibeオリジナル", "or.sub": "Vibe Studioが自分で作った作品と素材です。見て、使って、同じ方法で自分の作品を作ってみてください。", "or.s1": "アニメ短編", "or.s2": "画風パック", "or.s3": "無料動画", "or.badge1": "オリジナルアニメ", "or.animeT": "午前2:30", "or.animeD": "残業に疲れた会社員がAIに仕事を任せて眠った夜の物語。絵4枚と動き4カットで作った18秒のアニメーションです。", "or.animeRemake": "この物語で自分の漫画を作る", "or.animeHow": "作り方：劇場版アニメの画風でシーン4枚 → それぞれ5秒の動き → 1本にまとめる。ソリューションで同じ手順で作れます。", "or.dlFree": "無料ダウンロード", "or.dl": "ダウンロード", "or.badge2": "画風パック", "or.styleT": "同じシーン、4つの画風", "or.styleD": "「午前2時の残業」の同じシーンを4つの画風で描きました。気に入った画風を押すと、その画風で4コマ漫画を始められます。", "or.useStyle": "この画風で漫画を作る", "or.illustT": "イラスト・表紙・マスコット", "or.illustD": "電子書籍の表紙とマスコットに使った絵です。「真似して作る」で同じプロンプトが入ります。", "or.badge3": "無料素材", "or.brollT": "無料Bロール動画パック", "or.brollD": "建築・都市・テック・商品の動画10本。会員なら誰でも無料でショート・広告・講義に使えます。", "or.cat.all": "すべて", "or.cat.arch": "建築・都市", "or.cat.tech": "テック・仕事", "or.cat.nature": "自然・商品", "or.license": "ライセンス：Vibe StudioがAIで作った動画です。個人・商用の動画に自由に使えます（クレジット歓迎）。ファイル自体の再販売や他の素材サイトへのアップロードはできません。", "or.loginDl": "無料ダウンロードは会員限定です。登録は10秒で終わります。", "or.bannerT": "✸ Vibeオリジナル", "or.bannerD": "自作のアニメ短編・画風パック・無料Bロール動画", "or.go": "見てみる", "mk.st.manhwa": "シネマ風マンファ", "mk.st.animefilm": "劇場版アニメ"});
+Object.assign(I18N.ko,{"mk.tone": "대상 · 톤", "mk.tone.general": "일반", "mk.tone.senior": "시니어", "mk.tone.kids": "어린이", "mk.tone.science": "과학 설명", "mk.speed": "말 빠르기", "mk.speed.0.8": "천천히", "mk.speed.1": "보통", "mk.speed.1.2": "빠르게", "mk.big": "큰 글씨 슬라이드", "mk.look": "주인공 외모", "mk.lookHint": "적어 두면 모든 장면과 다음 화에도 같은 모습으로 그려요", "mk.lookPh": "예) 짧은 갈색 머리, 둥근 안경, 노란 후드티를 입은 20대 남자", "mk.nextEp": "다음 화 만들기", "mk.seriesBadge": "연재 「{name}」 {ep}화", "mk.prevSum": "지난 화", "mk.epTitle": "{name} {ep}화", "mk.epShort": "{ep}화", "mk.th.all": "전체", "mk.th.senior": "시니어", "mk.th.science": "과학", "mk.th.edu": "교육", "mk.th.biz": "비즈니스", "mk.th.daily": "일상 · 유머", "mk.th.original": "오리지널", "mk.st.warm": "따뜻한 감성", "mk.st.science": "과학 3D"});
+Object.assign(I18N.en,{"mk.tone": "Audience · tone", "mk.tone.general": "General", "mk.tone.senior": "Seniors", "mk.tone.kids": "Kids", "mk.tone.science": "Science explainer", "mk.speed": "Speaking speed", "mk.speed.0.8": "Slow", "mk.speed.1": "Normal", "mk.speed.1.2": "Fast", "mk.big": "Large-text slides", "mk.look": "Main character's look", "mk.lookHint": "Keeps the same look in every scene and in the next episodes", "mk.lookPh": "e.g. a man in his 20s with short brown hair, round glasses and a yellow hoodie", "mk.nextEp": "Make the next episode", "mk.seriesBadge": "Series “{name}” · episode {ep}", "mk.prevSum": "Last episode", "mk.epTitle": "{name} ep. {ep}", "mk.epShort": "ep. {ep}", "mk.th.all": "All", "mk.th.senior": "Seniors", "mk.th.science": "Science", "mk.th.edu": "Education", "mk.th.biz": "Business", "mk.th.daily": "Everyday · humor", "mk.th.original": "Originals", "mk.st.warm": "Warm & nostalgic", "mk.st.science": "Science 3D"});
+Object.assign(I18N.ja,{"mk.tone": "対象・トーン", "mk.tone.general": "一般", "mk.tone.senior": "シニア", "mk.tone.kids": "こども", "mk.tone.science": "科学解説", "mk.speed": "話す速さ", "mk.speed.0.8": "ゆっくり", "mk.speed.1": "ふつう", "mk.speed.1.2": "はやく", "mk.big": "大きな文字のスライド", "mk.look": "主人公の見た目", "mk.lookHint": "書いておくと全シーンと次の話でも同じ姿で描きます", "mk.lookPh": "例）短い茶髪、丸メガネ、黄色いパーカーの20代男性", "mk.nextEp": "次の話を作る", "mk.seriesBadge": "連載「{name}」第{ep}話", "mk.prevSum": "前の話", "mk.epTitle": "{name} 第{ep}話", "mk.epShort": "第{ep}話", "mk.th.all": "すべて", "mk.th.senior": "シニア", "mk.th.science": "科学", "mk.th.edu": "教育", "mk.th.biz": "ビジネス", "mk.th.daily": "日常・ユーモア", "mk.th.original": "オリジナル", "mk.st.warm": "あたたかい雰囲気", "mk.st.science": "科学3D"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1554,8 +1558,8 @@ var SOL_ORDER=['drama','comic','shorts','lecture'];
 var SOLS={
   drama:{icon:'🎬',n:[3,4,6,8],def:{aspect:'16:9',n:4,style:'cinematic'},aspects:['16:9','9:16'],styles:['cinematic','kdrama','anime','noir']},
   comic:{icon:'💬',n:[1,2,4,6,8],def:{layout:'4cut',n:4,style:'webtoon'},layouts:['4cut','webtoon','carousel'],styles:['webtoon','manga','ghibli','cartoon']},
-  shorts:{icon:'📱',n:[3,4,5,6],def:{aspect:'9:16',n:4,style:'cinematic',narr:true,music:true},aspects:['9:16','1:1'],styles:['cinematic','product','vlog','anime']},
-  lecture:{icon:'🎓',n:[3,4,5,6,8,10],def:{aspect:'16:9',n:5,style:'clean',bg:'plain',narr:true},aspects:['16:9','9:16'],styles:['clean','whiteboard','3d','photo']}
+  shorts:{icon:'📱',n:[3,4,5,6],def:{aspect:'9:16',n:4,style:'cinematic',narr:true,music:true},aspects:['9:16','1:1'],styles:['cinematic','product','vlog','anime','warm','science']},
+  lecture:{icon:'🎓',n:[3,4,5,6,8,10],def:{aspect:'16:9',n:5,style:'clean',bg:'plain',narr:true},aspects:['16:9','9:16'],styles:['clean','whiteboard','3d','photo','warm','science']}
 };
 var STYLE_P={cinematic:'cinematic film look, natural light, shallow depth of field',kdrama:'Korean drama look, soft warm lighting, emotional close-ups',
   anime:'high quality anime style, clean line art, vibrant colors',noir:'moody noir style, high contrast, rain and neon reflections',
@@ -1563,7 +1567,13 @@ var STYLE_P={cinematic:'cinematic film look, natural light, shallow depth of fie
   ghibli:'warm hand-painted watercolor animation style, cozy details',cartoon:'cute simple cartoon style, thick outlines, bright flat colors',
   product:'premium commercial look, glossy studio lighting',vlog:'natural handheld vlog look, bright daylight',
   clean:'clean minimal flat illustration, soft pastel colors, lots of empty space',whiteboard:'hand-drawn whiteboard sketch, black marker on white',
-  '3d':'soft 3D render, clay style, soft global illumination',photo:'clean stock photo style, soft focus background'};
+  '3d':'soft 3D render, clay style, soft global illumination',photo:'clean stock photo style, soft focus background',
+  warm:'warm nostalgic film look, soft golden light, gentle calm mood, friendly faces',science:'clean scientific 3D visualization, cutaway diagram look, deep blue background, glowing accents, macro detail'};
+// 대상·톤: AI 기획에 덧붙이는 안내 (서버 기획 프롬프트의 주제에 함께 들어간다)
+var TONES=['general','senior','kids','science'];
+var TONE_HINT={senior:'Audience: people in their 60s and 70s. Use easy everyday words, short sentences, a warm and respectful tone, no slang or English jargon. Slide bullets must be very short.',
+  kids:'Audience: children aged 7 to 12. Use very easy words, a curious and playful tone, and one fun fact per scene.',
+  science:'Genre: science explainer. Start with a curious question, explain cause and effect step by step with one everyday analogy, end with a one-line summary. Facts must be accurate and widely accepted.'};
 // 바로 따라 만들기: 장면까지 들어 있는 레시피(무료로 바로 생성) + 주제만 있는 레시피(AI 기획 1크레딧)
 var RECIPES=[
   {id:'night',kind:'drama',o:{aspect:'9:16',n:4,style:'kdrama'},
@@ -1611,6 +1621,14 @@ function newProject(kind,rc){
     if(rc.sc)p.scenes=rc.sc.map(function(x){return {v:x[0],l:rcText(x[1]),t:rcText(x[2])};});}
   return p;
 }
+// 연재: 같은 화풍·형식·주인공으로 다음 화를 만든다. 지난 화 대사를 줄거리로 넘겨 AI 기획이 이어서 쓴다
+function nextEpisode(p){
+  if(!p.series){p.series={id:p.id,name:(p.title||p.topic.slice(0,20)||t('mk.untitled')).replace(/\s*\d+화$/,''),ep:1};saveProject(p);}
+  var np=newProject(p.kind);['style','layout','n','aspect','tone','look','char','voice','speed','big'].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
+  np.series={id:p.series.id,name:p.series.name,ep:p.series.ep+1};np.title=t('mk.epTitle',{name:np.series.name,ep:np.series.ep});
+  np.prevSum=((p.topic||'')+' / '+p.scenes.map(function(s){return s.l;}).filter(Boolean).join(' / ')).slice(0,600);
+  return np;
+}
 function jobById(id){if(!id)return null;for(var i=0;i<jobs.length;i++)if(jobs[i].id===id)return jobs[i];return null;}
 function jobUrl(id){var j=jobById(id);return j&&j.status==='COMPLETED'&&j.output?j.output.url:null;}
 function jobDone(id){return !!jobUrl(id);}
@@ -1620,7 +1638,7 @@ function jobBusy(id){var j=jobById(id);return !!(j&&(j.status==='IN_QUEUE'||j.st
 // 장면 하나에서 만들 작업 목록 [key, model, params]
 function sceneTasks(p,i){
   var sc=p.scenes[i],ch=p.char||null,st=STYLE_P[p.style]||'',out=[];
-  var who=ch&&ch.description?' Main character: '+ch.description+'.':'';
+  var look=ch&&ch.description?ch.description:(p.look||'').trim(),who=look?' Main character: '+look+'.':'';
   if(p.kind==='comic'){
     var asp=p.layout==='4cut'?'1:1':'3:4';
     if(ch&&ch.image_url)out.push(['s'+i,'image-edit',{image:ch.image_url,prompt:'Same character as in the image. '+sc.v+'. '+st+'. No text, no speech bubbles.'}]);
@@ -1639,7 +1657,7 @@ function sceneTasks(p,i){
 function narrText(p){return p.scenes.map(function(s){return (s.l||'').trim();}).filter(Boolean).join('\n');}
 function projTasks(p){
   var out=[];p.scenes.forEach(function(_,i){out=out.concat(sceneTasks(p,i));});
-  if((p.kind==='shorts'&&p.narr)||p.kind==='lecture'){var tx=narrText(p);if(tx&&(p.kind==='shorts'||p.narr))out.push(['narr','tts',{text:tx.slice(0,5000),voice:p.voice||'Calm_Woman',speed:1}]);}
+  if((p.kind==='shorts'&&p.narr)||p.kind==='lecture'){var tx=narrText(p);if(tx&&(p.kind==='shorts'||p.narr))out.push(['narr','tts',{text:tx.slice(0,5000),voice:p.voice||'Calm_Woman',speed:p.speed||1}]);}
   if((p.kind==='shorts'||p.kind==='drama')&&p.music){out.push(['music','music',{prompt:p.musicPrompt||'gentle upbeat background music for a short video',seconds:p.scenes.length*5>30?47:30}]);}
   return out;
 }
@@ -1657,14 +1675,17 @@ function viewMake(v){
     var c=h('<a class="panel mk-sol" href="#/make/'+k+'"><span class="mk-ico" aria-hidden="true">'+s.icon+'</span><b>'+t('mk.k.'+k)+'</b><span>'+t('mk.d.'+k)+'</span>'+
       '<em>'+t('mk.est',{n:num(projCost(ex))})+'</em><i>'+t('mk.start')+' →</i></a>');
     $('.mk-sols',root).appendChild(c);});
+  var thBox=h('<div class="chips mk-themes"></div>');$('.mk-recipes',root).before(thBox);
+  ['all','senior','science','edu','biz','daily','original'].forEach(function(k){var c=h('<button type="button" class="chip'+(k==='all'?' on':'')+'" data-th="'+k+'">'+t('mk.th.'+k)+'</button>');
+    c.onclick=function(){$$('.mk-themes .chip',root).forEach(function(x){x.classList.toggle('on',x===c);});$$('.mk-rc',root).forEach(function(x){x.hidden=k!=='all'&&x.dataset.th!==k;});};thBox.appendChild(c);});
   RECIPES.forEach(function(rc){var p=newProject(rc.kind,rc);
-    var b=h('<button type="button" class="mk-rc"><small>'+SOLS[rc.kind].icon+' '+t('mk.k.'+rc.kind)+'</small><b>'+esc(rcText(rc.n))+'</b><span>'+esc(rcText(rc.topic))+'</span>'+
+    var b=h('<button type="button" class="mk-rc" data-th="'+(rc.th||'daily')+'"><small>'+SOLS[rc.kind].icon+' '+t('mk.k.'+rc.kind)+'</small><b>'+esc(rcText(rc.n))+'</b><span>'+esc(rcText(rc.topic))+'</span>'+
       '<em>'+(rc.sc?t('mk.rcReady',{n:num(projCost(p))}):t('mk.rcPlan'))+'</em></button>');
     b.onclick=function(){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;};
     $('.mk-recipes',root).appendChild(b);});
   var mine=getProjects();
   if(mine.length){$('.mk-mine',root).hidden=false;mine.forEach(function(p){
-    var e=h('<div class="mk-item"><a href="#/make/'+p.kind+'/'+p.id+'"><small>'+SOLS[p.kind].icon+' '+t('mk.k.'+p.kind)+' · '+ago(new Date(p.updated||Date.now()).toISOString())+'</small><b>'+esc(p.title||p.topic.slice(0,40)||t('mk.untitled'))+'</b></a>'+
+    var e=h('<div class="mk-item"><a href="#/make/'+p.kind+'/'+p.id+'"><small>'+SOLS[p.kind].icon+' '+t('mk.k.'+p.kind)+(p.series?' · '+t('mk.epShort',{ep:p.series.ep}):'')+' · '+ago(new Date(p.updated||Date.now()).toISOString())+'</small><b>'+esc(p.title||p.topic.slice(0,40)||t('mk.untitled'))+'</b></a>'+
       '<button type="button" class="btn ghost" aria-label="'+esc(t('job.delete'))+'">×</button></div>');
     $('button',e).onclick=function(){if(!confirm(t('mk.confirmDel')))return;ls(projKey(),getProjects().filter(function(x){return x.id!==p.id;}));e.remove();};
     $('.mk-list',root).appendChild(e);});}
@@ -1703,6 +1724,11 @@ function makeEditor(v,kind,pid){
     return s;
   }
   var ob=$('.mk-opts',root);
+  if(p.series)ob.appendChild(h('<div class="mk-series"><b>'+t('mk.seriesBadge',{name:esc(p.series.name),ep:p.series.ep})+'</b>'+(p.prevSum?'<span>'+t('mk.prevSum')+': '+esc(p.prevSum.slice(0,160))+'</span>':'')+'</div>'));
+  if(!p.tone)p.tone='general';
+  ob.appendChild(chips(t('mk.tone'),'tone',TONES,function(o){return t('mk.tone.'+o);},function(){
+    if(p.tone==='senior'){if(kind==='shorts'||kind==='lecture')p.speed=0.8;if(kind==='lecture')p.big=true;}
+    if(p.tone==='science'&&S.styles.indexOf('science')>=0)p.style='science';saveProject(p);history.replaceState(null,'','#/make/'+kind+'/'+p.id);route();}));
   ob.appendChild(chips(t('mk.style'),'style',S.styles,function(o){return t('mk.st.'+o);}));
   if(S.aspects)ob.appendChild(chips(t('mk.aspect'),'aspect',S.aspects));
   if(S.layouts)ob.appendChild(chips(t('mk.layout'),'layout',S.layouts,function(o){return t('mk.lay.'+o);}));
@@ -1711,7 +1737,11 @@ function makeEditor(v,kind,pid){
   if(kind==='shorts'||kind==='lecture'){ob.appendChild(chips(t('mk.narr'),'narr',[true,false],function(o){return o?t('mk.on'):t('mk.off');}));}
   if(kind==='shorts'||kind==='drama'){ob.appendChild(chips(t('mk.music'),'music',[true,false],function(o){return o?t('mk.on'):t('mk.off');}));}
   if(kind==='shorts'||kind==='lecture'){var tm=BY.tts,vf=tm&&tm.fields.filter(function(f){return f.key==='voice';})[0];
-    if(vf)ob.appendChild(chips(t('mk.voice'),'voice',vf.options,function(o){return String(o).replace(/_/g,' ');}));if(!p.voice)p.voice='Calm_Woman';}
+    if(vf)ob.appendChild(chips(t('mk.voice'),'voice',vf.options,function(o){return String(o).replace(/_/g,' ');}));if(!p.voice)p.voice='Calm_Woman';
+    if(!p.speed)p.speed=1;ob.appendChild(chips(t('mk.speed'),'speed',[0.8,1,1.2],function(o){return t('mk.speed.'+o);}));}
+  if(kind==='lecture'){if(p.big===undefined)p.big=false;ob.appendChild(chips(t('mk.big'),'big',[true,false],function(o){return o?t('mk.on'):t('mk.off');}));}
+  if(kind==='comic'||kind==='drama'){var lk=h('<div class="sec"><div class="lbl"><label for="mkLook">'+t('mk.look')+'</label><small>'+t('mk.lookHint')+'</small></div><input type="text" id="mkLook" maxlength="300" placeholder="'+esc(t('mk.lookPh'))+'"></div>');
+    ob.appendChild(lk);$('input',lk).value=p.look||'';$('input',lk).oninput=function(){p.look=this.value;save();};}
   if(kind!=='lecture'){
     var cs=h('<div class="sec"><div class="lbl"><label for="mkChar">'+t('mk.char')+'</label><small>'+t('mk.charHint')+'</small></div><select class="pick" id="mkChar"><option value="">'+t('mk.charNone')+'</option></select></div>');
     ob.appendChild(cs);var sel=$('select',cs);
@@ -1727,7 +1757,8 @@ function makeEditor(v,kind,pid){
     if(!p.topic.trim()){pnote.textContent=t('mk.needTopic');$('#mkTopic',root).focus();return;}
     if(p.scenes.some(function(s){return s.v;})&&!confirm(t('mk.replace')))return;
     var b=this;b.disabled=true;pnote.textContent=t('mk.planning');
-    fn('studio',{action:'plan',kind:kind,topic:p.topic,scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description}).then(function(d){
+    var ctx=p.topic.trim()+(TONE_HINT[p.tone]?'\n'+TONE_HINT[p.tone]:'')+(p.series&&p.prevSum?'\nThis is episode '+p.series.ep+' of a series. Previous episode: '+p.prevSum:'')+(p.look?'\nMain character look: '+p.look:'');
+    fn('studio',{action:'plan',kind:kind,topic:ctx.slice(0,2000),scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description}).then(function(d){
       setCredits(d.balance);p.scenes=d.plan.scenes.map(function(x){return {v:x.visual,l:x.line,t:x.text};});
       if(d.plan.title&&!p.title){p.title=d.plan.title;$('#mkTitle',root).value=p.title;}
       if(d.plan.music)p.musicPrompt=d.plan.music;p.jobs={};p.final=null;save();
@@ -1805,7 +1836,8 @@ function makeEditor(v,kind,pid){
     var ready=p.scenes.length&&done===total;
     if(kind==='comic'){
       if(!ready){fbox.appendChild(h('<p class="mut">'+t('mk.waitAll',{a:done,b:total})+'</p>'));return;}
-      var bt=h('<div class="mk-row"><button type="button" class="go">'+t('mk.comicMake')+'</button></div>');fbox.appendChild(bt);
+      var bt=h('<div class="mk-row"><button type="button" class="go">'+t('mk.comicMake')+'</button><button type="button" class="btn mk-next">'+t('mk.nextEp')+'</button></div>');fbox.appendChild(bt);
+      $('.mk-next',bt).onclick=function(){var np=nextEpisode(p);saveProject(np);location.hash='#/make/'+kind+'/'+np.id;};
       $('button',bt).onclick=function(){fnote.textContent=t('mk.drawing');comicExport(p,sceneUrls()).then(function(files){fnote.textContent='';showFiles(files);}).catch(function(){fnote.textContent=t('mk.drawFail');});};
       return;
     }
@@ -1896,10 +1928,11 @@ function renderSlide(p,i,bgImg){
     g.fillStyle='rgba(255,255,255,.06)';g.beginPath();g.arc(W*0.86,H*0.18,H*0.32,0,7);g.fill();}
   var lines=String(p.scenes[i].t||p.scenes[i].l||'').split('\n').map(function(s){return s.trim();}).filter(Boolean),pad=tall?90:140,maxW=W-pad*2,y=tall?H*0.28:H*0.22;
   g.textBaseline='top';g.fillStyle='#fff';
-  if(lines.length){var ts=tall?84:88;g.font='800 '+ts+'px '+font;wrapLines(g,lines[0],maxW).slice(0,3).forEach(function(l){g.fillText(l,pad,y);y+=ts*1.25;});
+  var big=p.big?1.3:1,maxB=p.big?3:5;
+  if(lines.length){var ts=Math.round((tall?84:88)*big);g.font='800 '+ts+'px '+font;wrapLines(g,lines[0],maxW).slice(0,p.big?2:3).forEach(function(l){g.fillText(l,pad,y);y+=ts*1.25;});
     g.fillStyle='#ff4d3d';g.fillRect(pad,y+14,120,8);y+=tall?90:80;
-    var bs=tall?54:52;g.font='500 '+bs+'px '+font;g.fillStyle='rgba(255,255,255,.92)';
-    lines.slice(1,6).forEach(function(l){wrapLines(g,'•  '+l,maxW).slice(0,2).forEach(function(x){g.fillText(x,pad,y);y+=bs*1.45;});});}
+    var bs=Math.round((tall?54:52)*big);g.font=(p.big?'700 ':'500 ')+bs+'px '+font;g.fillStyle=p.big?'#fff':'rgba(255,255,255,.92)';
+    lines.slice(1,1+maxB).forEach(function(l){wrapLines(g,'•  '+l,maxW).slice(0,p.big&&!tall?1:2).forEach(function(x){g.fillText(x,pad,y);y+=bs*1.45;});});}
   g.font='500 30px '+font;g.fillStyle='rgba(255,255,255,.55)';g.textBaseline='bottom';
   g.fillText((p.title?p.title+'  ·  ':'')+(i+1)+' / '+p.scenes.length,pad,H-50);
   return canvasBlob(c,'image/jpeg',0.9).then(function(b){return new Promise(function(ok){var r=new FileReader();r.onload=function(){ok(r.result);};r.readAsDataURL(b);});});
@@ -1971,6 +2004,54 @@ RECIPES.unshift({id:'am230',kind:'comic',o:{layout:'4cut',n:4,style:'animefilm'}
     ['The same young office worker peacefully asleep in bed at night, soft moonlight, the laptop on the desk still glowing softly',{ko:'(쿨쿨)',en:'(zzz)',ja:'（すやすや）'}],
     ['The same young office worker in the morning sunlight, sitting up in bed, amazed at the laptop showing a finished project',{ko:'벌써 다 됐다고?!',en:'It\'s already done?!',ja:'もう終わってる！？'}]]});
 SOLS.comic.styles=SOLS.comic.styles.concat(['manhwa','animefilm']);
+// ── 테마 레시피: 시니어 · 과학 (th = 허브의 테마 필터)
+(function(){
+  var TH={night:'daily',office:'daily',monday:'daily',diet:'daily',cafe:'biz',tips:'daily',ai101:'edu',excel:'biz',am230:'original'};
+  RECIPES.forEach(function(r){r.th=r.th||TH[r.id]||'daily';});
+  var add=[
+    {id:'water',th:'senior',kind:'lecture',o:{aspect:'16:9',n:4,style:'warm',bg:'plain',tone:'senior',big:true,speed:0.8,voice:'Wise_Woman'},
+     n:{ko:'건강 상식: 아침 물 한 잔',en:'Health tip: a glass of water in the morning',ja:'健康の知恵：朝の一杯の水'},
+     topic:{ko:'아침에 일어나 물 한 잔을 마시면 좋은 이유를 어르신께 쉽게 알려 주는 짧은 영상',en:'A short, easy video for seniors on why a glass of water after waking up is good for you',ja:'朝起きて水を一杯飲むとよい理由を、シニア向けにやさしく伝える短い動画'},
+     sc:[['',{ko:'안녕하세요. 오늘은 아침에 마시는 물 한 잔 이야기를 해 볼게요.',en:'Hello. Today let\'s talk about a glass of water in the morning.',ja:'こんにちは。今日は朝の一杯の水のお話です。'},{ko:'아침 물 한 잔\n잠든 사이 몸이 말라요\n일어나면 물부터',en:'Morning water\nYour body dries out overnight\nDrink water first',ja:'朝の一杯の水\n寝ている間に体は乾く\n起きたらまず水'}],
+      ['',{ko:'잠자는 동안 우리 몸은 생각보다 많은 물을 잃어요. 그래서 아침에는 몸이 조금 말라 있답니다.',en:'While we sleep, our body loses more water than we think. So in the morning, we are a little dry.',ja:'寝ている間、体は思ったより多くの水分を失います。だから朝は少し乾いているのです。'},{ko:'왜 좋을까요?\n몸에 물을 채워 줘요\n속이 편안해져요',en:'Why is it good?\nRefills your body\nSettles your stomach',ja:'なぜいいの？\n体に水分を補給\nおなかが落ち着く'}],
+      ['',{ko:'차가운 물보다는 미지근한 물을, 한 번에 벌컥벌컥 말고 천천히 나눠서 드세요.',en:'Choose lukewarm water over cold, and sip it slowly instead of gulping.',ja:'冷たい水よりぬるま湯を、一気にではなくゆっくり飲みましょう。'},{ko:'이렇게 드세요\n미지근한 물\n천천히 조금씩',en:'How to drink\nLukewarm water\nSlowly, little by little',ja:'飲み方\nぬるま湯で\nゆっくり少しずつ'}],
+      ['',{ko:'콩팥이나 심장이 안 좋으신 분은 드시는 양을 의사 선생님과 꼭 상의하세요. 오늘도 건강한 하루 보내세요.',en:'If you have kidney or heart problems, ask your doctor how much to drink. Have a healthy day.',ja:'腎臓や心臓が悪い方は、飲む量を必ずお医者さんに相談してください。今日も元気に。'},{ko:'꼭 기억하세요\n지병이 있으면\n의사와 상의',en:'Remember\nIf you have a condition\nAsk your doctor',ja:'覚えておこう\n持病があれば\n医師に相談'}]]},
+    {id:'memory',th:'senior',kind:'shorts',o:{aspect:'9:16',n:4,style:'warm',tone:'senior',speed:0.8,voice:'Wise_Woman',narr:true,music:true},
+     n:{ko:'추억 영상: 그 시절 우리 동네',en:'Memories: our old neighborhood',ja:'思い出動画：あの頃の町'},
+     topic:{ko:'1970~80년대 한국 골목 풍경을 따뜻하게 떠올리는 추억 쇼츠',en:'A warm nostalgic short about Korean alleys in the 1970s and 80s',ja:'1970〜80年代の韓国の路地を懐かしく思い出すショート'},
+     sc:[['A narrow 1970s Korean alley at sunset, children playing with marbles, warm golden light, slow camera push-in',{ko:'해 질 녘, 골목마다 아이들 웃음소리가 가득했지요.',en:'At sunset, every alley was full of children laughing.',ja:'夕暮れ、路地はどこも子どもたちの笑い声でいっぱいでした。'}],
+      ['A small old Korean corner store with wooden shelves and glass candy jars, an elderly shop owner smiling, nostalgic film look',{ko:'동네 구멍가게 사탕 한 알이 그렇게 달았어요.',en:'One candy from the corner store tasted so sweet.',ja:'近所の駄菓子屋の飴玉が、あんなに甘かった。'}],
+      ['A family eating dinner together around a low round table on a heated floor, warm lamp light, steam from rice bowls',{ko:'온 식구가 둥근 밥상에 둘러앉던 저녁.',en:'Evenings with the whole family around a round table.',ja:'家族みんなで丸いちゃぶ台を囲んだ夕食。'}],
+      ['An elderly couple walking slowly hand in hand down a quiet alley at dusk, soft golden light, seen from behind',{ko:'그 시절이 있어 오늘의 우리가 있습니다.',en:'Those days made us who we are today.',ja:'あの頃があって、今の私たちがいます。'}]]},
+    {id:'grandkid',th:'senior',kind:'shorts',o:{aspect:'9:16',n:3,style:'warm',tone:'senior',speed:0.8,narr:true,music:true},
+     n:{ko:'손주에게 보내는 생일 축하',en:'Birthday wishes for a grandchild',ja:'孫への誕生日メッセージ'},
+     topic:{ko:'할머니 할아버지가 손주에게 보내는 따뜻한 생일 축하 영상. 사랑한다는 말과 건강하게 자라라는 응원',en:'A warm birthday video from grandparents to their grandchild, saying "we love you" and wishing them well',ja:'祖父母から孫へ贈る温かい誕生日動画。大好きの気持ちと元気に育ってねという応援'}},
+    {id:'quote',th:'senior',kind:'lecture',o:{aspect:'9:16',n:3,style:'warm',bg:'ai',tone:'senior',big:true,speed:0.8},
+     n:{ko:'오늘의 좋은 글',en:'Today\'s kind words',ja:'今日のいい言葉'},
+     topic:{ko:'단톡방에 보내기 좋은 아침 인사와 좋은 글 3장. 고운 풍경 배경',en:'Three morning greetings with kind words to share in family chats, on beautiful scenery',ja:'家族のグループチャットに送りたい朝のあいさつといい言葉3枚。きれいな風景の背景'}},
+    {id:'sky',th:'science',kind:'lecture',o:{aspect:'16:9',n:4,style:'science',bg:'ai',tone:'science'},
+     n:{ko:'과학: 하늘은 왜 파랄까?',en:'Science: why is the sky blue?',ja:'科学：空はなぜ青い？'},
+     topic:{ko:'하늘이 파랗고 노을이 붉은 이유를 빛의 산란으로 쉽게 설명하는 과학 강의',en:'An easy science lesson on why the sky is blue and sunsets are red, using light scattering',ja:'空が青く夕焼けが赤い理由を光の散乱でやさしく説明する科学講義'},
+     sc:[['Wide view of a clear bright blue sky over green hills, sunlight from the side, clean scientific visualization',{ko:'맑은 날 하늘은 왜 파랄까요? 햇빛은 하얀색인데 말이죠.',en:'Why is a clear sky blue, when sunlight is white?',ja:'晴れた空はなぜ青いのでしょう？太陽の光は白いのに。'},{ko:'하늘은 왜 파랄까?\n햇빛은 하얀색\n그런데 하늘은 파랑',en:'Why is the sky blue?\nSunlight is white\nYet the sky is blue',ja:'空はなぜ青い？\n太陽の光は白\nなのに空は青'}],
+      ['A beam of white light passing through a glass prism and splitting into a rainbow spectrum, dark background, glowing',{ko:'햇빛에는 빨강부터 보라까지 여러 색이 섞여 있어요. 프리즘에 비추면 무지개처럼 나뉘지요.',en:'Sunlight is a mix of colors from red to violet. A prism splits it like a rainbow.',ja:'太陽の光には赤から紫まで色が混ざっています。プリズムで虹のように分かれます。'},{ko:'햇빛 속 여러 색\n빨강 ~ 보라\n프리즘으로 확인',en:'Colors in sunlight\nRed to violet\nSeen with a prism',ja:'光の中の色\n赤〜紫\nプリズムで確認'}],
+      ['Cutaway visualization of sunlight hitting tiny air molecules in the atmosphere, short blue waves bouncing in all directions, long red waves passing straight',{ko:'공기 알갱이는 파장이 짧은 파란빛을 사방으로 더 많이 튕겨 내요. 그래서 어디를 봐도 파란빛이 눈에 들어옵니다.',en:'Air molecules scatter short blue waves in every direction much more, so blue light reaches our eyes from all over the sky.',ja:'空気の粒は波長の短い青い光をより多く四方に散らします。だからどこを見ても青い光が目に入ります。'},{ko:'빛의 산란\n파란빛이 더 많이 튕김\n하늘 전체가 파랑',en:'Light scattering\nBlue scatters most\nThe whole sky looks blue',ja:'光の散乱\n青い光がよく散る\n空全体が青'}],
+      ['A vivid red and orange sunset over the sea, the sun low on the horizon, long light path through the atmosphere visualized',{ko:'해 질 녘에는 빛이 공기를 더 길게 지나와서 파란빛은 흩어지고 붉은빛이 남아요. 그래서 노을은 붉답니다.',en:'At sunset, light travels through more air, so blue scatters away and red remains. That\'s why sunsets are red.',ja:'夕方は光が空気の中を長く進むので、青は散って赤が残ります。だから夕焼けは赤いのです。'},{ko:'노을이 붉은 이유\n빛이 더 먼 길을 옴\n붉은빛만 남음',en:'Why sunsets are red\nLight travels farther\nOnly red remains',ja:'夕焼けが赤い理由\n光の道のりが長い\n赤だけが残る'}]]},
+    {id:'volcano',th:'science',kind:'shorts',o:{aspect:'9:16',n:4,style:'science',tone:'science',narr:true,music:true},
+     n:{ko:'과학 쇼츠: 화산은 왜 터질까?',en:'Science short: why do volcanoes erupt?',ja:'科学ショート：火山はなぜ噴火する？'},
+     topic:{ko:'땅속 마그마와 가스 압력으로 화산이 폭발하는 원리를 30초에 보여 주는 과학 쇼츠',en:'A 30-second science short on how magma and gas pressure make volcanoes erupt',ja:'地下のマグマとガスの圧力で火山が噴火する仕組みを30秒で見せる科学ショート'},
+     sc:[['Dramatic volcano erupting at night with glowing lava fountains, vertical, slow motion, cinematic',{ko:'화산은 왜 이렇게 폭발할까요?',en:'Why do volcanoes explode like this?',ja:'火山はなぜこんなふうに噴火するのでしょう？'}],
+      ['Cutaway cross-section of the earth under a volcano showing a glowing magma chamber deep underground, scientific visualization, vertical',{ko:'땅속 깊은 곳에는 바위가 녹은 뜨거운 마그마가 고여 있어요.',en:'Deep underground, hot melted rock called magma collects.',ja:'地下深くには、岩が溶けた熱いマグマがたまっています。'}],
+      ['Macro visualization of gas bubbles forming and expanding inside glowing magma, pressure building, vertical',{ko:'마그마 속 가스가 부풀면서 압력이 점점 커지지요. 흔든 탄산음료처럼요.',en:'Gas in the magma expands and pressure builds, like a shaken soda.',ja:'マグマの中のガスがふくらみ、圧力がどんどん高まります。振った炭酸飲料のように。'}],
+      ['Magma bursting up through the volcano vent into a huge ash plume, cutaway view turning into a real eruption, vertical',{ko:'압력을 버티지 못하는 순간, 마그마가 땅을 뚫고 솟구칩니다!',en:'When the rock can\'t hold the pressure, magma bursts out!',ja:'圧力に耐えきれなくなった瞬間、マグマが地面を突き破って噴き出します！'}]]},
+    {id:'moon',th:'science',kind:'comic',o:{layout:'4cut',n:4,style:'cartoon',tone:'kids'},
+     n:{ko:'어린이 과학 4컷: 달 모양이 바뀌는 이유',en:'Kids science comic: why the moon changes shape',ja:'こども科学4コマ：月の形が変わるわけ'},
+     topic:{ko:'달이 매일 모양이 바뀌어 보이는 이유를 귀여운 토끼 캐릭터가 알려 주는 어린이 과학 4컷',en:'A kids science 4-panel comic where a cute rabbit explains why the moon seems to change shape',ja:'月の形が毎日変わって見える理由を、かわいいウサギが教えるこども科学4コマ'}},
+    {id:'sleep',th:'science',kind:'lecture',o:{aspect:'16:9',n:5,style:'science',bg:'plain',tone:'science'},
+     n:{ko:'과학 강의: 잠잘 때 뇌에서 생기는 일',en:'Science lesson: what your brain does in sleep',ja:'科学講義：眠っている間の脳'},
+     topic:{ko:'잠자는 동안 뇌가 기억을 정리하고 노폐물을 치우는 과정을 설명하는 5분 과학 강의',en:'A 5-minute science lesson on how the brain sorts memories and clears waste during sleep',ja:'眠っている間に脳が記憶を整理し老廃物を片付ける仕組みを説明する5分の科学講義'}}];
+  // 오리지널 레시피(am230) 바로 뒤에 시니어 · 과학을 앞쪽으로
+  RECIPES.splice.apply(RECIPES,[1,0].concat(add));
+})();
 STYLE_P.manhwa='cinematic Korean manhwa style, bold clean linework, soft cel shading, teal and amber color grade, dramatic rim light';
 STYLE_P.animefilm='cinematic anime film still, painterly yet crisp, volumetric light, glowing dust particles, highly detailed backgrounds';
 
