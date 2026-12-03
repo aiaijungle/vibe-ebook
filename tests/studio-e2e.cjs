@@ -551,6 +551,7 @@ async function catalog() {
     await gp.goto(URL0 + '#/originals'); await gp.waitForSelector('.or-bv');
     await step('originals: guests are asked to sign up before a free download', async () => {
       await gp.click('.or-dl'); await gp.waitForSelector('#loginModal', { state: 'visible' });
+      await gp.locator('body').press('Escape'); await gp.waitForSelector('#loginModal', { state: 'hidden' });
     });
     await step('solution plans: guests see them on the pricing page and are asked to sign in', async () => {
       await gp.goto(URL0 + '#/credits'); await gp.reload(); await gp.waitForSelector('.sol-card'); assert.equal(await gp.locator('.sol-card').count(), 2);

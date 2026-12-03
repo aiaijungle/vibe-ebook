@@ -951,6 +951,8 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
   $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;
 }).catch(function(){$('.social').hidden=true;$('#loginForm .or').hidden=true;});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
+// Esc: 열린 창(로그인·공유·결제)을 닫는다. 포커스가 창 밖에 있어도 동작
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=$$('.modal').filter(function(x){return !x.hidden;}).pop();if(m){m.hidden=true;e.preventDefault();}});
 $('#loginEmail').oninput=function(){if(codeFor&&this.value.trim()!==codeFor){codeFor=null;$('#codeBox').hidden=true;$('#loginForm [type=submit]').textContent=t('login.send');}};
 function verifyCode(email,code){
   $('#loginNote').textContent=t('login.checking');
@@ -1500,7 +1502,7 @@ function showcase(){
     '<div class="sub">'+t('show.images')+'</div>'+
     '<div class="si-row">'+SHOW_IMAGES.map(function(n){return '<figure class="si"><img loading="lazy" alt="" src="showcase/'+n+'.jpg"><button type="button" class="remix" data-remix="'+n+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><path d="M15 3v4M13 5h4"/></svg><span>'+t('show.remix')+'</span></button></figure>';}).join('')+'</div>'+
     '<div class="sub">'+t('show.posters')+' <a href="../toegeun/" target="_blank" rel="noopener">'+t('show.postersLink')+'</a></div>'+
-    '<div class="posters">'+SHOW_POSTERS.map(function(n){return '<a href="../toegeun/" target="_blank" rel="noopener"><img loading="lazy" alt="" src="../toegeun/posters/'+n+'"></a>';}).join('')+'</div></section>');
+    '<div class="posters">'+SHOW_POSTERS.map(function(n,i){return '<a href="../toegeun/" target="_blank" rel="noopener" aria-label="'+esc(t('show.postersLink'))+' '+(i+1)+'"><img loading="lazy" alt="" src="../toegeun/posters/'+n+'"></a>';}).join('')+'</div></section>');
   el.addEventListener('click',function(e){var b=e.target.closest('[data-remix]');if(!b)return;var n=b.dataset.remix,pr=SHOW_PROMPTS[n]||'';
     if(/^im_/.test(n))go('image',{model:'seedream',values:{prompt:pr,aspect:'3:4'}});else{ls('vstudio.vmode','t2v');go('video',{model:'seedance-fast',values:{prompt:pr,aspect:'9:16'}});}});
   var vs=$$('video',el),calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;

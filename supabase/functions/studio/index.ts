@@ -881,11 +881,12 @@ async function makeComic(user: string, a: Row): Promise<[string, Row]> {
   const need = PLAN_COST + n * costOf(BY_ID.get("seedream")!, { aspect: "1:1" });
   const have = await creditsOf(user);
   if (have < need) throw new Error("insufficient_credits: this comic needs about " + need + " credits, you have " + have);
+  const started = Date.now();   // 함수 실행 한도(150초) 안에 끝나게 기획 시간까지 함께 센다
   const [st, body] = await makePlan(user, { kind: "comic", topic: a.topic, scenes: n, lang: a.lang ?? "en", style: COMIC_STYLE[styleKey], character: look });
   if (st !== 200) throw new Error(String(body.error));
   const scenes = (body.plan.scenes as Row[]).slice(0, n);
   const who = look ? " Main character: " + look + "." : "";
-  const started = Date.now(), ids: (string | null)[] = [], errors: string[] = [];
+  const ids: (string | null)[] = [], errors: string[] = [];
   let wi = 0;   // 동시 실행 한도에 걸리면 앞서 낸 칸부터 차례로 끝나길 기다린다
   for (const sc of scenes) {
     let id: string | null = null;
