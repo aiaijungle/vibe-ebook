@@ -8,8 +8,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vibe Studio</title>
 <meta name="description" content="AI content studio for marketers: images, video, voice and music in one place. Seedance, Kling, Veo and Flux models plus background removal and upscaling. English · 한국어 · 日本語.">
-<meta property="og:title" content="Vibe Studio | AI content studio for marketers">
-<meta property="og:description" content="One sentence to images, video and voice. Pay only for the credits you use.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vibe Studio">
+<meta property="og:url" content="https://aiaijungle.github.io/vibe-ebook/studio/">
+<meta property="og:title" content="바이브 스튜디오 | 한 문장이면 만화·쇼츠·강의 영상">
+<meta property="og:description" content="AI가 기획부터 그림, 목소리, 영상까지. 한글 말풍선·자막이 깨지지 않아요. 가입하면 20크레딧 무료.">
+<meta property="og:image" content="https://aiaijungle.github.io/vibe-ebook/studio/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vibe Studio: comics, shorts and lecture videos from one sentence">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://aiaijungle.github.io/vibe-ebook/studio/og.jpg">
 <link rel="canonical" href="https://aiaijungle.github.io/vibe-ebook/studio/">
 <link rel="alternate" hreflang="en" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=en">
 <link rel="alternate" hreflang="ko" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=ko">
@@ -424,6 +433,8 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .mk-dice{margin-top:6px;font-size:13px}.mk-rc .free{font-style:normal;font-size:11px;font-weight:600;color:var(--ok);margin-left:4px;padding:1px 6px;border-radius:999px;border:1px solid currentColor}
 .g-cta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:16px 18px;border-radius:var(--radius);background:linear-gradient(120deg,rgba(255,61,129,.18),rgba(139,92,246,.16) 55%,rgba(255,122,61,.14));border:1px solid rgba(255,255,255,.1)}.g-cta div{display:flex;flex-direction:column;gap:4px;min-width:0}.g-cta b{font-size:17px}.g-cta span{font-size:13.5px;color:var(--muted)}.g-cta small{font-size:12px;color:var(--quiet)}.g-cta .go{width:auto;padding:12px 22px}.brand-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.brand-prev{width:120px;height:80px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(rgba(255,255,255,.06) 0 25%,transparent 0 50%) 0 0/16px 16px}.brand-prev img{max-width:100%;max-height:100%;object-fit:contain}.brand-prev span{font-size:12px;color:var(--quiet)}.brand-acts{display:flex;gap:8px;flex-wrap:wrap}.brand-acts label{cursor:pointer}.today.mkt{margin-top:2px}.adm-mkt table{width:100%}.adm-mkt th{text-align:left;font-size:12px;color:var(--quiet)}.mktline{display:flex;gap:10px;align-items:center}
 .dfy{margin:4px 0 18px}.dfy-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.dfy-hd h3{margin:0;font-size:15px}.dfy-hd span{font-size:13px;color:var(--muted)}.dfy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.dfy-card{display:flex;flex-direction:column;gap:6px;padding:16px}.dfy-card b{font-size:15px}.dfy-card>span{font-size:13px;color:var(--muted);flex:1}.dfy-card strong{font-size:19px}.dfy-card small{font-size:12px;color:var(--quiet)}.dfy-card .btn{margin-top:6px;text-align:center}.dfy-note{color:var(--quiet);margin:8px 0 0}
+.celebrate{position:fixed;right:16px;bottom:16px;z-index:60;max-width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--panel,#16171d);border:1px solid rgba(255,122,61,.5);box-shadow:0 10px 30px rgba(0,0,0,.4)}.celebrate span{font-size:13px;color:var(--muted)}.celebrate div{display:flex;gap:8px;justify-content:flex-end}.celebrate .x{width:auto;padding:8px 12px}
+.sh-grid .kakao{background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700}
 </style>
 </head>
 <body>
@@ -870,6 +881,9 @@ Object.assign(I18N.ja,{"login.mkt": "（任意）イベント・割引情報を�
 Object.assign(I18N.ko,{"dfy.title": "바쁘면 맡기세요: 제작 대행", "dfy.sub": "직접 만들 시간이 없으면 저희가 만들어 드려요. 마음에 들 때까지 수정 2회.", "dfy.try.n": "첫 주문 맛보기: 쇼츠 1편", "dfy.try.d": "처음이라면 1편만 먼저. 마음에 들면 3편 패키지로 이어서 주문하세요(맛보기 금액만큼 할인).", "dfy.try.eta": "2일 안에 납품", "dfy.shop.n": "가게 홍보 쇼츠 3편", "dfy.shop.d": "사진 몇 장과 가게 소개만 주시면 인스타·유튜브 쇼츠 3편(자막·음악·로고 포함).", "dfy.shop.eta": "3일 안에 납품", "dfy.toon.n": "브랜드 4컷 만화 4편", "dfy.toon.d": "우리 가게·서비스 이야기를 4컷 만화로. 캐릭터 고정, 로고 포함, 인스타 캐러셀 크기.", "dfy.toon.eta": "3일 안에 납품", "dfy.senior.n": "시니어 유튜브 채널 운영", "dfy.senior.d": "건강·생활 상식 강의 영상 매달 8편. 큰 글씨, 천천히 읽는 목소리, 썸네일 포함.", "dfy.senior.eta": "매주 2편 납품", "dfy.perMonth": " /월", "dfy.ask": "이메일로 문의하기", "dfy.note": "부가세 별도. 계좌이체·세금계산서 발행 가능. 실존 인물 얼굴·목소리, 타인 상표는 만들지 않아요.", "dfy.mailSubj": "[제작 문의] {name}", "dfy.mailBody": "상품: {name}\n가게·채널 이름:\n원하는 내용:\n참고 링크·자료:\n연락처:\n"});
 Object.assign(I18N.en,{"dfy.title": "바쁘면 맡기세요: 제작 대행", "dfy.sub": "직접 만들 시간이 없으면 저희가 만들어 드려요. 마음에 들 때까지 수정 2회.", "dfy.try.n": "첫 주문 맛보기: 쇼츠 1편", "dfy.try.d": "처음이라면 1편만 먼저. 마음에 들면 3편 패키지로 이어서 주문하세요(맛보기 금액만큼 할인).", "dfy.try.eta": "2일 안에 납품", "dfy.shop.n": "가게 홍보 쇼츠 3편", "dfy.shop.d": "사진 몇 장과 가게 소개만 주시면 인스타·유튜브 쇼츠 3편(자막·음악·로고 포함).", "dfy.shop.eta": "3일 안에 납품", "dfy.toon.n": "브랜드 4컷 만화 4편", "dfy.toon.d": "우리 가게·서비스 이야기를 4컷 만화로. 캐릭터 고정, 로고 포함, 인스타 캐러셀 크기.", "dfy.toon.eta": "3일 안에 납품", "dfy.senior.n": "시니어 유튜브 채널 운영", "dfy.senior.d": "건강·생활 상식 강의 영상 매달 8편. 큰 글씨, 천천히 읽는 목소리, 썸네일 포함.", "dfy.senior.eta": "매주 2편 납품", "dfy.perMonth": " /월", "dfy.ask": "이메일로 문의하기", "dfy.note": "부가세 별도. 계좌이체·세금계산서 발행 가능. 실존 인물 얼굴·목소리, 타인 상표는 만들지 않아요.", "dfy.mailSubj": "[제작 문의] {name}", "dfy.mailBody": "상품: {name}\n가게·채널 이름:\n원하는 내용:\n참고 링크·자료:\n연락처:\n"});
 Object.assign(I18N.ja,{"dfy.title": "바쁘면 맡기세요: 제작 대행", "dfy.sub": "직접 만들 시간이 없으면 저희가 만들어 드려요. 마음에 들 때까지 수정 2회.", "dfy.try.n": "첫 주문 맛보기: 쇼츠 1편", "dfy.try.d": "처음이라면 1편만 먼저. 마음에 들면 3편 패키지로 이어서 주문하세요(맛보기 금액만큼 할인).", "dfy.try.eta": "2일 안에 납품", "dfy.shop.n": "가게 홍보 쇼츠 3편", "dfy.shop.d": "사진 몇 장과 가게 소개만 주시면 인스타·유튜브 쇼츠 3편(자막·음악·로고 포함).", "dfy.shop.eta": "3일 안에 납품", "dfy.toon.n": "브랜드 4컷 만화 4편", "dfy.toon.d": "우리 가게·서비스 이야기를 4컷 만화로. 캐릭터 고정, 로고 포함, 인스타 캐러셀 크기.", "dfy.toon.eta": "3일 안에 납품", "dfy.senior.n": "시니어 유튜브 채널 운영", "dfy.senior.d": "건강·생활 상식 강의 영상 매달 8편. 큰 글씨, 천천히 읽는 목소리, 썸네일 포함.", "dfy.senior.eta": "매주 2편 납품", "dfy.perMonth": " /월", "dfy.ask": "이메일로 문의하기", "dfy.note": "부가세 별도. 계좌이체·세금계산서 발행 가능. 실존 인물 얼굴·목소리, 타인 상표는 만들지 않아요.", "dfy.mailSubj": "[제작 문의] {name}", "dfy.mailBody": "상품: {name}\n가게·채널 이름:\n원하는 내용:\n참고 링크·자료:\n연락처:\n"});
+Object.assign(I18N.ko,{"sh.firstSub":"내 링크로 가입한 친구는 보너스 크레딧을, 나는 그 친구가 결제하면 크레딧을 받아요.","sh.kakao": "카카오톡", "sh.kakaoPaste": "링크를 복사했어요. 카톡 대화창에 붙여넣어 보내세요.", "sh.firstTitle": "첫 작품 완성! 🎉 친구에게 자랑해 보세요"});
+Object.assign(I18N.en,{"sh.firstSub":"Friends who join from your link get bonus credits, and you earn credits when they buy.","sh.kakao": "KakaoTalk", "sh.kakaoPaste": "Link copied. Paste it into a KakaoTalk chat.", "sh.firstTitle": "Your first creation is ready! 🎉 Show your friends"});
+Object.assign(I18N.ja,{"sh.firstSub":"リンクから登録した友だちはボーナス、その友だちが購入するとあなたにもクレジット。","sh.kakao": "カカオトーク", "sh.kakaoPaste": "リンクをコピーしました。トークに貼り付けて送ってください。", "sh.firstTitle": "はじめての作品が完成！🎉 友だちに見せましょう"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1150,28 +1164,40 @@ function copyText(text){
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).then(done,function(){toast(t('sh.copyFail'));$('#shareUrl').select();});
   $('#shareUrl').select();toast(t('sh.copyFail'));return Promise.resolve();
 }
+function firstDone(j){
+  if(ls('vstudio.firstDone')||!j.output||!j.output.url)return;ls('vstudio.firstDone',1);
+  // 화면을 가리지 않는 작은 카드 (12초 뒤 사라짐)
+  var c=h('<div class="celebrate" role="status"><b>'+t('sh.firstTitle')+'</b><span>'+t('sh.firstSub')+'</span><div><button type="button" class="btn primary">'+t('job.share')+'</button><button type="button" class="btn ghost x" aria-label="'+t('sh.close')+'">✕</button></div></div>');
+  $('.primary',c).onclick=function(){c.remove();openShare({job:true,fileUrl:j.output.url,text:t('sh.textJob'),title:t('sh.firstTitle')});};
+  $('.x',c).onclick=function(){c.remove();};document.body.appendChild(c);setTimeout(function(){c.remove();},12000);
+}
 function openShare(opt){
   opt=opt||{};
   var go2=function(){
-    var url=opt.url||studioUrl(),text=opt.text||t('sh.text'),e=encodeURIComponent,msg=e(text+' '+url);
-    $('#shareTitle').textContent=opt.job?t('sh.titleJob'):t('sh.title');
+    var url=opt.url||studioUrl(),text=opt.text||t('sh.text'),e=encodeURIComponent;
+    var cu=function(ch){return url+(url.indexOf('?')<0?'?':'&')+'utm_source='+ch+'&utm_medium=share';},msg=function(ch){return e(text+' '+cu(ch));};
+    $('#shareTitle').textContent=opt.title||(opt.job?t('sh.titleJob'):t('sh.title'));
     $('#shareSub').textContent=opt.job?t('sh.subJob'):t('sh.sub');
     $('#shareClose').textContent=t('sh.close');$('#shareCopy').textContent=t('sh.copy');$('#shareUrl').value=url;
     var g=$('#shareGrid');g.innerHTML='';
     if(opt.fileUrl&&navigator.canShare)g.appendChild(h('<button type="button" class="wide" data-s="file">'+t('sh.file')+'</button>'));
     if(navigator.share)g.appendChild(h('<button type="button" class="'+(opt.fileUrl&&navigator.canShare?'':'wide')+'" data-s="native">'+t('sh.native')+'</button>'));
-    [['X','https://x.com/intent/post?text='+e(text)+'&url='+e(url)],['Threads','https://www.threads.net/intent/post?text='+msg],
-     ['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e(url)],['LINE','https://social-plugins.line.me/lineit/share?url='+e(url)],
-     ['WhatsApp','https://wa.me/?text='+msg]].forEach(function(x){g.appendChild(h('<a target="_blank" rel="noopener noreferrer" href="'+x[1]+'">'+x[0]+'</a>'));});
+    if(LANG==='ko')g.appendChild(h('<button type="button" class="kakao" data-s="kakao">'+t('sh.kakao')+'</button>'));
+    [['X','https://x.com/intent/post?text='+e(text)+'&url='+e(cu('x'))],['Threads','https://www.threads.net/intent/post?text='+msg('threads')],
+     ['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e(cu('facebook'))],['LINE','https://social-plugins.line.me/lineit/share?url='+e(cu('line'))],
+     ['WhatsApp','https://wa.me/?text='+msg('whatsapp')]].forEach(function(x){g.appendChild(h('<a target="_blank" rel="noopener noreferrer" href="'+x[1]+'">'+x[0]+'</a>'));});
     g.appendChild(h('<button type="button" data-s="copy">'+t('sh.copy')+'</button>'));
     g.onclick=function(ev){var b=ev.target.closest('[data-s]');if(!b)return;var k=b.dataset.s;
-      if(k==='copy')return copyText(text+'\n'+url);
-      if(k==='native')return navigator.share({title:'Vibe Studio',text:text,url:url}).catch(function(){});
+      if(k==='copy')return copyText(text+'\n'+cu('link'));
+      if(k==='native')return navigator.share({title:'Vibe Studio',text:text,url:cu('native')}).catch(function(){});
+      // 카카오톡: 휴대폰은 공유 창(카톡 선택), PC는 복사 후 대화창에 붙여넣기 안내
+      if(k==='kakao'){if(navigator.share)return navigator.share({title:'Vibe Studio',text:text,url:cu('kakao')}).catch(function(){});
+        return copyText(text+'\n'+cu('kakao')).then(function(){toast(t('sh.kakaoPaste'));});}
       if(k==='file'){b.disabled=true;fetch(opt.fileUrl).then(function(r){return r.blob();}).then(function(bl){
         var ext=(bl.type.split('/')[1]||'bin').replace('quicktime','mov').replace('jpeg','jpg'),f=new File([bl],'vibe-studio.'+ext,{type:bl.type});
         if(!navigator.canShare({files:[f]}))throw new Error('nofile');return navigator.share({files:[f],text:text+' '+url});})
         .catch(function(err){if(!err||err.name!=='AbortError')toast(t('sh.fileFail'));}).then(function(){b.disabled=false;});}};
-    $('#shareCopy').onclick=function(){copyText(url);};
+    $('#shareCopy').onclick=function(){copyText(cu('link'));};
     var r=$('#shareRef');r.hidden=false;
     r.innerHTML=myRef&&myRef.code?t('sh.ref',{bonus:myRef.bonus,pct:myRef.pct,cap:myRef.cap}):t('sh.refOut');
     $('#shareModal').hidden=false;$('#shareClose').focus();
@@ -1201,7 +1227,7 @@ function poll(){
     var changed=false,refund=false;
     (d.jobs||[]).forEach(function(u){
       var i=jobs.findIndex(function(j){return j.id===u.id;});
-      if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED')toast(t('job.done',{kind:kindLabel(u.kind)}));}
+      if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED'){toast(t('job.done',{kind:kindLabel(u.kind)}));firstDone(u);}}
       if(i>=0)jobs[i]=u;
     });
     if(changed){refreshJobViews();if(refund)loadCredits();}

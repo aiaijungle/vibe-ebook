@@ -600,6 +600,17 @@ async function catalog() {
       await page.goto(URL0 + '#/jobs'); await page.reload(); await page.waitForSelector('[data-a="logo"]');
       const dl = page.waitForEvent('download'); await page.click('[data-a="logo"]'); assert(/logo\.png$/.test((await dl).suggestedFilename()));
     });
+    await step('share: link preview tags, KakaoTalk button, per-channel utm, first-creation card', async () => {
+      assert.equal(await page.getAttribute('meta[property="og:image"]', 'content'), 'https://aiaijungle.github.io/vibe-ebook/studio/og.jpg');
+      assert.equal(await page.getAttribute('meta[name="twitter:card"]', 'content'), 'summary_large_image');
+      st.jobs.unshift({ id: 'j-first', kind: 'image', model: 'flux-dev', input: {}, status: 'IN_QUEUE', cost: 1, created_at: new Date().toISOString() });
+      await page.goto(URL0 + '#/jobs'); await page.reload(); await page.waitForSelector('.celebrate', { timeout: 15000 });
+      await page.click('.celebrate .primary'); await page.waitForSelector('#shareModal', { state: 'visible' });
+      assert(await page.isVisible('#shareGrid [data-s="kakao"]'));
+      assert(/utm_source%3Dx%26utm_medium%3Dshare|utm_source=x&utm_medium=share/.test(await page.getAttribute('#shareGrid a:has-text("X")', 'href')));
+      await page.click('#shareClose');
+      await page.reload(); await page.waitForTimeout(800); assert.equal(await page.locator('.celebrate').count(), 0, 'only once');
+    });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');
       assert.equal(await page.locator('.dfy-card').count(), 4);
