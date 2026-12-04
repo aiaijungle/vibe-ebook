@@ -153,3 +153,19 @@ where unhelpful > 0 and unhelpful >= helpful order by unhelpful desc, uses desc 
 -- 무엇을 많이 묻는가 → 제품·지식베이스 개선 순서
 select coalesce(ai_category, category) as topic, count(*) from studio_tickets
 where created_at > now() - interval '30 days' group by 1 order by 2 desc;
+
+-- name: daily_report
+-- 아침 일일 보고 한 줄 묶음 (최근 24시간 + 누적). 결제 금액은 텍스트 칼럼이라 숫자로 바꿔 더한다.
+with w as (select now() - interval '24 hours' as since)
+select
+ (select count(*) from auth.users, w where created_at > since) as signups_24h,
+ (select count(*) from auth.users) as users_total,
+ (select count(*) from studio_profiles) as profiles_total,   -- users_total 과 다르면 프로필 생성 누락 의심
+ (select json_agg(x) from (select currency, count(*) n, sum(amount::numeric) amt from studio_payments, w
+    where status in ('paid','completed') and coalesce(completed_at, created_at) > since group by currency) x) as paid_24h,
+ (select count(distinct user_id) from studio_payments where status in ('paid','completed')) as paying_users,
+ (select count(*) from studio_jobs, w where created_at > since) as jobs_24h,
+ (select count(*) from studio_jobs, w where created_at > since and status = 'FAILED') as failed_24h,
+ (select count(*) from studio_jobs where status in ('IN_QUEUE','IN_PROGRESS') and created_at < now() - interval '2 hours') as stuck,
+ (select count(*) from studio_jobs where status = 'FAILED' and not coalesce(refunded, false)) as failed_unrefunded,
+ (select count(*) from studio_tickets where status = 'waiting_human' and created_at < now() - interval '24 hours') as tickets_overdue;
