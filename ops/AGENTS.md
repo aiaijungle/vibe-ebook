@@ -17,7 +17,8 @@ AI 에이전트가 레마를 운영할 때 읽는 첫 문서. 사실은 `ops/ont
 | 역할 | 주기 | 보는 것 | 하는 일 | 수준 |
 |---|---|---|---|---|
 | ops_monitor | 1시간 | `stuck_or_unrefunded`, `failure_rate_by_model_24h`, `ledger_mismatch` | 이상 감지 → 담당 역할에 넘김 | auto |
-| support | 문의 올 때 | 작업·장부·결제 (해당 사용자만) | 원인 설명, 실패 작업 환불 확인, 보상 제안 | propose |
+| support_agent | 문의마다 (자동) | 지식베이스, 그 고객의 작업·결제·장부 (이메일 없음) | 근거로 답하기, 돈·계정·안전은 초안만 | auto |
+| support | 매일 | `support_queue`, `support_ai_resolution_30d`, `kb_needs_fix` | 넘어온 문의 답, 보상 제안, 지식베이스 수정 | propose |
 | finance_ops | 매일 | `revenue_by_currency_30d`, `fal_cost_month_free_vs_paid`, `credit_liability` | 토스 환불 회수, 무료 한도 조정 제안 | propose |
 | catalog_curator | 주 1회 | `model_mix_30d`, 실패율, fal 모델 페이지 | 가격·모델 ID 변경 제안, 새 모델 후보 | propose |
 | growth | 매일 | `showcase_views_top`, `share_to_signup_7d`, 초대·선물 퍼널, 가입 경로 | SNS 글·이벤트 초안, 실험 제안 | propose |
@@ -36,6 +37,13 @@ AI 에이전트가 레마를 운영할 때 읽는 첫 문서. 사실은 `ops/ont
 2. fal 장애면 상태 페이지 확인 후 기다린다. 입력 문제면 CATALOG 필드 검증을 고치는 PR 제안.
 3. 24시간 넘게 지속되면 화면에서 숨김(`hidden: true`) 제안.
 
+### 고객 문의 (`support_queue`)
+1. AI 응답기(`studio-support`)가 먼저 답한다. 사람에게 넘어온 것만 남는다 (자세한 구조: `ops/support/README.md`).
+2. 관리자 화면 "고객 문의"에서 우선순위 순으로 열고, 내부 초안(AI)과 고객 기록 요약을 본다.
+3. 초안이 맞으면 고쳐서 보낸다. 크레딧 보상·환불이 필요하면 **먼저 실행(사용자 찾기 → 조정)하고**, 문의에는 한 일만 적는다. 하지 않은 일은 약속하지 않는다.
+4. 같은 질문이 반복되면 `kb_needs_fix`·`support_topics_30d` 를 보고 지식베이스 글을 고치거나 추가한다 (`ops/support/kb_seed.py`).
+5. 24시간 넘은 `waiting_human` 은 담당자 호출. 첫 답은 영업일 3일 안 (지식베이스에 약속한 기한).
+
 ### 장부 불일치 (`ledger_mismatch` > 0)
 **즉시 사람 호출.** 에이전트는 아무것도 고치지 않는다. 사용자 ID와 차이만 보고.
 
@@ -49,7 +57,7 @@ AI 에이전트가 레마를 운영할 때 읽는 첫 문서. 사실은 `ops/ont
 `free` 의 `usd_cap` 이 `monthly_budget_usd × 0.8` 를 넘으면 → 무료 한도 유지/상향을 finance_ops 가 제안. 넘으면 무료 생성은 서버가 자동으로 막는다 (유료는 계속).
 
 ### 배포
-1. `node tests/studio-functions.test.cjs` · `node tests/studio-e2e.cjs` · `python3 tests/ontology_check.py` 모두 통과.
+1. `node tests/studio-functions.test.cjs` · `node tests/studio-e2e.cjs` · `node tests/studio-support.test.cjs` · `python3 tests/ontology_check.py` 모두 통과.
 2. 사이트(`studio/`)는 master push 로 배포 — 제안 후 실행.
 3. Edge Function 배포는 사람만. 에이전트는 바뀐 파일과 위험을 정리한다.
 

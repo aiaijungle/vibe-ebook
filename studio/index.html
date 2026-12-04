@@ -521,6 +521,39 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .shv-cta h3{margin:0 0 6px;font-size:20px}
 .shv-cta p{color:var(--muted);margin:0 0 14px}
 .shv-cta .go{display:inline-flex;text-decoration:none}
+
+.helpv{display:grid;gap:16px;max-width:860px}
+.hp-hero .hp-q{width:100%;margin-top:12px;font-size:16px}
+.hp-faq{display:grid;gap:8px}
+.hp-kb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.hp-kb summary{cursor:pointer;font-weight:600}
+.hp-kb p{margin:8px 0 0;color:var(--muted);line-height:1.6}
+.hp-ask{padding:16px}.hp-ask h3,.hp-mine h3{margin:0 0 6px;font-size:16px}
+.hp-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.hp-f label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.hp-f .wide{grid-column:1/-1}
+.hp-f select,.hp-f textarea{width:100%;min-width:0}
+.hp-mine{display:grid;gap:8px}
+.hp-t{padding:12px 14px}.hp-t summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hp-st{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--chip,rgba(127,127,127,.15));white-space:nowrap}
+.hp-ai_answered{background:rgba(70,140,255,.16)}.hp-waiting_human{background:rgba(255,170,40,.2)}.hp-resolved,.hp-closed{background:rgba(60,180,120,.18)}.hp-waiting_user{background:rgba(160,110,255,.18)}
+.hp-thread{display:grid;gap:8px;margin:10px 0}
+.hp-m{padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.08);max-width:92%}
+.hp-m small{color:var(--quiet);font-size:11px}
+.hp-m p{margin:4px 0 0;white-space:pre-wrap;word-break:break-word;line-height:1.55}
+.hp-user{justify-self:end;background:rgba(70,140,255,.12)}
+.hp-ai{border:1px dashed rgba(70,140,255,.4)}
+.hp-agent{border:1px solid rgba(60,180,120,.45)}
+.hp-sys{font-size:12px;color:var(--muted);text-align:center}
+.hp-rate{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.hp-reply{display:flex;gap:8px;align-items:flex-end}.hp-reply textarea{flex:1;min-width:0}
+.adm-cx-top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.cx-list{overflow-x:auto}.cx-t tr{cursor:pointer}.cx-t tr:hover{background:rgba(127,127,127,.08)}
+.cx-hi{color:var(--warn,#e5534b)}
+.cx-ctx{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 4px;font-size:13px;color:var(--muted)}.cx-ctx b{color:var(--text);width:100%}
+.cx-int{background:rgba(255,170,40,.12)}
+.cx-reply textarea{width:100%}
+.cx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 </style>
 </head>
 <body>
@@ -546,6 +579,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
       <a href="#/gift"><span class="ico">🎁</span><span data-i18n="nav.gift"></span></a>
       <a href="#/event"><span class="ico">🎉</span><span data-i18n="nav.event"></span></a>
       <a href="#/settings"><span class="ico">◎</span><span data-i18n="nav.settings"></span></a>
+      <a href="#/help"><span class="ico">?</span><span data-i18n="nav.help"></span></a>
       <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
     </nav>
     <a class="promo" href="#/credits" id="sidePromo"><b data-i18n="nudge.promoT"></b><span data-i18n="nudge.promoS"></span><i data-i18n="nudge.promoGo"></i></a>
@@ -627,7 +661,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share'};
+var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
 var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html',zh:'../en/index.html',es:'../en/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -1044,6 +1078,11 @@ Object.assign(I18N.en,{"sv.never": "Don't show this again", "sv.neverDone": "We 
 Object.assign(I18N.ja,{"sv.never": "次から表示しない", "sv.neverDone": "今後は表示しません。作品カードから保存・シェアできます。"});
 Object.assign(I18N.zh,{"sv.never": "以后不再显示", "sv.neverDone": "以后不再弹出。可在作品卡片中保存和分享。"});
 Object.assign(I18N.es,{"sv.never": "No volver a mostrar", "sv.neverDone": "No lo volveremos a mostrar. Guarda y comparte desde la tarjeta."});
+Object.assign(I18N.ko,{"nav.help": "도움말·문의", "hp.title": "무엇을 도와드릴까요?", "hp.sub": "자주 묻는 질문을 먼저 찾아보세요. 안 풀리면 문의를 남기면 AI가 바로 답하고, 돈·계정 문제는 담당자가 확인해요.", "hp.searchPh": "예: 실패했는데 크레딧은?, 영상 저장, 구독 해지", "hp.noHit": "맞는 글이 없어요. 아래에서 문의를 남겨 주세요.", "hp.askT": "문의 남기기", "hp.askD": "내 작업과 결제 기록을 보고 답해요. 영업일 기준 3일 안에 꼭 답드려요.", "hp.login": "문의는 로그인 후 남길 수 있어요. 위 도움말은 누구나 볼 수 있어요.", "hp.cat": "종류", "hp.job": "관련 작업 (선택)", "hp.jobNone": "없음", "hp.body": "내용", "hp.bodyPh": "무슨 일이 있었는지 편하게 적어 주세요.", "hp.privacy": "비밀번호·카드 번호는 절대 적지 마세요. 문의 내용은 답변과 서비스 개선에만 써요.", "hp.send": "문의 보내기", "hp.sending": "보내는 중…", "hp.thinking": "내용을 확인하고 있어요…", "hp.tooShort": "내용을 조금만 더 적어 주세요.", "hp.mine": "내 문의", "hp.rateQ": "답이 도움이 됐나요?", "hp.yes": "도움이 됐어요", "hp.no": "도움이 안 됐어요 (담당자 연결)", "hp.thanks": "고마워요! 해결로 표시했어요.", "hp.toHuman": "담당자에게 넘겼어요. 이 화면으로 답드릴게요.", "hp.replyPh": "이어서 적기", "hp.reply": "보내기", "hp.askJob": "문의하기", "hp.who.me": "나", "hp.who.ai": "AI 답변", "hp.who.agent": "담당자", "hp.sys.human": "담당자에게 전달됐어요. 영업일 기준 3일 안에 이 화면으로 답드려요.", "hp.sys.note": "안내", "hp.st.open": "확인 중", "hp.st.ai_answered": "AI 답변", "hp.st.waiting_human": "담당자 확인 중", "hp.st.waiting_user": "답변 도착", "hp.st.resolved": "해결", "hp.st.closed": "닫힘", "hp.c.generation": "만들기·결과", "hp.c.billing": "결제·크레딧", "hp.c.refund": "환불", "hp.c.account": "계정·로그인", "hp.c.gift": "선물·초대", "hp.c.share": "저장·공유", "hp.c.api": "API·MCP", "hp.c.bug": "오류 신고", "hp.c.feedback": "제안", "hp.c.safety": "신고·안전", "hp.c.other": "기타", "hp.js.COMPLETED": "완료", "hp.js.FAILED": "실패", "hp.js.IN_QUEUE": "대기", "hp.js.IN_PROGRESS": "진행 중", "hp.err.too_many_open": "아직 답이 안 끝난 문의가 5개 있어요. 기존 문의에 이어서 적어 주세요.", "hp.err.rate_limited": "오늘은 문의를 더 남길 수 없어요. 기존 문의에 이어서 적어 주세요.", "hp.err.invalid_body": "내용을 확인해 주세요.", "hp.err.closed": "닫힌 문의예요. 새로 남겨 주세요.", "hp.err.too_long": "대화가 길어요. 새 문의로 남겨 주세요.", "hp.err.not_found": "문의를 찾을 수 없어요.", "hp.err.x": "잠시 후 다시 시도해 주세요.", "adm.cx": "고객 문의", "adm.cxFilter": "상태", "adm.cxOpen": "처리할 것 전체", "adm.cxNone": "문의가 없어요.", "adm.cxPaying": "결제 회원", "adm.cxFree": "무료 회원", "adm.cxFailed": "실패 작업 {n}개 (미환불 {u})", "adm.cxInternal": "내부 메모", "adm.cxReply": "고객에게 보낼 답 (내부 메모면 고객에게 안 보여요)", "adm.cxUseDraft": "AI 초안 쓰기", "adm.cxAuto": "상태 자동", "adm.cxSend": "보내기", "adm.cxSent": "저장했어요", "adm.cxRule": "크레딧 보상·환불은 위 사용자 찾기에서 직접 하고, 여기엔 한 일을 적어 주세요. 하지 않은 일을 약속하지 마세요."});
+Object.assign(I18N.en,{"nav.help": "Help", "hp.title": "How can we help?", "hp.sub": "Search the answers first. If that does not solve it, send us a message: AI replies right away, and a person checks anything about money or your account.", "hp.searchPh": "e.g. failed job credits, save video, cancel subscription", "hp.noHit": "No matching article. Send us a message below.", "hp.askT": "Send a message", "hp.askD": "We look at your jobs and payments to answer. A person always replies within 3 business days if needed.", "hp.login": "Log in to send a message. Anyone can read the help above.", "hp.cat": "Topic", "hp.job": "Related job (optional)", "hp.jobNone": "None", "hp.body": "Message", "hp.bodyPh": "Tell us what happened.", "hp.privacy": "Never include passwords or card numbers. We use your message only to answer and improve the service.", "hp.send": "Send", "hp.sending": "Sending…", "hp.thinking": "Checking…", "hp.tooShort": "Please write a little more.", "hp.mine": "My messages", "hp.rateQ": "Did this help?", "hp.yes": "Yes, it helped", "hp.no": "No (talk to a person)", "hp.thanks": "Thanks! Marked as solved.", "hp.toHuman": "Sent to a person. We will reply here.", "hp.replyPh": "Add a reply", "hp.reply": "Send", "hp.askJob": "Get help", "hp.who.me": "You", "hp.who.ai": "AI answer", "hp.who.agent": "Support", "hp.sys.human": "A person will check this and reply here within 3 business days.", "hp.sys.note": "Note", "hp.st.open": "Checking", "hp.st.ai_answered": "AI answered", "hp.st.waiting_human": "With a person", "hp.st.waiting_user": "Reply received", "hp.st.resolved": "Solved", "hp.st.closed": "Closed", "hp.c.generation": "Creating & results", "hp.c.billing": "Payment & credits", "hp.c.refund": "Refund", "hp.c.account": "Account & login", "hp.c.gift": "Gifts & invites", "hp.c.share": "Save & share", "hp.c.api": "API & MCP", "hp.c.bug": "Bug report", "hp.c.feedback": "Suggestion", "hp.c.safety": "Report & safety", "hp.c.other": "Other", "hp.js.COMPLETED": "Done", "hp.js.FAILED": "Failed", "hp.js.IN_QUEUE": "Queued", "hp.js.IN_PROGRESS": "In progress", "hp.err.too_many_open": "You have 5 open messages. Please add to an existing one.", "hp.err.rate_limited": "You cannot send more today. Please add to an existing message.", "hp.err.invalid_body": "Please check your message.", "hp.err.closed": "This conversation is closed. Please start a new one.", "hp.err.too_long": "This conversation is long. Please start a new one.", "hp.err.not_found": "Message not found.", "hp.err.x": "Please try again in a moment.", "adm.cx": "Customer messages", "adm.cxFilter": "Status", "adm.cxOpen": "All to handle", "adm.cxNone": "No messages.", "adm.cxPaying": "Paying", "adm.cxFree": "Free", "adm.cxFailed": "{n} failed jobs ({u} not refunded)", "adm.cxInternal": "Internal note", "adm.cxReply": "Reply to the customer (internal notes are hidden from them)", "adm.cxUseDraft": "Use AI draft", "adm.cxAuto": "Auto status", "adm.cxSend": "Send", "adm.cxSent": "Saved", "adm.cxRule": "Give credits or refunds with Find user above, then note what you did here. Never promise what has not been done."});
+Object.assign(I18N.ja,{"nav.help": "ヘルプ", "hp.title": "どうされましたか？", "hp.sub": "まずはよくある質問を検索してください。解決しない場合はお問い合わせを。AIがすぐに答え、お金やアカウントの件は担当者が確認します。", "hp.searchPh": "例：失敗したときのクレジット、動画の保存、サブスク解約", "hp.noHit": "該当する記事がありません。下からお問い合わせください。", "hp.askT": "お問い合わせ", "hp.askD": "作品と決済の記録を見てお答えします。必要な場合は3営業日以内に担当者が返信します。", "hp.login": "お問い合わせにはログインが必要です。上のヘルプは誰でも読めます。", "hp.cat": "種類", "hp.job": "関連する作品（任意）", "hp.jobNone": "なし", "hp.body": "内容", "hp.bodyPh": "何があったか教えてください。", "hp.privacy": "パスワードやカード番号は書かないでください。内容は回答とサービス改善にのみ使います。", "hp.send": "送信", "hp.sending": "送信中…", "hp.thinking": "確認しています…", "hp.tooShort": "もう少し詳しく書いてください。", "hp.mine": "自分のお問い合わせ", "hp.rateQ": "この回答は役に立ちましたか？", "hp.yes": "役に立った", "hp.no": "役に立たない（担当者へ）", "hp.thanks": "ありがとうございます！解決にしました。", "hp.toHuman": "担当者に回しました。この画面で返信します。", "hp.replyPh": "続けて書く", "hp.reply": "送信", "hp.askJob": "問い合わせる", "hp.who.me": "あなた", "hp.who.ai": "AIの回答", "hp.who.agent": "担当者", "hp.sys.human": "担当者が確認し、3営業日以内にこの画面で返信します。", "hp.sys.note": "お知らせ", "hp.st.open": "確認中", "hp.st.ai_answered": "AI回答", "hp.st.waiting_human": "担当者確認中", "hp.st.waiting_user": "返信あり", "hp.st.resolved": "解決", "hp.st.closed": "終了", "hp.c.generation": "作成・結果", "hp.c.billing": "決済・クレジット", "hp.c.refund": "返金", "hp.c.account": "アカウント・ログイン", "hp.c.gift": "ギフト・招待", "hp.c.share": "保存・シェア", "hp.c.api": "API・MCP", "hp.c.bug": "不具合の報告", "hp.c.feedback": "ご提案", "hp.c.safety": "通報・安全", "hp.c.other": "その他", "hp.js.COMPLETED": "完了", "hp.js.FAILED": "失敗", "hp.js.IN_QUEUE": "待機", "hp.js.IN_PROGRESS": "作成中", "hp.err.too_many_open": "未解決のお問い合わせが5件あります。既存のものに続けて書いてください。", "hp.err.rate_limited": "本日はこれ以上送れません。既存のお問い合わせに続けて書いてください。", "hp.err.invalid_body": "内容を確認してください。", "hp.err.closed": "終了したお問い合わせです。新しく送ってください。", "hp.err.too_long": "やり取りが長くなりました。新しく送ってください。", "hp.err.not_found": "見つかりません。", "hp.err.x": "しばらくしてからお試しください。"});
+Object.assign(I18N.zh,{"nav.help": "帮助", "hp.title": "需要什么帮助？", "hp.sub": "先搜索常见问题。仍未解决就留言：AI 会马上回复，涉及金钱或账号的问题由工作人员确认。", "hp.searchPh": "例如：失败后的积分、保存视频、取消订阅", "hp.noHit": "没有找到相关内容，请在下方留言。", "hp.askT": "留言咨询", "hp.askD": "我们会查看你的作品和付款记录来回答。需要时工作人员会在 3 个工作日内回复。", "hp.login": "登录后才能留言。上面的帮助任何人都能看。", "hp.cat": "类型", "hp.job": "相关作品（可选）", "hp.jobNone": "无", "hp.body": "内容", "hp.bodyPh": "请告诉我们发生了什么。", "hp.privacy": "请勿填写密码或银行卡号。内容仅用于回复和改进服务。", "hp.send": "发送", "hp.sending": "发送中…", "hp.thinking": "正在确认…", "hp.tooShort": "请再多写一点。", "hp.mine": "我的咨询", "hp.rateQ": "这个回答有帮助吗？", "hp.yes": "有帮助", "hp.no": "没帮助（转人工）", "hp.thanks": "谢谢！已标记为解决。", "hp.toHuman": "已转给工作人员，会在这里回复。", "hp.replyPh": "继续补充", "hp.reply": "发送", "hp.askJob": "咨询", "hp.who.me": "我", "hp.who.ai": "AI 回答", "hp.who.agent": "工作人员", "hp.sys.human": "工作人员会确认，并在 3 个工作日内在这里回复。", "hp.sys.note": "提示", "hp.st.open": "确认中", "hp.st.ai_answered": "AI 已回答", "hp.st.waiting_human": "人工处理中", "hp.st.waiting_user": "已回复", "hp.st.resolved": "已解决", "hp.st.closed": "已关闭", "hp.c.generation": "创作与结果", "hp.c.billing": "付款与积分", "hp.c.refund": "退款", "hp.c.account": "账号与登录", "hp.c.gift": "礼物与邀请", "hp.c.share": "保存与分享", "hp.c.api": "API 与 MCP", "hp.c.bug": "问题反馈", "hp.c.feedback": "建议", "hp.c.safety": "举报与安全", "hp.c.other": "其他", "hp.js.COMPLETED": "完成", "hp.js.FAILED": "失败", "hp.js.IN_QUEUE": "排队", "hp.js.IN_PROGRESS": "进行中", "hp.err.too_many_open": "你有 5 个未解决的咨询，请在原咨询中补充。", "hp.err.rate_limited": "今天不能再留言了，请在原咨询中补充。", "hp.err.invalid_body": "请检查内容。", "hp.err.closed": "该咨询已关闭，请重新留言。", "hp.err.too_long": "对话太长，请重新留言。", "hp.err.not_found": "找不到该咨询。", "hp.err.x": "请稍后再试。"});
+Object.assign(I18N.es,{"nav.help": "Ayuda", "hp.title": "¿En qué te ayudamos?", "hp.sub": "Busca primero en las preguntas frecuentes. Si no se resuelve, escríbenos: la IA responde al momento y una persona revisa todo lo relacionado con dinero o tu cuenta.", "hp.searchPh": "p. ej. créditos de un trabajo fallido, guardar video, cancelar suscripción", "hp.noHit": "No hay un artículo que coincida. Escríbenos abajo.", "hp.askT": "Enviar un mensaje", "hp.askD": "Revisamos tus trabajos y pagos para responder. Si hace falta, una persona responde en 3 días hábiles.", "hp.login": "Inicia sesión para escribirnos. Cualquiera puede leer la ayuda de arriba.", "hp.cat": "Tema", "hp.job": "Trabajo relacionado (opcional)", "hp.jobNone": "Ninguno", "hp.body": "Mensaje", "hp.bodyPh": "Cuéntanos qué pasó.", "hp.privacy": "Nunca incluyas contraseñas ni números de tarjeta. Solo usamos tu mensaje para responder y mejorar el servicio.", "hp.send": "Enviar", "hp.sending": "Enviando…", "hp.thinking": "Revisando…", "hp.tooShort": "Escribe un poco más, por favor.", "hp.mine": "Mis mensajes", "hp.rateQ": "¿Te ayudó?", "hp.yes": "Sí, me ayudó", "hp.no": "No (hablar con una persona)", "hp.thanks": "¡Gracias! Marcado como resuelto.", "hp.toHuman": "Lo pasamos a una persona. Responderemos aquí.", "hp.replyPh": "Añadir respuesta", "hp.reply": "Enviar", "hp.askJob": "Pedir ayuda", "hp.who.me": "Tú", "hp.who.ai": "Respuesta de IA", "hp.who.agent": "Soporte", "hp.sys.human": "Una persona lo revisará y responderá aquí en 3 días hábiles.", "hp.sys.note": "Aviso", "hp.st.open": "Revisando", "hp.st.ai_answered": "Respondió la IA", "hp.st.waiting_human": "Con una persona", "hp.st.waiting_user": "Respuesta recibida", "hp.st.resolved": "Resuelto", "hp.st.closed": "Cerrado", "hp.c.generation": "Creación y resultados", "hp.c.billing": "Pagos y créditos", "hp.c.refund": "Reembolso", "hp.c.account": "Cuenta e inicio de sesión", "hp.c.gift": "Regalos e invitaciones", "hp.c.share": "Guardar y compartir", "hp.c.api": "API y MCP", "hp.c.bug": "Reportar error", "hp.c.feedback": "Sugerencia", "hp.c.safety": "Denuncia y seguridad", "hp.c.other": "Otro", "hp.js.COMPLETED": "Listo", "hp.js.FAILED": "Falló", "hp.js.IN_QUEUE": "En cola", "hp.js.IN_PROGRESS": "En curso", "hp.err.too_many_open": "Tienes 5 mensajes abiertos. Añade a uno existente.", "hp.err.rate_limited": "No puedes enviar más hoy. Añade a un mensaje existente.", "hp.err.invalid_body": "Revisa tu mensaje.", "hp.err.closed": "Esta conversación está cerrada. Empieza una nueva.", "hp.err.too_long": "La conversación es larga. Empieza una nueva.", "hp.err.not_found": "No se encontró el mensaje.", "hp.err.x": "Inténtalo de nuevo en un momento."});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1517,7 +1556,7 @@ function route(){
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
   ({'':viewHome,make:viewMake,originals:viewOriginals,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
-    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,gift:viewGift,event:viewEvent,settings:viewSettings,connect:viewConnect,admin:viewAdmin,s:viewShare})[r](v);
+    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,gift:viewGift,event:viewEvent,settings:viewSettings,connect:viewConnect,admin:viewAdmin,s:viewShare,help:viewHelp})[r](v);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -1620,13 +1659,15 @@ function jobCard(j){
     (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
-    (done&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">🎁 '+t('job.gift')+'</button>':'')+'<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
+    (done&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">🎁 '+t('job.gift')+'</button>':'')+(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3)?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
+    '<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
   on('logo',function(){saveWithLogo(j.output.url,'rhema-'+String(j.id).slice(0,8)+'-logo.png');});
   on('share',function(){shareJob(j);});
   on('save',function(){saveFile(j.output.url,jobName(j));});
   on('gift',function(){go('gift',{kind:'owner',job:j.id});});
+  on('help',function(){go('help',{job:j.id,cat:'generation'});});
   on('reuse',function(){go(studioPath(j.kind),{model:j.model,values:j.input});});
   on('video',function(){go('video',{values:{image:j.output.url}});});
   on('board',function(){addToBoard(j);toast(t('job.addedBoard'));});
@@ -3279,6 +3320,106 @@ function checkAdmin(){
   if(!session){isAdminUser=false;$('#adminLink').hidden=true;return Promise.resolve();}
   return fn('studio',{action:'admin-check'}).then(function(d){isAdminUser=!!d.admin;$('#adminLink').hidden=!isAdminUser;}).catch(function(){});
 }
+// ── 도움말·고객 문의: 지식베이스 검색 → 안 풀리면 문의 → AI가 먼저 답하고, 돈·계정·안전은 사람이 답한다
+var HP_CATS=['generation','billing','refund','account','gift','share','api','bug','feedback','other'];
+var HP_ST=['open','ai_answered','waiting_human','waiting_user','resolved','closed'];
+function hpStatus(s){if(HP_ST.indexOf(s)<0)s='open';return '<span class="hp-st hp-'+s+'">'+esc(t('hp.st.'+s))+'</span>';}
+function hpMsg(m){
+  if(m.author==='system'){var k=/^escalated:/.test(m.body)?'hp.sys.human':'hp.sys.note';return '<div class="hp-sys">'+t(k)+'</div>';}
+  var au=m.author==='user'||m.author==='ai'?m.author:'agent',who=t('hp.who.'+(au==='user'?'me':au));
+  return '<div class="hp-m hp-'+au+'"><small>'+esc(who)+' · '+esc(ago(m.created_at))+'</small><p>'+esc(m.body)+'</p></div>';}
+function askAi(id){return fn('studio-support',{action:'answer',ticketId:id}).catch(function(){return null;});}
+function viewHelp(v){
+  var hd=handoff||{};handoff=null;
+  var root=h('<div class="helpv"><section class="hero hp-hero"><h2>'+t('hp.title')+'</h2><p>'+t('hp.sub')+'</p>'+
+    '<input type="search" class="hp-q" maxlength="200" placeholder="'+esc(t('hp.searchPh'))+'" aria-label="'+esc(t('hp.searchPh'))+'"></section>'+
+    '<section class="hp-faq" aria-live="polite"></section>'+
+    '<section class="panel hp-ask"><h3>'+t('hp.askT')+'</h3><p class="hint">'+t('hp.askD')+'</p><div class="hp-form"></div></section>'+
+    '<section class="hp-mine"></section></div>');
+  v.appendChild(root);
+  var faq=$('.hp-faq',root),timer=null;
+  function search(q){rest('rpc/studio_kb_search',{method:'POST',anon:true,body:{p_q:q,p_lang:LANG,p_limit:q?6:10}}).then(function(rows){
+      rows=rows||[];
+      faq.innerHTML=rows.length?rows.map(function(k){return '<details class="hp-kb" data-slug="'+esc(k.slug)+'"><summary>'+esc(k.question)+'</summary><p>'+esc(k.answer)+'</p></details>';}).join('')
+        :'<p class="hint">'+t('hp.noHit')+'</p>';
+    }).catch(function(){faq.innerHTML='<p class="hint">'+esc(errText('unavailable'))+'</p>';});}
+  $('.hp-q',root).oninput=function(){var q=this.value.trim();clearTimeout(timer);timer=setTimeout(function(){search(q);},250);};
+  search('');
+  var form=$('.hp-form',root);
+  if(!session){needLogin(form,'hp.login');}
+  else{
+    var recent=jobs.slice(0,10);
+    form.innerHTML='<form class="hp-f" novalidate>'+
+      '<label>'+t('hp.cat')+'<select name="cat">'+HP_CATS.map(function(c){return '<option value="'+c+'"'+(hd.cat===c?' selected':'')+'>'+t('hp.c.'+c)+'</option>';}).join('')+'</select></label>'+
+      '<label>'+t('hp.job')+'<select name="job"><option value="">'+t('hp.jobNone')+'</option>'+recent.map(function(j){return '<option value="'+esc(j.id)+'"'+(hd.job===j.id?' selected':'')+'>'+esc(modelName(j.model))+' · '+esc(t('hp.js.'+j.status))+' · '+esc(ago(j.created_at))+'</option>';}).join('')+'</select></label>'+
+      '<label class="wide">'+t('hp.body')+'<textarea name="body" rows="4" maxlength="4000" required placeholder="'+esc(t('hp.bodyPh'))+'"></textarea></label>'+
+      '<p class="hint wide">'+t('hp.privacy')+'</p><button class="go wide" type="submit">'+t('hp.send')+'</button><div class="note wide hp-note" role="status"></div></form>';
+    var f=$('form',form);
+    f.onsubmit=function(e){e.preventDefault();var body=f.body.value.trim(),note=$('.hp-note',f),btn=$('button[type=submit]',f);
+      if(body.length<2){note.textContent=t('hp.tooShort');f.body.focus();return;}
+      btn.disabled=true;note.textContent=t('hp.sending');
+      rest('rpc/studio_ticket_create',{method:'POST',body:{p_subject:'',p_body:body,p_category:f.cat.value,p_lang:LANG,p_job:f.job.value||null,p_order:null}}).then(function(r){
+        if(!r||!r.ok){btn.disabled=false;note.textContent=t('hp.err.'+((r&&r.reason)||'x'));return;}
+        track('support_ticket',{cat:f.cat.value});
+        note.textContent=t('hp.thinking');f.body.value='';
+        return askAi(r.id).then(function(){btn.disabled=false;note.textContent='';loadMine(r.id);});
+      }).catch(function(er){btn.disabled=false;note.textContent=errText(er.code);});};
+    loadMine(null);
+  }
+  function loadMine(openId){
+    var box=$('.hp-mine',root);
+    rest('studio_tickets?select=id,no,status,subject,helpful,created_at,updated_at,studio_ticket_messages(id,author,body,created_at)&order=updated_at.desc&limit=20').then(function(list){
+      list=list||[];
+      if(!list.length){box.innerHTML='';return;}
+      box.innerHTML='<h3>'+t('hp.mine')+'</h3>';
+      list.forEach(function(tk){
+        var msgs=(tk.studio_ticket_messages||[]).sort(function(a,b){return a.id-b.id;});
+        var el=h('<details class="panel hp-t"'+(tk.id===openId?' open':'')+'><summary><b>#'+esc(tk.no)+'</b> '+esc(tk.subject)+' '+hpStatus(tk.status)+'</summary>'+
+          '<div class="hp-thread">'+msgs.map(hpMsg).join('')+'</div>'+
+          (tk.status==='ai_answered'&&tk.helpful==null?'<div class="hp-rate"><span>'+t('hp.rateQ')+'</span><button type="button" class="btn" data-h="1">👍 '+t('hp.yes')+'</button><button type="button" class="btn ghost" data-h="0">'+t('hp.no')+'</button></div>':'')+
+          (tk.status!=='closed'?'<form class="hp-reply"><textarea rows="2" maxlength="4000" aria-label="'+esc(t('hp.replyPh'))+'" placeholder="'+esc(t('hp.replyPh'))+'"></textarea><button class="btn primary" type="submit">'+t('hp.reply')+'</button></form>':'')+'</details>');
+        $$('.hp-rate button',el).forEach(function(b){b.onclick=function(){
+          rest('rpc/studio_ticket_rate',{method:'POST',body:{p_ticket:tk.id,p_helpful:b.dataset.h==='1'}}).then(function(){toast(t(b.dataset.h==='1'?'hp.thanks':'hp.toHuman'));loadMine(tk.id);}).catch(function(er){toast(errText(er.code));});};});
+        var rf=$('.hp-reply',el);if(rf)rf.onsubmit=function(e){e.preventDefault();var ta=$('textarea',rf),txt=ta.value.trim();if(!txt)return;$('button',rf).disabled=true;
+          rest('rpc/studio_ticket_reply',{method:'POST',body:{p_ticket:tk.id,p_body:txt}}).then(function(r){if(!r||!r.ok){toast(t('hp.err.'+((r&&r.reason)||'x')));$('button',rf).disabled=false;return;}
+            return askAi(tk.id).then(function(){loadMine(tk.id);});}).catch(function(er){$('button',rf).disabled=false;toast(errText(er.code));});};
+        box.appendChild(el);
+      });
+    }).catch(function(){});
+  }
+}
+function adminInbox(root){
+  var sec=h('<section class="panel adm-cx" style="padding:16px"><div class="adm-cx-top"><h2 style="font-size:15px;margin:0">'+t('adm.cx')+'</h2>'+
+    '<select class="cx-f" aria-label="'+esc(t('adm.cxFilter'))+'"><option value="">'+t('adm.cxOpen')+'</option>'+['waiting_human','open','ai_answered','waiting_user','resolved','closed'].map(function(s){return '<option value="'+s+'">'+t('hp.st.'+s)+'</option>';}).join('')+'</select></div>'+
+    '<div class="cx-list"></div><div class="cx-one"></div></section>');
+  root.appendChild(sec);
+  function list(){var f=$('.cx-f',sec).value||null,box=$('.cx-list',sec);box.textContent=t('loading');
+    rest('rpc/studio_admin_tickets',{method:'POST',body:{p_status:f,p_limit:50}}).then(function(rows){rows=rows||[];
+      box.innerHTML=rows.length?'<table class="cx-t"><tbody>'+rows.map(function(r){return '<tr data-id="'+esc(r.id)+'" tabindex="0"><td>#'+esc(r.no)+'</td><td>'+hpStatus(r.status)+'</td><td>'+esc(t('hp.c.'+r.category))+(r.priority==='high'||r.priority==='urgent'?' <b class="cx-hi">!</b>':'')+'</td><td>'+esc(r.subject)+'</td><td>'+esc(r.lang)+'</td><td>'+esc(ago(r.last_at))+'</td></tr>';}).join('')+'</tbody></table>'
+        :'<p class="hint">'+t('adm.cxNone')+'</p>';
+      $$('tr[data-id]',box).forEach(function(tr){tr.onclick=tr.onkeydown=function(e){if(e.type==='keydown'&&e.key!=='Enter')return;one(tr.dataset.id);};});
+    }).catch(function(e){box.textContent=errText(e.code);});}
+  function one(id){var box=$('.cx-one',sec);box.textContent=t('loading');
+    rest('rpc/studio_admin_ticket',{method:'POST',body:{p_ticket:id}}).then(function(d){
+      if(!d){box.textContent=t('adm.notFound');return;}
+      var a=d.account||{},th=d.thread||[],draft=th.filter(function(m){return m.author==='ai';}).slice(-1)[0];
+      var failed=(d.jobs||[]).filter(function(j){return j.status==='FAILED';}),pays=d.payments||[];
+      box.innerHTML='<div class="cx-ctx"><b>#'+esc(d.ticket.no)+' '+esc(d.ticket.subject)+'</b><span>'+esc(d.email||'')+'</span><span>'+t('adm.credits',{n:num(a.credits||0)})+' · '+(a.paying?t('adm.cxPaying'):t('adm.cxFree'))+'</span>'+
+        '<span>'+t('adm.cxFailed',{n:failed.length,u:failed.filter(function(j){return !j.refunded;}).length})+'</span><span>'+pays.map(function(p){return esc(p.provider+' '+p.amount+' '+p.currency+' '+p.status+' ('+p.days_ago+'d)');}).join(' · ')+'</span></div>'+
+        '<div class="hp-thread">'+th.map(function(m){return '<div class="hp-m hp-'+esc(m.author)+(m.internal?' cx-int':'')+'"><small>'+esc(m.author)+(m.internal?' · '+t('adm.cxInternal'):'')+' · '+esc(ago(m.at))+
+          (m.meta&&m.meta.why&&m.meta.why.length?' · '+esc(m.meta.why.join(', ')):'')+(m.meta&&m.meta.confidence!=null?' · '+Math.round(m.meta.confidence*100)+'%':'')+'</small><p>'+esc(m.body)+'</p></div>';}).join('')+'</div>'+
+        '<form class="cx-reply"><textarea rows="4" maxlength="4000" aria-label="'+esc(t('adm.cxReply'))+'" placeholder="'+esc(t('adm.cxReply'))+'"></textarea>'+
+        '<div class="cx-row">'+(draft?'<button type="button" class="btn" data-a="draft">'+t('adm.cxUseDraft')+'</button>':'')+
+        '<label><input type="checkbox" name="internal"> '+t('adm.cxInternal')+'</label><select name="st"><option value="">'+t('adm.cxAuto')+'</option>'+['waiting_user','waiting_human','resolved','closed'].map(function(s){return '<option value="'+s+'">'+t('hp.st.'+s)+'</option>';}).join('')+'</select>'+
+        '<button class="btn primary" type="submit">'+t('adm.cxSend')+'</button></div><p class="hint">'+t('adm.cxRule')+'</p></form>';
+      var f=$('.cx-reply',box),db=$('[data-a="draft"]',f);
+      if(db)db.onclick=function(){$('textarea',f).value=draft.body;$('textarea',f).focus();};
+      f.onsubmit=function(e){e.preventDefault();
+        rest('rpc/studio_admin_ticket_reply',{method:'POST',body:{p_ticket:id,p_body:$('textarea',f).value,p_internal:f.internal.checked,p_status:f.st.value||null}})
+          .then(function(){toast(t('adm.cxSent'));list();one(id);}).catch(function(er){toast(errText(er.code));});};
+    }).catch(function(e){box.textContent=errText(e.code);});}
+  $('.cx-f',sec).onchange=list;list();
+}
 function viewAdmin(v){
   if(!session||!isAdminUser){v.appendChild(h('<div class="empty">'+t('adm.forbidden')+'</div>'));return;}
   var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px">'+
@@ -3298,6 +3439,7 @@ function viewAdmin(v){
       var csv='email,opted_at,utm_source,utm_campaign\n'+rows.map(function(r){var s=r.source||{};return [r.email,r.opted_at,s.utm_source||s.ref_host,s.utm_campaign].map(q).join(',');}).join('\n');
       var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.href=u;a.download='rhema-subscribers.csv';document.body.appendChild(a);a.click();a.remove();};}).catch(function(){});
   v.appendChild(root);
+  adminInbox(root);
   fn('studio',{action:'admin-stats'}).then(function(d){
     var s=d.stats||{};var pay=Object.keys(s.payments_30d||{}).map(function(c){return CUR_FMT[c]?CUR_FMT[c](s.payments_30d[c]):c+' '+s.payments_30d[c];}).join(' · ')||'0';
     var cards=[['adm.users',num(s.users||0)],['adm.jobs24',num(s.jobs_24h||0)],['adm.failed24',num(s.failed_24h||0)],['adm.spent24',num(s.credits_spent_24h||0)],['adm.outstanding',num(s.credits_outstanding||0)],['adm.subs',num(s.active_subscriptions||0)],['adm.pay30',pay]];

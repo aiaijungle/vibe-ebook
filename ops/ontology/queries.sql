@@ -115,3 +115,41 @@ from studio_profiles where created_at > now() - interval '30 days' group by 1 or
 select model, kind, count(*) as done, sum(cost) as credits
 from studio_jobs where status = 'COMPLETED' and created_at > now() - interval '30 days'
 group by 1, 2 order by credits desc;
+
+-- name: support_queue
+-- 사람이 처리할 문의 (오래된 순). 24시간 넘은 waiting_human 은 알림
+select no, status, category, priority, lang, subject, round(extract(epoch from now() - updated_at) / 3600, 1) as hours_waiting
+from studio_tickets where status in ('waiting_human', 'open')
+order by case priority when 'urgent' then 0 when 'high' then 1 else 2 end, updated_at;
+
+-- name: support_ai_resolution_30d
+-- AI가 혼자 해결한 비율·도움 평가·사람에게 넘어간 이유
+select count(*) as tickets,
+  count(*) filter (where helpful is true) as ai_helpful,
+  count(*) filter (where helpful is false) as ai_unhelpful,
+  count(*) filter (where status in ('resolved', 'closed') and first_response_at is not null and helpful is not false) as resolved,
+  count(*) filter (where status = 'waiting_human') as with_human,
+  round(100.0 * count(*) filter (where helpful is true) / nullif(count(*) filter (where helpful is not null), 0), 1) as helpful_pct
+from studio_tickets where created_at > now() - interval '30 days';
+
+-- name: support_escalation_reasons_30d
+select reason, count(*) from (
+  select jsonb_array_elements_text(meta->'why') as reason from studio_ticket_messages
+  where author = 'ai' and created_at > now() - interval '30 days' and meta ? 'why') r
+group by reason order by 2 desc;
+
+-- name: support_first_response_24h
+-- 첫 답(AI 또는 담당자)까지 걸린 시간
+select count(*) as tickets, round(avg(extract(epoch from first_response_at - created_at)) / 60, 1) as avg_minutes,
+  count(*) filter (where first_response_at is null) as no_response_yet
+from studio_tickets where created_at > now() - interval '24 hours';
+
+-- name: kb_needs_fix
+-- 도움이 안 됐다는 평가가 많은 지식베이스 글 (고칠 순서)
+select slug, lang, uses, helpful, unhelpful from studio_kb
+where unhelpful > 0 and unhelpful >= helpful order by unhelpful desc, uses desc limit 20;
+
+-- name: support_topics_30d
+-- 무엇을 많이 묻는가 → 제품·지식베이스 개선 순서
+select coalesce(ai_category, category) as topic, count(*) from studio_tickets
+where created_at > now() - interval '30 days' group by 1 order by 2 desc;

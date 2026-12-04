@@ -180,6 +180,36 @@ classes:
     table: public.studio_api_keys
     desc: "REST·MCP 용 키 (vs_ + 40자). 해시만 저장, 원문은 만들 때 한 번만 보여 줌. 사용자당 10개"
 
+  Ticket:
+    table: public.studio_tickets
+    key: id (사람이 부르는 번호 no)
+    attributes: {lang, category: "generation|billing|refund|account|gift|share|api|bug|feedback|safety|other", priority: "low|normal|high|urgent", job_id: Job, order_id: Payment, ai_confidence, helpful}
+    states: [open, ai_answered, waiting_human, waiting_user, resolved, closed]
+    transitions:
+      - {from: none, to: open, by: studio_ticket_create, limits: "열린 문의 5개, 하루 10개"}
+      - {from: open, to: ai_answered, by: "studio-support (AI가 근거로 답함)"}
+      - {from: open, to: waiting_human, by: "studio-support (돈·계정·안전·사람 요청·낮은 확신·약속하는 답·멈춘 작업)"}
+      - {from: ai_answered, to: resolved, by: "studio_ticket_rate(도움됨)"}
+      - {from: ai_answered, to: waiting_human, by: "studio_ticket_rate(도움 안 됨)"}
+      - {from: [waiting_human, open], to: waiting_user, by: "studio_admin_ticket_reply (담당자 답)"}
+      - {from: [ai_answered, waiting_user, resolved], to: open, by: "studio_ticket_reply (고객이 이어서 씀 → AI가 다시 봄)"}
+      - {from: any, to: [resolved, closed], by: studio_admin_ticket_reply}
+    invariants:
+      - waiting_human 이 된 문의에 AI는 고객에게 보이는 답을 쓰지 않는다 (초안은 internal)
+      - AI는 크레딧·결제·계정을 바꾸지 않는다
+      - 고객은 자기 문의와 internal 이 아닌 메시지만 본다 (RLS)
+
+  TicketMessage:
+    table: public.studio_ticket_messages
+    attributes: {author: "user|ai|agent|system", body, internal: "AI 초안·담당자 메모", meta: "{kb, confidence, why, mode, model}"}
+
+  KnowledgeArticle:
+    table: public.studio_kb
+    key: (slug, lang)
+    attributes: {category, question, answer, keywords, escalate: "사람 확인 주제", uses, helpful, unhelpful}
+    source: ops/support/kb_seed.py → supabase/migrations/20261206020000_studio_kb_seed.sql
+    rule: 답은 약관·가격·실제 기능과 같아야 한다. unhelpful 이 많은 글부터 고친다
+
   Setting:
     table: public.studio_settings
     desc: 숫자로 된 운영 규칙. 아래 policies.settings 참고
@@ -222,6 +252,10 @@ relations:
   - [Subscription, follows, Plan]
   - [Payment, credits, CreditLedger]
   - [Model, served_by, ExternalService]
+  - [User, opens, Ticket]
+  - [Ticket, about, Job]
+  - [Ticket, has, TicketMessage]
+  - [TicketMessage, cites, KnowledgeArticle]   # meta.kb
 
 actions:
   # 사용자 행동 (화면·API). 에이전트는 사용자 대신 하지 않는다
@@ -234,8 +268,14 @@ actions:
   buy_package:     {actor: user, via: "studio-pay paypal-create/capture · toss-create/confirm · stripe-checkout/confirm"}
   subscribe:       {actor: user, via: "studio-pay paypal-sub-plan/confirm · stripe-checkout(planId)"}
   voice_to_text:   {actor: user, via: "브라우저 Web Speech → 없으면 studio-voice"}
+  ask_support:     {actor: user, via: "RPC studio_ticket_create / studio_ticket_reply → studio-support {action:answer}", effect: "AI 답 또는 사람에게 넘김"}
+  rate_answer:     {actor: user, via: RPC studio_ticket_rate}
+  search_help:     {actor: anyone, via: RPC studio_kb_search}
 
   # 운영 행동 (에이전트·관리자)
+  answer_ticket:   {actor: support_agent, via: "studio-support (자동)", autonomy: auto, guard: "근거(KB·기록) 밖 내용 금지, 약속 금지, 돈·계정·안전은 초안만"}
+  reply_ticket:    {actor: admin, via: RPC studio_admin_ticket_reply, autonomy: propose, note: "AI 초안을 고쳐 보내기. 보상은 adjust_credits 로 따로"}
+  edit_kb:         {actor: support_agent, via: "ops/support/kb_seed.py 수정 → 마이그레이션 → 배포, 또는 studio_admin_kb_upsert", autonomy: propose}
   read_metrics:    {actor: agent, via: "ops/ontology/queries.sql (읽기 전용)", autonomy: auto}
   find_user:       {actor: admin, via: "studio {action:admin-user, email}", autonomy: propose, note: "이메일은 결과에만, 로그·외부 전송 금지"}
   adjust_credits:  {actor: admin, via: "studio {action:admin-adjust, userId, delta, note} → studio_adjust", autonomy: propose, guard: "한 번에 ±1000 넘으면 human"}
@@ -253,6 +293,7 @@ events:
     - signup
     - purchase
     - voice_input
+    - support_ticket
     - shop_wizard
     - gift_create
     - gift_redeem
@@ -284,10 +325,16 @@ metrics:   # 이름 = queries.sql 의 -- name: 과 같다
     - referral_funnel_30d
     - gifts_funnel_30d
     - credit_liability                 # 남은 크레딧 총합 (부채)
+    - support_queue
+    - support_ai_resolution_30d
+    - support_first_response_24h
+    - kb_needs_fix
   alerts:
     - {when: "failure_rate_by_model_24h > 20% (작업 10개 이상)", do: "모델 점검, 필요하면 화면에서 숨김 제안", owner: catalog_curator}
     - {when: "stuck_or_unrefunded > 0", do: "작업 상태 재조회 → 그래도면 수동 환불 제안", owner: ops_monitor}
     - {when: "fal_cost_month_free_vs_paid.free_usd > monthly_budget_usd × 0.8", do: "무료 한도 조정 제안", owner: finance_ops}
+    - {when: "support_queue 에 24시간 넘은 waiting_human 이 있음", do: "담당자 호출, AI 초안 검토 목록 보내기", owner: support}
+    - {when: "kb_needs_fix 결과가 있음", do: "그 글을 고치는 제안", owner: support}
     - {when: "ledger_mismatch > 0", do: "즉시 사람 호출 (돈 문제)", owner: finance_ops, autonomy: human}
 
 policies:
@@ -336,7 +383,8 @@ markets:
 
 agents:   # 역할별 권한. 자세한 루틴은 ops/AGENTS.md
   ops_monitor:     {reads: [metrics], writes: [], autonomy: auto, cadence: "1시간"}
-  support:         {reads: [Job, CreditLedger, Payment], writes: [adjust_credits], autonomy: propose}
+  support:         {reads: [Ticket, Job, CreditLedger, Payment, KnowledgeArticle], writes: [reply_ticket, adjust_credits, edit_kb], autonomy: propose}
+  support_agent:   {reads: [Ticket, KnowledgeArticle, "studio_support_context (이메일 없음)"], writes: [answer_ticket], autonomy: auto, runs_in: supabase/functions/studio-support}
   finance_ops:     {reads: [Payment, Subscription, CreditLedger], writes: [adjust_credits, revoke_toss_refund], autonomy: propose}
   catalog_curator: {reads: [Model, metrics], writes: [update_catalog], autonomy: propose, cadence: "주 1회"}
   growth:          {reads: [metrics, Showcase, Referral, Gift], writes: [post_sns 초안], autonomy: propose}

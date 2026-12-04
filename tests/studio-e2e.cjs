@@ -84,6 +84,28 @@ async function catalog() {
       }
       if (p === '/rest/v1/rpc/studio_share_job') { st.shareCalls = (st.shareCalls || []).concat([body]); return J(body.p_on ? { ok: true, on: true, share_id: 'abc1234567', prompt: !!body.p_prompt } : { ok: true, on: false, share_id: 'abc1234567' }); }
       if (p === '/rest/v1/rpc/studio_share_get') { st.shareGet = (st.shareGet || 0) + 1; return J(body.p_id === 'abc1234567' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: '노을 지는 바다 위 고래', aspect: '9:16', views: 12, ref: 'friend01', mine: !!opts.shareMine } : { ok: false }); }
+      // 고객 문의
+      if (p === '/rest/v1/rpc/studio_kb_search') { st.kbq = (st.kbq || []).concat([body]); const T = opts.xss ? X : null;
+        return J(body.p_q && /zzz/.test(body.p_q) ? [] : [{ slug: 'failed-refund', lang: 'ko', category: 'generation', question: T || '만들기가 실패했는데 크레딧은요?', answer: T || '실패한 작업의 크레딧은 자동으로 돌려드려요.', escalate: false, score: 9 },
+          { slug: 'save', lang: 'ko', category: 'share', question: '만든 영상을 휴대폰에 저장하려면?', answer: '저장 버튼을 누르세요.', escalate: false, score: 3 }]); }
+      if (p === '/rest/v1/rpc/studio_ticket_create') { st.tCreate = body; if (opts.ticketsFull) return J({ ok: false, reason: 'too_many_open' });
+        st.tickets = [{ id: '11111111-2222-3333-4444-555555555555', no: 7, status: 'open', subject: body.p_body.slice(0, 60), helpful: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+          studio_ticket_messages: [{ id: 1, author: 'user', body: body.p_body, created_at: new Date().toISOString() }] }];
+        return J({ ok: true, id: st.tickets[0].id, no: 7 }); }
+      if (p === '/functions/v1/studio-support') { st.aiCalls = (st.aiCalls || []).concat([body]); const tk = (st.tickets || [])[0];
+        if (tk && tk.status === 'open') { tk.status = 'ai_answered'; tk.studio_ticket_messages.push({ id: tk.studio_ticket_messages.length + 1, author: 'ai', body: opts.xss ? X : '실패한 작업의 크레딧 40은 이미 자동으로 돌아갔어요.', created_at: new Date().toISOString() }); }
+        return J({ status: tk ? tk.status : 'open' }); }
+      if (p === '/rest/v1/studio_tickets') return J(opts.xss ? [{ id: 'x1', no: X, status: X, subject: X, helpful: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        studio_ticket_messages: [{ id: 1, author: X, body: X, created_at: new Date().toISOString() }, { id: 2, author: 'agent', body: X, created_at: new Date().toISOString() }] }] : (st.tickets || []));
+      if (p === '/rest/v1/rpc/studio_ticket_rate') { st.rate = body; const tk = st.tickets[0]; tk.helpful = body.p_helpful; tk.status = body.p_helpful ? 'resolved' : 'waiting_human';
+        if (!body.p_helpful) tk.studio_ticket_messages.push({ id: 99, author: 'system', body: 'escalated:unhelpful', created_at: new Date().toISOString() }); return J({ ok: true, status: tk.status }); }
+      if (p === '/rest/v1/rpc/studio_ticket_reply') { st.reply = body; const tk = st.tickets[0]; tk.studio_ticket_messages.push({ id: 100, author: 'user', body: body.p_body, created_at: new Date().toISOString() }); return J({ ok: true }); }
+      if (p === '/rest/v1/rpc/studio_admin_tickets') return J([{ id: 'a1b2c3d4-0000-0000-0000-000000000001', no: opts.xss ? X : 3, status: 'waiting_human', category: 'refund', priority: 'high', lang: 'ko', subject: opts.xss ? X : '결제 환불 요청', email: 'x@y.z', last_at: new Date().toISOString() }]);
+      if (p === '/rest/v1/rpc/studio_admin_ticket') return J({ ticket: { no: 3, subject: opts.xss ? X : '결제 환불 요청' }, email: opts.xss ? X : 'x@y.z', account: { credits: 280, paying: true },
+        jobs: [{ status: 'FAILED', refunded: true }], payments: [{ provider: 'toss', amount: '8900', currency: 'KRW', status: 'COMPLETED', days_ago: 1 }],
+        thread: [{ id: 1, author: 'user', body: opts.xss ? X : '어제 결제한 거 환불해 주세요', internal: false, at: new Date().toISOString() },
+          { id: 2, author: 'ai', body: opts.xss ? X : '결제일로부터 7일 안이고 쓰지 않았다면 전액 환불돼요.', internal: true, meta: { why: ['rule:refund'], confidence: 0.9 }, at: new Date().toISOString() }] });
+      if (p === '/rest/v1/rpc/studio_admin_ticket_reply') { st.adminReply = body; return J({ ok: true }); }
       if (p === '/rest/v1/rpc/studio_my_ref') return J({ code: 'abc1234', joined: 0, paid: 0, earned: 0, pct: 15, cap: 10, bonus: 10 });
       if (p === '/rest/v1/rpc/studio_gift_create') { st.giftCreate = body; if (body.p_credits > 0 && !opts.paid) return J({ ok: false, reason: 'need_purchase' }); st.credits -= body.p_credits; return J({ ok: true, code: 'g1a2b3c4d5', balance: st.credits }); }
       if (p === '/rest/v1/rpc/studio_gift_mine') return J(st.giftCreate ? [{ code: 'g1a2b3c4d5', kind: st.giftCreate.p_kind, credits: st.giftCreate.p_credits, to: st.giftCreate.p_to, redeemed: false, canceled: false }] : []);
@@ -812,9 +834,56 @@ async function catalog() {
     assert(await op.isVisible('.shv-own [data-a="off"]'));
     await op.close();
   });
+  await step('help center: search the knowledge base, ask, AI answers from my records, rate, hand over to a person, admin inbox', async () => {
+    const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp, { login: false });
+    await gp.goto(URL0 + '#/help'); await gp.waitForSelector('.hp-kb');
+    assert.match(await gp.textContent('.hp-kb summary'), /실패했는데 크레딧/);
+    assert(await gp.isVisible('.hp-form #cl'), 'guests are asked to log in to send a message');
+    await gp.fill('.hp-q', 'zzz 없는말'); await gp.waitForFunction(() => /맞는 글이 없어요/.test(document.querySelector('.hp-faq').innerText));
+    const w = await gp.evaluate(() => document.documentElement.scrollWidth); assert(w <= 390, 'no overflow ' + w);
+    await gp.close();
+    const hp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const hs = mock(hp, { admin: true });
+    const failedId = crypto.randomUUID();
+    hs.jobs = [{ id: failedId, kind: 'video', model: 'kling', input: { prompt: '고래' }, status: 'FAILED', error: 'timeout', cost: 40, refunded: true, created_at: new Date().toISOString() }];
+    await hp.goto(URL0 + '#/jobs'); await hp.waitForSelector('.job [data-a="help"]');
+    await hp.click('.job [data-a="help"]'); await hp.waitForSelector('.hp-f');
+    assert.equal(await hp.inputValue('.hp-f select[name="job"]'), failedId, 'failed job is preselected');
+    assert.equal(await hp.inputValue('.hp-f select[name="cat"]'), 'generation');
+    await hp.click('.hp-f .go'); await hp.waitForFunction(() => /조금만 더/.test(document.querySelector('.hp-note').innerText));
+    assert.equal(hs.tCreate, undefined, 'empty message is not sent');
+    await hp.fill('.hp-f textarea', '영상이 실패했는데 크레딧이 사라졌어요'); await hp.click('.hp-f .go');
+    await hp.waitForSelector('.hp-t[open] .hp-ai');
+    assert.deepEqual({ ...hs.tCreate, p_body: undefined }, { p_subject: '', p_body: undefined, p_category: 'generation', p_lang: 'ko', p_job: failedId, p_order: null });
+    assert.deepEqual(hs.aiCalls[0], { action: 'answer', ticketId: '11111111-2222-3333-4444-555555555555' });
+    assert.match(await hp.textContent('.hp-t[open] .hp-ai'), /AI 답변[\s\S]*자동으로 돌아갔어요/);
+    assert.match(await hp.textContent('.hp-t[open] summary'), /#7[\s\S]*AI 답변/);
+    await hp.click('.hp-rate [data-h="0"]'); await hp.waitForSelector('.hp-t[open] .hp-sys');
+    assert.equal(hs.rate.p_helpful, false);
+    assert.match(await hp.textContent('.hp-t[open] .hp-sys'), /담당자에게 전달됐어요/);
+    assert.match(await hp.textContent('.hp-t[open] summary'), /담당자 확인 중/);
+    await hp.fill('.hp-t[open] .hp-reply textarea', '어제 밤 9시쯤이에요'); await hp.click('.hp-t[open] .hp-reply button');
+    await hp.waitForFunction(() => /어제 밤 9시쯤/.test(document.querySelector('.hp-t[open] .hp-thread').innerText));
+    assert.equal(hs.reply.p_body, '어제 밤 9시쯤이에요'); assert.equal(hs.aiCalls.length, 2, 'AI looks again after a reply');
+    // 관리자 문의함
+    await hp.goto(URL0 + '#/admin'); await hp.waitForSelector('.cx-t tr');
+    assert.match(await hp.textContent('.cx-t tr'), /#3[\s\S]*담당자 확인 중[\s\S]*환불[\s\S]*!/);
+    await hp.click('.cx-t tr'); await hp.waitForSelector('.cx-reply');
+    assert.match(await hp.textContent('.cx-one .cx-int'), /내부 메모[\s\S]*rule:refund[\s\S]*90%/);
+    assert.match(await hp.textContent('.cx-ctx'), /결제 회원[\s\S]*toss 8900 KRW COMPLETED/);
+    await hp.click('.cx-reply [data-a="draft"]'); assert.match(await hp.inputValue('.cx-reply textarea'), /7일 안이고/);
+    await hp.selectOption('.cx-reply select[name="st"]', 'waiting_user'); await hp.click('.cx-reply .btn.primary');
+    await hp.waitForFunction(() => /저장했어요/.test(document.body.innerText));
+    assert.deepEqual(hs.adminReply, { p_ticket: 'a1b2c3d4-0000-0000-0000-000000000001', p_body: '결제일로부터 7일 안이고 쓰지 않았다면 전액 환불돼요.', p_internal: false, p_status: 'waiting_user' });
+    await hp.close();
+    const fp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(fp, { ticketsFull: true });
+    await fp.goto(URL0 + '#/help'); await fp.waitForSelector('.hp-f');
+    await fp.fill('.hp-f textarea', '또 문의'); await fp.click('.hp-f .go');
+    await fp.waitForFunction(() => /5개 있어요/.test(document.querySelector('.hp-note').innerText));
+    await fp.close();
+  });
   await step('no script injection from job, character, key, gift, admin or typed text', async () => {
     const xp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const xs = mock(xp, { xss: true, admin: true, credits: 500 });
-    for (const r of ['', 'jobs', 'image', 'video', 'characters', 'canvas', 'connect', 'settings', 'credits', 'admin', 'gift/g1a2b3c4d5', 'gift']) {
+    for (const r of ['', 'jobs', 'image', 'video', 'characters', 'canvas', 'connect', 'settings', 'credits', 'admin', 'gift/g1a2b3c4d5', 'gift', 'help']) {
       await xp.goto(URL0 + '#/' + r); await xp.waitForTimeout(700);
       assert.equal(await xp.evaluate(() => window.__xss || 0), 0, 'script ran on #/' + r);
       assert(await xp.evaluate(() => !document.querySelector('a[href^="javascript"],img[src^="javascript"],video[src^="javascript"]')), 'javascript: URL rendered on #/' + r);
@@ -828,7 +897,7 @@ async function catalog() {
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 's/abc1234567', 'event', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 's/abc1234567', 'help', 'event', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     const wide = w <= 390 ? '' : await mp.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(-4).map((e) => e.tagName + '.' + e.className).join(' | '));
