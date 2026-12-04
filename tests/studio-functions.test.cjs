@@ -14,7 +14,7 @@ function bundle(name) {
 }
 
 const ENV = { FAL_KEY: 'fal-test', SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc',
-  PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SECRET: 'pp-secret', TOSS_CLIENT_KEY: 'test_ck', TOSS_SECRET_KEY: 'test_sk',
+  PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SECRET: 'pp-secret', PAYPAL_WEBHOOK_ID: 'WH-TEST', TOSS_CLIENT_KEY: 'test_ck', TOSS_SECRET_KEY: 'test_sk',
   STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test', STUDIO_WEBHOOK_SECRET: 'hooksecret', STUDIO_DEV_ORIGINS: 'http://localhost:8000' };
 let handler = null;
 // DNS: 기본은 공개 IP. rebind.test는 공개 이름이 내부 IP를 가리키는 경우, nodns.test는 풀리지 않는 경우
@@ -50,6 +50,10 @@ globalThis.fetch = async (url, init = {}) => {
     const fn = url.split('/rpc/')[1];
     if (fn === 'studio_spend') { if (state.credits < body.p_amount) return J(-1); state.credits -= body.p_amount; return J(state.credits); }
     if (fn === 'studio_refund_job') { const j = state.jobs[body.p_job]; if (!j || state.refunded.has(j.id)) return J(null); state.refunded.add(j.id); state.credits += j.cost; return J(state.credits); }
+    if (fn === 'studio_revoke_payment') {   // 실제 함수와 같은 규칙: COMPLETED 1건당 한 번, 잔액 안에서, 부족분 기록
+      const p = state.payments[body.p_order]; if (!p || p.status !== 'COMPLETED') return J(null);
+      const take = Math.min(state.credits, p.credits); p.status = 'REFUNDED'; p.revoke_shortfall = p.credits - take; state.credits -= take; return J(state.credits);
+    }
     if (fn === 'studio_complete_payment') { const p = state.payments[body.p_order]; if (!p || p.status === 'COMPLETED') return J(null); p.status = 'COMPLETED'; state.credits += p.credits; return J(state.credits); }
     if (fn === 'studio_admin_stats') return J({ users: 3 });
     if (fn === 'studio_is_paying') return J(!!state.paying);
@@ -126,6 +130,11 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
   if (url.includes('paypal.com/v1/catalogs/products')) { state.ppProducts = (state.ppProducts || 0) + 1; return J({ id: 'PROD-1' }, 201); }
   if (url.includes('paypal.com/v1/billing/plans')) { state.ppPlans = (state.ppPlans || 0) + 1; state.lastPlan = body; return J({ id: 'P-PLAN' + state.ppPlans }, 201); }
+  if (url.includes('paypal.com/v1/notifications/verify-webhook-signature')) {
+    state.ppVerify = (state.ppVerify || 0) + 1;
+    const ok = body.transmission_sig === 'good-sig' && body.webhook_id === 'WH-TEST' && body.webhook_event && typeof body.webhook_event === 'object';
+    return J({ verification_status: ok ? 'SUCCESS' : 'FAILURE' });
+  }
   if (url.includes('paypal.com/v1/notifications/webhooks')) { state.ppHooks = (state.ppHooks || 0) + 1; state.hookBody = body; return J({ id: 'WH-1' }, 201); }
   if (url.includes('paypal.com/v1/billing/subscriptions/')) {
     if (url.endsWith('/cancel')) { state.ppCanceled = true; return new Response(null, { status: 204 }); }
@@ -138,6 +147,11 @@ globalThis.fetch = async (url, init = {}) => {
     return J({ status: state.ppStatus, purchase_units: [{ payments: { captures: [{ status: state.ppStatus, amount: { value: p.amount, currency_code: 'USD' } }] } }] });
   }
   if (url.includes('paypal.com/v2/checkout/orders')) return J({ id: 'ORDER123' });
+  if (url.startsWith('https://api.tosspayments.com/v1/payments/orders/')) {
+    assert.equal(auth, 'Basic ' + Buffer.from('test_sk:').toString('base64'));
+    state.tossLookups = (state.tossLookups || 0) + 1;
+    return J({ orderId: url.split('/').pop(), status: state.tossLookup || 'DONE' });
+  }
   if (url === 'https://api.tosspayments.com/v1/payments/confirm') {
     assert.equal(auth, 'Basic ' + Buffer.from('test_sk:').toString('base64'));
     return J({ status: state.tossStatus, totalAmount: body.amount, orderId: body.orderId });
@@ -148,6 +162,8 @@ globalThis.fetch = async (url, init = {}) => {
 };
 
 const ORIGIN = 'http://localhost:8000';
+const PP_SIG = (sig = 'good-sig') => ({ 'paypal-auth-algo': 'SHA256withRSA', 'paypal-cert-url': 'https://api.paypal.com/v1/notifications/certs/CERT-1',
+  'paypal-transmission-id': 'tx-1', 'paypal-transmission-sig': sig, 'paypal-transmission-time': '2026-12-04T00:00:00Z' });
 async function call(method, body, auth = 'good', origin = ORIGIN, query = '', headers = {}) {
   const h = { 'content-type': 'application/json', ...headers };
   if (origin) h.origin = origin;
@@ -542,9 +558,9 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 750);
     // 다음 달: 웹훅은 판매 ID만 믿고 PayPal에 다시 확인
     state.ppTx.push({ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } });
-    r = await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M', amount: { total: '9999' } } }, null, null, '?webhook=paypal');
+    r = await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M', amount: { total: '9999' } } }, null, null, '?webhook=paypal', PP_SIG());
     assert.equal(r.status, 200); assert.equal(state.credits, 1450);
-    await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal'); assert.equal(state.credits, 1450);
+    await call('POST', { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } }, null, null, '?webhook=paypal', PP_SIG()); assert.equal(state.credits, 1450);
     r = await call('POST', { action: 'paypal-sub-cancel' }); assert.equal(r.data.ok, true); assert(state.ppCanceled); assert.equal(state.subs['I-SUB1AB'].status, 'canceled');
   });
   await t('paypal yearly plan: YEAR billing cycle, full year of credits per payment', async () => {
@@ -575,6 +591,51 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.data.ok, true); assert.equal(state.credits, 350);
     r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
     assert.equal(r.data.already, true); assert.equal(state.credits, 350);
+  });
+  await t('paypal webhook: bad/missing signature rejected, no webhook id → refused, capture flow unaffected', async () => {
+    await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
+    state.ppTx = [{ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } }];
+    const ev = { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } };
+    let r = await call('POST', ev, null, null, '?webhook=paypal', PP_SIG('forged'));
+    assert.equal(r.status, 400); assert.equal(r.data.error, 'bad_signature'); assert.equal(state.credits, 50);
+    r = await call('POST', ev, null, null, '?webhook=paypal');   // 서명 헤더 없음 → PayPal에 묻지도 않고 거부
+    assert.equal(r.status, 400); assert.equal(state.ppVerify, 1); assert.equal(state.credits, 50);
+    r = await call('POST', 'not json', null, null, '?webhook=paypal', PP_SIG()); assert.equal(r.status, 400);
+    assert(!calls.some((c) => c.url.includes('/v1/payments/sale/')), 'unverified events must not trigger lookups');
+    delete ENV.PAYPAL_WEBHOOK_ID;
+    try {
+      r = await call('POST', ev, null, null, '?webhook=paypal', PP_SIG());
+      assert.equal(r.status, 503); assert.equal(state.credits, 50);
+      // 웹훅 ID가 없어도 결제 완료 후 캡처(사용자 요청)는 그대로 동작
+      await call('POST', { action: 'create', packageId: 'creator' });
+      r = await call('POST', { action: 'capture', orderId: 'ORDER123' }); assert.equal(r.data.ok, true); assert.equal(state.credits, 1050);
+    } finally { ENV.PAYPAL_WEBHOOK_ID = 'WH-TEST'; }
+    r = await call('POST', ev, null, null, '?webhook=paypal', PP_SIG()); assert.equal(r.status, 200); assert.equal(state.credits, 1750);
+    assert.equal(calls.filter((c) => c.url.includes('verify-webhook-signature')).pop().body.webhook_event.resource.id, '5TY05013RG002845M');
+  });
+  await t('toss cancel webhook: revokes once after API re-check, duplicates ignored, shortfall recorded', async () => {
+    const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); const oid = c.data.orderId;
+    await call('POST', { action: 'toss-confirm', orderId: oid, paymentKey: 'tgen_abcdefghij', amount: 8900 }); assert.equal(state.credits, 350);
+    const hook = (o = oid, status = 'CANCELED') => call('POST', { eventType: 'PAYMENT_STATUS_CHANGED', data: { orderId: o, status, paymentKey: 'tgen_abcdefghij' } }, null, null, '?webhook=toss');
+    // 본문이 CANCELED 라고 해도 토스 API가 DONE 이면 회수하지 않는다
+    let r = await hook(); assert.equal(r.status, 200); assert.equal(state.credits, 350); assert.equal(state.payments[oid].status, 'COMPLETED');
+    state.tossLookup = 'CANCELED';
+    r = await hook(); assert.equal(r.status, 200); assert.equal(state.credits, 50); assert.equal(state.payments[oid].status, 'REFUNDED');
+    assert.equal(state.payments[oid].revoke_shortfall, 0);
+    const lookups = state.tossLookups;
+    r = await hook(); assert.equal(r.status, 200); assert.equal(state.credits, 50, 'duplicate webhook must not revoke twice');
+    assert.equal(state.tossLookups, lookups, 'already refunded: no provider lookup');
+    assert.equal(calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).length, 1);
+    // 이미 써 버린 경우: 0 아래로 내리지 않고 부족분 기록. 부분 취소도 회수 대상
+    const c2 = await call('POST', { action: 'toss-create', packageId: 'starter' });
+    await call('POST', { action: 'toss-confirm', orderId: c2.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
+    state.credits = 100; state.tossLookup = 'PARTIAL_CANCELED';
+    await hook(c2.data.orderId, 'PARTIAL_CANCELED'); await hook(c2.data.orderId, 'PARTIAL_CANCELED');
+    assert.equal(state.credits, 0); assert.equal(state.payments[c2.data.orderId].revoke_shortfall, 200);
+    assert.equal(calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).pop().body.p_reason, 'toss_partial_canceled');
+    // 모르는·형식이 틀린 주문은 무시
+    r = await hook('vs' + '0'.repeat(32)); assert.equal(r.status, 200); r = await hook('../../x'); assert.equal(r.status, 200);
+    assert.equal(state.credits, 0);
   });
   await t('toss: provider not DONE grants nothing', async () => {
     const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); state.tossStatus = 'ABORTED';

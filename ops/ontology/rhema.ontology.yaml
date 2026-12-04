@@ -126,13 +126,13 @@ classes:
   Payment:
     table: public.studio_payments
     key: order_id (provider 별 주문 ID; PayPal 구독은 'pp:<sale id>', Stripe 는 cs_/in_)
-    attributes: {provider: "paypal|stripe|toss", package_id, amount: text, currency: "USD|KRW|JPY", credits, status: "CREATED|COMPLETED|REFUNDED"}
+    attributes: {provider: "paypal|stripe|toss", package_id, amount: text, currency: "USD|KRW|JPY", credits, status: "CREATED|COMPLETED|REFUNDED", revoke_shortfall: "회수 못한 크레딧(이미 사용)", revoked_at}
     invariants:
       - 결제 1건당 크레딧 지급은 한 번 (studio_complete_payment 멱등)
       - 금액은 서버가 기록한 주문 금액과 공급자 승인 금액이 같을 때만 지급
-      - 환불·지불거절은 studio_revoke_payment 로 회수 (잔액 안에서)
-    gaps:
-      - "토스 환불 웹훅 없음 → 수동 회수 (agent: finance_ops, autonomy: propose)"
+      - 환불·지불거절은 studio_revoke_payment 로 회수 (잔액 안에서, 결제 1건당 한 번, 부족분은 revoke_shortfall)
+      - 토스 취소·부분취소는 studio-pay?webhook=toss 가 토스 API 재조회 후 회수
+      - PayPal 웹훅은 verify-webhook-signature 로 서명 확인 (PAYPAL_WEBHOOK_ID 없으면 거부)
 
   Package:
     source: studio-pay PACKAGES

@@ -3,7 +3,8 @@
 //
 // POST {action:"paypal-sub-plan", planId} → PayPal 플랜 ID (없으면 자동 생성). 월·연 구독 모두
 // POST {action:"paypal-sub-confirm", subscriptionId} / {action:"paypal-sub-cancel"}
-// POST ?webhook=paypal                                 (본문 불신, PayPal API로 재조회)
+// POST ?webhook=paypal                                 (PayPal 서명 검증 + 본문 불신, PayPal API로 재조회)
+// POST ?webhook=toss                                   (결제 취소·환불 → 토스 API로 재조회 후 크레딧 회수)
 // GET                         → 패키지·구독 플랜·사용 가능한 결제 수단
 // POST {action:"paypal-create"|"create", packageId}  / {action:"paypal-capture"|"capture", orderId}
 // POST {action:"toss-create", packageId}              / {action:"toss-confirm", paymentKey, orderId, amount}
@@ -12,7 +13,7 @@
 // POST {action:"stripe-portal"}                        → 구독 관리 페이지 URL
 // POST ?webhook=stripe                                 (Stripe 서명 검증)
 //
-// 시크릿: PAYPAL_CLIENT_ID, PAYPAL_SECRET, PAYPAL_ENV=live|sandbox
+// 시크릿: PAYPAL_CLIENT_ID, PAYPAL_SECRET, PAYPAL_ENV=live|sandbox, PAYPAL_WEBHOOK_ID (없으면 PayPal 웹훅 거부)
 //         TOSS_CLIENT_KEY, TOSS_SECRET_KEY
 //         STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 // 배포:   supabase functions deploy studio-pay --no-verify-jwt   (사용자 인증은 함수 안에서)
@@ -273,9 +274,30 @@ async function syncPayPalSubscription(subId: string, expectUser?: string): Promi
   return { user, plan: plan.id, status: ppStatus(s.status) };
 }
 
+// PayPal 웹훅 서명: PayPal verify-webhook-signature API로 확인한다 (PAYPAL_WEBHOOK_ID 필수).
+// 본문은 받은 그대로(원문 문자열) 넘긴다. 다시 직렬화하면 숫자·순서가 바뀌어 검증이 실패할 수 있다.
+export async function verifyPayPalWebhook(headers: Headers, rawBody: string, webhookId: string): Promise<boolean> {
+  const h = (k: string) => headers.get(k) ?? "";
+  const fields = { auth_algo: h("paypal-auth-algo"), cert_url: h("paypal-cert-url"), transmission_id: h("paypal-transmission-id"),
+    transmission_sig: h("paypal-transmission-sig"), transmission_time: h("paypal-transmission-time"), webhook_id: webhookId };
+  if (!webhookId || Object.values(fields).some((v) => !v)) return false;
+  try { const o = JSON.parse(rawBody); if (!o || typeof o !== "object" || Array.isArray(o)) return false; } catch { return false; }
+  const token = await paypalToken();
+  const res = await fetch(paypalBase() + "/v1/notifications/verify-webhook-signature", {
+    method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(fields).slice(0, -1) + ',"webhook_event":' + rawBody + "}", signal: AbortSignal.timeout(15000),
+  });
+  const d = await res.json().catch(() => ({}));
+  return res.ok && d?.verification_status === "SUCCESS";
+}
+
 async function handlePayPalWebhook(req: Request): Promise<Response> {
-  // 본문은 믿지 않는다: 이벤트가 가리키는 구독·결제를 PayPal API로 직접 확인한다
-  const ev = await req.json().catch(() => ({}));
+  // 1) 서명 확인 (PAYPAL_WEBHOOK_ID 가 없으면 받지 않는다: 503 → PayPal이 나중에 재전송)
+  // 2) 그래도 본문은 믿지 않는다: 이벤트가 가리키는 구독·결제를 PayPal API로 직접 확인한다
+  if (!env("PAYPAL_WEBHOOK_ID")) { console.error("paypal webhook rejected: PAYPAL_WEBHOOK_ID not set"); return json("null", { error: "webhook_not_configured" }, 503); }
+  const raw = await req.text();
+  if (!(await verifyPayPalWebhook(req.headers, raw, env("PAYPAL_WEBHOOK_ID")))) return json("null", { error: "bad_signature" }, 400);
+  const ev = JSON.parse(raw);
   const res: Row = ev?.resource ?? {};
   let subId = "";
   if (ev?.event_type === "PAYMENT.SALE.COMPLETED" && /^[A-Z0-9]{8,40}$/.test(String(res.id ?? ""))) {
@@ -305,8 +327,34 @@ async function handlePayPalRefund(type: string, res: Row) {
   }
 }
 
+// ── 토스 결제 취소·환불 웹훅 (PAYMENT_STATUS_CHANGED). 토스 결제 웹훅은 서명이 없으므로
+// 본문에서는 주문 ID만 쓰고, 상태는 시크릿 키로 토스 API에 다시 조회해 확인한다.
+// 부분 취소(PARTIAL_CANCELED)도 그 결제의 크레딧 전체를 잔액 안에서 회수한다. 결제 1건당 한 번 (studio_revoke_payment 멱등).
+async function handleTossWebhook(req: Request): Promise<Response> {
+  const ev = await req.json().catch(() => ({}));
+  const orderId = String(ev?.data?.orderId ?? "");
+  if (!/^vs[0-9a-f]{32}$/.test(orderId)) return json("null", { received: true });
+  const [pay] = await db("/rest/v1/studio_payments?order_id=eq." + orderId + "&provider=eq.toss&select=status");
+  if (pay?.status !== "COMPLETED") return json("null", { received: true });   // 모르는 주문·미지급·이미 회수: 무시
+  const res = await fetch("https://api.tosspayments.com/v1/payments/orders/" + orderId, {
+    headers: { Authorization: "Basic " + btoa(env("TOSS_SECRET_KEY") + ":") }, signal: AbortSignal.timeout(15000),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error("toss lookup " + res.status);
+  if (d.orderId === orderId && (d.status === "CANCELED" || d.status === "PARTIAL_CANCELED")) {
+    await revokePayment(orderId, d.status === "CANCELED" ? "toss_canceled" : "toss_partial_canceled");
+  }
+  return json("null", { received: true });
+}
+
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
+  if (url.searchParams.get("webhook") === "toss" && req.method === "POST") {
+    try { return has.toss() ? await handleTossWebhook(req) : json("null", { received: false }, 503); } catch (e) {
+      console.error("toss webhook error", e instanceof Error ? e.message : e);
+      return json("null", { error: "unavailable" }, 500);
+    }
+  }
   if (url.searchParams.get("webhook") === "paypal" && req.method === "POST") {
     try { return has.paypal() ? await handlePayPalWebhook(req) : json("null", { received: false }, 503); } catch (e) {
       console.error("paypal webhook error", e instanceof Error ? e.message : e);
