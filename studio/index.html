@@ -458,6 +458,33 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .go.nudge{animation:nud .6s ease-in-out 3}@keyframes nud{50%{transform:scale(1.07)}}
 .voice-hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
 @media (prefers-reduced-motion:reduce){.mic.rec,.go.nudge{animation:none}}
+.msheet{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,5,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:msf .2s ease-out}
+.msheet[hidden]{display:none}
+@keyframes msf{from{opacity:0}}
+.msbox{width:100%;max-width:480px;box-sizing:border-box;margin:0 auto;padding:30px 22px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;text-align:center;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(255,61,129,.22),rgba(139,92,246,.12) 45%,transparent 70%),#14141c;border:1px solid rgba(255,255,255,.08);box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:msu .32s cubic-bezier(.2,.9,.3,1.1)}
+@media (min-width:700px){.msheet{align-items:center}.msbox{border-radius:28px}}
+@keyframes msu{from{transform:translateY(40px);opacity:.4}}
+.orb{position:relative;width:96px;height:96px;margin:0 auto 18px;display:grid;place-items:center}
+.orb .core{position:relative;z-index:2;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ff3d81,#ff8a3d 55%,#8b5cf6);box-shadow:0 10px 40px rgba(255,61,129,.55),inset 0 2px 0 rgba(255,255,255,.35)}
+.orb .ring{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(255,61,129,.45),transparent 68%);opacity:0}
+.msheet[data-st="rec"] .orb .ring{animation:ring 1.6s ease-out infinite}.msheet[data-st="rec"] .orb .r2{animation-delay:.8s}
+@keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.msheet[data-st="busy"] .orb .core{animation:spin 1.1s linear infinite;background:conic-gradient(from 0deg,#ff3d81,#ff8a3d,#8b5cf6,#ff3d81)}
+.msheet[data-st="busy"] .orb .core svg{animation:spin 1.1s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.msbox h3{margin:0 0 10px;font-size:22px;font-weight:800;letter-spacing:-.4px;color:#fff}
+.mstx{margin:0 auto;max-width:400px;min-height:52px;font-size:18px;line-height:1.5;font-weight:600;color:#fff;word-break:keep-all}
+.mstx.ph{color:var(--muted);font-weight:500;font-size:15px}
+.bars{display:none;justify-content:center;align-items:center;gap:5px;height:34px;margin:14px 0 4px}
+.msheet[data-st="rec"] .bars{display:flex}
+.bars i{display:block;width:5px;height:8px;border-radius:9px;background:linear-gradient(#ff8a3d,#ff3d81);animation:bar 1s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:.1s}.bars i:nth-child(3){animation-delay:.25s}.bars i:nth-child(4){animation-delay:.05s}.bars i:nth-child(5){animation-delay:.3s}.bars i:nth-child(6){animation-delay:.15s}.bars i:nth-child(7){animation-delay:.35s}.bars i:nth-child(8){animation-delay:.2s}.bars i:nth-child(9){animation-delay:.4s}
+@keyframes bar{0%,100%{height:8px}50%{height:32px}}
+.mshint{margin:10px 0 0;font-size:12.5px;color:var(--muted)}.mshint:empty{display:none}
+.msbtns{display:flex;gap:10px;margin-top:22px}.msbtns .btn{flex:1;padding:14px;border-radius:14px;font-size:15px}.msbtns .go{flex:1.6;width:auto;padding:14px;border-radius:14px;font-size:16px}
+.msbtns .go[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.msheet .ring,.bars i,.msheet .core,.msheet .core svg,.msbox{animation:none!important}}
 </style>
 </head>
 <body>
@@ -965,6 +992,7 @@ Object.assign(I18N.zh,{"nav.event": "活动", "sw.badge": "30 秒完成", "sw.ti
 Object.assign(I18N.es,{"nav.event": "Eventos", "sw.badge": "Listo en 30 s", "sw.title": "Crea un video promocional para un negocio local", "sw.sub": "Elige unos pocos datos y la IA escribe por ti el prompt del video vertical. ¿Tienes una foto? La convierte en un video en movimiento.", "sw.name": "Nombre del negocio (se usa como destinatario si lo regalas)", "sw.namePh": "p. ej. Café de la Esquina", "sw.type": "Tipo de negocio", "sw.t.cafe": "Cafetería", "sw.t.food": "Restaurante", "sw.t.bakery": "Panadería", "sw.t.salon": "Peluquería", "sw.t.fashion": "Tienda de ropa", "sw.t.flower": "Floristería", "sw.t.other": "Otro", "sw.menu": "Producto estrella (en inglés es más preciso)", "sw.menuPh": "p. ej. strawberry latte", "sw.mood": "Ambiente", "sw.m.warm": "Cálido", "sw.m.trendy": "Moderno", "sw.m.premium": "Premium", "sw.go": "Crear el video", "sw.photo": "Usar una foto del local o producto", "sw.after": "Cuando esté listo, pulsa 🎁 Regalar en Trabajos para enviárselo al dueño. No se añade texto en pantalla (el texto de la IA suele salir mal).", "ev.bannerT": "Reto: regala un video a un negocio", "ev.bannerS": "Crea un video promocional para tu negocio favorito, regálalo y publícalo: llévate 100 créditos", "ev.go": "Participar", "ev.badge": "Evento de lanzamiento", "ev.title": "Regala un video promocional\na tu negocio favorito", "ev.sub": "Crea con IA un video promocional para un negocio local que te encante, regálaselo al dueño y publícalo en Instagram. Quien participe recibe 100 créditos.", "ev.s1": "Crea el video", "ev.s1d": "Elige abajo el tipo de negocio y su producto estrella. En unos 30 segundos tendrás un video vertical.", "ev.s2": "Regálaselo al dueño", "ev.s2d": "En Trabajos, pulsa 🎁 Regalar y envía el enlace al dueño por mensaje o DM.", "ev.s3": "Publícalo en Instagram", "ev.s3d": "Súbelo como Reel, etiqueta al negocio y añade los hashtags.", "ev.rewardT": "Qué recibes", "ev.rewards": "<b>100 créditos</b> al confirmar tu publicación (primeras 100 personas)|El dueño recibe <b>créditos extra</b> al registrarse|Cuando el dueño haga su primera compra, tú recibes <b>el 15 % de esos créditos</b>", "ev.tags": "#RhemaAI #RegalaUnVideo #VideoConIA #publicidad", "ev.apply": "Enviar mi participación", "ev.share": "Compartir el evento", "ev.mailSubj": "[Participación] Reto: regala un video a un negocio", "ev.mailBody": "Correo con el que te registraste:\nEnlace de la publicación de Instagram:\nNegocio al que regalaste:\n\nMarqué la publicación con #publicidad y como video hecho con IA. (sí/no)", "ev.shareText": "Regala un video promocional con IA a tu negocio favorito y llévate 100 créditos 🎁 #RegalaUnVideo", "ev.rulesT": "Bases del evento (léelas)", "ev.rules": "Desde el lanzamiento hasta completar las primeras 100 participaciones (lo avisaremos en esta página)|Para miembros de Rhema, una participación por persona|Añadimos los créditos en los 7 días siguientes a confirmar tu publicación y te avisamos por correo|Añade <b>#publicidad</b> a tu publicación: si publicas a cambio de una recompensa, debes indicarlo|Indica en la publicación que el video está hecho con IA|No valen videos con caras o voces de personas reales ni marcas de otras empresas|Si el dueño lo pide, retira la publicación|Este evento no está patrocinado ni gestionado por Instagram (Meta)|Podemos retirar los créditos si una participación incumple estas bases", "gift.aiNote": "Este video está hecho con IA. Al publicarlo, indica que está generado con IA."});
 Object.assign(I18N.ko,{'ft.refund':'환불 정책'});Object.assign(I18N.en,{'ft.refund':'Refund policy'});Object.assign(I18N.ja,{'ft.refund':'返金ポリシー'});Object.assign(I18N.zh,{'ft.refund':'退款政策'});Object.assign(I18N.es,{'ft.refund':'Política de reembolso'});
 Object.assign(I18N.ko,{"mic.start": "말로 입력하기", "mic.short": "말하기", "mic.listening": "듣는 중… 끝나면 누르기", "mic.busy": "글자로 바꾸는 중…", "mic.none": "목소리를 듣지 못했어요. 다시 눌러 말해 보세요.", "mic.denied": "마이크 권한이 꺼져 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.", "mic.unsup": "이 브라우저에서는 음성 입력이 안 돼요. 크롬이나 사파리로 열어 주세요.", "mic.login": "음성 입력은 로그인하면 쓸 수 있어요.", "mic.fail": "음성을 글자로 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", "mic.long": "한 번에 1분까지만 말할 수 있어요.", "home.voice": "🎤 타자 대신 말로 해도 돼요"});Object.assign(I18N.en,{"mic.start": "Speak instead of typing", "mic.short": "Speak", "mic.listening": "Listening… tap to finish", "mic.busy": "Turning speech into text…", "mic.none": "We didn't catch that. Tap and try again.", "mic.denied": "Microphone access is blocked. Allow it from the lock icon in the address bar.", "mic.unsup": "Voice input doesn't work in this browser. Try Chrome or Safari.", "mic.login": "Log in to use voice input.", "mic.fail": "Couldn't turn your voice into text. Please try again soon.", "mic.long": "You can speak for up to 1 minute at a time.", "home.voice": "🎤 You can speak instead of typing"});Object.assign(I18N.ja,{"mic.start": "声で入力", "mic.short": "話す", "mic.listening": "聞いています… 終わったらタップ", "mic.busy": "文字に変換中…", "mic.none": "声が聞き取れませんでした。もう一度タップして話してください。", "mic.denied": "マイクの許可がオフです。アドレスバーの鍵アイコンから許可してください。", "mic.unsup": "このブラウザでは音声入力が使えません。ChromeかSafariで開いてください。", "mic.login": "音声入力はログインすると使えます。", "mic.fail": "音声を文字にできませんでした。少し後でもう一度お試しください。", "mic.long": "一度に話せるのは1分までです。", "home.voice": "🎤 入力の代わりに話してもOK"});Object.assign(I18N.zh,{"mic.start": "用语音输入", "mic.short": "说话", "mic.listening": "正在听… 说完点一下", "mic.busy": "正在转成文字…", "mic.none": "没听清楚。请再点一下重新说。", "mic.denied": "麦克风权限已关闭。请在地址栏的锁形图标中允许麦克风。", "mic.unsup": "此浏览器不支持语音输入。请用 Chrome 或 Safari 打开。", "mic.login": "登录后即可使用语音输入。", "mic.fail": "语音没能转成文字。请稍后再试。", "mic.long": "每次最多说 1 分钟。", "home.voice": "🎤 不想打字，直接说也行"});Object.assign(I18N.es,{"mic.start": "Hablar en vez de escribir", "mic.short": "Hablar", "mic.listening": "Escuchando… toca para terminar", "mic.busy": "Pasando la voz a texto…", "mic.none": "No te escuchamos. Toca e inténtalo de nuevo.", "mic.denied": "El micrófono está bloqueado. Permítelo desde el candado de la barra de direcciones.", "mic.unsup": "La entrada por voz no funciona en este navegador. Prueba con Chrome o Safari.", "mic.login": "Inicia sesión para usar la entrada por voz.", "mic.fail": "No pudimos pasar tu voz a texto. Inténtalo de nuevo en un momento.", "mic.long": "Puedes hablar hasta 1 minuto cada vez.", "home.voice": "🎤 Puedes hablar en vez de escribir"});
+Object.assign(I18N.ko,{"mic.askT": "말로 만들어 볼까요?", "mic.askD": "말한 내용이 그대로 글자로 들어가요. 다음에 뜨는 창에서 “사이트에 있는 동안 허용”을 눌러 주세요.", "mic.askHint": "🔒 음성은 글자로 바꾸는 데만 쓰고 저장하지 않아요", "mic.askGo": "마이크 켜기", "mic.cancel": "취소", "mic.listenT": "듣고 있어요", "mic.listenPh": "예: “우리 빵집 소금빵 광고 영상 만들어 줘”", "mic.listenHint": "말을 멈추면 자동으로 끝나요", "mic.doneBtn": "다 말했어요", "mic.busyD": "잠깐만요, 거의 다 됐어요"});Object.assign(I18N.en,{"mic.askT": "Want to make it by voice?", "mic.askD": "What you say goes straight into the box as text. On the next pop-up, tap “Allow while visiting the site”.", "mic.askHint": "🔒 Your voice is only turned into text, never stored", "mic.askGo": "Turn on mic", "mic.cancel": "Cancel", "mic.listenT": "I'm listening", "mic.listenPh": "e.g. “Make an ad video for our bakery’s salt bread”", "mic.listenHint": "It stops on its own when you pause", "mic.doneBtn": "I'm done", "mic.busyD": "Almost there"});Object.assign(I18N.ja,{"mic.askT": "声で作ってみますか？", "mic.askD": "話した内容がそのまま文字で入ります。次に出る画面で「サイトにアクセスしている間は許可」を押してください。", "mic.askHint": "🔒 音声は文字にするためだけに使い、保存しません", "mic.askGo": "マイクをオン", "mic.cancel": "キャンセル", "mic.listenT": "聞いています", "mic.listenPh": "例：「うちのパン屋の塩パンの広告動画を作って」", "mic.listenHint": "話し終えると自動で止まります", "mic.doneBtn": "話し終えた", "mic.busyD": "もう少しです"});Object.assign(I18N.zh,{"mic.askT": "用说话来创作吧？", "mic.askD": "你说的话会直接变成文字填进去。接下来弹出的窗口里请点“访问该网站时允许”。", "mic.askHint": "🔒 语音只用于转成文字，不会保存", "mic.askGo": "打开麦克风", "mic.cancel": "取消", "mic.listenT": "正在听", "mic.listenPh": "例如：“帮我做一支我们面包店盐面包的广告视频”", "mic.listenHint": "停下来不说话就会自动结束", "mic.doneBtn": "说完了", "mic.busyD": "马上就好"});Object.assign(I18N.es,{"mic.askT": "¿Lo creamos con tu voz?", "mic.askD": "Lo que digas se escribe solo en el cuadro. En la ventana siguiente, toca «Permitir mientras visitas el sitio».", "mic.askHint": "🔒 Tu voz solo se pasa a texto, no se guarda", "mic.askGo": "Activar micrófono", "mic.cancel": "Cancelar", "mic.listenT": "Te escucho", "mic.listenPh": "Ej.: «Haz un video publicitario del pan de sal de nuestra panadería»", "mic.listenHint": "Se detiene solo cuando haces una pausa", "mic.doneBtn": "Ya terminé", "mic.busyD": "Ya casi está"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1354,32 +1382,56 @@ function attachMics(root){if(!micSupported())return;$$(MIC_SEL,root||document).f
   var w=document.createElement('div');w.className='micwrap';ta.parentNode.insertBefore(w,ta);w.appendChild(ta);
   var b=h('<button type="button" class="mic" aria-label="'+esc(t('mic.start'))+'" title="'+esc(t('mic.start'))+'">'+MIC_SVG+'<span class="mic-l">'+esc(t('mic.short'))+'</span></button>');
   w.appendChild(b);b.onclick=function(){if(micNow){micNow.stop();return;}startMic(ta,b);};});}
+var MIC_BIG='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg>';
+function micSheet(){var s=document.getElementById('micSheet');if(s)return s;
+  s=h('<div id="micSheet" class="msheet" hidden role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msbox"><div class="orb"><span class="ring"></span><span class="ring r2"></span><span class="core">'+MIC_BIG+'</span></div>'+
+    '<h3 id="msT"></h3><p class="mstx" aria-live="polite"></p><div class="bars" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><p class="mshint"></p>'+
+    '<div class="msbtns"><button type="button" class="btn ghost ms-x"></button><button type="button" class="go ms-ok"></button></div></div></div>');
+  document.body.appendChild(s);s.addEventListener('click',function(e){if(e.target===s)$('.ms-x',s).click();});return s;}
+function sheetState(st,o){var s=micSheet();o=o||{};s.hidden=!st;s.dataset.st=st||'';if(!st)return s;
+  $('#msT',s).textContent=t(st==='ask'?'mic.askT':st==='busy'?'mic.busy':'mic.listenT');
+  var tx=$('.mstx',s);tx.textContent=o.text||t(st==='ask'?'mic.askD':st==='busy'?'mic.busyD':'mic.listenPh');tx.classList.toggle('ph',!o.text);
+  $('.mshint',s).textContent=st==='ask'?t('mic.askHint'):st==='rec'?t('mic.listenHint'):'';
+  $('.ms-x',s).textContent=t('mic.cancel');$('.ms-ok',s).textContent=t(st==='ask'?'mic.askGo':'mic.doneBtn');$('.ms-ok',s).hidden=st==='busy';
+  $('.ms-x',s).onclick=o.cancel||function(){sheetState('');};$('.ms-ok',s).onclick=o.ok||function(){};return s;}
 function micUi(b,state){b.classList.toggle('rec',state==='rec');b.classList.toggle('busy',state==='busy');
   $('.mic-l',b).textContent=t(state==='rec'?'mic.listening':state==='busy'?'mic.busy':'mic.short');b.setAttribute('aria-pressed',String(state==='rec'));}
 function micPut(ta,base,txt){ta.value=(base?base.replace(/\s*$/,' '):'')+txt;ta.dispatchEvent(new Event('input',{bubbles:true}));}
-function micDone(ta,got){if(!got){toast(t('mic.none'));return;}track('voice_input',{lang:LANG});
-  var f=ta.closest('form,.panel,.sec');var go=ta.closest('form')?$('.go',ta.closest('form')):$('.go');if(go){go.classList.add('nudge');setTimeout(function(){go.classList.remove('nudge');},2400);}ta.focus();}
-function startMic(ta,b){
-  if(SRec){var rec=new SRec(),base=ta.value,got='',fell=false;rec.lang=SR_LANG[LANG]||'ko-KR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-    rec.onresult=function(e){var s2='';for(var i=0;i<e.results.length;i++)s2+=e.results[i][0].transcript;got=s2.trim();micPut(ta,base,got);};
+function micDone(ta,got){sheetState('');if(!got){toast(t('mic.none'));return;}track('voice_input',{lang:LANG});
+  var go=ta.closest('form')?$('.go',ta.closest('form')):$('#view .go');if(go){go.classList.add('nudge');setTimeout(function(){go.classList.remove('nudge');},2400);}ta.focus();}
+// 처음 한 번: 브라우저 허용 창 전에 무엇을 누르면 되는지 알려 준다 (이미 허용했으면 건너뜀)
+function micAsk(go){
+  var skip=function(){go();};
+  if(ls('vstudio.micAsked'))return skip();
+  var q=navigator.permissions&&navigator.permissions.query?navigator.permissions.query({name:'microphone'}).then(function(r){return r.state;}).catch(function(){return 'prompt';}):Promise.resolve('prompt');
+  q.then(function(state){if(state==='granted'){ls('vstudio.micAsked',1);return skip();}
+    sheetState('ask',{ok:function(){ls('vstudio.micAsked',1);go();},cancel:function(){sheetState('');}});});}
+function startMic(ta,b){micAsk(function(){startMic0(ta,b);});}
+function startMic0(ta,b){
+  if(SRec){var rec=new SRec(),base=ta.value,got='',fell=false,canceled=false;rec.lang=SR_LANG[LANG]||'ko-KR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+    var stop=function(){try{rec.stop();}catch(_){}};
+    rec.onresult=function(e){var s2='';for(var i=0;i<e.results.length;i++)s2+=e.results[i][0].transcript;got=s2.trim();if(canceled)return;micPut(ta,base,got);sheetState('rec',{text:got,ok:stop,cancel:cancel});};
     rec.onerror=function(e){if(e.error==='not-allowed'){toast(t('mic.denied'));}else if(e.error==='service-not-allowed'||e.error==='network'||e.error==='language-not-supported'){fell=true;}};
-    rec.onend=function(){micNow=null;micUi(b,'');if(fell&&!got){recordMic(ta,b);return;}micDone(ta,got);};
-    micNow={stop:function(){try{rec.stop();}catch(_){}}};micUi(b,'rec');try{rec.start();}catch(_){micNow=null;micUi(b,'');recordMic(ta,b);}return;}
+    rec.onend=function(){micNow=null;micUi(b,'');if(canceled){sheetState('');return;}if(fell&&!got){recordMic(ta,b);return;}micDone(ta,got);};
+    var cancel=function(){canceled=true;micPut(ta,'',base);stop();};
+    micNow={stop:stop};micUi(b,'rec');sheetState('rec',{ok:stop,cancel:cancel});try{rec.start();}catch(_){micNow=null;micUi(b,'');recordMic(ta,b);}return;}
   recordMic(ta,b);}
 function recordMic(ta,b){
-  if(!(navigator.mediaDevices&&window.MediaRecorder)){toast(t('mic.unsup'));return;}
-  if(!session){openLogin(t('mic.login'));return;}
+  if(!(navigator.mediaDevices&&window.MediaRecorder)){sheetState('');toast(t('mic.unsup'));return;}
+  if(!session){sheetState('');openLogin(t('mic.login'));return;}
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
     var types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'],mt=types.filter(function(x){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x);})[0];
-    var mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),chunks=[],timer;
+    var mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),chunks=[],timer,canceled=false;
+    var stop=function(){if(mr.state!=='inactive')mr.stop();},cancel=function(){canceled=true;stop();};
     mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
     mr.onstop=function(){clearTimeout(timer);stream.getTracks().forEach(function(x){x.stop();});micNow=null;
-      var blob=new Blob(chunks,{type:(mr.mimeType||mt||'audio/webm')});if(blob.size<2000){micUi(b,'');toast(t('mic.none'));return;}
-      micUi(b,'busy');var fr=new FileReader();fr.onload=function(){
+      if(canceled){micUi(b,'');sheetState('');return;}
+      var blob=new Blob(chunks,{type:(mr.mimeType||mt||'audio/webm')});if(blob.size<2000){micUi(b,'');micDone(ta,'');return;}
+      micUi(b,'busy');sheetState('busy');var fr=new FileReader();fr.onload=function(){
         fn('studio-voice',{audio:String(fr.result),lang:LANG}).then(function(d){micUi(b,'');var txt=String(d.text||'').trim();if(txt)micPut(ta,ta.value,txt);micDone(ta,txt);})
-          .catch(function(e){micUi(b,'');toast(t(e&&e.code==='not_configured'?'mic.unsup':e&&e.code==='too_long'?'mic.long':'mic.fail'));});};fr.readAsDataURL(blob);};
-    micNow={stop:function(){if(mr.state!=='inactive')mr.stop();}};micUi(b,'rec');mr.start();timer=setTimeout(function(){micNow&&micNow.stop();},60000);
-  }).catch(function(){toast(t('mic.denied'));});}
+          .catch(function(e){micUi(b,'');sheetState('');toast(t(e&&e.code==='not_configured'?'mic.unsup':e&&e.code==='too_long'?'mic.long':'mic.fail'));});};fr.readAsDataURL(blob);};
+    micNow={stop:stop};micUi(b,'rec');sheetState('rec',{ok:stop,cancel:cancel});mr.start();timer=setTimeout(stop,60000);
+  }).catch(function(){sheetState('');toast(t('mic.denied'));});}
 new MutationObserver(function(){attachMics($('#view'));}).observe(document.getElementById('view'),{childList:true,subtree:true});
 var handoff=null;
 // 전문가 도구 묶음 열기/닫기 (한 번 열면 기억)

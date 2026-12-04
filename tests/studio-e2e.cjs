@@ -714,7 +714,11 @@ async function catalog() {
     await step('voice: mic fills the home prompt via browser speech recognition and nudges Create', async () => {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.quick .mic');
       assert(/말로/.test(await page.textContent('.voice-hint')));
-      await page.click('.quick .mic'); await page.waitForFunction(() => document.querySelector('.quick textarea').value.includes('딸기라떼'));
+      await page.click('.quick .mic'); await page.waitForSelector('#micSheet[data-st="ask"]:not([hidden])');
+      assert(/허용/.test(await page.textContent('#micSheet .mstx'))); await page.click('#micSheet .ms-ok');
+      await page.waitForFunction(() => document.querySelector('.quick textarea').value.includes('딸기라떼'));
+      await page.waitForSelector('#micSheet', { state: 'hidden' });
+      await page.click('.quick .mic'); await page.waitForTimeout(150); assert.notEqual(await page.getAttribute('#micSheet', 'data-st'), 'ask', 'permission explainer shows only once');
       await page.goto(URL0 + '#/video'); await page.waitForSelector('#f_prompt'); await page.waitForSelector('.micwrap #f_prompt + .mic');
     });
     await page.close();
@@ -727,8 +731,8 @@ async function catalog() {
       window.MediaRecorder.isTypeSupported = (t) => t === 'audio/webm';
     });
     await step('voice fallback: records and transcribes on the server when the browser has no speech recognition', async () => {
-      await p2.goto(URL0 + '#/'); await p2.waitForSelector('.quick .mic'); await p2.click('.quick .mic');
-      await p2.waitForSelector('.quick .mic.rec'); await p2.click('.quick .mic');
+      await p2.goto(URL0 + '#/'); await p2.waitForSelector('.quick .mic'); await p2.click('.quick .mic'); await p2.click('#micSheet .ms-ok');
+      await p2.waitForSelector('.quick .mic.rec'); await p2.waitForSelector('#micSheet[data-st="rec"] .bars'); await p2.click('#micSheet .ms-ok');
       await p2.waitForFunction(() => document.querySelector('.quick textarea').value.includes('소금빵'));
       assert(/^data:audio\/webm;base64,/.test(st2.voice.audio)); assert.equal(st2.voice.lang, 'ko');
     });
