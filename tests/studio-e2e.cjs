@@ -665,6 +665,11 @@ async function catalog() {
     assert(new RegExp(opt).test(await mp.textContent('#langSel')), lang + ' picker');
   }
   pass++; console.log('ok - Chinese and Spanish: home, menu and language picker are translated');
+  await mp.goto(URL0 + '?lang=ko#/video'); await mp.waitForSelector('.cv');
+  assert(/약 ₩[\d,]+/.test(await mp.textContent('.cv')), 'ko cost shows won');
+  await mp.goto(URL0 + '?lang=en#/video'); await mp.waitForSelector('.cv');
+  assert(!/₩/.test(await mp.textContent('.cv')), 'en cost has no won');
+  pass++; console.log('ok - Korean cost shows an approximate won amount next to credits');
   if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 
