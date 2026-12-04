@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run https://www.facebook.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run https://www.facebook.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -486,6 +486,41 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .msbtns{display:flex;gap:10px;margin-top:22px}.msbtns .btn{flex:1;padding:14px;border-radius:14px;font-size:15px}.msbtns .go{flex:1.6;width:auto;padding:14px;border-radius:14px;font-size:16px}
 .msbtns .go[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.msheet .ring,.bars i,.msheet .core,.msheet .core svg,.msbox{animation:none!important}}
+
+/* 저장·자랑 */
+.sh-opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
+.sh-opts .chk{display:flex;align-items:center;gap:6px;cursor:pointer}
+.linkbtn{background:none;border:0;color:var(--quiet);text-decoration:underline;cursor:pointer;font:inherit;padding:4px}
+.sh-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sh-app{font-weight:800;border-radius:12px;border:1px solid var(--border-2);background:var(--panel-2);color:var(--text);padding:12px 6px;cursor:pointer}
+.sh-ig{background:linear-gradient(135deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf 85%);color:#fff;border-color:transparent}
+.sh-tt{background:#000;color:#fff;border-color:#2b2b2b;box-shadow:inset 2px 0 0 #25f4ee,inset -2px 0 0 #fe2c55}
+.sh-yt{background:#ff0033;color:#fff;border-color:transparent}
+.sh-save{font-weight:800}
+.dsbox{padding-top:18px}
+.ds-media{margin:0 auto 12px;max-width:340px}
+.ds-media video{width:100%;max-height:46vh;object-fit:contain;border-radius:16px;background:#000;display:block}
+.dsbox h3{margin:6px 0 4px;font-size:20px}
+.ds-acts{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:14px}
+.ds-acts .go{width:100%;justify-content:center}
+.ds-x{margin-top:10px;width:100%}
+.ds-never{display:block;margin:8px auto 0;font-size:12px}
+.tag-pub{color:var(--g1);text-decoration:none;border:1px solid rgba(255,181,71,.35);border-radius:999px;padding:1px 8px}
+.shv{max-width:640px;margin:0 auto}
+.shv-card{padding:14px}
+.shv-media{border-radius:16px;overflow:hidden;background:#000;display:flex;justify-content:center}
+.shv-media video,.shv-media img{width:100%;max-height:70vh;object-fit:contain;display:block}
+.shv-media.tall video,.shv-media.tall img{max-width:420px}
+.shv-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:12px 2px 4px;font-size:13px;color:var(--muted)}
+.shv-brand{font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shv-ai{border:1px solid var(--border-2);border-radius:999px;padding:1px 8px;font-size:12px}
+.shv-p{margin:10px 2px;padding:10px 14px;border-left:3px solid var(--g1);background:var(--panel-2);border-radius:0 12px 12px 0;color:var(--text);word-break:break-word}
+.shv-own{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.shv-own div{display:flex;gap:6px;flex-wrap:wrap}
+.shv-cta{margin-top:14px;text-align:center;padding:22px 16px}
+.shv-cta h3{margin:0 0 6px;font-size:20px}
+.shv-cta p{color:var(--muted);margin:0 0 14px}
+.shv-cta .go{display:inline-flex;text-decoration:none}
 </style>
 </head>
 <body>
@@ -568,6 +603,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
     <p class="sh-sub" id="shareSub"></p>
     <div class="sh-grid" id="shareGrid"></div>
     <div class="sh-link"><input type="text" id="shareUrl" readonly aria-label="link"><button type="button" class="btn" id="shareCopy"></button></div>
+    <div class="sh-opts" id="shareOpts" hidden></div>
     <div class="sh-ref" id="shareRef" hidden></div>
     <div class="row" style="margin-top:12px;justify-content:flex-end;display:flex"><button type="button" class="btn ghost" id="shareClose"></button></div>
   </div>
@@ -591,7 +627,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin'};
+var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share'};
 var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html',zh:'../en/index.html',es:'../en/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -998,6 +1034,16 @@ Object.assign(I18N.es,{"nav.event": "Eventos", "sw.badge": "Listo en 30 s", "sw.
 Object.assign(I18N.ko,{'ft.refund':'환불 정책'});Object.assign(I18N.en,{'ft.refund':'Refund policy'});Object.assign(I18N.ja,{'ft.refund':'返金ポリシー'});Object.assign(I18N.zh,{'ft.refund':'退款政策'});Object.assign(I18N.es,{'ft.refund':'Política de reembolso'});
 Object.assign(I18N.ko,{"mic.start": "말로 입력하기", "mic.short": "말하기", "mic.listening": "듣는 중… 끝나면 누르기", "mic.busy": "글자로 바꾸는 중…", "mic.none": "목소리를 듣지 못했어요. 다시 눌러 말해 보세요.", "mic.denied": "마이크 권한이 꺼져 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.", "mic.unsup": "이 브라우저에서는 음성 입력이 안 돼요. 크롬이나 사파리로 열어 주세요.", "mic.login": "음성 입력은 로그인하면 쓸 수 있어요.", "mic.fail": "음성을 글자로 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", "mic.long": "한 번에 1분까지만 말할 수 있어요.", "home.voice": "🎤 타자 대신 말로 해도 돼요"});Object.assign(I18N.en,{"mic.start": "Speak instead of typing", "mic.short": "Speak", "mic.listening": "Listening… tap to finish", "mic.busy": "Turning speech into text…", "mic.none": "We didn't catch that. Tap and try again.", "mic.denied": "Microphone access is blocked. Allow it from the lock icon in the address bar.", "mic.unsup": "Voice input doesn't work in this browser. Try Chrome or Safari.", "mic.login": "Log in to use voice input.", "mic.fail": "Couldn't turn your voice into text. Please try again soon.", "mic.long": "You can speak for up to 1 minute at a time.", "home.voice": "🎤 You can speak instead of typing"});Object.assign(I18N.ja,{"mic.start": "声で入力", "mic.short": "話す", "mic.listening": "聞いています… 終わったらタップ", "mic.busy": "文字に変換中…", "mic.none": "声が聞き取れませんでした。もう一度タップして話してください。", "mic.denied": "マイクの許可がオフです。アドレスバーの鍵アイコンから許可してください。", "mic.unsup": "このブラウザでは音声入力が使えません。ChromeかSafariで開いてください。", "mic.login": "音声入力はログインすると使えます。", "mic.fail": "音声を文字にできませんでした。少し後でもう一度お試しください。", "mic.long": "一度に話せるのは1分までです。", "home.voice": "🎤 入力の代わりに話してもOK"});Object.assign(I18N.zh,{"mic.start": "用语音输入", "mic.short": "说话", "mic.listening": "正在听… 说完点一下", "mic.busy": "正在转成文字…", "mic.none": "没听清楚。请再点一下重新说。", "mic.denied": "麦克风权限已关闭。请在地址栏的锁形图标中允许麦克风。", "mic.unsup": "此浏览器不支持语音输入。请用 Chrome 或 Safari 打开。", "mic.login": "登录后即可使用语音输入。", "mic.fail": "语音没能转成文字。请稍后再试。", "mic.long": "每次最多说 1 分钟。", "home.voice": "🎤 不想打字，直接说也行"});Object.assign(I18N.es,{"mic.start": "Hablar en vez de escribir", "mic.short": "Hablar", "mic.listening": "Escuchando… toca para terminar", "mic.busy": "Pasando la voz a texto…", "mic.none": "No te escuchamos. Toca e inténtalo de nuevo.", "mic.denied": "El micrófono está bloqueado. Permítelo desde el candado de la barra de direcciones.", "mic.unsup": "La entrada por voz no funciona en este navegador. Prueba con Chrome o Safari.", "mic.login": "Inicia sesión para usar la entrada por voz.", "mic.fail": "No pudimos pasar tu voz a texto. Inténtalo de nuevo en un momento.", "mic.long": "Puedes hablar hasta 1 minuto cada vez.", "home.voice": "🎤 Puedes hablar en vez de escribir"});
 Object.assign(I18N.ko,{"mic.askT": "말로 만들어 볼까요?", "mic.askD": "말한 내용이 그대로 글자로 들어가요. 다음에 뜨는 창에서 “사이트에 있는 동안 허용”을 눌러 주세요.", "mic.askHint": "🔒 음성은 글자로 바꾸는 데만 쓰고 저장하지 않아요", "mic.askGo": "마이크 켜기", "mic.cancel": "취소", "mic.listenT": "듣고 있어요", "mic.listenPh": "예: “우리 빵집 소금빵 광고 영상 만들어 줘”", "mic.listenHint": "말을 멈추면 자동으로 끝나요", "mic.doneBtn": "다 말했어요", "mic.busyD": "잠깐만요, 거의 다 됐어요"});Object.assign(I18N.en,{"mic.askT": "Want to make it by voice?", "mic.askD": "What you say goes straight into the box as text. On the next pop-up, tap “Allow while visiting the site”.", "mic.askHint": "🔒 Your voice is only turned into text, never stored", "mic.askGo": "Turn on mic", "mic.cancel": "Cancel", "mic.listenT": "I'm listening", "mic.listenPh": "e.g. “Make an ad video for our bakery’s salt bread”", "mic.listenHint": "It stops on its own when you pause", "mic.doneBtn": "I'm done", "mic.busyD": "Almost there"});Object.assign(I18N.ja,{"mic.askT": "声で作ってみますか？", "mic.askD": "話した内容がそのまま文字で入ります。次に出る画面で「サイトにアクセスしている間は許可」を押してください。", "mic.askHint": "🔒 音声は文字にするためだけに使い、保存しません", "mic.askGo": "マイクをオン", "mic.cancel": "キャンセル", "mic.listenT": "聞いています", "mic.listenPh": "例：「うちのパン屋の塩パンの広告動画を作って」", "mic.listenHint": "話し終えると自動で止まります", "mic.doneBtn": "話し終えた", "mic.busyD": "もう少しです"});Object.assign(I18N.zh,{"mic.askT": "用说话来创作吧？", "mic.askD": "你说的话会直接变成文字填进去。接下来弹出的窗口里请点“访问该网站时允许”。", "mic.askHint": "🔒 语音只用于转成文字，不会保存", "mic.askGo": "打开麦克风", "mic.cancel": "取消", "mic.listenT": "正在听", "mic.listenPh": "例如：“帮我做一支我们面包店盐面包的广告视频”", "mic.listenHint": "停下来不说话就会自动结束", "mic.doneBtn": "说完了", "mic.busyD": "马上就好"});Object.assign(I18N.es,{"mic.askT": "¿Lo creamos con tu voz?", "mic.askD": "Lo que digas se escribe solo en el cuadro. En la ventana siguiente, toca «Permitir mientras visitas el sitio».", "mic.askHint": "🔒 Tu voz solo se pasa a texto, no se guarda", "mic.askGo": "Activar micrófono", "mic.cancel": "Cancelar", "mic.listenT": "Te escucho", "mic.listenPh": "Ej.: «Haz un video publicitario del pan de sal de nuestra panadería»", "mic.listenHint": "Se detiene solo cuando haces una pausa", "mic.doneBtn": "Ya terminé", "mic.busyD": "Ya casi está"});
+Object.assign(I18N.ko,{"nav.share": "자랑 페이지", "sv.save": "⬇ 저장", "sv.saved": "기기에 저장했어요.", "sv.openTab": "새 탭에서 열었어요. 길게 누르거나 오른쪽 클릭으로 저장하세요.", "sv.brag": "🎉 자랑하기", "sv.later": "나중에", "sv.doneT": "영상이 완성됐어요!", "sv.doneD": "지금 바로 저장하거나 내 SNS에 올려 자랑해 보세요.", "sv.thenUpload": "저장했어요. {app} 앱을 열어 방금 저장한 영상을 올리세요.", "sv.withPrompt": "만든 문장(프롬프트)도 함께 공개", "sv.promptOn": "자랑 페이지에 프롬프트를 보여 줘요.", "sv.promptOff": "프롬프트를 숨겼어요.", "sv.off": "공개 끄기", "sv.offDone": "자랑 페이지를 닫았어요. 링크로 더는 볼 수 없어요.", "sv.public": "공개 중", "sv.made": "레마로 만들었어요", "sv.ai": "AI 생성", "sv.remix": "이 문장으로 나도 만들기", "sv.mine": "내 자랑 페이지예요", "sv.copyLink": "링크 복사", "sv.ctaT": "나도 한 문장으로 만들어 볼까요?", "sv.ctaD": "가입하면 20크레딧 무료. 만든 영상은 상업적으로 써도 돼요.", "sv.ctaGo": "무료로 시작하기", "sv.gone": "공개가 끝났거나 없는 페이지예요."});
+Object.assign(I18N.en,{"nav.share": "Showcase", "sv.save": "⬇ Save", "sv.saved": "Saved to your device.", "sv.openTab": "Opened in a new tab. Long-press or right-click to save it.", "sv.brag": "🎉 Show it off", "sv.later": "Later", "sv.doneT": "Your video is ready!", "sv.doneD": "Save it now or post it to your socials.", "sv.thenUpload": "Saved. Open {app} and upload the video you just saved.", "sv.withPrompt": "Also show the prompt I used", "sv.promptOn": "Your showcase page now shows the prompt.", "sv.promptOff": "Prompt hidden.", "sv.off": "Make private", "sv.offDone": "Showcase page closed. The link no longer works.", "sv.public": "Public", "sv.made": "Made with Rhema", "sv.ai": "AI-generated", "sv.remix": "Make one with this prompt", "sv.mine": "This is your showcase page", "sv.copyLink": "Copy link", "sv.ctaT": "Make your own from one sentence", "sv.ctaD": "20 free credits when you sign up. Use what you make commercially.", "sv.ctaGo": "Start free", "sv.gone": "This page is private or does not exist."});
+Object.assign(I18N.ja,{"nav.share": "作品ページ", "sv.save": "⬇ 保存", "sv.saved": "端末に保存しました。", "sv.openTab": "新しいタブで開きました。長押しまたは右クリックで保存してください。", "sv.brag": "🎉 みんなに見せる", "sv.later": "あとで", "sv.doneT": "動画ができました！", "sv.doneD": "すぐに保存するか、SNSに投稿して見せましょう。", "sv.thenUpload": "保存しました。{app}アプリを開いて、保存した動画を投稿してください。", "sv.withPrompt": "使った文（プロンプト）も公開する", "sv.promptOn": "作品ページにプロンプトを表示します。", "sv.promptOff": "プロンプトを非表示にしました。", "sv.off": "公開をやめる", "sv.offDone": "作品ページを閉じました。リンクからは見られません。", "sv.public": "公開中", "sv.made": "レマで作りました", "sv.ai": "AI生成", "sv.remix": "この文で自分も作る", "sv.mine": "あなたの作品ページです", "sv.copyLink": "リンクをコピー", "sv.ctaT": "一文で自分も作ってみませんか？", "sv.ctaD": "登録で20クレジット無料。作った動画は商用利用できます。", "sv.ctaGo": "無料ではじめる", "sv.gone": "公開が終わったか、存在しないページです。"});
+Object.assign(I18N.zh,{"nav.share": "作品展示", "sv.save": "⬇ 保存", "sv.saved": "已保存到设备。", "sv.openTab": "已在新标签页打开，长按或右键即可保存。", "sv.brag": "🎉 晒一晒", "sv.later": "稍后", "sv.doneT": "视频做好了！", "sv.doneD": "现在就保存，或发到你的社交账号晒一晒。", "sv.thenUpload": "已保存。打开 {app}，上传刚保存的视频。", "sv.withPrompt": "同时公开我用的提示词", "sv.promptOn": "展示页会显示提示词。", "sv.promptOff": "已隐藏提示词。", "sv.off": "取消公开", "sv.offDone": "展示页已关闭，链接将无法打开。", "sv.public": "公开中", "sv.made": "用 Rhema 制作", "sv.ai": "AI 生成", "sv.remix": "用这句话我也做一个", "sv.mine": "这是你的作品展示页", "sv.copyLink": "复制链接", "sv.ctaT": "一句话，你也来做一个", "sv.ctaD": "注册即送 20 积分，做出的视频可商用。", "sv.ctaGo": "免费开始", "sv.gone": "该页面已取消公开或不存在。"});
+Object.assign(I18N.es,{"nav.share": "Escaparate", "sv.save": "⬇ Guardar", "sv.saved": "Guardado en tu dispositivo.", "sv.openTab": "Se abrió en una pestaña nueva. Mantén pulsado o haz clic derecho para guardarlo.", "sv.brag": "🎉 Presumir", "sv.later": "Más tarde", "sv.doneT": "¡Tu video está listo!", "sv.doneD": "Guárdalo ahora o publícalo en tus redes.", "sv.thenUpload": "Guardado. Abre {app} y sube el video que acabas de guardar.", "sv.withPrompt": "Mostrar también el prompt que usé", "sv.promptOn": "Tu página ahora muestra el prompt.", "sv.promptOff": "Prompt oculto.", "sv.off": "Hacer privado", "sv.offDone": "Página cerrada. El enlace ya no funciona.", "sv.public": "Público", "sv.made": "Hecho con Rhema", "sv.ai": "Generado con IA", "sv.remix": "Crear uno con este prompt", "sv.mine": "Esta es tu página", "sv.copyLink": "Copiar enlace", "sv.ctaT": "Crea el tuyo con una sola frase", "sv.ctaD": "20 créditos gratis al registrarte. Puedes usar lo que crees con fines comerciales.", "sv.ctaGo": "Empezar gratis", "sv.gone": "Esta página es privada o no existe."});
+Object.assign(I18N.ko,{"sv.never": "다음부터 이 창 보지 않기", "sv.neverDone": "이제 완성 창을 띄우지 않아요. 작업 카드에서 저장·공유할 수 있어요."});
+Object.assign(I18N.en,{"sv.never": "Don't show this again", "sv.neverDone": "We won't show this again. Save and share from the job card."});
+Object.assign(I18N.ja,{"sv.never": "次から表示しない", "sv.neverDone": "今後は表示しません。作品カードから保存・シェアできます。"});
+Object.assign(I18N.zh,{"sv.never": "以后不再显示", "sv.neverDone": "以后不再弹出。可在作品卡片中保存和分享。"});
+Object.assign(I18N.es,{"sv.never": "No volver a mostrar", "sv.neverDone": "No lo volveremos a mostrar. Guarda y comparte desde la tarjeta."});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1071,7 +1117,8 @@ function openLogin(msg,welcome){
 function maybeWelcome(){
   if(session)return;var day=new Date().toISOString().slice(0,10);
   try{if(ls('vstudio.welcome')===day||sessionStorage.getItem('vstudio.welcomed'))return;}catch(e){return;}
-  setTimeout(function(){if(session||!$('#loginModal').hidden||!$('#payModal').hidden)return;
+  // 자랑·선물 페이지는 영상을 먼저 보여 준다 (페이지 안에 가입 안내가 따로 있다)
+  setTimeout(function(){if(session||!$('#loginModal').hidden||!$('#payModal').hidden||/^#\/(s|gift)\//.test(location.hash))return;
     try{sessionStorage.setItem('vstudio.welcomed','1');}catch(e){}openLogin('',true);},2500);
 }
 $('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Date().toISOString().slice(0,10));$('#loginModal').hidden=true;}};
@@ -1288,24 +1335,108 @@ function firstDone(j){
   if(ls('vstudio.firstDone')||!j.output||!j.output.url)return;ls('vstudio.firstDone',1);
   // 화면을 가리지 않는 작은 카드 (12초 뒤 사라짐)
   var c=h('<div class="celebrate" role="status"><b>'+t('sh.firstTitle')+'</b><span>'+t('sh.firstSub')+'</span><div><button type="button" class="btn primary">'+t('job.share')+'</button><button type="button" class="btn ghost x" aria-label="'+t('sh.close')+'">✕</button></div></div>');
-  $('.primary',c).onclick=function(){c.remove();openShare({job:true,fileUrl:j.output.url,text:t('sh.textJob'),title:t('sh.firstTitle')});};
+  $('.primary',c).onclick=function(){c.remove();shareJob(j);};
   $('.x',c).onclick=function(){c.remove();};document.body.appendChild(c);setTimeout(function(){c.remove();},12000);
+}
+// ── 저장·자랑: 파일 바로 저장, 공개 자랑 페이지(#/s/<id>), 영상 완성 시트
+var SITE_URL='https://aiaijungle.github.io/vibe-ebook/studio/';
+var APPS={ig:['Instagram','https://www.instagram.com/'],tt:['TikTok','https://www.tiktok.com/upload'],yt:['YouTube Shorts','https://www.youtube.com/upload']};
+function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
+// 다른 주소의 파일도 새 탭이 아니라 기기에 바로 저장되게 (안 되면 새 탭으로 연다)
+function saveFile(url,name){
+  url=safeUrl(url);if(!url)return Promise.resolve(false);
+  track('save_file');
+  return fetch(url).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(bl){
+    var ext=(String(bl.type).split('/')[1]||'').replace('quicktime','mov').replace('jpeg','jpg').replace('mpeg','mp3')||'bin';
+    var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;
+  }).catch(function(){window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
+}
+// 자랑 페이지 주소 만들기 (본인 작업만, 서버가 확인)
+function shareLink(j,withPrompt){
+  return rest('rpc/studio_share_job',{method:'POST',body:{p_job:j.id,p_on:true,p_prompt:!!withPrompt}}).then(function(d){
+    if(!d||!d.ok)throw {code:(d&&d.reason)||'unavailable'};
+    j.share_id=d.share_id;j.shared_at=j.shared_at||new Date().toISOString();j.share_prompt=!!d.prompt;
+    return SITE_URL+'#/s/'+d.share_id;
+  });
+}
+function shareJob(j){
+  var base={job:true,jobRef:j,fileUrl:j.output&&j.output.url,name:jobName(j),text:t('sh.textJob')};
+  if(!session||!j.output||(j.output.type!=='video'&&j.output.type!=='image'))return openShare(base);
+  track('share_job');
+  shareLink(j,j.share_prompt).then(function(u){base.url=u;openShare(base);},function(){openShare(base);});
+}
+// 영상이 완성되면 바로 저장·자랑할 수 있는 시트 (내가 방금 만든 영상만)
+var wantSheet={};
+function doneSheet(j){
+  if(!j||!j.output||j.output.type!=='video'||!safeUrl(j.output.url))return;
+  ls('vstudio.firstDone',1);
+  if(ls('vstudio.noDoneSheet'))return;   // '다시 보지 않기'를 고른 사람은 작업 카드의 저장·공유 버튼만 쓴다
+  var old=$('#doneSheet');if(old)old.remove();
+  var el=h('<div class="msheet dsheet" id="doneSheet" role="dialog" aria-modal="true" aria-labelledby="dsT"><div class="msbox dsbox">'+
+    '<div class="ds-media"><video src="'+esc(j.output.url)+'" autoplay muted loop playsinline controls></video></div>'+
+    '<h3 id="dsT">'+t('sv.doneT')+'</h3><p class="mshint">'+t('sv.doneD')+'</p>'+
+    '<div class="ds-acts"><button type="button" class="btn" data-a="save">'+t('sv.save')+'</button><button type="button" class="go" data-a="brag">'+t('sv.brag')+'</button></div>'+
+    '<button type="button" class="btn ghost ds-x" data-a="x">'+t('sv.later')+'</button><button type="button" class="linkbtn ds-never" data-a="never">'+t('sv.never')+'</button></div></div>');
+  var close=function(){el.remove();document.removeEventListener('keydown',esc1);};
+  var esc1=function(e){if(e.key==='Escape')close();};
+  el.addEventListener('click',function(e){
+    if(e.target===el)return close();
+    var b=e.target.closest('[data-a]');if(!b)return;
+    if(b.dataset.a==='save'){b.disabled=true;saveFile(j.output.url,jobName(j)).then(function(){b.disabled=false;});}
+    if(b.dataset.a==='brag'){close();shareJob(j);}
+    if(b.dataset.a==='x')close();
+    if(b.dataset.a==='never'){ls('vstudio.noDoneSheet',1);close();toast(t('sv.neverDone'));}
+  });
+  document.addEventListener('keydown',esc1);
+  document.body.appendChild(el);$('[data-a="brag"]',el).focus();
+  track('done_sheet');
+}
+// 공개 자랑 페이지: 로그인 없이 누구나 본다. 만든 사람 정보는 보여 주지 않는다
+function viewShare(v){
+  var id=(location.hash.match(/^#\/s\/([A-Za-z0-9]{10})/)||[])[1];
+  var el=h('<div class="shv"><div class="empty">…</div></div>');v.appendChild(el);
+  var gone=function(){el.innerHTML='<div class="empty">'+t('sv.gone')+'<br><a class="btn primary" href="#/" style="margin-top:12px">'+t('sv.ctaGo')+'</a></div>';};
+  if(!id)return gone();
+  rest('rpc/studio_share_get',{method:'POST',anon:true,body:{p_id:id}}).then(function(g){
+    var u=g&&g.ok?safeUrl(g.url):'';
+    if(!u)return gone();
+    if(g.ref&&/^[a-z0-9]{4,12}$/i.test(g.ref)&&!session&&!ls(REFK))ls(REFK,String(g.ref).toLowerCase());   // 이 링크로 가입하면 공유한 사람의 초대로 연결
+    track('share_view');
+    var vid=g.kind==='video';
+    var media=vid?'<video src="'+esc(u)+'" autoplay muted loop playsinline controls></video>':'<img src="'+esc(u)+'" alt="'+esc((g.prompt||'').slice(0,120))+'">';
+    el.innerHTML='<section class="panel shv-card"><div class="shv-media'+(g.aspect==='9:16'||g.aspect==='3:4'?' tall':'')+'">'+media+'</div>'+
+      '<div class="shv-meta"><span class="shv-brand">✸ '+t('sv.made')+'</span><span class="shv-ai">'+t('sv.ai')+'</span><span>'+esc(modelName(g.model))+'</span><span>👁 '+num(g.views||0)+'</span></div>'+
+      (g.prompt?'<blockquote class="shv-p">“'+esc(g.prompt)+'”</blockquote><button type="button" class="btn" data-a="remix">'+t('sv.remix')+'</button>':'')+
+      (g.mine?'<div class="shv-own"><b>'+t('sv.mine')+'</b><div><button type="button" class="btn" data-a="copy">'+t('sv.copyLink')+'</button><button type="button" class="btn" data-a="share">'+t('job.share')+'</button><button type="button" class="btn ghost" data-a="off">'+t('sv.off')+'</button></div></div>':'')+
+      '</section><section class="shv-cta panel"><h3>'+t('sv.ctaT')+'</h3><p>'+t('sv.ctaD')+'</p><a class="go" href="#/">'+t('sv.ctaGo')+'</a></section>';
+    el.onclick=function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+      if(a==='remix')go(vid?'video':'image',{values:{prompt:g.prompt}});
+      if(a==='copy')copyText(SITE_URL+'#/s/'+id);
+      if(a==='share')openShare({job:true,url:SITE_URL+'#/s/'+id,fileUrl:u,name:'rhema-'+id,text:t('sh.textJob')});
+      if(a==='off')rest('rpc/studio_share_job',{method:'POST',body:{p_job:jobs.filter(function(j){return j.share_id===id;}).map(function(j){return j.id;})[0]||'00000000-0000-0000-0000-000000000000',p_on:false}})
+        .then(function(d){if(d&&d.ok){jobs.forEach(function(j){if(j.share_id===id)j.shared_at=null;});toast(t('sv.offDone'));go('jobs');}else toast(t('err.generic'));},function(){toast(t('err.generic'));});
+    };
+  },gone);
 }
 function openShare(opt){
   opt=opt||{};
   var go2=function(){
     var url=opt.url||studioUrl(),text=opt.text||t('sh.text'),e=encodeURIComponent;
-    var cu=function(ch){return url+(url.indexOf('?')<0?'?':'&')+'utm_source='+ch+'&utm_medium=share';},msg=function(ch){return e(text+' '+cu(ch));};
+    var cu=function(ch){var i=url.indexOf('#'),b=i<0?url:url.slice(0,i),hs=i<0?'':url.slice(i);return b+(b.indexOf('?')<0?'?':'&')+'utm_source='+ch+'&utm_medium=share'+hs;},msg=function(ch){return e(text+' '+cu(ch));};
     $('#shareTitle').textContent=opt.title||(opt.job?t('sh.titleJob'):t('sh.title'));
     $('#shareSub').textContent=opt.job?t('sh.subJob'):t('sh.sub');
     $('#shareClose').textContent=t('sh.close');$('#shareCopy').textContent=t('sh.copy');$('#shareUrl').value=url;
     var g=$('#shareGrid');g.innerHTML='';
+    if(opt.fileUrl){g.appendChild(h('<div class="sh-apps wide">'+Object.keys(APPS).map(function(k){return '<button type="button" class="sh-app sh-'+k+'" data-s="app" data-app="'+k+'">'+APPS[k][0]+'</button>';}).join('')+'</div>'));
+      g.appendChild(h('<button type="button" class="wide sh-save" data-s="save">'+t('sv.save')+'</button>'));}
     if(opt.fileUrl&&navigator.canShare)g.appendChild(h('<button type="button" class="wide" data-s="file">'+t('sh.file')+'</button>'));
     if(navigator.share)g.appendChild(h('<button type="button" class="'+(opt.fileUrl&&navigator.canShare?'':'wide')+'" data-s="native">'+t('sh.native')+'</button>'));
     if(LANG==='ko')g.appendChild(h('<button type="button" class="kakao" data-s="kakao">'+t('sh.kakao')+'</button>'));
     [['X','https://x.com/intent/post?text='+e(text)+'&url='+e(cu('x'))],['Threads','https://www.threads.net/intent/post?text='+msg('threads')],
      ['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e(cu('facebook'))],['LINE','https://social-plugins.line.me/lineit/share?url='+e(cu('line'))],
-     ['WhatsApp','https://wa.me/?text='+msg('whatsapp')]].forEach(function(x){g.appendChild(h('<a target="_blank" rel="noopener noreferrer" href="'+x[1]+'">'+x[0]+'</a>'));});
+     ['WhatsApp','https://wa.me/?text='+msg('whatsapp')],['Telegram','https://t.me/share/url?url='+e(cu('telegram'))+'&text='+e(text)]]
+     .concat(LANG==='zh'?[['微博','https://service.weibo.com/share/share.php?url='+e(cu('weibo'))+'&title='+e(text)]]:[]).forEach(function(x){g.appendChild(h('<a target="_blank" rel="noopener noreferrer" href="'+x[1]+'">'+x[0]+'</a>'));});
     g.appendChild(h('<button type="button" data-s="copy">'+t('sh.copy')+'</button>'));
     g.onclick=function(ev){var b=ev.target.closest('[data-s]');if(!b)return;var k=b.dataset.s;
       if(k==='copy')return copyText(text+'\n'+cu('link'));
@@ -1313,11 +1444,25 @@ function openShare(opt){
       // 카카오톡: 휴대폰은 공유 창(카톡 선택), PC는 복사 후 대화창에 붙여넣기 안내
       if(k==='kakao'){if(navigator.share)return navigator.share({title:'Rhema',text:text,url:cu('kakao')}).catch(function(){});
         return copyText(text+'\n'+cu('kakao')).then(function(){toast(t('sh.kakaoPaste'));});}
+      if(k==='save'){b.disabled=true;return saveFile(opt.fileUrl,opt.name).then(function(){b.disabled=false;});}
+      // 인스타·틱톡·유튜브는 웹에서 영상을 바로 올리는 주소가 없다: 휴대폰은 파일 공유 창, PC는 저장 후 업로드 안내
+      if(k==='app'){var ap=APPS[b.dataset.app];track('share_app_'+b.dataset.app);b.disabled=true;
+        var fallback=function(){return saveFile(opt.fileUrl,opt.name).then(function(){toast(t('sv.thenUpload',{app:ap[0]}));});};
+        var p=navigator.canShare?fetch(opt.fileUrl).then(function(r){return r.blob();}).then(function(bl){
+          var ext=(bl.type.split('/')[1]||'bin').replace('quicktime','mov').replace('jpeg','jpg'),f=new File([bl],(opt.name||'rhema')+'.'+ext,{type:bl.type});
+          if(!navigator.canShare({files:[f]}))throw new Error('nofile');return navigator.share({files:[f],text:text+' '+cu(b.dataset.app)});}):Promise.reject(new Error('nofile'));
+        return p.catch(function(err){if(!err||err.name!=='AbortError')return fallback();}).then(function(){b.disabled=false;});}
       if(k==='file'){b.disabled=true;fetch(opt.fileUrl).then(function(r){return r.blob();}).then(function(bl){
         var ext=(bl.type.split('/')[1]||'bin').replace('quicktime','mov').replace('jpeg','jpg'),f=new File([bl],'rhema.'+ext,{type:bl.type});
         if(!navigator.canShare({files:[f]}))throw new Error('nofile');return navigator.share({files:[f],text:text+' '+url});})
         .catch(function(err){if(!err||err.name!=='AbortError')toast(t('sh.fileFail'));}).then(function(){b.disabled=false;});}};
     $('#shareCopy').onclick=function(){copyText(cu('link'));};
+    var so=$('#shareOpts');so.hidden=true;so.innerHTML='';
+    if(opt.jobRef&&opt.url&&opt.jobRef.share_id){var jr=opt.jobRef;so.hidden=false;
+      so.appendChild(h('<label class="chk"><input type="checkbox" id="shPrompt"'+(jr.share_prompt?' checked':'')+'> '+t('sv.withPrompt')+'</label>'));
+      so.appendChild(h('<button type="button" class="linkbtn" id="shOff">'+t('sv.off')+'</button>'));
+      $('#shPrompt').onchange=function(){var on=this.checked;shareLink(jr,on).then(function(){toast(on?t('sv.promptOn'):t('sv.promptOff'));},function(){toast(t('err.generic'));});};
+      $('#shOff').onclick=function(){rest('rpc/studio_share_job',{method:'POST',body:{p_job:jr.id,p_on:false}}).then(function(){jr.shared_at=null;$('#shareModal').hidden=true;toast(t('sv.offDone'));refreshJobViews();},function(){toast(t('err.generic'));});};}
     var r=$('#shareRef');r.hidden=false;
     r.innerHTML=myRef&&myRef.code?t('sh.ref',{bonus:myRef.bonus,pct:myRef.pct,cap:myRef.cap}):t('sh.refOut');
     $('#shareModal').hidden=false;$('#shareClose').focus();
@@ -1347,8 +1492,10 @@ function poll(){
     var changed=false,refund=false;
     (d.jobs||[]).forEach(function(u){
       var i=jobs.findIndex(function(j){return j.id===u.id;});
-      if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED'){toast(t('job.done',{kind:kindLabel(u.kind)}));firstDone(u);}}
+      var sheet=false;
+      if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED'){toast(t('job.done',{kind:kindLabel(u.kind)}));if(wantSheet[u.id])sheet=true;else firstDone(u);}}
       if(i>=0)jobs[i]=cleanJob(u);
+      if(sheet){delete wantSheet[u.id];doneSheet(jobs[i]);}
     });
     if(changed){refreshJobViews();if(refund)loadCredits();}
   }).catch(function(){}).then(function(){polling=false;});
@@ -1370,7 +1517,7 @@ function route(){
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
   ({'':viewHome,make:viewMake,originals:viewOriginals,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
-    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,gift:viewGift,event:viewEvent,settings:viewSettings,connect:viewConnect,admin:viewAdmin})[r](v);
+    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,gift:viewGift,event:viewEvent,settings:viewSettings,connect:viewConnect,admin:viewAdmin,s:viewShare})[r](v);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -1466,8 +1613,9 @@ function jobCard(j){
   var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
+  if(j.shared_at&&j.share_id)tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div><div class="acts">'+
-    (done?'<a href="'+esc(j.output.url)+'" target="_blank" rel="noopener" download>'+t('job.download')+'</a>':'')+
+    (done?'<button type="button" data-a="save">'+t('sv.save')+'</button>':'')+
     (done&&j.output.type==='image'&&getBrand()&&getBrand().on!==false?'<button type="button" data-a="logo">'+t('brand.save')+'</button>':'')+
     (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
@@ -1476,7 +1624,8 @@ function jobCard(j){
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
   on('logo',function(){saveWithLogo(j.output.url,'rhema-'+String(j.id).slice(0,8)+'-logo.png');});
-  on('share',function(){openShare({job:true,fileUrl:j.output.url,text:t('sh.textJob')});});
+  on('share',function(){shareJob(j);});
+  on('save',function(){saveFile(j.output.url,jobName(j));});
   on('gift',function(){go('gift',{kind:'owner',job:j.id});});
   on('reuse',function(){go(studioPath(j.kind),{model:j.model,values:j.input});});
   on('video',function(){go('video',{values:{image:j.output.url}});});
@@ -1522,7 +1671,7 @@ function generate(m,values,noteEl,btn){
   if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});openPaywall(m,values,c);return;}
   btn.disabled=true;noteEl.textContent=t('gen.sending');
   fn('studio',{action:'generate',model:m.id,params:values}).then(function(d){
-    jobs.unshift(cleanJob(d.job));setCredits(d.balance);
+    jobs.unshift(cleanJob(d.job));setCredits(d.balance);if(d.job&&d.job.kind==='video')wantSheet[d.job.id]=1;
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();
   }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
@@ -2365,7 +2514,7 @@ function makeEditor(v,kind,pid){
     var pv=$('.mk-prev',b);if(pv)pv.onclick=function(){previewSeq(fbox,sceneUrls().filter(Boolean));};
     $('.go',b).onclick=function(){var btn=this;btn.disabled=true;fnote.textContent=t('mk.preparing');
       composeTracks(p,fnote).then(function(tracks){return fn('studio',{action:'generate',model:'compose',params:{tracks:tracks}});})
-        .then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);p.final=d.job.id;save();fnote.textContent='';paintFinal();})
+        .then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);wantSheet[d.job.id]=1;p.final=d.job.id;save();fnote.textContent='';paintFinal();})
         .catch(function(e){btn.disabled=false;fnote.textContent=e&&e.code?errText(e.code):t('mk.composeFail');});};
   }
   function showFiles(files){

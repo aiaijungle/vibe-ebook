@@ -82,6 +82,8 @@ async function catalog() {
         if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
+      if (p === '/rest/v1/rpc/studio_share_job') { st.shareCalls = (st.shareCalls || []).concat([body]); return J(body.p_on ? { ok: true, on: true, share_id: 'abc1234567', prompt: !!body.p_prompt } : { ok: true, on: false, share_id: 'abc1234567' }); }
+      if (p === '/rest/v1/rpc/studio_share_get') { st.shareGet = (st.shareGet || 0) + 1; return J(body.p_id === 'abc1234567' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: '노을 지는 바다 위 고래', aspect: '9:16', views: 12, ref: 'friend01', mine: !!opts.shareMine } : { ok: false }); }
       if (p === '/rest/v1/rpc/studio_my_ref') return J({ code: 'abc1234', joined: 0, paid: 0, earned: 0, pct: 15, cap: 10, bonus: 10 });
       if (p === '/rest/v1/rpc/studio_gift_create') { st.giftCreate = body; if (body.p_credits > 0 && !opts.paid) return J({ ok: false, reason: 'need_purchase' }); st.credits -= body.p_credits; return J({ ok: true, code: 'g1a2b3c4d5', balance: st.credits }); }
       if (p === '/rest/v1/rpc/studio_gift_mine') return J(st.giftCreate ? [{ code: 'g1a2b3c4d5', kind: st.giftCreate.p_kind, credits: st.giftCreate.p_credits, to: st.giftCreate.p_to, redeemed: false, canceled: false }] : []);
@@ -112,6 +114,7 @@ async function catalog() {
     });
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
     if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
+    if (!opts.doneSheet) page.addInitScript(() => localStorage.setItem('vstudio.noDoneSheet', '1'));
     if (opts.login !== false) page.addInitScript(() => localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.c' } })));
     return st;
   }
@@ -754,6 +757,61 @@ async function catalog() {
     await p2.close();
   }
 
+  await step('save and show off: done sheet, one-tap save, showcase link with utm before #, app buttons, prompt toggle, make private', async () => {
+    const sp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const ss = mock(sp, { credits: 500, doneSheet: true });
+    await sp.goto(URL0 + '#/image'); await sp.waitForSelector('#f_prompt');
+    await sp.fill('#f_prompt', '고양이'); await sp.click('.form .go');
+    await sp.goto(URL0 + '#/jobs'); await sp.waitForSelector('.job [data-a="save"]', { timeout: 12000 });
+    assert.equal(await sp.locator('.job a[download]').count(), 0, 'old cross-origin download link is gone');
+    const [dl] = await Promise.all([sp.waitForEvent('download'), sp.click('.job [data-a="save"]')]);
+    assert.match(dl.suggestedFilename(), /^rhema-[0-9a-f]{8}\.svg/);
+    // 영상 만들기 → 완성 시트 → 자랑하기
+    await sp.goto(URL0 + '#/video'); await sp.waitForSelector('#f_prompt');
+    await sp.fill('#f_prompt', '고래가 뛰는 바다'); await sp.click('.form .go');
+    await sp.waitForSelector('#doneSheet video', { timeout: 12000 });
+    await sp.click('#doneSheet [data-a="brag"]');
+    await sp.waitForSelector('#shareModal:not([hidden])');
+    assert.deepEqual(ss.shareCalls[0], { p_job: ss.jobs[0].id, p_on: true, p_prompt: false });
+    assert.equal(await sp.inputValue('#shareUrl'), 'https://aiaijungle.github.io/vibe-ebook/studio/#/s/abc1234567');
+    const x = await sp.getAttribute('#shareGrid a:has-text("X")', 'href');
+    assert(decodeURIComponent(x).includes('studio/?utm_source=x&utm_medium=share#/s/abc1234567'), 'utm goes before the hash: ' + decodeURIComponent(x));
+    assert(await sp.isVisible('#shareGrid a:has-text("Telegram")'));
+    assert.deepEqual(await sp.locator('.sh-app').allTextContents(), ['Instagram', 'TikTok', 'YouTube Shorts']);
+    assert(await sp.isVisible('#shareGrid .sh-save'));
+    await sp.check('#shPrompt'); await sp.waitForFunction(() => document.querySelector('.toast') && /프롬프트/.test(document.body.innerText));
+    assert.equal(ss.shareCalls[1].p_prompt, true);
+    await sp.click('#shOff'); await sp.waitForSelector('#shareModal', { state: 'hidden' });
+    assert.equal(ss.shareCalls[2].p_on, false);
+    // 다시 보지 않기: 다음 영상부터 창이 뜨지 않는다
+    await sp.fill('#f_prompt', '두 번째 고래'); await sp.click('.form .go');
+    await sp.waitForSelector('#doneSheet', { timeout: 12000 }); assert.match(await sp.textContent('#doneSheet h3'), /영상이 완성됐어요/);
+    await sp.click('#doneSheet [data-a="never"]'); await sp.waitForSelector('#doneSheet', { state: 'detached' });
+    await sp.fill('#f_prompt', '세 번째 고래'); await sp.click('.form .go'); await sp.waitForTimeout(7000);
+    assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
+    await sp.close();
+  });
+  await step('showcase page: anyone can watch, AI label, remix the prompt, referral kept; private link shows a notice', async () => {
+    const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const vs = mock(vp, { login: false });
+    await vp.goto(URL0 + '#/s/abc1234567'); await vp.waitForSelector('.shv-card video');
+    assert.equal(await vp.getAttribute('.shv-card video', 'src'), 'http://127.0.0.1:8000/tests/none.mp4');
+    const meta = await vp.textContent('.shv-meta');
+    assert(/레마로 만들었어요/.test(meta) && /AI 생성/.test(meta) && /12/.test(meta), meta);
+    assert.match(await vp.textContent('.shv-p'), /노을 지는 바다 위 고래/);
+    assert.equal(await vp.locator('.shv-own').count(), 0, 'no owner controls for visitors');
+    assert.equal(await vp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.ref'))), 'friend01');
+    assert(await vp.isVisible('.shv-cta .go'));
+    await vp.waitForTimeout(3000); assert(!(await vp.isVisible('#loginModal')), 'sign-up popup does not cover the showcase');
+    const w = await vp.evaluate(() => document.documentElement.scrollWidth); assert(w <= 390, 'no overflow ' + w);
+    await vp.click('[data-a="remix"]'); await vp.waitForSelector('#f_prompt');
+    assert.equal(await vp.inputValue('#f_prompt'), '노을 지는 바다 위 고래');
+    await vp.goto(URL0 + '?lang=es#/s/zzzzzzzzzz'); await vp.waitForFunction(() => /privada o no existe/.test(document.body.innerText));
+    await vp.goto(URL0 + '#/s/bad'); await vp.waitForFunction(() => /없는 페이지/.test(document.body.innerText));
+    await vp.close();
+    const op = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(op, { shareMine: true });
+    await op.goto(URL0 + '#/s/abc1234567'); await op.waitForSelector('.shv-own');
+    assert(await op.isVisible('.shv-own [data-a="off"]'));
+    await op.close();
+  });
   await step('no script injection from job, character, key, gift, admin or typed text', async () => {
     const xp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const xs = mock(xp, { xss: true, admin: true, credits: 500 });
     for (const r of ['', 'jobs', 'image', 'video', 'characters', 'canvas', 'connect', 'settings', 'credits', 'admin', 'gift/g1a2b3c4d5', 'gift']) {
@@ -770,7 +828,7 @@ async function catalog() {
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 'event', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 's/abc1234567', 'event', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     const wide = w <= 390 ? '' : await mp.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(-4).map((e) => e.tagName + '.' + e.className).join(' | '));
