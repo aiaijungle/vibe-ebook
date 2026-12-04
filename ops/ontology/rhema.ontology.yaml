@@ -1,0 +1,349 @@
+# 레마(Rhema) 운영 온톨로지 — AI 에이전트가 서비스를 이해하고 운영하기 위한 단일 기준
+#
+# 읽는 법
+#   classes    : 서비스에 있는 "것" (테이블·외부 객체). 속성, 키, 상태 변화, 지켜야 할 규칙
+#   relations  : 것과 것 사이의 연결
+#   actions    : 할 수 있는 일. 누가, 어디로(API·RPC·화면), 무엇이 바뀌는지, 사람 승인이 필요한지
+#   metrics    : 매일 볼 숫자 (queries.sql 의 이름과 같다)
+#   policies   : 숫자로 된 운영 규칙 (studio_settings 키 또는 코드 상수)
+#   markets    : 언어·통화·결제수단·채널
+#   agents     : 에이전트 역할과 권한 수준
+#
+# 규칙
+#   - 이 파일이 실제와 다르면 실제(코드·DB)가 맞다. 고친 뒤 tests/ontology_check.py 로 맞춰 본다.
+#   - 비밀값(키·토큰·비밀번호)과 개인 정보(이메일 등)는 여기에 적지 않는다. 이 저장소는 공개 사이트다.
+#   - autonomy: auto(혼자 해도 됨) · propose(제안 후 사람 승인) · human(사람만)
+
+meta:
+  service: Rhema
+  service_ko: 레마
+  version: 2026-12-05
+  owner_entity: 잔다 (JANDA)
+  site: https://aiaijungle.github.io/vibe-ebook/studio/
+  supabase_project: hzobwciaqtbfaxxvcots
+  hosting:
+    frontend: GitHub Pages (단일 HTML SPA, 해시 라우팅) — studio/index.html
+    backend: Supabase (Postgres + Auth + Storage + Edge Functions)
+    generation: fal.ai (큐 API, 웹훅)
+  edge_functions:
+    studio: 생성·상태·삭제·업로드·API키·관리자·REST API(/api/v1)·MCP(/mcp)·fal 웹훅
+    studio-pay: PayPal(USD)·Stripe(USD/JPY)·토스(KRW) 결제, 구독, 웹훅
+    studio-voice: 녹음 → 글자 (fal Wizper). 브라우저 음성인식이 없을 때만
+  source_of_truth:
+    schema: supabase/migrations/*.sql
+    catalog_and_prices: supabase/functions/studio/index.ts (CATALOG)
+    packages_and_plans: supabase/functions/studio-pay/index.ts (PACKAGES, PLANS)
+    ui_and_copy: studio/index.html (I18N, ROUTES)
+
+glossary:
+  credit: 서비스 안의 돈. 생성할 때 미리 빼고, 실패하면 한 번 돌려준다. 1크레딧 fal 원가 상한 $0.0075
+  job: 생성 작업 하나 (이미지·영상·오디오·도구)
+  showcase: 만든 사람이 켠 결과물 공개 페이지 (#/s/<share_id>)
+  gift: 크레딧 선물 또는 사장님께 보내는 홍보 영상 선물 (#/gift/<code>)
+  referral: 초대 코드로 가입 → 친구 가입 보너스, 첫 결제 시 초대한 사람에게 보상
+  dfy: Done-For-You. 사람이 대신 만들어 주는 제작 대행 (이메일 문의, 한국어만)
+  paying_user: 결제(1회 충전 또는 구독) 이력이 있는 회원. studio_is_paying()
+
+classes:
+  User:
+    table: auth.users + public.studio_profiles
+    key: user_id (uuid)
+    attributes:
+      credits: {type: integer, rule: ">= 0, ledger 합계와 같아야 함"}
+      ref_code: {type: text, desc: 내 초대 코드}
+      marketing_opt_in: {type: boolean, desc: 광고성 정보 수신 동의 (선택)}
+      marketing_at: {type: timestamptz, desc: 동의 시각 (증빙)}
+      signup_source: {type: jsonb, desc: "utm_source, utm_campaign 등 가입 경로"}
+    lifecycle: [visitor, signed_up, activated(첫 생성), paying, subscriber, churned]
+    pii: [email]   # 에이전트 출력·외부 전송 금지
+    created_by: studio_on_signup() 트리거 — 가입 보너스 지급
+
+  CreditLedger:
+    table: public.studio_ledger
+    key: id
+    attributes: {delta: integer, balance: integer, reason: text, ref: text}
+    reasons:
+      signup_bonus: 가입 보너스
+      spend: 생성·기획에 사용 (ref = job id 또는 plan:<uuid>)
+      refund: 실패한 작업 환불 (작업당 한 번)
+      purchase: 결제 지급
+      first_bonus: 첫 결제 추가 크레딧
+      ref_signup: 초대받아 가입한 친구 보너스
+      ref_reward: 초대한 사람 보상 (친구 첫 결제의 %)
+      gift_out: 선물 보냄
+      gift_in: 선물 받음
+      gift_refund: 선물 취소·만료 반환
+      refund_revoke: 결제 환불·지불거절로 회수
+      admin: 관리자 수동 조정 (ref = admin:<관리자>:<메모>)
+    invariants:
+      - 행은 지우거나 고치지 않는다 (추가만)
+      - 마지막 balance == studio_profiles.credits
+      - 모든 증감은 studio_spend / studio_grant / studio_adjust 등 함수로만
+
+  Model:
+    source: supabase/functions/studio/index.ts CATALOG
+    key: id
+    attributes: {kind: "image|video|audio|tool", endpoint: fal 엔드포인트, price: "unit(item|second|kchar|minute) × table", fields: 입력 정의, mode: "ref|edit|extend|motion", probe: 영상 길이로 과금}
+    instances:
+      image: [flux-schnell, flux-dev, seedream, image-edit, character-sheet]
+      video: [seedance-fast, seedance-pro, kling, hailuo, veo, seedance-ref, video-edit, video-extend, motion]
+      audio: [tts, music]
+      tool: [remove-bg, upscale, interpolate, dubbing, reframe, compose, depth]
+    pricing_rule: "1크레딧 매출 ≈ $0.0125(가장 싼 패키지), fal 원가가 매출의 60%를 넘지 않게"
+    risks:
+      - "fal 모델 ID·가격은 자주 바뀐다 → 주 1회 https://fal.ai/models 와 대조 (agent: catalog_curator)"
+
+  Job:
+    table: public.studio_jobs
+    key: id (uuid)
+    attributes:
+      kind: "image|video|audio|tool"
+      model: Model.id
+      input: jsonb (업로드 데이터는 '(업로드)'로 바꿔 저장)
+      cost: integer (차감한 크레딧)
+      output: "{url, type}  url 은 Storage(studio-outputs) 또는 fal.media"
+      error: text
+      share_id / shared_at / share_prompt / share_views / share_ref: 자랑 페이지
+    states: [IN_QUEUE, IN_PROGRESS, COMPLETED, FAILED]
+    transitions:
+      - {from: none, to: IN_QUEUE, by: createJob, effect: "studio_spend(cost)"}
+      - {from: IN_QUEUE, to: IN_PROGRESS, by: "fal 상태 조회 또는 웹훅"}
+      - {from: [IN_QUEUE, IN_PROGRESS], to: COMPLETED, by: refresh, effect: "결과를 Storage로 복사"}
+      - {from: [IN_QUEUE, IN_PROGRESS], to: FAILED, by: "fal 4xx·생성 실패", effect: "studio_refund_job (한 번만)"}
+    invariants:
+      - 끝난 작업(COMPLETED/FAILED)은 다시 바뀌지 않는다
+      - "FAILED 이면 refunded = true 여야 한다 (환불 누락 감시: metric stuck_or_unrefunded)"
+      - 1시간 넘게 IN_QUEUE/IN_PROGRESS 면 멈춘 작업으로 본다
+    limits: {concurrent_free: 2, concurrent_paying: 4, requests_per_minute: 60}
+
+  Showcase:
+    stored_in: studio_jobs (share_* 열)
+    key: share_id (10자)
+    public_fields: [kind, url, model, prompt(동의 시), aspect, duration, views, ref, created_at]
+    never_public: [user_id, email, cost, input 의 나머지]
+    actions: [studio_share_job, studio_share_get]
+
+  Payment:
+    table: public.studio_payments
+    key: order_id (provider 별 주문 ID; PayPal 구독은 'pp:<sale id>', Stripe 는 cs_/in_)
+    attributes: {provider: "paypal|stripe|toss", package_id, amount: text, currency: "USD|KRW|JPY", credits, status: "CREATED|COMPLETED|REFUNDED"}
+    invariants:
+      - 결제 1건당 크레딧 지급은 한 번 (studio_complete_payment 멱등)
+      - 금액은 서버가 기록한 주문 금액과 공급자 승인 금액이 같을 때만 지급
+      - 환불·지불거절은 studio_revoke_payment 로 회수 (잔액 안에서)
+    gaps:
+      - "토스 환불 웹훅 없음 → 수동 회수 (agent: finance_ops, autonomy: propose)"
+
+  Package:
+    source: studio-pay PACKAGES
+    instances:
+      starter: {credits: 300, USD: "6.00", KRW: "8900", JPY: "900"}
+      creator: {credits: 1000, USD: "19.00", KRW: "25900", JPY: "2800", badge: popular}
+      studio: {credits: 3500, USD: "55.00", KRW: "72900", JPY: "8100", badge: best}
+
+  Plan:
+    source: studio-pay PLANS
+    instances:
+      monthly-basic: {interval: month, credits: 700, USD: "12.00", JPY: "1700"}
+      monthly-pro: {interval: month, credits: 2200, USD: "35.00", JPY: "5000", badge: popular}
+      yearly-basic: {interval: year, credits: 7600, USD: "120.00", JPY: "18000"}
+      yearly-pro: {interval: year, credits: 21400, USD: "336.00", JPY: "50400", badge: best}
+    note: 원화 구독은 빌링 MID 계약 뒤에 추가
+
+  Subscription:
+    table: public.studio_subscriptions
+    key: subscription_id
+    attributes: {provider: "paypal|stripe", plan_id: Plan, status: "active|approved|suspended|canceled|past_due", current_period_end}
+    renewal: 공급자 웹훅(invoice.paid, PAYMENT.SALE.COMPLETED) → Payment → 크레딧 지급
+
+  Gift:
+    table: public.studio_gifts
+    key: code (10자)
+    kinds: {friend: 친구에게 크레딧, owner: 사장님께 영상과 편지 (+크레딧)}
+    attributes: {credits, to_name, from_name, message, job_id, media_url, expires_at: "생성 + 90일", redeemed_by, canceled_at}
+    limits: {gift_min: 10, gift_max: 1000, gift_monthly_cap: 3000, credits_gift_requires_purchase: true}
+
+  Referral:
+    table: public.studio_referrals
+    key: referee
+    rules: {ref_signup_bonus: 10, ref_reward_pct: 15, ref_monthly_cap: 10}
+
+  Character:
+    table: public.studio_characters
+    desc: 같은 인물을 여러 장면에 쓰기 위한 설명과 사진
+
+  Board:
+    table: public.studio_boards
+    desc: 캔버스(무한 보드) — 사용자당 한 행, data jsonb
+
+  ApiKey:
+    table: public.studio_api_keys
+    desc: "REST·MCP 용 키 (vs_ + 40자). 해시만 저장, 원문은 만들 때 한 번만 보여 줌. 사용자당 10개"
+
+  Setting:
+    table: public.studio_settings
+    desc: 숫자로 된 운영 규칙. 아래 policies.settings 참고
+
+  Admin:
+    table: public.studio_admins
+    desc: 관리자 이메일 목록 (이메일 인증된 계정만 인정)
+
+  BlockedDomain:
+    table: public.studio_blocked_domains
+    desc: 가입을 막는 일회용 메일 도메인
+
+  ExternalService:
+    instances:
+      fal: {role: 생성, auth: FAL_KEY, failure_mode: "제출 실패→즉시 환불, 상태 5xx→다음 조회 때 재시도"}
+      paypal: {role: USD 결제·구독, auth: PAYPAL_CLIENT_ID/PAYPAL_SECRET, env: PAYPAL_ENV}
+      stripe: {role: USD/JPY 결제·구독, auth: STRIPE_SECRET_KEY, webhook: STRIPE_WEBHOOK_SECRET}
+      toss: {role: KRW 1회 결제, auth: TOSS_CLIENT_KEY/TOSS_SECRET_KEY (API 개별 연동 키)}
+      turnstile: {role: 가입 봇 방지, public: TURNSTILE_SITE_KEY}
+      meta_pixel_ga: {role: 광고 성과 추적}
+
+relations:
+  - [User, owns, Job]
+  - [User, has, CreditLedger]
+  - [User, makes, Payment]
+  - [User, has, Subscription]
+  - [User, sends, Gift]
+  - [User, redeems, Gift]
+  - [User, refers, User]          # studio_referrals(referrer → referee)
+  - [User, owns, Character]
+  - [User, owns, Board]
+  - [User, owns, ApiKey]
+  - [Job, uses, Model]
+  - [Job, debits, CreditLedger]   # ref = job id
+  - [Job, exposed_as, Showcase]
+  - [Showcase, attributes_signup_to, User]   # share_ref → 초대 코드
+  - [Gift, carries, Job]
+  - [Payment, buys, Package]
+  - [Payment, renews, Subscription]
+  - [Subscription, follows, Plan]
+  - [Payment, credits, CreditLedger]
+  - [Model, served_by, ExternalService]
+
+actions:
+  # 사용자 행동 (화면·API). 에이전트는 사용자 대신 하지 않는다
+  generate:        {actor: user|api_key, via: "POST studio {action:generate} · /api/v1/generate · MCP generate", effect: "Job 생성, 크레딧 차감", autonomy: n/a}
+  job_status:      {actor: user|api_key, via: "POST studio {action:status} · GET /api/v1/jobs/{id}"}
+  share_on_off:    {actor: user, via: "RPC studio_share_job(p_job, p_on, p_prompt)"}
+  view_showcase:   {actor: anyone, via: "RPC studio_share_get(p_id)", effect: "조회수 +1"}
+  gift_create:     {actor: user, via: RPC studio_gift_create}
+  gift_redeem:     {actor: user, via: RPC studio_gift_redeem}
+  buy_package:     {actor: user, via: "studio-pay paypal-create/capture · toss-create/confirm · stripe-checkout/confirm"}
+  subscribe:       {actor: user, via: "studio-pay paypal-sub-plan/confirm · stripe-checkout(planId)"}
+  voice_to_text:   {actor: user, via: "브라우저 Web Speech → 없으면 studio-voice"}
+
+  # 운영 행동 (에이전트·관리자)
+  read_metrics:    {actor: agent, via: "ops/ontology/queries.sql (읽기 전용)", autonomy: auto}
+  find_user:       {actor: admin, via: "studio {action:admin-user, email}", autonomy: propose, note: "이메일은 결과에만, 로그·외부 전송 금지"}
+  adjust_credits:  {actor: admin, via: "studio {action:admin-adjust, userId, delta, note} → studio_adjust", autonomy: propose, guard: "한 번에 ±1000 넘으면 human"}
+  grant_event_reward: {actor: admin, via: admin-adjust (note=event_gift_challenge), amount: 100, autonomy: propose, precondition: "#협찬·AI생성 표시 확인"}
+  revoke_toss_refund: {actor: admin, via: admin-adjust (음수), autonomy: propose}
+  change_setting:  {actor: admin, via: "SQL update studio_settings", autonomy: human}
+  update_catalog:  {actor: developer, via: "studio/index.ts CATALOG 수정 → 테스트 → 배포", autonomy: propose}
+  deploy_function: {actor: developer, via: "Supabase 배포 (studio --no-verify-jwt)", autonomy: human}
+  publish_site:    {actor: developer, via: "git push master (GitHub Pages)", autonomy: propose, gate: "tests/studio-e2e.cjs 와 studio-functions.test.cjs 통과"}
+  send_marketing:  {actor: marketer, autonomy: human, guard: "수신 동의자만, 제목 (광고), 21:00~08:00 금지, 수신거부 방법"}
+  post_sns:        {actor: marketer, autonomy: propose, guard: "AI 생성 표시, 받은 보상은 #협찬, 만든 후기 금지"}
+
+events:
+  analytics:   # track() 이름 (Meta 픽셀·GA·내부)
+    - signup
+    - purchase
+    - voice_input
+    - shop_wizard
+    - gift_create
+    - gift_redeem
+    - share_job
+    - share_view
+    - share_app_ig
+    - share_app_tt
+    - share_app_yt
+    - save_file
+    - done_sheet
+  webhooks:
+    - fal: "studio?webhook=fal&token=… → request_id 로 fal 에 다시 조회"
+    - stripe: "studio-pay?webhook=stripe (서명 검증)"
+    - paypal: "studio-pay?webhook=paypal (본문 불신, API 재조회)"
+
+metrics:   # 이름 = queries.sql 의 -- name: 과 같다
+  north_star: weekly_creators          # 이번 주에 1개 이상 완성한 사람 수
+  daily:
+    - signups_today
+    - activation_rate_7d               # 가입 7일 안에 첫 완성 비율
+    - jobs_by_status_24h
+    - failure_rate_by_model_24h
+    - stuck_or_unrefunded
+    - fal_cost_month_free_vs_paid
+    - revenue_by_currency_30d
+    - paying_conversion_30d
+    - showcase_views_top
+    - share_to_signup_7d
+    - referral_funnel_30d
+    - gifts_funnel_30d
+    - credit_liability                 # 남은 크레딧 총합 (부채)
+  alerts:
+    - {when: "failure_rate_by_model_24h > 20% (작업 10개 이상)", do: "모델 점검, 필요하면 화면에서 숨김 제안", owner: catalog_curator}
+    - {when: "stuck_or_unrefunded > 0", do: "작업 상태 재조회 → 그래도면 수동 환불 제안", owner: ops_monitor}
+    - {when: "fal_cost_month_free_vs_paid.free_usd > monthly_budget_usd × 0.8", do: "무료 한도 조정 제안", owner: finance_ops}
+    - {when: "ledger_mismatch > 0", do: "즉시 사람 호출 (돈 문제)", owner: finance_ops, autonomy: human}
+
+policies:
+  settings:   # studio_settings 키 (현재값)
+    first_bonus_pct: 20          # 첫 결제 추가 크레딧 %
+    gift_min: 10
+    gift_max: 1000
+    gift_monthly_cap: 3000
+    monthly_budget_usd: 20       # 무료 사용자 월 fal 원가 한도
+    ref_monthly_cap: 10
+    ref_reward_pct: 15
+    ref_signup_bonus: 10
+  code_constants:
+    signup_bonus_credits: 20
+    usd_per_credit_cost_cap: 0.0075
+    max_media_bytes: 8MB (data URL 입력)
+    upload_max: 50MB
+    uploads_per_minute: 30
+    voice_per_minute: 10
+    voice_max_seconds: 60
+    api_keys_per_user: 10
+    gift_expiry_days: 90
+    plan_story_cost: 1
+  content_safety:
+    - 성적·아동·딥페이크 문구는 서버에서 먼저 차단 (BLOCKED 정규식, ko/en/ja)
+    - 실존 인물 얼굴·목소리, 타인 상표로 만든 결과는 홍보·리포스트에 쓰지 않는다
+    - 공개 페이지에는 "AI 생성" 표시
+  legal_kr:
+    - "광고성 정보: 사전 동의, 제목 (광고), 야간(21~08시) 발송 금지"
+    - "대가 받은 후기: #협찬 표시 (표시광고법·추천보증 심사지침)"
+    - "디지털 콘텐츠 청약철회 제한 고지: legal.html?doc=refund"
+    - "사업자 정보 하단 표기: 상호·대표·사업자번호·통신판매업·주소·전화"
+
+markets:
+  languages: [ko, en, ja, zh, es]       # ROUTES·I18N 과 같아야 함
+  currencies: [KRW, USD, JPY]
+  payment_methods:
+    KR: [toss(KRW, 키 설정 후), stripe(USD), paypal(USD)]
+    JP: [stripe(JPY), paypal(USD)]
+    default: [stripe(USD), paypal(USD)]
+  share_channels:
+    all: [native_share, file_share, instagram, tiktok, youtube_shorts, x, threads, facebook, line, whatsapp, telegram, copy_link]
+    ko: [kakao]
+    zh: [weibo]
+  plan: ops/GLOBAL_PLAN.md
+
+agents:   # 역할별 권한. 자세한 루틴은 ops/AGENTS.md
+  ops_monitor:     {reads: [metrics], writes: [], autonomy: auto, cadence: "1시간"}
+  support:         {reads: [Job, CreditLedger, Payment], writes: [adjust_credits], autonomy: propose}
+  finance_ops:     {reads: [Payment, Subscription, CreditLedger], writes: [adjust_credits, revoke_toss_refund], autonomy: propose}
+  catalog_curator: {reads: [Model, metrics], writes: [update_catalog], autonomy: propose, cadence: "주 1회"}
+  growth:          {reads: [metrics, Showcase, Referral, Gift], writes: [post_sns 초안], autonomy: propose}
+  localization:    {reads: [I18N], writes: ["번역 추가 PR"], autonomy: propose}
+  qa_release:      {reads: [tests], writes: [publish_site], autonomy: propose, gate: "테스트 전부 통과"}
+  never:
+    - 비밀키를 채팅·파일·로그에 쓰지 않는다
+    - 사용자 이메일·개인 정보를 외부 서비스로 보내지 않는다
+    - 결제 금액·환불을 사람 승인 없이 바꾸지 않는다
+    - 만든 후기·가짜 숫자를 쓰지 않는다
