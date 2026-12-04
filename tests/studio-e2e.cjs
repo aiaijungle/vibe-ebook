@@ -617,7 +617,12 @@ async function catalog() {
       assert.equal(await page.locator('.gal-it').count(), 11);
       assert.equal(await page.locator('.gal-it.gal-hero').count(), 1);
       await page.click('.gal-tabs [data-tab="anime"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 1);
-      await page.click('.gal-tabs [data-tab="shorts"]'); await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/shorts/);
+      // 힉스필드식: 샘플 카드 → 같은 설정이 채워진 생성 화면
+      await page.click('.gal-tabs [data-tab="shorts"]'); await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/video/);
+      await page.waitForFunction(() => /sneakers/.test((document.querySelector('form textarea') || {}).value || ''));
+      await page.goto(URL0 + '#/'); await page.waitForSelector('.gal-photo'); await page.click('.gal-photo >> nth=0'); await page.waitForURL(/#\/video/);
+      await page.waitForSelector('.vtabs button[aria-pressed="true"]');
+      assert.equal(await page.textContent('.vtabs button[aria-pressed="true"]'), '이미지 → 비디오');
     });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');

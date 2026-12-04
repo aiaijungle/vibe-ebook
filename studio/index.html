@@ -440,6 +440,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .gal-it{position:relative}.gal-it.gal-hero{grid-column:1/-1}.gal-it.gal-hero video{aspect-ratio:16/9;max-height:440px;object-fit:contain;background:#0b0b0f}@media (max-width:640px){.gal-it.gal-hero video{aspect-ratio:4/5;max-height:none;object-fit:cover;object-position:50% 30%}}.gal-badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(4px)}.gal-it.gal-hero figcaption b{font-size:17px}
 .ex-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.ex-row>span{font-size:12.5px;color:var(--muted);margin-right:2px}.chip.ex{font-size:12.5px;padding:6px 10px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .hook{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px auto 6px}.hook video{height:min(62vh,640px);aspect-ratio:9/16;max-width:100%;border-radius:16px;background:#000;box-shadow:0 12px 40px rgba(0,0,0,.45);object-fit:cover}.hook .hook-go{width:auto;align-self:center;padding:12px 22px;font-size:16px}
+.gal-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}.gal-acts .btn{margin-top:6px}
 </style>
 </head>
 <body>
@@ -913,6 +914,9 @@ Object.assign(I18N.ja,{"gal.h3": "ビューティー自撮り動画", "gal.h3d":
 Object.assign(I18N.ko,{"hook.alt": "광고 영상, 촬영 없이 한 문장으로 만드는 바이브 스튜디오 소개 영상", "hook.cta": "나도 한 문장으로 만들어 보기 ↓"});
 Object.assign(I18N.en,{"hook.alt": "Vibe Studio intro video", "hook.cta": "Try it with one sentence ↓"});
 Object.assign(I18N.ja,{"hook.alt": "Vibe Studio 紹介動画", "hook.cta": "一文で作ってみる ↓"});
+Object.assign(I18N.ko,{"gal.like": "이 영상처럼 만들기", "gal.photo": "내 제품 사진으로"});
+Object.assign(I18N.en,{"gal.like": "Make one like this", "gal.photo": "Use my product photo"});
+Object.assign(I18N.ja,{"gal.like": "この動画のように作る", "gal.photo": "自分の商品写真で"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1650,16 +1654,16 @@ function showcase(){
 // ── 홈: "이런 걸 만들 수 있어요" 갤러리 (만화 · 시니어·강의 · 쇼츠·광고 · 애니)
 // 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
 var GAL=[
-  {tab:'shorts',vid:'showcase/hf_duo',hero:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'originals/broll/product-perfume',n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'showcase/hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'showcase/hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_duo',hero:1,pr:'hf_duo',photo:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'originals/broll/product-perfume',pr:'hf_perfume',photo:1,n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_selfie',pr:'hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_cafe',pr:'hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/demo-ko',n:'gal.d1',d:'gal.d1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/arch-waterfall',n:'gal.a2',d:'gal.a2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/mascot-hello',n:'gal.a3',d:'gal.a3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/tech-ai-burst',n:'gal.a4',d:'gal.a4d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'showcase/hf_closet',n:'gal.a5',d:'gal.a5d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'showcase/hf_host',n:'gal.a6',d:'gal.a6d',href:'#/make/lecture'},
+  {tab:'shorts',vid:'showcase/hf_closet',pr:'hf_closet',n:'gal.a5',d:'gal.a5d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_host',pr:'hf_host',n:'gal.a6',d:'gal.a6d',href:'#/make/lecture'},
   {tab:'anime',vid:'originals/anime-230am',n:'gal.m1',d:'gal.m1d',href:'#/originals'}];
 function gallery(){
   var tabs=['all','shorts','anime'];
@@ -1671,8 +1675,9 @@ function gallery(){
     c.setAttribute('aria-pressed',String(k==='all'));$('.gal-tabs',el).appendChild(c);});
   GAL.forEach(function(g){
     var media=g.hero?'<video muted loop playsinline autoplay preload="auto" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video><span class="gal-badge">'+esc(t('gal.real'))+'</span>':g.vid?'<video muted loop playsinline preload="none" poster="'+g.vid+'.jpg" data-src="'+g.vid+'.mp4"></video>':'<img loading="lazy" alt="" src="'+g.img+'">';
-    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+(g.hero?' gal-hero':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+t(g.n)+'</b><span>'+t(g.d)+'</span><button type="button" class="btn">'+t(g.rc?'gal.make':'gal.try')+'</button></figcaption></figure>');
-    $('button',it).onclick=function(){if(g.rc){var rc=RECIPES.find(function(r){return r.id===g.rc;});if(rc){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;return;}}location.hash=g.href||'#/make';};
+    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+(g.hero?' gal-hero':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+t(g.n)+'</b><span>'+t(g.d)+'</span><div class="gal-acts"><button type="button" class="btn">'+t(g.rc?'gal.make':g.pr?'gal.like':'gal.try')+'</button>'+(g.photo?'<button type="button" class="btn ghost gal-photo">'+t('gal.photo')+'</button>':'')+'</div></figcaption></figure>');
+    var gp=$('.gal-photo',it);if(gp)gp.onclick=function(){ls('vstudio.vmode','i2v');go('video',{model:'seedance-fast',vmode:'i2v',values:{prompt:'Use the uploaded product photo as the product. '+(SHOW_PROMPTS[g.pr]||''),aspect:'9:16'}});};
+    $('button',it).onclick=function(){if(g.pr&&SHOW_PROMPTS[g.pr]){ls('vstudio.vmode','t2v');go('video',{model:'seedance-fast',values:{prompt:SHOW_PROMPTS[g.pr],aspect:'9:16'}});return;}if(g.rc){var rc=RECIPES.find(function(r){return r.id===g.rc;});if(rc){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;return;}}location.hash=g.href||'#/make';};
     $('.gal-grid',el).appendChild(it);});
   autoplayIn(el);
   return el;
