@@ -560,7 +560,7 @@ ko:{
   'login.title':'이메일로 시작하기','login.body':'메일로 로그인 링크를 보내드립니다. 처음 가입하면 <b>20 크레딧</b>을 드립니다.','login.close':'닫기','login.send':'링크 받기',
   'login.sending':'보내는 중…','login.sent':'{email} 메일함에서 로그인 링크를 눌러 주세요.','login.fail':'메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.','login.net':'네트워크 오류입니다.',
   'login.done':'로그인했습니다.','login.error':'로그인 실패: {msg}','login.needGen':'생성하려면 로그인하세요. 첫 가입 시 20 크레딧을 드립니다.',
-  'err.login_required':'로그인이 필요합니다.','err.insufficient_credits':'크레딧이 부족합니다.','err.not_configured':'생성 서버가 아직 준비되지 않았습니다 (운영자: FAL_KEY 설정 필요).',
+  'err.login_required':'로그인이 필요합니다.','err.insufficient_credits':'크레딧이 부족합니다.','err.not_configured':'지금 생성 서버를 점검하고 있어요. 잠시 후 다시 시도해 주세요. 크레딧은 차감되지 않았어요.',
   'err.blocked_content':'금지된 내용이 포함되어 생성할 수 없습니다 (성적·아동·딥페이크 등). 크레딧은 차감되지 않았습니다.','err.budget_reached':'이번 달 생성 한도에 도달했습니다. 다음 달에 다시 이용해 주세요. 크레딧은 차감되지 않았습니다.','err.rate_limited':'요청이 너무 잦습니다. 잠시 뒤 다시 시도해 주세요.','err.provider_error':'모델 서버가 요청을 거절했습니다. 크레딧은 환불됐습니다.',
   'err.generation_failed':'모델이 결과를 만들지 못했습니다. 크레딧은 환불됐습니다.','err.payload_too_large':'파일이 너무 큽니다 (8MB 이하).',
   'err.payments_not_configured':'결제가 아직 준비되지 않았습니다.','err.payment_not_completed':'결제가 완료되지 않았습니다.','err.unknown_model':'알 수 없는 모델입니다.',
@@ -600,7 +600,7 @@ en:{
   'login.title':'Start with your email','login.body':'We will email you a sign-in link. New accounts get <b>20 free credits</b>.','login.close':'Close','login.send':'Send link',
   'login.sending':'Sending…','login.sent':'Check {email} and click the sign-in link.','login.fail':'Could not send the email. Please try again shortly.','login.net':'Network error.',
   'login.done':'You are signed in.','login.error':'Sign-in failed: {msg}','login.needGen':'Sign in to generate. New accounts get 20 free credits.',
-  'err.login_required':'Please sign in.','err.insufficient_credits':'Not enough credits.','err.not_configured':'The generation server is not set up yet (operator: set FAL_KEY).',
+  'err.login_required':'Please sign in.','err.insufficient_credits':'Not enough credits.','err.not_configured':'The generation server is under maintenance. Please try again shortly. No credits were used.',
   'err.blocked_content':'This request contains prohibited content (sexual, minors, deepfakes, etc.). No credits were used.','err.budget_reached':'This month’s generation limit has been reached. Please try again next month. No credits were used.','err.rate_limited':'Too many requests. Please wait a moment.','err.provider_error':'The model server rejected the request. Your credits were refunded.',
   'err.generation_failed':'The model could not produce a result. Your credits were refunded.','err.payload_too_large':'File too large (8 MB max).',
   'err.payments_not_configured':'Payments are not set up yet.','err.payment_not_completed':'The payment was not completed.','err.unknown_model':'Unknown model.',
@@ -640,7 +640,7 @@ ja:{
   'login.title':'メールではじめる','login.body':'ログイン用リンクをメールでお送りします。新規登録で<b>20クレジット</b>をプレゼント。','login.close':'閉じる','login.send':'リンクを受け取る',
   'login.sending':'送信中…','login.sent':'{email} に届いたログインリンクを開いてください。','login.fail':'メールを送信できませんでした。しばらくしてからお試しください。','login.net':'ネットワークエラーです。',
   'login.done':'ログインしました。','login.error':'ログイン失敗: {msg}','login.needGen':'生成するにはログインしてください。新規登録で20クレジット。',
-  'err.login_required':'ログインが必要です。','err.insufficient_credits':'クレジットが足りません。','err.not_configured':'生成サーバーの準備ができていません（運営者: FAL_KEY を設定）。',
+  'err.login_required':'ログインが必要です。','err.insufficient_credits':'クレジットが足りません。','err.not_configured':'生成サーバーを点検中です。しばらくしてからお試しください。クレジットは消費されていません。',
   'err.blocked_content':'禁止された内容が含まれているため生成できません（性的・児童・ディープフェイクなど）。クレジットは消費されていません。','err.budget_reached':'今月の生成上限に達しました。来月またご利用ください。クレジットは消費されていません。','err.rate_limited':'リクエストが多すぎます。少し待ってからお試しください。','err.provider_error':'モデルサーバーがリクエストを拒否しました。クレジットは返却されました。',
   'err.generation_failed':'モデルが結果を生成できませんでした。クレジットは返却されました。','err.payload_too_large':'ファイルが大きすぎます（8MBまで）。',
   'err.payments_not_configured':'決済の準備ができていません。','err.payment_not_completed':'決済が完了していません。','err.unknown_model':'不明なモデルです。',
@@ -886,8 +886,11 @@ Object.assign(I18N.ja,{"dfy.title": "바쁘면 맡기세요: 제작 대행", "df
 Object.assign(I18N.ko,{"sh.firstSub":"내 링크로 가입한 친구는 보너스 크레딧을, 나는 그 친구가 결제하면 크레딧을 받아요.","sh.kakao": "카카오톡", "sh.kakaoPaste": "링크를 복사했어요. 카톡 대화창에 붙여넣어 보내세요.", "sh.firstTitle": "첫 작품 완성! 🎉 친구에게 자랑해 보세요"});
 Object.assign(I18N.en,{"sh.firstSub":"Friends who join from your link get bonus credits, and you earn credits when they buy.","sh.kakao": "KakaoTalk", "sh.kakaoPaste": "Link copied. Paste it into a KakaoTalk chat.", "sh.firstTitle": "Your first creation is ready! 🎉 Show your friends"});
 Object.assign(I18N.ja,{"sh.firstSub":"リンクから登録した友だちはボーナス、その友だちが購入するとあなたにもクレジット。","sh.kakao": "カカオトーク", "sh.kakaoPaste": "リンクをコピーしました。トークに貼り付けて送ってください。", "sh.firstTitle": "はじめての作品が完成！🎉 友だちに見せましょう"});
+Object.assign(I18N.ko,{"gal.a5": "쇼핑몰 착장 광고", "gal.a5d": "한국어 대사로 옷을 소개하는 세로 광고 영상.", "gal.a6": "AI 진행자 강의", "gal.a6d": "사람 대신 AI 진행자가 설명하는 강의·채널 영상."});
 Object.assign(I18N.ko,{"gal.title": "이런 걸 만들 수 있어요", "gal.all": "만들기 전체 보기", "gal.t.all": "전체", "gal.t.comic": "만화", "gal.t.senior": "시니어 · 강의", "gal.t.shorts": "쇼츠 · 광고", "gal.t.anime": "애니", "gal.make": "이 레시피로 만들기", "gal.try": "만들어 보기", "gal.c1": "4컷 만화: 새벽 2:30", "gal.c1d": "한글 말풍선이 깨지지 않아요. 인스타 캐러셀·웹툰 세로형으로도 저장.", "gal.c2": "밝은 웹툰 화풍", "gal.c2d": "굵은 선·플랫 컬러. 가게·브랜드 인스타툰에 딱.", "gal.c3": "흑백 망가 화풍", "gal.c3d": "스크린톤·집중선으로 극적인 장면.", "gal.c4": "시네마틱 만화 화풍", "gal.c4d": "네온·영화 같은 구도의 웹툰 컷.", "gal.s1": "시니어 건강 상식: 아침 물 한 잔", "gal.s1d": "큰 글씨 · 천천히 읽는 목소리. 어르신 채널용 강의 영상 (화면 예시, 소리 없음)", "gal.s2": "3분 강의: 생성형 AI란?", "gal.s2d": "사내 교육·학원 강의를 슬라이드 영상으로 (화면 예시, 소리 없음)", "gal.s3": "과학 강의: 하늘은 왜 파랄까?", "gal.s3d": "아이와 함께 보는 과학 상식 강의 (화면 예시, 소리 없음)", "gal.a1": "제품 광고 쇼츠", "gal.a1d": "향수 스플래시처럼 상품을 돋보이게.", "gal.a2": "공간·건축 홍보", "gal.a2d": "시선을 붙잡는 초현실 건축 장면. 부동산·카페 인테리어 홍보에.", "gal.a3": "브랜드 마스코트", "gal.a3d": "우리 가게 캐릭터가 인사하는 짧은 영상.", "gal.a4": "서비스 소개 오프닝", "gal.a4d": "첫 3초에 시선을 잡는 오프닝.", "gal.m1": "오리지널 애니 단편: 새벽 2:30", "gal.m1d": "18초 애니메이션 단편. 극장판 화풍.", "gal.m2": "극장판 애니 화풍", "gal.m2d": "빛 번짐·디테일 배경의 감성 컷."});
+Object.assign(I18N.en,{"gal.a5": "Fashion store ad", "gal.a5d": "A vertical ad introducing an outfit with spoken lines.", "gal.a6": "AI host for lectures", "gal.a6d": "An AI presenter explains your lesson or channel topic."});
 Object.assign(I18N.en,{"gal.title": "What you can make", "gal.all": "See everything", "gal.t.all": "All", "gal.t.comic": "Comics", "gal.t.senior": "Seniors · lectures", "gal.t.shorts": "Shorts · ads", "gal.t.anime": "Anime", "gal.make": "Make with this recipe", "gal.try": "Try it", "gal.c1": "4-panel comic: 2:30 a.m.", "gal.c1d": "Speech bubbles never break. Save as an Instagram carousel or vertical webtoon too.", "gal.c2": "Bright webtoon style", "gal.c2d": "Bold lines, flat colors. Great for brand comics.", "gal.c3": "B&W manga style", "gal.c3d": "Screentone and speed lines for drama.", "gal.c4": "Cinematic manhwa style", "gal.c4d": "Neon, film-like framing.", "gal.s1": "Senior health tip: a morning glass of water", "gal.s1d": "Big text and a slow, clear voice for senior channels (screen preview, no sound)", "gal.s2": "3-minute lecture: what is generative AI?", "gal.s2d": "Turn training and classes into slide videos (screen preview, no sound)", "gal.s3": "Science lecture: why is the sky blue?", "gal.s3d": "Science for kids and families (screen preview, no sound)", "gal.a1": "Product ad short", "gal.a1d": "Make products pop, like a perfume splash.", "gal.a2": "Space and architecture promo", "gal.a2d": "Eye-catching surreal architecture for real estate or cafe interiors.", "gal.a3": "Brand mascot", "gal.a3d": "Your mascot says hi in a short clip.", "gal.a4": "Service intro opener", "gal.a4d": "Grab attention in the first 3 seconds.", "gal.m1": "Original anime short: 2:30 a.m.", "gal.m1d": "An 18-second anime short in film style.", "gal.m2": "Anime film style", "gal.m2d": "Glow and detailed backgrounds."});
+Object.assign(I18N.ja,{"gal.a5": "アパレル広告", "gal.a5d": "セリフ付きで服を紹介する縦型広告。", "gal.a6": "AI司会の講義", "gal.a6d": "AIの司会者が講義やチャンネルの内容を説明。"});
 Object.assign(I18N.ja,{"gal.title": "こんなものが作れます", "gal.all": "すべて見る", "gal.t.all": "すべて", "gal.t.comic": "マンガ", "gal.t.senior": "シニア・講義", "gal.t.shorts": "ショート・広告", "gal.t.anime": "アニメ", "gal.make": "このレシピで作る", "gal.try": "作ってみる", "gal.c1": "4コマ：午前2:30", "gal.c1d": "吹き出しの文字が崩れません。インスタのカルーセルや縦読みでも保存。", "gal.c2": "明るいウェブトゥーン", "gal.c2d": "太い線・フラットカラー。お店のインスタ漫画に。", "gal.c3": "白黒マンガ", "gal.c3d": "スクリーントーンと集中線でドラマチックに。", "gal.c4": "シネマ風マンファ", "gal.c4d": "ネオンと映画のような構図。", "gal.s1": "シニア向け健康知識：朝の一杯の水", "gal.s1d": "大きな文字とゆっくりした声。シニアチャンネル向け（画面例・音声なし）", "gal.s2": "3分講義：生成AIとは？", "gal.s2d": "社内研修や授業をスライド動画に（画面例・音声なし）", "gal.s3": "科学講義：空はなぜ青い？", "gal.s3d": "親子で見る科学の講義（画面例・音声なし）", "gal.a1": "商品広告ショート", "gal.a1d": "香水スプラッシュのように商品を引き立てる。", "gal.a2": "空間・建築のPR", "gal.a2d": "目を引く幻想的な建築シーン。不動産やカフェの内装PRに。", "gal.a3": "ブランドマスコット", "gal.a3d": "お店のキャラクターがあいさつ。", "gal.a4": "サービス紹介オープニング", "gal.a4d": "最初の3秒で目を引く。", "gal.m1": "オリジナルアニメ短編：午前2:30", "gal.m1d": "18秒のアニメ短編。劇場版風。", "gal.m2": "劇場版アニメ風", "gal.m2d": "光とディテールのある背景。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
@@ -1558,7 +1561,7 @@ function viewStudio(kind,v){
 
 // ── 화면: 간편 생성 ───────────────────────────────────
 // ── 예시 갤러리: AI 영상 · 퇴근극장 포스터 (글자 없는 것만)
-var SHOW_CLIPS=['hf_perfume','hf_cardoor','hf_book','hf_neon','hf_waterfall','hf_doctor','hf_cafe','hf_dragon','hf_fashion','hf_rooftop','hf_navy','hf_light','hf_friends','hf_holo','hf_portrait','hf_knit','hf_selfie','hf_datacenter','hf_talk','hf_hoodie','hf_duo','hf_tip','hf_mascot','hf_studio'];
+var SHOW_CLIPS=['hf_perfume','hf_cardoor','hf_book','hf_neon','hf_waterfall','hf_doctor','hf_cafe','hf_dragon','hf_fashion','hf_rooftop','hf_navy','hf_light','hf_closet','hf_holo','hf_portrait','hf_knit','hf_selfie','hf_datacenter','hf_talk','hf_hoodie','hf_duo','hf_tip','hf_mascot','hf_studio','hf_host','hf_suv'];
 var SHOW_PROMPTS={
   hf_perfume:'Luxury perfume bottle suspended in mid-air, crystal water splashing around it in slow motion, golden silk ribbon swirling, glossy black studio floor, soft rim light, premium commercial',
   hf_cardoor:'Elegant woman in a black cardigan opens the door of a black luxury SUV with red leather seats, autumn villa terrace, graceful slow motion, fashion ad',
@@ -1572,7 +1575,9 @@ var SHOW_PROMPTS={
   hf_rooftop:'Lone person on a skyscraper rooftop at sunrise as glowing network lines spread across the city sky',
   hf_navy:'Beauty close-up of a woman in a navy blazer in a modern office, slowly opening her eyes with a composed look',
   hf_light:'Locked-off portrait of a woman on a sofa while the room lighting shifts from warm daylight to cool blue hour',
-  hf_friends:'Three friends walking toward the camera down a sunny city street, chatting and laughing',
+  hf_closet:'Photorealistic vertical fashion creator video in a warm minimalist clothing studio, a fictional adult Korean woman in a cream tailored blazer introduces the outfit to camera, natural smile, soft daylight, locked camera',
+  hf_host:'A charismatic fictional presenter in a grey blazer explaining to the camera with natural hand gestures, soft studio lighting, blurred tech background, talk-show framing',
+  hf_suv:'Photorealistic vertical lifestyle creator video, a fictional adult woman beside a luxury SUV with red leather interior, smiling and talking to camera, golden daylight, cinematic',
   hf_holo:'Person at a desk at night as holographic app screens burst out of the laptop and orbit around them, neon blue light',
   hf_portrait:'Woman with long black hair leaning on a luxury car in a sunlit courtyard, calm confident gaze, cinematic portrait',
   hf_knit:'Cozy beauty close-up of a woman in a cream knit sweater opening her eyes with a warm smile, soft home light',
@@ -1632,6 +1637,8 @@ var GAL=[
   {tab:'shorts',vid:'originals/broll/arch-waterfall',n:'gal.a2',d:'gal.a2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/mascot-hello',n:'gal.a3',d:'gal.a3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/tech-ai-burst',n:'gal.a4',d:'gal.a4d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_closet',n:'gal.a5',d:'gal.a5d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_host',n:'gal.a6',d:'gal.a6d',href:'#/make/lecture'},
   {tab:'anime',vid:'originals/anime-230am',n:'gal.m1',d:'gal.m1d',href:'#/originals'}];
 function gallery(){
   var tabs=['all','comic','shorts','anime'];
