@@ -108,11 +108,16 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (url.startsWith('https://queue.fal.run/')) {
     if (method === 'POST') return state.falOk ? J({ request_id: 'req-123456', status_url: 'https://queue.fal.run/x/requests/req-123456/status', response_url: 'https://queue.fal.run/x/requests/req-123456' }) : J({ detail: 'bad' }, 422);
-    if (url.includes('/status')) return J({ status: state.falStatus });
+    if (url.includes('/status')) return state.falStatusCode ? J({ detail: 'x' }, state.falStatusCode) : J({ status: state.falStatus });
     return state.falResult === 'fail' ? J({ detail: 'nsfw' }, 422) : J({ video: { url: 'https://v.fal.media/out.mp4' } });
   }
   if (url.startsWith('https://v3b.fal.media/')) return new Response(mp4(state.probeSec || 6), { status: 200 });
-  if (url.startsWith('https://redir.test/')) { const r = new Response(mp4(3), { headers: { 'Content-Type': 'video/mp4' } }); Object.defineProperty(r, 'url', { value: state.redirectTo || url }); return r; }
+  if (url.startsWith('https://127.0.0.1/')) { state.internalFetched = true; return new Response(mp4(3), { headers: { 'Content-Type': 'video/mp4' } }); }
+  if (url.startsWith('https://redir.test/')) {
+    if (state.redirectTo) return init.redirect === 'manual' ? new Response(null, { status: 302, headers: { location: state.redirectTo } }) : fetch(state.redirectTo, init);
+    return new Response(mp4(3), { headers: { 'Content-Type': 'video/mp4' } });
+  }
+  if (url.startsWith('https://big.test/')) return new Response(new ReadableStream({ pull(c) { state.bigChunks = (state.bigChunks || 0) + 1; c.enqueue(new Uint8Array(1024 * 1024)); } }), { headers: { 'Content-Type': 'video/mp4' } });
   if (url.startsWith('https://evil.test/')) { state.evilFetched = true; return new Response(mp4(5)); }
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
   if (url.includes('paypal.com/v1/catalogs/products')) { state.ppProducts = (state.ppProducts || 0) + 1; return J({ id: 'PROD-1' }, 201); }
@@ -264,6 +269,15 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.data.jobs[0].status, 'FAILED'); assert.equal(state.credits, 50);
     await call('POST', { action: 'status', ids: [g.data.job.id] }); assert.equal(state.credits, 50);
   });
+  await t('fal status outage (5xx) keeps the job running; 4xx fails and refunds', async () => {
+    const g = await call('POST', { action: 'generate', model: 'tts', params: { text: '안녕하세요' } });
+    state.falStatus = 'IN_PROGRESS'; state.falStatusCode = 503;
+    let r = await call('POST', { action: 'status', ids: [g.data.job.id] });
+    assert.notEqual(r.data.jobs[0].status, 'FAILED'); assert.equal(state.credits, 36);
+    state.falStatusCode = 404;
+    r = await call('POST', { action: 'status', ids: [g.data.job.id] });
+    assert.equal(r.data.jobs[0].status, 'FAILED'); assert.equal(state.credits, 50);
+  });
   await t('fal webhook: bad token rejected, good token completes job', async () => {
     state.credits = 500;
     const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
@@ -409,7 +423,12 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await api('GET', '/nope', null, k); assert.equal(r.status, 404);
     state.redirectTo = 'https://127.0.0.1/secret.mp4';
     r = await api('POST', '/uploads', { url: 'https://redir.test/a.mp4' }, k); assert.equal(r.data.error, 'fetch_failed', 'redirect to internal host is rejected');
+    assert(!state.internalFetched, 'internal host is never contacted');
+    state.redirectTo = 'https://evil.test/ok.mp4';
+    r = await api('POST', '/uploads', { url: 'https://redir.test/a.mp4' }, k); assert.match(r.data.url || '', /\.mp4$/, 'public redirect is followed');
     state.redirectTo = null;
+    r = await api('POST', '/uploads', { url: 'https://big.test/huge.mp4' }, k); assert.equal(r.data.error, 'too_large', 'endless body without length is cut off');
+    assert(state.bigChunks <= 60, 'stops reading after the size cap: ' + state.bigChunks);
   });
   await t('MCP: plan_story and make_comic (story + every panel in one call, same style and character)', async () => {
     state.credits = 100; state.falStatus = 'COMPLETED'; state.planOut = null;
@@ -539,6 +558,12 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(state.lastStripe.get('line_items[0][price_data][unit_amount]'), '3500');
     assert.equal(state.lastStripe.get('line_items[0][price_data][recurring][interval]'), 'month');
     assert.equal(state.lastStripe.get('subscription_data[metadata][plan]'), 'monthly-pro');
+    for (const lang of ['zh', 'es']) {   // 결제 뒤 같은 화면 언어로 돌아온다
+      await call('POST', { action: 'stripe-checkout', packageId: 'starter', currency: 'USD', lang });
+      assert.equal(state.lastStripe.get('locale'), lang); assert.match(state.lastStripe.get('success_url'), new RegExp('\\?lang=' + lang + '#'));
+    }
+    await call('POST', { action: 'stripe-checkout', packageId: 'starter', currency: 'USD', lang: 'xx' });
+    assert.equal(state.lastStripe.get('locale'), 'en');
   });
   await t('stripe confirm on return grants once, rejects other users', async () => {
     state.stripeSession = { id: 'cs_test_abcdefghijk', mode: 'payment', payment_status: 'paid', client_reference_id: 'user-1', amount_total: 1500, currency: 'usd', metadata: { package: 'creator', credits: '1000' } };

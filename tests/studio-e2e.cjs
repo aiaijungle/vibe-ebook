@@ -28,6 +28,17 @@ async function catalog() {
 
   function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
+    // 스크립트 주입 시험: 사용자·외부가 넣을 수 있는 모든 글자 자리에 공격 문구를 넣는다
+    const X = '"><img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=9</script>';
+    if (opts.xss) {
+      const at = new Date().toISOString();
+      st.jobs = [{ id: crypto.randomUUID(), kind: 'image', model: X, input: { prompt: X, aspect: X }, status: 'FAILED', error: X, cost: 1, refunded: true, created_at: at },
+        { id: crypto.randomUUID(), kind: 'image', model: 'flux-dev', input: { prompt: X }, status: 'COMPLETED', output: { type: 'image', url: 'javascript:window.__xss=7' }, cost: 4, created_at: at },
+        { id: crypto.randomUUID(), kind: 'video', model: 'kling', input: { prompt: X }, status: 'COMPLETED', output: { type: X, url: 'https://x.test/"onerror="window.__xss=5' }, cost: 4, created_at: at }];
+      st.chars = [{ id: crypto.randomUUID(), name: X, description: X, prompt: X, image_url: 'https://x.test/a.png"onerror="window.__xss=6' }];
+      st.keys = [{ id: crypto.randomUUID(), name: X, prefix: X, created_at: at, last_used_at: at }];
+      st.X = X;
+    }
     page.on('pageerror', (e) => errors.push(e.message));
     // 보안 규칙(CSP)에 막힌 요청이 있으면 실패로 본다 (결제·폰트·저장소 주소가 빠졌는지 확인)
     page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push('CSP: ' + m.text().slice(0, 200)); });
@@ -67,16 +78,20 @@ async function catalog() {
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
+        if (body.action === 'admin-stats' && opts.xss) return J({ stats: { users: X, jobs_24h: X, by_model_7d: { [X]: 4 }, payments_30d: { [X]: X } }, failed: [{ id: X, user_id: X, model: X, error: X, created_at: X }] });
         if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
       if (p === '/rest/v1/rpc/studio_my_ref') return J({ code: 'abc1234', joined: 0, paid: 0, earned: 0, pct: 15, cap: 10, bonus: 10 });
       if (p === '/rest/v1/rpc/studio_gift_create') { st.giftCreate = body; if (body.p_credits > 0 && !opts.paid) return J({ ok: false, reason: 'need_purchase' }); st.credits -= body.p_credits; return J({ ok: true, code: 'g1a2b3c4d5', balance: st.credits }); }
       if (p === '/rest/v1/rpc/studio_gift_mine') return J(st.giftCreate ? [{ code: 'g1a2b3c4d5', kind: st.giftCreate.p_kind, credits: st.giftCreate.p_credits, to: st.giftCreate.p_to, redeemed: false, canceled: false }] : []);
+      if (p === '/rest/v1/rpc/studio_gift_get' && opts.xss) return J({ ok: true, kind: 'owner', credits: 20, to: X, from: X, message: X, media_url: 'javascript:window.__xss=8' });
       if (p === '/rest/v1/rpc/studio_gift_get') return J(body.p_code === 'g1a2b3c4d5' ? { ok: true, kind: 'owner', credits: 20, to: '골목카페 사장님', from: '단골 지훈', message: '사장님 선물이에요', media_url: 'http://127.0.0.1:8000/tests/none.mp4', media_type: 'video', redeemed: !!st.redeemed, expired: false, mine: false } : { ok: false, reason: 'not_found' });
       if (p === '/rest/v1/rpc/studio_gift_redeem') { st.redeemed = body.p_code; st.credits += 20; return J({ ok: true, credits: 20, balance: st.credits, ref_bonus: 10 }); }
       if (p === '/rest/v1/rpc/studio_set_marketing') { st.mkt = body; return J({ on: body.p_on, at: '2026-12-03T01:02:03Z' }); }
       if (p === '/rest/v1/rpc/studio_set_source') { st.src = body; return r.fulfill({ status: 204, body: '' }); }
+      if (p === '/rest/v1/rpc/studio_admin_sources' && opts.xss) return J([{ source: X, campaign: X, signups: X, paying: X }]);
+      if (p === '/rest/v1/rpc/studio_admin_marketing' && opts.xss) return J([{ email: X, opted_at: X, source: { utm_source: X } }]);
       if (p === '/rest/v1/rpc/studio_admin_sources') return J([{ source: 'instagram', campaign: 'dec', signups: 5, paying: 1 }]);
       if (p === '/rest/v1/rpc/studio_admin_marketing') return J([{ email: 'x@y.z', opted_at: '2026-12-01T00:00:00Z', source: { utm_source: 'instagram' } }]);
       if (p === '/rest/v1/studio_profiles') return J([{ credits: st.credits, created_at: new Date().toISOString(), marketing_opt_in: false, marketing_at: null }]);
@@ -738,6 +753,20 @@ async function catalog() {
     });
     await p2.close();
   }
+
+  await step('no script injection from job, character, key, gift, admin or typed text', async () => {
+    const xp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const xs = mock(xp, { xss: true, admin: true, credits: 500 });
+    for (const r of ['', 'jobs', 'image', 'video', 'characters', 'canvas', 'connect', 'settings', 'credits', 'admin', 'gift/g1a2b3c4d5', 'gift']) {
+      await xp.goto(URL0 + '#/' + r); await xp.waitForTimeout(700);
+      assert.equal(await xp.evaluate(() => window.__xss || 0), 0, 'script ran on #/' + r);
+      assert(await xp.evaluate(() => !document.querySelector('a[href^="javascript"],img[src^="javascript"],video[src^="javascript"]')), 'javascript: URL rendered on #/' + r);
+    }
+    await xp.goto(URL0 + '#/'); await xp.waitForSelector('.quick textarea');
+    await xp.evaluate((X) => { const ta = document.querySelector('.quick textarea'); ta.value = X; ta.dispatchEvent(new Event('input', { bubbles: true })); }, xs.X);
+    await xp.waitForTimeout(300);
+    assert.equal(await xp.evaluate(() => window.__xss || 0), 0, 'typed text');
+    await xp.close();
+  });
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);

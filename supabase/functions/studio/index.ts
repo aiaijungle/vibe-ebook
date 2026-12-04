@@ -338,19 +338,50 @@ function publicHttps(u: string): boolean {
   } catch { return false; }
 }
 const PROBE_MAX_BYTES = 60 * 1024 * 1024;
+// 공개 주소만 받아 온다: 리다이렉트를 직접 따라가며 매 단계 주소를 다시 검사한다 (내부 주소로 넘기는 리다이렉트 차단)
+async function fetchPublic(u: string, ms: number): Promise<Response | null> {
+  let cur = u;
+  for (let hop = 0; hop < 4; hop++) {
+    if (!publicHttps(cur)) return null;
+    const res = await fetch(cur, { redirect: "manual", signal: AbortSignal.timeout(ms) });
+    if (res.status < 300 || res.status >= 400) return res;
+    const loc = res.headers.get("location");
+    await res.body?.cancel().catch(() => {});
+    if (!loc) return null;
+    try { cur = new URL(loc, cur).href; } catch { return null; }
+  }
+  return null;
+}
+// 본문을 max 바이트까지만 읽는다 (길이 헤더가 없거나 거짓이어도 메모리를 넘치지 않게)
+async function readCapped(res: Response, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(res.headers.get("content-length") ?? 0) > max) { await res.body?.cancel().catch(() => {}); return null; }
+  if (!res.body) return new Uint8Array(0);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > max) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
 async function videoSeconds(v: unknown): Promise<number | null> {
   if (typeof v !== "string") return null;
   const m = v.match(/^data:video\/(mp4|quicktime);base64,(.*)$/s);
   if (m) {
     try { return mp4Seconds(Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0))); } catch { return null; }
   }
-  if (!publicHttps(v)) return null;
   try {
-    const res = await fetch(v, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok || !res.body || (res.url && !publicHttps(res.url))) return null;   // 내부 주소로 넘겨주는 리다이렉트 차단
-    if (Number(res.headers.get("content-length") ?? 0) > PROBE_MAX_BYTES) return null;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    return buf.length > PROBE_MAX_BYTES ? null : mp4Seconds(buf);
+    const res = await fetchPublic(v, 20000);
+    if (!res?.ok) { await res?.body?.cancel().catch(() => {}); return null; }
+    const buf = await readCapped(res, PROBE_MAX_BYTES);
+    return buf ? mp4Seconds(buf) : null;
   } catch { return null; }
 }
 
@@ -444,7 +475,7 @@ async function refresh(job: Row): Promise<Row> {
     patch = media
       ? { status: "COMPLETED", output: await persist(job.user_id, job.id, media), provider_output_url: media.url }
       : { status: "FAILED", error: "generation_failed" };
-  } else if (s.status >= 400 && s.status !== 429) {
+  } else if (s.status >= 400 && s.status < 500 && s.status !== 429) {   // 5xx는 일시 장애: 다음 확인 때 다시 본다
     patch = { status: "FAILED", error: "provider_error" };
   } else if (st.status && st.status !== job.status) {
     patch = { status: st.status };
@@ -540,7 +571,12 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
     method: "POST", prefer: "return=representation",
     body: { user_id: user, kind: m.kind, model: m.id, input: stored, cost, status: "IN_QUEUE" },
   });
-  const balance = await rpc("studio_spend", { p_user: user, p_amount: cost, p_ref: job.id });
+  let balance: number;
+  try { balance = await rpc("studio_spend", { p_user: user, p_amount: cost, p_ref: job.id }); } catch (e) {
+    // 차감 자체가 실패하면 빈 작업을 지워 동시 실행 칸을 막지 않게 한다
+    await db("/rest/v1/studio_jobs?id=eq." + job.id, { method: "DELETE" }).catch(() => {});
+    throw e;
+  }
   if (balance < 0) {
     await db("/rest/v1/studio_jobs?id=eq." + job.id, { method: "DELETE" });
     return { status: 402, body: { error: "insufficient_credits", cost } };
@@ -681,7 +717,7 @@ async function uploadMedia(user: string, src: string): Promise<Row> {
   const now = Date.now(), u = uploadsPerMin.get(user);
   if (!u || now - u.start >= 60000) uploadsPerMin.set(user, { start: now, count: 1 });
   else if (++u.count > 30) return { error: "rate_limited" };   // 저장 공간 남용 방지: 1분에 30개 (강의 슬라이드 묶음 업로드 고려)
-  let bytes: Uint8Array, ctype = "";
+  let bytes: Uint8Array<ArrayBuffer>, ctype = "";
   const m = typeof src === "string" ? src.match(/^data:([\w/+.-]+);base64,(.*)$/s) : null;
   if (m) {
     ctype = m[1];
@@ -689,16 +725,17 @@ async function uploadMedia(user: string, src: string): Promise<Row> {
   } else {
     if (typeof src !== "string" || !publicHttps(src)) return { error: "invalid_url" };
     try {
-      const res = await fetch(src, { signal: AbortSignal.timeout(30000) });
-      if (!res.ok || (res.url && !publicHttps(res.url))) return { error: "fetch_failed" };
-      if (Number(res.headers.get("content-length") ?? 0) > UPLOAD_MAX) return { error: "too_large" };
+      const res = await fetchPublic(src, 30000);
+      if (!res?.ok) { await res?.body?.cancel().catch(() => {}); return { error: "fetch_failed" }; }
       ctype = (res.headers.get("content-type") ?? "").split(";")[0].trim();
       if (!UPLOAD_TYPES[ctype]) {   // 서버가 형식을 안 알려 주면 확장자로 판단
         const ext = new URL(src).pathname.toLowerCase().match(/\.(png|jpe?g|webp|mp4|mov|webm|mp3|wav)$/)?.[1];
         const byExt: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", wav: "audio/wav" };
         if (ext) ctype = byExt[ext];
       }
-      bytes = new Uint8Array(await res.arrayBuffer());
+      const got = await readCapped(res, UPLOAD_MAX);
+      if (!got) return { error: "too_large" };
+      bytes = got;
     } catch { return { error: "fetch_failed" }; }
   }
   const ext = UPLOAD_TYPES[ctype];

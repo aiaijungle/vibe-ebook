@@ -597,6 +597,10 @@ var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html'
 // ── 유틸 ──────────────────────────────────────────────
 var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+// 밖에서 받은 주소는 https(로컬 개발은 127.0.0.1·localhost)·data:미디어·blob:만 쓴다 (javascript: 등 차단)
+function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/]|data:(image|video|audio)\/|blob:)/i.test(u)?u:'';}
+function cleanJob(j){if(j&&j.output&&!safeUrl(j.output.url))j.output=null;return j;}
+function cleanChar(c){if(c&&c.image_url&&!safeUrl(c.image_url))c.image_url='';return c;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null;}localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
 function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
@@ -1332,7 +1336,7 @@ function loadCredits(){
 function loadJobs(){
   if(!session){jobs=[];return Promise.resolve();}
   return rest('studio_jobs?select=id,kind,model,input,status,cost,refunded,output,error,deleted_at,created_at&deleted_at=is.null&order=created_at.desc&limit=200')
-    .then(function(r){jobs=r||[];}).catch(function(){});
+    .then(function(r){jobs=(r||[]).map(cleanJob);}).catch(function(){});
 }
 function pending(){return jobs.filter(function(j){return j.status==='IN_QUEUE'||j.status==='IN_PROGRESS';});}
 var polling=false;
@@ -1344,7 +1348,7 @@ function poll(){
     (d.jobs||[]).forEach(function(u){
       var i=jobs.findIndex(function(j){return j.id===u.id;});
       if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED'){toast(t('job.done',{kind:kindLabel(u.kind)}));firstDone(u);}}
-      if(i>=0)jobs[i]=u;
+      if(i>=0)jobs[i]=cleanJob(u);
     });
     if(changed){refreshJobViews();if(refund)loadCredits();}
   }).catch(function(){}).then(function(){polling=false;});
@@ -1518,7 +1522,7 @@ function generate(m,values,noteEl,btn){
   if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});openPaywall(m,values,c);return;}
   btn.disabled=true;noteEl.textContent=t('gen.sending');
   fn('studio',{action:'generate',model:m.id,params:values}).then(function(d){
-    jobs.unshift(d.job);setCredits(d.balance);
+    jobs.unshift(cleanJob(d.job));setCredits(d.balance);
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();
   }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
@@ -1925,6 +1929,7 @@ function viewGift(v){
 function viewGiftOpen(v,code){
   var el=h('<div class="giftv"><div class="empty">'+t('loading')+'</div></div>');v.appendChild(el);
   rest('rpc/studio_gift_get',{method:'POST',anon:true,body:{p_code:code}}).then(function(g){
+    if(g&&g.media_url)g.media_url=safeUrl(g.media_url);
     if(!g||!g.ok){el.innerHTML='<div class="empty">'+t('gift.e.not_found')+'<br><a class="btn primary" href="#/" style="margin-top:12px">'+t('cta.go')+'</a></div>';return;}
     var owner=g.kind==='owner',state=g.redeemed?'redeemed':g.expired?'expired':g.mine?'mine':'open';
     el.innerHTML='<article class="gift-card panel"><div class="gift-ribbon">'+(owner?'🏪 '+t('gift.forOwner'):'🎁 '+t('gift.forFriend'))+'</div>'+
@@ -2251,7 +2256,7 @@ function makeEditor(v,kind,pid){
     ob.appendChild(cs);var sel=$('select',cs);
     var fillChars=function(){(characters||[]).forEach(function(c){var o=document.createElement('option');o.value=c.id;o.textContent=c.name+(c.image_url?' 🖼':'');sel.appendChild(o);});
       if(p.char)sel.value=p.char.id;};
-    if(characters)fillChars();else if(session)rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=r||[];fillChars();}).catch(function(){});
+    if(characters)fillChars();else if(session)rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=(r||[]).map(cleanChar);fillChars();}).catch(function(){});
     sel.onchange=function(){var c=(characters||[]).filter(function(x){return String(x.id)===sel.value;})[0];p.char=c?{id:c.id,name:c.name,description:c.description,image_url:c.image_url}:null;save();paintScenes();};
   }
 
@@ -2323,7 +2328,7 @@ function makeEditor(v,kind,pid){
     (function next(){
       if(k>=list.length){pumping=false;gnote.textContent=t('mk.sent');paintScenes();return;}
       var tk=list[k],m=BY[tk[1]];if(!m){k++;return next();}
-      fn('studio',{action:'generate',model:tk[1],params:tk[2]}).then(function(d){jobs.unshift(d.job);setCredits(d.balance);p.jobs[tk[0]]=d.job.id;p.final=null;save();k++;paintScenes();next();})
+      fn('studio',{action:'generate',model:tk[1],params:tk[2]}).then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);p.jobs[tk[0]]=d.job.id;p.final=null;save();k++;paintScenes();next();})
         .catch(function(e){pumping=false;
           if(e.code==='too_many_running'){gnote.textContent=t('mk.waitSlot');if(root.isConnected)retryT=setTimeout(function(){pump(only);},8000);paintScenes();return;}
           gnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);loadCredits();paintScenes();});
@@ -2360,7 +2365,7 @@ function makeEditor(v,kind,pid){
     var pv=$('.mk-prev',b);if(pv)pv.onclick=function(){previewSeq(fbox,sceneUrls().filter(Boolean));};
     $('.go',b).onclick=function(){var btn=this;btn.disabled=true;fnote.textContent=t('mk.preparing');
       composeTracks(p,fnote).then(function(tracks){return fn('studio',{action:'generate',model:'compose',params:{tracks:tracks}});})
-        .then(function(d){jobs.unshift(d.job);setCredits(d.balance);p.final=d.job.id;save();fnote.textContent='';paintFinal();})
+        .then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);p.final=d.job.id;save();fnote.textContent='';paintFinal();})
         .catch(function(e){btn.disabled=false;fnote.textContent=e&&e.code?errText(e.code):t('mk.composeFail');});};
   }
   function showFiles(files){
@@ -2662,7 +2667,7 @@ function viewCharacters(v){
   $('form',root).onsubmit=function(e){e.preventDefault();
     var body={name:$('#cn',root).value.trim(),description:$('#cd',root).value.trim(),image_url:$('#ci',root).value||null};
     if(!body.name){note.textContent=t('char.nameFirst');return;}
-    rest('studio_characters',{method:'POST',body:body}).then(function(r){characters=[r[0]].concat(characters||[]);$('#cn',root).value='';$('#cd',root).value='';note.textContent=t('char.saved');paint();})
+    rest('studio_characters',{method:'POST',body:body}).then(function(r){characters=[cleanChar(r[0])].concat(characters||[]);$('#cn',root).value='';$('#cd',root).value='';note.textContent=t('char.saved');paint();})
       .catch(function(){note.textContent=t('char.saveFail');});};
   var box=$('.chars',root);
   function paint(){
@@ -2679,7 +2684,7 @@ function viewCharacters(v){
     });
   }
   if(characters)paint();else{box.appendChild(h('<div class="empty" style="grid-column:1/-1">'+t('loading')+'</div>'));
-    rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=r||[];paint();}).catch(function(){box.innerHTML='<div class="empty">'+t('loadFail')+'</div>';});}
+    rest('studio_characters?select=*&order=created_at.desc').then(function(r){characters=(r||[]).map(cleanChar);paint();}).catch(function(){box.innerHTML='<div class="empty">'+t('loadFail')+'</div>';});}
 }
 
 // ── 화면: 캔버스 ──────────────────────────────────────
@@ -2734,6 +2739,7 @@ function viewCanvas(v){
   // 다른 기기에서 저장한 배치가 더 최신이면 불러온다
   if(session)rest('studio_boards?select=data,updated_at').then(function(r){
     var remote=r&&r[0]&&r[0].data;
+    if(remote&&Array.isArray(remote.nodes))remote.nodes.forEach(function(n){if(n&&n.job)cleanJob(n.job);});
     if(remote&&remote.nodes&&(remote.savedAt||0)>(board.savedAt||0)){board=remote;ls(boardKey(),board);apply();paint();}
     else if(board.nodes.length&&(!remote||(board.savedAt||0)>(remote.savedAt||0)))syncBoard(board); // 못 올린 변경 보내기
   }).catch(function(){});

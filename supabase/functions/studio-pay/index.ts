@@ -44,6 +44,7 @@ const PLANS = [
   { id: "yearly-pro", interval: "year", credits: 21400, price: { USD: "336.00", JPY: "50400" }, badge: "best" },
 ];
 type Currency = "USD" | "KRW" | "JPY";
+const LANGS = ["ko", "en", "ja", "zh", "es"];   // 화면 언어 (결제 후 같은 언어로 돌아오게)
 const ZERO_DECIMAL = new Set(["KRW", "JPY"]);
 const minorUnits = (amount: string, cur: string) => ZERO_DECIMAL.has(cur) ? Math.round(Number(amount)) : Math.round(Number(amount) * 100);
 const majorUnits = (minor: unknown, cur: string) => ZERO_DECIMAL.has(cur.toUpperCase()) ? String(Number(minor)) : (Number(minor) / 100).toFixed(2);
@@ -437,7 +438,7 @@ Deno.serve(async (req: Request) => {
     if (action === "stripe-checkout") {
       if (!has.stripe()) return json(origin, { error: "payments_not_configured" }, 503);
       const cur: Currency = b.currency === "JPY" ? "JPY" : "USD";
-      const lang = ["ko", "en", "ja"].includes(b.lang) ? b.lang : "en";
+      const lang = LANGS.includes(b.lang) ? b.lang : "en";
       const base = STUDIO_URL[origin] + "?lang=" + lang;
       const plan = PLANS.find((p) => p.id === b.planId);
       const item = plan ?? pkg;
@@ -446,7 +447,7 @@ Deno.serve(async (req: Request) => {
         mode: plan ? "subscription" : "payment",
         client_reference_id: user.id,
         customer_email: user.email,
-        locale: lang === "ko" ? "ko" : lang === "ja" ? "ja" : "en",
+        locale: lang,   // Stripe 지원: ko, en, ja, zh, es
         success_url: base + "#/credits?stripe={CHECKOUT_SESSION_ID}",
         cancel_url: base + "#/credits",
         "line_items[0][quantity]": "1",
@@ -490,7 +491,7 @@ Deno.serve(async (req: Request) => {
       if (!has.stripe()) return json(origin, { error: "payments_not_configured" }, 503);
       const [sub] = await db("/rest/v1/studio_subscriptions?user_id=eq." + user.id + "&customer_id=not.is.null&order=created_at.desc&limit=1&select=customer_id");
       if (!sub) return json(origin, { error: "not_found" }, 404);
-      const lang = ["ko", "en", "ja"].includes(b.lang) ? b.lang : "en";
+      const lang = LANGS.includes(b.lang) ? b.lang : "en";
       const s = await stripe("billing_portal/sessions", { customer: sub.customer_id, return_url: STUDIO_URL[origin] + "?lang=" + lang + "#/credits" });
       return json(origin, { url: s.url });
     }
