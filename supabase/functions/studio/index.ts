@@ -19,7 +19,7 @@ interface Field {
   key: string; type: FieldType; label: string; required?: boolean;
   max?: number; min?: number; options?: (string | number)[]; default?: string | number;
 }
-// 크레딧 단가: 가장 싼 패키지 기준 1크레딧 ≈ $0.0125 매출. fal 원가가 매출의 60%를 넘지 않게 잡는다 (원가 예산 $0.0075/크레딧).
+// 모델별 크레딧 단가 (가격 원칙은 비공개 운영 문서).
 // 가격 출처: 각 모델의 https://fal.ai/models/<id>/llms.txt (2026-12-01 확인)
 interface Price {
   unit: "item" | "second" | "kchar" | "minute"; // 건당 · 초당 · 1000자당 · 분당(올림)
@@ -507,7 +507,7 @@ function blockedText(v: Record<string, unknown>): boolean {
   return false;
 }
 
-// ── 월 원가 한도: studio_settings.monthly_budget_usd (1크레딧 = fal 원가 최대 $0.0075 로 환산, 보수적)
+// ── 월 무료 사용 한도: studio_settings.monthly_budget_usd (보수적으로 환산)
 // 무료 사용자(결제 이력 없음)의 이번 달 사용분에만 적용한다. 결제한 고객은 막지 않는다.
 const USD_PER_CREDIT = 0.0075;
 let budgetCache: { at: number; credits: number | null } | null = null;

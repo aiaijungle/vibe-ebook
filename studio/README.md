@@ -1,6 +1,6 @@
 # 레마
 
-`studio/index.html`: 이미지·영상·오디오·도구·캐릭터·캔버스·크레딧을 갖춘 AI 콘텐츠 스튜디오. 전체 범위와 진행 상태는 [WBS.md](WBS.md).
+`studio/index.html`: 이미지·영상·오디오·도구·캐릭터·캔버스·크레딧을 갖춘 AI 콘텐츠 스튜디오. 전체 범위와 진행 상태는 비공개 운영 문서에 있다.
 `supabase/functions/studio`(생성), `supabase/functions/studio-pay`(PayPal 충전), `supabase/migrations/20261201000000_studio.sql`(DB).
 
 ## 1. 조사: 지크(ZCRE, zcre.co.kr) 비디오 스튜디오
@@ -22,7 +22,7 @@
 
 ## 2. 구성
 
-전체 작업 범위와 진행 상태는 [WBS.md](WBS.md)를 본다. 가격·마진·fal 파트너 관련 내용은 [BUSINESS.md](BUSINESS.md)에 있다.
+작업 범위, 가격 원칙, 파트너 관련 내용은 비공개 운영 문서에 있다 (공개 저장소에는 두지 않는다).
 
 | 경로 | 역할 |
 |---|---|
@@ -41,7 +41,7 @@
 
 ## 3. 켜는 방법
 
-배포(DB·함수·사이트)는 끝났다. 남은 키·계정 설정은 [WBS.md](WBS.md) 맨 아래 운영자 체크리스트를 따른다.
+배포(DB·함수·사이트)는 끝났다. 남은 키·계정 설정은 비공개 운영자 체크리스트를 따른다.
 
 <details><summary>처음부터 다시 배포할 때</summary>
 
@@ -66,7 +66,7 @@ node tests/studio-e2e.cjs              # 브라우저 31개 (한·영·일)
 
 ## 4-1. API·MCP (Claude·ChatGPT 연결)
 
-스튜디오 화면 **AI 연결 (API·MCP)** 에서 키를 만들면 앱별 연결 방법과 키가 채워진 주소가 나온다. 자세한 표는 [WBS.md](WBS.md) 12장.
+스튜디오 화면 **AI 연결 (API·MCP)** 에서 키를 만들면 앱별 연결 방법과 키가 채워진 주소가 나온다. 
 
 | 용도 | 주소 |
 |---|---|

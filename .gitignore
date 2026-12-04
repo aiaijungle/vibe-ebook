@@ -9,3 +9,4 @@ make_freesection.py
 
 __pycache__/
 *.py[cod]
+.gstack/

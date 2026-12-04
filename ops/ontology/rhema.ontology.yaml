@@ -379,7 +379,7 @@ markets:
     all: [native_share, file_share, instagram, tiktok, youtube_shorts, x, threads, facebook, line, whatsapp, telegram, copy_link]
     ko: [kakao]
     zh: [weibo]
-  plan: ops/GLOBAL_PLAN.md
+  plan: 비공개 운영 문서 (Drive)
 
 agents:   # 역할별 권한. 자세한 루틴은 ops/AGENTS.md
   ops_monitor:     {reads: [metrics], writes: [], autonomy: auto, cadence: "1시간"}

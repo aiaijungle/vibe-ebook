@@ -29,19 +29,17 @@ const STUDIO_URL: Record<string, string> = {
 };
 
 // 통화별 가격. 크레딧 수는 같고 가격만 다르다.
-// 가격 원칙 (2026-12-02): 1크레딧 fal 원가 최대 $0.0075. PayPal 수수료(약 4.4% + $0.30)를 뺀 매출에서
-// fal 원가가 50%를 넘지 않게 잡았다 → 크레딧을 전부 써도 상품별 마진 50~60%.
+// 가격 원칙은 비공개 운영 문서에 있다.
 const PACKAGES = [
   { id: "starter", credits: 300, price: { USD: "6.00", KRW: "8900", JPY: "900" } },
   { id: "creator", credits: 1000, price: { USD: "19.00", KRW: "25900", JPY: "2800" }, badge: "popular" },
   { id: "studio", credits: 3500, price: { USD: "55.00", KRW: "72900", JPY: "8100" }, badge: "best" },
 ];
 const PLANS = [
-  // 구독은 1회 충전보다 크레딧 단가가 낮게: 베이직 $0.0171, 프로 $0.0159 (충전 $0.0157~0.02). 마진 50% 이상 유지
+  // 구독은 1회 충전보다 크레딧 단가가 낮게
   { id: "monthly-basic", interval: "month", credits: 700, price: { USD: "12.00", JPY: "1700" } },
   { id: "monthly-pro", interval: "month", credits: 2200, price: { USD: "35.00", JPY: "5000" }, badge: "popular" },
-  // 연간: 월 요금 대비 약 17~20% 할인, 1년치 크레딧을 결제할 때 한 번에 지급. 마진 50% 이상 유지
-  //   베이직 $120/년(월 $10) 7,600cr = $0.0158 · 프로 $336/년(월 $28) 21,400cr = $0.0157
+  // 연간: 1년치 크레딧을 결제할 때 한 번에 지급
   { id: "yearly-basic", interval: "year", credits: 7600, price: { USD: "120.00", JPY: "18000" } },
   { id: "yearly-pro", interval: "year", credits: 21400, price: { USD: "336.00", JPY: "50400" }, badge: "best" },
 ];
