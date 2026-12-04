@@ -40,6 +40,7 @@ async function catalog() {
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET') return J(opts.captcha ? { ...CAT, captchaSiteKey: '0x4AAAAtest' } : CAT);
+      if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
@@ -701,6 +702,37 @@ async function catalog() {
       assert.equal(await page.inputValue('#gTo'), '골목빵집');
     });
     await page.close();
+  }
+
+  // 음성 입력: 브라우저 음성인식 → 입력칸, 안 되는 브라우저는 녹음 → 서버 Whisper
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const vst = mock(page);
+    await page.addInitScript(() => {
+      window.SpeechRecognition = function () { const r = this; r.start = () => setTimeout(() => {
+        r.onresult && r.onresult({ results: [[{ transcript: '골목 카페 딸기라떼' }]] }); setTimeout(() => r.onend && r.onend(), 30); }, 30); r.stop = () => {}; };
+    });
+    await step('voice: mic fills the home prompt via browser speech recognition and nudges Create', async () => {
+      await page.goto(URL0 + '#/'); await page.waitForSelector('.quick .mic');
+      assert(/말로/.test(await page.textContent('.voice-hint')));
+      await page.click('.quick .mic'); await page.waitForFunction(() => document.querySelector('.quick textarea').value.includes('딸기라떼'));
+      await page.goto(URL0 + '#/video'); await page.waitForSelector('#f_prompt'); await page.waitForSelector('.micwrap #f_prompt + .mic');
+    });
+    await page.close();
+    const p2 = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st2 = mock(p2);
+    await p2.addInitScript(() => {
+      delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve({ getTracks: () => [{ stop() {} }] });
+      window.MediaRecorder = function () { const m = this; m.state = 'inactive'; m.mimeType = 'audio/webm';
+        m.start = () => { m.state = 'recording'; }; m.stop = () => { m.state = 'inactive'; m.ondataavailable({ data: new Blob([new Uint8Array(4000)], { type: 'audio/webm' }) }); m.onstop(); }; };
+      window.MediaRecorder.isTypeSupported = (t) => t === 'audio/webm';
+    });
+    await step('voice fallback: records and transcribes on the server when the browser has no speech recognition', async () => {
+      await p2.goto(URL0 + '#/'); await p2.waitForSelector('.quick .mic'); await p2.click('.quick .mic');
+      await p2.waitForSelector('.quick .mic.rec'); await p2.click('.quick .mic');
+      await p2.waitForFunction(() => document.querySelector('.quick textarea').value.includes('소금빵'));
+      assert(/^data:audio\/webm;base64,/.test(st2.voice.audio)); assert.equal(st2.voice.lang, 'ko');
+    });
+    await p2.close();
   }
 
   // 모바일 가로 넘침
