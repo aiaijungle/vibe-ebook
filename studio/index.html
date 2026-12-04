@@ -441,6 +441,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .ex-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.ex-row>span{font-size:12.5px;color:var(--muted);margin-right:2px}.chip.ex{font-size:12.5px;padding:6px 10px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .hook{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px auto 6px}.hook video{height:min(62vh,640px);aspect-ratio:9/16;max-width:100%;border-radius:16px;background:#000;box-shadow:0 12px 40px rgba(0,0,0,.45);object-fit:cover}.hook .hook-go{width:auto;align-self:center;padding:12px 22px;font-size:16px}
 .gal-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}.gal-acts .btn{margin-top:6px}
+.nav-more{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 2px;padding:8px 10px;border:0;border-top:1px solid var(--border);background:none;color:var(--muted);font:inherit;font-size:13px;text-align:left;cursor:pointer;border-radius:0}.nav-more:hover{color:var(--text)}.tools-more{margin:16px 0}.tools-more>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:10px 4px;list-style:none}.tools-more>summary::-webkit-details-marker{display:none}.tools-more>summary::before{content:'▸ '}.tools-more[open]>summary::before{content:'▾ '}.tools-more .tiles{margin-top:6px}.rv{margin:0 0 22px}.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:14px}.rv-it{margin:0;padding:0;overflow:hidden}.rv-it video{width:100%;aspect-ratio:9/12;object-fit:cover;display:block}.rv-it blockquote{margin:12px 14px 4px;font-size:14.5px;line-height:1.5}.rv-it figcaption{margin:0 14px 14px;color:var(--muted);font-size:12.5px}.rv-beta{position:relative;padding:20px;border:1px solid var(--rec);background:linear-gradient(135deg,rgba(255,77,141,.10),rgba(255,178,63,.08))}.rv-beta h3{margin:6px 0 6px;font-size:19px}.rv-beta p{margin:0 0 10px;color:var(--muted);line-height:1.55}.rv-beta ul{margin:0 0 14px;padding-left:18px;line-height:1.7}.rv-beta small{display:block;margin-top:10px;color:var(--muted);font-size:12px}.rv-badge{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--rec);color:#fff;font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -451,16 +452,18 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
       <a href="#/"><span class="ico">✦</span><span data-i18n="nav.home"></span></a>
       <a href="#/make"><span class="ico">✚</span><span data-i18n="nav.make"></span></a>
       <a href="#/originals"><span class="ico">✸</span><span data-i18n="nav.originals"></span></a>
+      <button type="button" class="nav-more" id="navMore" aria-expanded="false" aria-controls="navAdv"></button>
+      <div class="nav-adv" id="navAdv" hidden>
       <a href="#/image"><span class="ico">▣</span><span data-i18n="nav.image"></span></a>
       <a href="#/video"><span class="ico">▶</span><span data-i18n="nav.video"></span></a>
       <a href="#/audio"><span class="ico">♪</span><span data-i18n="nav.audio"></span></a>
       <a href="#/tools"><span class="ico">⚙</span><span data-i18n="nav.tools"></span></a>
-      <div class="nav-sep"></div>
       <a href="#/characters"><span class="ico">☺</span><span data-i18n="nav.characters"></span></a>
       <a href="#/canvas"><span class="ico">⌗</span><span data-i18n="nav.canvas"></span></a>
+      <a href="#/connect"><span class="ico">⚡</span><span data-i18n="nav.connect"></span></a>
+      </div>
       <a href="#/jobs"><span class="ico">≡</span><span data-i18n="nav.jobs"></span></a>
       <a href="#/credits"><span class="ico">₵</span><span data-i18n="nav.credits"></span></a>
-      <a href="#/connect"><span class="ico">⚡</span><span data-i18n="nav.connect"></span></a>
       <a href="#/settings"><span class="ico">◎</span><span data-i18n="nav.settings"></span></a>
       <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
     </nav>
@@ -917,6 +920,9 @@ Object.assign(I18N.ja,{"hook.alt": "Vibe Studio 紹介動画", "hook.cta": "一�
 Object.assign(I18N.ko,{"gal.like": "이 영상처럼 만들기", "gal.photo": "내 제품 사진으로"});
 Object.assign(I18N.en,{"gal.like": "Make one like this", "gal.photo": "Use my product photo"});
 Object.assign(I18N.ja,{"gal.like": "この動画のように作る", "gal.photo": "自分の商品写真で"});
+Object.assign(I18N.ko,{"nav.more": "전문가 도구", "home.moreTools": "전문가 도구 더 보기 (이미지·비디오·오디오·캐릭터·캔버스)", "rv.title": "고객이 만든 결과물", "rv.badge": "선착순 5곳", "rv.betaT": "첫 고객 5곳, 홍보 영상을 무료로 만들어 드려요", "rv.betaS": "가게·브랜드 홍보 쇼츠 1편을 무료로 제작해 드립니다. 대신 결과물과 한 줄 후기를 이 페이지에 소개하는 데 동의해 주세요.", "rv.b1": "세로 쇼츠 1편 (인스타·유튜브·틱톡용)", "rv.b2": "한글 자막 포함, 수정 1회", "rv.b3": "사람 얼굴·상표는 직접 가진 사진만 사용", "rv.apply": "무료 제작 신청하기", "rv.note": "신청이 5곳을 넘으면 다음 순서로 연락드려요. 후기 공개는 결과물을 보신 뒤 동의하실 때만 합니다.", "rv.mailSubj": "[무료 제작 신청] 첫 고객 홍보 영상", "rv.mailBody": "가게·브랜드 이름:\n업종:\n홍보하고 싶은 것 (메뉴·상품·이벤트):\n참고할 사진이나 링크 (선택):\n연락처:\n\n결과물이 마음에 들면 한 줄 후기와 결과물 공개에 동의합니다. (예/아니오)"});
+Object.assign(I18N.en,{"nav.more": "Pro tools", "home.moreTools": "More pro tools (image, video, audio, characters, canvas)", "rv.title": "Made by our customers"});
+Object.assign(I18N.ja,{"nav.more": "プロ向けツール", "home.moreTools": "プロ向けツールをもっと見る（画像・動画・音声・キャラクター・キャンバス）", "rv.title": "お客様の作品"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1279,6 +1285,7 @@ function route(){
   $('#title').textContent=t(ROUTES[r]);
   document.title=t(ROUTES[r])+' · Vibe Studio';
   $$('.nav a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#/'+r?'page':'false');});
+  navAdv(String(ls('vstudio.navAdv'))==='1'||!!$('#navAdv [aria-current="page"]'),false);
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
   ({'':viewHome,make:viewMake,originals:viewOriginals,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
@@ -1290,6 +1297,10 @@ $('#menuBtn').onclick=function(){$('#side').classList.toggle('open');};
 document.addEventListener('click',function(e){var s=$('#side');if(s.classList.contains('open')&&!s.contains(e.target)&&e.target!==$('#menuBtn'))s.classList.remove('open');});
 
 var handoff=null;
+// 전문가 도구 묶음 열기/닫기 (한 번 열면 기억)
+function navAdv(open,save){var g=$('#navAdv'),b=$('#navMore');if(!g||!b)return;g.hidden=!open;b.setAttribute('aria-expanded',String(open));
+  b.textContent=(open?'▾ ':'▸ ')+t('nav.more');if(save)ls('vstudio.navAdv',open?1:0);}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#navMore'))navAdv($('#navAdv').hidden,true);});
 function go(path,data){handoff=data||null;if(location.hash==='#/'+path)route();else location.hash='#/'+path;}
 
 // ── 작업 카드 ─────────────────────────────────────────
@@ -1709,14 +1720,15 @@ function viewHome(v){
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
     '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">'+t('home.make')+'</button></div>'+
     '<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
-    '<div class="showslot"></div><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div>'+
+    '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
   var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
   $('.show',root).before(gallery());
-  $('.tiles',root).before(solStrip());
+  var rv=reviewsBlock();if(rv)$('.show',root).before(rv);
+  $('.tools-more',root).before(solStrip());
   root.appendChild(bigFooter());
   var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'}}};
   var ta=$('textarea',root),note=$('.note',root),preset=null;
@@ -2512,6 +2524,20 @@ function solUnit(id,o){
 // ── 제작 맡기기: 우리가 직접 만들어 납품 (결제사 없이 계좌이체·세금계산서로 바로 매출)
 var DFY_MAIL='dev.janda@gmail.com';
 var DFY=[{id:'try',price:29000,ic:'🎯'},{id:'shop',price:99000,ic:'🏪'},{id:'toon',price:79000,ic:'💬'},{id:'senior',price:290000,ic:'👵',mo:1}];
+// 고객 후기: 실제로 받은 후기만 넣는다 (가게 이름·한 줄 후기·결과물 경로, 공개 동의 받은 것만)
+var REVIEWS=[];
+function reviewsBlock(){
+  if(!REVIEWS.length&&LANG!=='ko')return null;
+  var el=h('<section class="rv"></section>');
+  if(REVIEWS.length){el.appendChild(h('<div class="out-hd"><h2>'+t('rv.title')+'</h2></div>'));
+    var g=h('<div class="rv-grid"></div>');REVIEWS.forEach(function(r){g.appendChild(h('<figure class="panel rv-it">'+(r.vid?'<video muted loop playsinline preload="none" poster="'+r.vid+'.jpg" data-src="'+r.vid+'.mp4"></video>':'')+
+      '<blockquote>“'+esc(r.text)+'”</blockquote><figcaption>'+esc(r.who)+'</figcaption></figure>'));});el.appendChild(g);autoplayIn(el);}
+  if(LANG==='ko'){
+    var href='mailto:'+DFY_MAIL+'?subject='+encodeURIComponent(t('rv.mailSubj'))+'&body='+encodeURIComponent(t('rv.mailBody'));
+    el.appendChild(h('<div class="panel rv-beta"><span class="rv-badge">'+t('rv.badge')+'</span><h3>'+t('rv.betaT')+'</h3><p>'+t('rv.betaS')+'</p>'+
+      '<ul><li>'+t('rv.b1')+'</li><li>'+t('rv.b2')+'</li><li>'+t('rv.b3')+'</li></ul><a class="btn primary" href="'+href+'">'+t('rv.apply')+'</a><small>'+t('rv.note')+'</small></div>'));}
+  return el;
+}
 function dfyBlock(){
   var el=h('<section class="dfy"><div class="dfy-hd"><h3>'+t('dfy.title')+'</h3><span>'+t('dfy.sub')+'</span></div><div class="dfy-grid"></div><p class="small dfy-note">'+t('dfy.note')+'</p></section>');
   DFY.forEach(function(d){

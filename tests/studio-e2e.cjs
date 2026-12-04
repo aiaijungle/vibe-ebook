@@ -624,6 +624,14 @@ async function catalog() {
       await page.waitForSelector('.vtabs button[aria-pressed="true"]');
       assert.equal(await page.textContent('.vtabs button[aria-pressed="true"]'), '이미지 → 비디오');
     });
+    await step('first visit: pro tools folded, free-trial offer to collect real reviews', async () => {
+      await page.goto(URL0 + '#/'); await page.waitForSelector('.rv-beta');
+      assert.equal(await page.evaluate(() => document.getElementById('navAdv').hidden), true);
+      assert.equal(await page.evaluate(() => document.querySelector('.tools-more').open), false);
+      assert.match(await page.getAttribute('.rv-beta a', 'href'), /^mailto:.*subject=/);
+      await page.goto(URL0 + '#/video'); await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => document.getElementById('navAdv').hidden), false);
+    });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');
       assert.equal(await page.locator('.dfy-card').count(), 4);
