@@ -438,6 +438,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .sh-grid .kakao{background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700}
 .gal{margin:0 0 22px}.gal-tabs{margin:4px 0 12px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:stretch}.gal-it{margin:0;border-radius:12px;overflow:hidden;background:var(--panel-2);border:1px solid var(--border);display:flex;flex-direction:column}.gal-it img,.gal-it video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}.gal-it.fit img,.gal-it.fit video{object-fit:contain;background:#16213b}.gal-it figcaption{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}.gal-it figcaption b{font-size:14px}.gal-it figcaption span{font-size:12.5px;color:var(--muted);line-height:1.45}.gal-it figcaption{flex:1}.gal-it .btn{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:13px}
 .gal-it{position:relative}.gal-it.gal-hero{grid-column:1/-1}.gal-it.gal-hero video{aspect-ratio:16/9;max-height:440px;object-fit:contain;background:#0b0b0f}@media (max-width:640px){.gal-it.gal-hero video{aspect-ratio:4/5;max-height:none;object-fit:cover;object-position:50% 30%}}.gal-badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(4px)}.gal-it.gal-hero figcaption b{font-size:17px}
+.ex-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.ex-row>span{font-size:12.5px;color:var(--muted);margin-right:2px}.chip.ex{font-size:12.5px;padding:6px 10px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 </style>
 </head>
 <body>
@@ -899,6 +900,12 @@ Object.assign(I18N.ja,{"gal.h1": "実写シネマ：雪山の上のドラゴン"
 Object.assign(I18N.ko,{"gal.h1": "제품 소개 영상: 운동화 리뷰", "gal.h1d": "사람이 직접 들고 보여주는 실사 홍보 영상. 촬영·모델 없이 문장 한 줄로.", "gal.h2": "카페 홍보 영상", "gal.h2d": "커피를 들고 가게를 소개하는 실사 진행자 영상. 매장 인스타·쇼츠용."});
 Object.assign(I18N.en,{"gal.h1": "Product video: sneaker review", "gal.h1d": "A realistic presenter shows your product. No shoot, no model, one sentence.", "gal.h2": "Cafe promo video", "gal.h2d": "A realistic host with a coffee introduces your shop. For Instagram and Shorts."});
 Object.assign(I18N.ja,{"gal.h1": "商品紹介動画：スニーカーレビュー", "gal.h1d": "人が手に取って見せる実写風の宣伝動画。撮影もモデルも不要、一文で。", "gal.h2": "カフェPR動画", "gal.h2d": "コーヒーを手にお店を紹介する実写風の司会者動画。インスタ・ショート向け。"});
+Object.assign(I18N.ko,{"ex.lbl": "한 문장 예시", "ex.list": "운동화를 손에 들고 소개하는 10초 세로 광고|카페 딸기라떼 신메뉴, 크림이 흘러내리는 클로즈업|우리 가게 고양이 캐릭터가 오늘의 할인을 알려 주는 4컷 만화|어르신용 아침 스트레칭 3가지, 큰 글씨 강의 영상|비 오는 도심 야경을 달리는 스포츠카, 영화 같은 15초 영상"});
+Object.assign(I18N.en,{"ex.lbl": "Try a sentence", "ex.list": "10-second vertical ad of a person showing white sneakers|Strawberry latte close-up with cream dripping down the glass|4-panel comic: our shop cat announces today's sale|3 morning stretches for seniors, big-text lecture video|Sports car racing through a rainy city at night, cinematic 15s"});
+Object.assign(I18N.ja,{"ex.lbl": "一文の例", "ex.list": "白いスニーカーを手に紹介する10秒の縦型広告|いちごラテの新メニュー、クリームが流れるクローズアップ|お店の猫キャラが今日のセールを知らせる4コマ|シニア向け朝のストレッチ3つ、大きな文字の講義動画|雨の夜の街を走るスポーツカー、映画のような15秒"});
+Object.assign(I18N.ko,{"gal.d1": "20초 사용법: 한 문장이면 끝", "gal.d1d": "실제 화면으로 보는 사용 순서. 한 문장 입력 → 만들기 → 광고 영상 완성."});
+Object.assign(I18N.en,{"gal.d1": "20-second walkthrough", "gal.d1d": "The real screen: type one sentence, tap Make, get an ad video."});
+Object.assign(I18N.ja,{"gal.d1": "20秒でわかる使い方", "gal.d1d": "実際の画面で：一文を入力→作る→広告動画が完成。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1637,12 +1644,13 @@ function showcase(){
 // 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
 var GAL=[
   {tab:'shorts',vid:'showcase/hf_duo',hero:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'originals/broll/product-perfume',n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/demo-ko',n:'gal.d1',d:'gal.d1d',href:'#/make/shorts'},
   {tab:'comic',img:'showcase/make/comic-am230.jpg',n:'gal.c1',d:'gal.c1d',rc:'am230'},
   {tab:'comic',img:'originals/style/webtoon.jpg',n:'gal.c2',d:'gal.c2d',href:'#/make/comic'},
   {tab:'comic',img:'originals/style/manga.jpg',n:'gal.c3',d:'gal.c3d',href:'#/make/comic'},
   {tab:'comic',img:'originals/style/manhwa.jpg',n:'gal.c4',d:'gal.c4d',href:'#/make/comic'},
-  {tab:'shorts',vid:'originals/broll/product-perfume',n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/arch-waterfall',n:'gal.a2',d:'gal.a2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/mascot-hello',n:'gal.a3',d:'gal.a3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/tech-ai-burst',n:'gal.a4',d:'gal.a4d',href:'#/make/shorts'},
@@ -1665,6 +1673,24 @@ function gallery(){
   autoplayIn(el);
   return el;
 }
+// 한 문장 예시: 비어 있는 입력칸에 예시 문장이 타자 치듯 써진다. 누르면 그 문장이 들어간다
+function typeExamples(ta,row){
+  var ex=(t('ex.list')||'').split('|').filter(Boolean),i=0,n=0,del=false,timer=null;
+  var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,base=ta.placeholder;
+  ex.slice(0,3).forEach(function(x){var b=h('<button type="button" class="chip ex">'+esc(x)+'</button>');
+    b.onclick=function(){ta.value=x;ta.dispatchEvent(new Event('input'));ta.focus();};row.appendChild(b);});
+  if(calm||!ex.length)return;
+  function tick(){
+    if(!document.body.contains(ta))return;
+    if(ta.value||document.activeElement===ta){ta.placeholder=base;timer=setTimeout(tick,1200);return;}
+    var w=ex[i];n+=del?-2:1;
+    if(n>=w.length+12){del=true;}
+    if(del&&n<=0){del=false;n=0;i=(i+1)%ex.length;}
+    ta.placeholder=w.slice(0,Math.max(0,Math.min(n,w.length)))+(n<w.length&&!del?'▍':'');
+    timer=setTimeout(tick,del?18:55);
+  }
+  timer=setTimeout(tick,600);
+}
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
@@ -1672,7 +1698,7 @@ function viewHome(v){
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
     '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">'+t('home.make')+'</button></div>'+
-    '<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
+    '<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
@@ -1683,6 +1709,7 @@ function viewHome(v){
   root.appendChild(bigFooter());
   var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'}}};
   var ta=$('textarea',root),note=$('.note',root),preset=null;
+  typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
     {id:'ad',kind:'image',model:'seedream',extra:{aspect:'1:1'},n:{ko:['제품 광고 컷','깔끔한 스튜디오 광고 사진'],en:['Product ad shot','Clean studio product photo'],ja:['商品広告カット','清潔なスタジオ広告写真']},
