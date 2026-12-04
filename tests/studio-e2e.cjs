@@ -90,6 +90,7 @@ async function catalog() {
       return J({ error: 'unmocked ' + p }, 500);
     });
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
+    if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
     if (opts.login !== false) page.addInitScript(() => localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.c' } })));
     return st;
   }
@@ -584,7 +585,7 @@ async function catalog() {
       await gp.goto(URL0 + '#/'); await gp.waitForTimeout(300); assert.equal(await gp.locator('.g-cta').count(), 0, 'no banner once signed in');
     });
     await gp.close();
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st = mock(page, { admin: true });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st = mock(page, { admin: true, celebrate: true });
     await step('ads: settings can turn email news on, recording the time', async () => {
       await page.goto(URL0 + '#/settings'); await page.waitForSelector('#mktSet');
       await page.check('#mktSet'); await page.waitForFunction(() => /2026/.test(document.querySelector('.mktwhen').textContent));
@@ -611,11 +612,11 @@ async function catalog() {
       await page.click('#shareClose');
       await page.reload(); await page.waitForTimeout(800); assert.equal(await page.locator('.celebrate').count(), 0, 'only once');
     });
-    await step('home gallery: comics, senior lectures, shorts, anime; tabs filter; recipe button opens a project', async () => {
+    await step('home gallery: comics, shorts, anime; tabs filter; recipe button opens a project', async () => {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.gal-it');
-      assert.equal(await page.locator('.gal-it').count(), 12);
-      await page.click('.gal-tabs [data-tab="senior"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 3);
-      await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/lecture\//);
+      assert.equal(await page.locator('.gal-it').count(), 9);
+      await page.click('.gal-tabs [data-tab="comic"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 4);
+      await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/comic\//);
     });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');

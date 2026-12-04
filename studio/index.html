@@ -433,6 +433,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .mk-dice{margin-top:6px;font-size:13px}.mk-rc .free{font-style:normal;font-size:11px;font-weight:600;color:var(--ok);margin-left:4px;padding:1px 6px;border-radius:999px;border:1px solid currentColor}
 .g-cta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:16px 18px;border-radius:var(--radius);background:linear-gradient(120deg,rgba(255,61,129,.18),rgba(139,92,246,.16) 55%,rgba(255,122,61,.14));border:1px solid rgba(255,255,255,.1)}.g-cta div{display:flex;flex-direction:column;gap:4px;min-width:0}.g-cta b{font-size:17px}.g-cta span{font-size:13.5px;color:var(--muted)}.g-cta small{font-size:12px;color:var(--quiet)}.g-cta .go{width:auto;padding:12px 22px}.brand-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.brand-prev{width:120px;height:80px;border-radius:10px;border:1px dashed var(--border-2);display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(rgba(255,255,255,.06) 0 25%,transparent 0 50%) 0 0/16px 16px}.brand-prev img{max-width:100%;max-height:100%;object-fit:contain}.brand-prev span{font-size:12px;color:var(--quiet)}.brand-acts{display:flex;gap:8px;flex-wrap:wrap}.brand-acts label{cursor:pointer}.today.mkt{margin-top:2px}.adm-mkt table{width:100%}.adm-mkt th{text-align:left;font-size:12px;color:var(--quiet)}.mktline{display:flex;gap:10px;align-items:center}
 .dfy{margin:4px 0 18px}.dfy-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.dfy-hd h3{margin:0;font-size:15px}.dfy-hd span{font-size:13px;color:var(--muted)}.dfy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.dfy-card{display:flex;flex-direction:column;gap:6px;padding:16px}.dfy-card b{font-size:15px}.dfy-card>span{font-size:13px;color:var(--muted);flex:1}.dfy-card strong{font-size:19px}.dfy-card small{font-size:12px;color:var(--quiet)}.dfy-card .btn{margin-top:6px;text-align:center}.dfy-note{color:var(--quiet);margin:8px 0 0}
+@media(max-width:860px){.celebrate{bottom:96px!important}}
 .celebrate{position:fixed;right:16px;bottom:16px;z-index:60;max-width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--panel,#16171d);border:1px solid rgba(255,122,61,.5);box-shadow:0 10px 30px rgba(0,0,0,.4)}.celebrate span{font-size:13px;color:var(--muted)}.celebrate div{display:flex;gap:8px;justify-content:flex-end}.celebrate .x{width:auto;padding:8px 12px}
 .sh-grid .kakao{background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700}
 .gal{margin:0 0 22px}.gal-tabs{margin:4px 0 12px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:stretch}.gal-it{margin:0;border-radius:12px;overflow:hidden;background:var(--panel-2);border:1px solid var(--border);display:flex;flex-direction:column}.gal-it img,.gal-it video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}.gal-it.fit img,.gal-it.fit video{object-fit:contain;background:#16213b}.gal-it figcaption{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}.gal-it figcaption b{font-size:14px}.gal-it figcaption span{font-size:12.5px;color:var(--muted);line-height:1.45}.gal-it figcaption{flex:1}.gal-it .btn{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:13px}
@@ -1627,16 +1628,13 @@ var GAL=[
   {tab:'comic',img:'originals/style/webtoon.jpg',n:'gal.c2',d:'gal.c2d',href:'#/make/comic'},
   {tab:'comic',img:'originals/style/manga.jpg',n:'gal.c3',d:'gal.c3d',href:'#/make/comic'},
   {tab:'comic',img:'originals/style/manhwa.jpg',n:'gal.c4',d:'gal.c4d',href:'#/make/comic'},
-  {tab:'senior',fit:1,vid:'showcase/make/lec-water',n:'gal.s1',d:'gal.s1d',rc:'water'},
-  {tab:'senior',fit:1,vid:'showcase/make/lec-ai101',n:'gal.s2',d:'gal.s2d',rc:'ai101'},
-  {tab:'senior',fit:1,vid:'showcase/make/lec-sky',n:'gal.s3',d:'gal.s3d',rc:'sky'},
   {tab:'shorts',vid:'originals/broll/product-perfume',n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/arch-waterfall',n:'gal.a2',d:'gal.a2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/mascot-hello',n:'gal.a3',d:'gal.a3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/tech-ai-burst',n:'gal.a4',d:'gal.a4d',href:'#/make/shorts'},
   {tab:'anime',vid:'originals/anime-230am',n:'gal.m1',d:'gal.m1d',href:'#/originals'}];
 function gallery(){
-  var tabs=['all','comic','senior','shorts','anime'];
+  var tabs=['all','comic','shorts','anime'];
   var el=h('<section class="gal"><div class="out-hd"><h2>'+t('gal.title')+'</h2><span class="sp"></span><a class="btn ghost" href="#/make">'+t('gal.all')+'</a></div>'+
     '<div class="chips gal-tabs" role="group" aria-label="'+esc(t('gal.title'))+'"></div><div class="gal-grid"></div></section>');
   tabs.forEach(function(k){var c=h('<button type="button" class="chip'+(k==='all'?' on':'')+'" data-tab="'+k+'">'+t('gal.t.'+k)+'</button>');
