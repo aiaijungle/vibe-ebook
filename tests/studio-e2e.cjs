@@ -265,7 +265,7 @@ async function catalog() {
   });
   await step('canvas: add from tray and drag', async () => {
     await page.goto(URL0 + '#/canvas'); await page.waitForSelector('.tray button');
-    await page.click('.tray button'); await page.waitForSelector('.node');
+    await page.click('.tray button'); await page.waitForSelector('.node'); await page.evaluate(() => window.scrollTo(0, 0));
     const hd = await page.locator('.node .handle').boundingBox();
     await page.mouse.move(hd.x + 20, hd.y + 8); await page.mouse.down(); await page.mouse.move(hd.x + 220, hd.y + 108, { steps: 5 }); await page.mouse.up();
     const b = await page.evaluate(() => JSON.parse(localStorage.getItem('vstudio.board.u1')).nodes[0]);
@@ -686,15 +686,32 @@ async function catalog() {
     await g.close();
   }
 
+  // 이벤트·가게 영상 마법사
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(page);
+    await step('event: home banner opens the challenge; shop wizard opens the video maker with a vertical promo prompt', async () => {
+      await page.goto(URL0 + '#/'); await page.waitForSelector('.ev-banner'); await page.click('.ev-banner');
+      await page.waitForSelector('.shopwiz'); assert(/#협찬/.test(await page.textContent('.ev-tags')));
+      assert(/^mailto:/.test(await page.getAttribute('[data-a="apply"]', 'href')));
+      await page.fill('#swName', '골목빵집'); await page.click('.sw-type [data-v="bakery"]'); await page.fill('#swMenu', 'salt bread');
+      await page.click('.sw-go [data-a="t2v"]'); await page.waitForURL(/#\/video/); await page.waitForSelector('#f_prompt');
+      const pr = await page.inputValue('#f_prompt'); assert(/bakery/.test(pr) && /salt bread/.test(pr) && /no on-screen text/.test(pr), pr);
+      assert(/✦ \d/.test(await page.textContent('.go .gl')), 'cost on the generate button');
+      await page.goto(URL0 + '#/gift'); await page.click('.gift-k[data-k="owner"]'); await page.waitForSelector('#gTo');
+      assert.equal(await page.inputValue('#gTo'), '골목빵집');
+    });
+    await page.close();
+  }
+
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 'event', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     const wide = w <= 390 ? '' : await mp.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(-4).map((e) => e.tagName + '.' + e.className).join(' | '));
     assert(w <= 390, lang + ' ' + r + ' overflows: ' + w + ' ' + wide);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 16 routes × 5 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 17 routes × 5 languages');
   for (const [lang, title, nav, opt] of [['zh', '你想做什么？', '积分', '简体中文'], ['es', '¿Qué quieres crear?', 'Créditos', 'Español']]) {
     await mp.goto(URL0 + '?lang=' + lang + '#/'); await mp.waitForSelector('.hero h2');
     assert.equal(await mp.textContent('.hero h2'), title);
