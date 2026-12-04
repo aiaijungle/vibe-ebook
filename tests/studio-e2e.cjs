@@ -69,6 +69,11 @@ async function catalog() {
         if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
+      if (p === '/rest/v1/rpc/studio_my_ref') return J({ code: 'abc1234', joined: 0, paid: 0, earned: 0, pct: 15, cap: 10, bonus: 10 });
+      if (p === '/rest/v1/rpc/studio_gift_create') { st.giftCreate = body; if (body.p_credits > 0 && !opts.paid) return J({ ok: false, reason: 'need_purchase' }); st.credits -= body.p_credits; return J({ ok: true, code: 'g1a2b3c4d5', balance: st.credits }); }
+      if (p === '/rest/v1/rpc/studio_gift_mine') return J(st.giftCreate ? [{ code: 'g1a2b3c4d5', kind: st.giftCreate.p_kind, credits: st.giftCreate.p_credits, to: st.giftCreate.p_to, redeemed: false, canceled: false }] : []);
+      if (p === '/rest/v1/rpc/studio_gift_get') return J(body.p_code === 'g1a2b3c4d5' ? { ok: true, kind: 'owner', credits: 20, to: '골목카페 사장님', from: '단골 지훈', message: '사장님 선물이에요', media_url: 'http://127.0.0.1:8000/tests/none.mp4', media_type: 'video', redeemed: !!st.redeemed, expired: false, mine: false } : { ok: false, reason: 'not_found' });
+      if (p === '/rest/v1/rpc/studio_gift_redeem') { st.redeemed = body.p_code; st.credits += 20; return J({ ok: true, credits: 20, balance: st.credits, ref_bonus: 10 }); }
       if (p === '/rest/v1/rpc/studio_set_marketing') { st.mkt = body; return J({ on: body.p_on, at: '2026-12-03T01:02:03Z' }); }
       if (p === '/rest/v1/rpc/studio_set_source') { st.src = body; return r.fulfill({ status: 204, body: '' }); }
       if (p === '/rest/v1/rpc/studio_admin_sources') return J([{ source: 'instagram', campaign: 'dec', signups: 5, paying: 1 }]);
@@ -648,15 +653,48 @@ async function catalog() {
     await page.close();
   }
 
+  // 선물하기
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st = mock(page);
+    st.jobs.push({ id: 'job-v1', kind: 'video', model: 'seedance-fast', input: { prompt: 'cafe' }, status: 'COMPLETED', cost: 8, output: { type: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4' }, created_at: new Date().toISOString() });
+    await step('gift: owner gets a promo video link; credit gifts need a past purchase', async () => {
+      await page.goto(URL0 + '#/jobs'); await page.waitForSelector('[data-a="gift"]'); await page.click('[data-a="gift"]');
+      await page.waitForSelector('.gp[aria-pressed="true"]');
+      assert.equal(await page.getAttribute('.gift-k[data-k="owner"]', 'aria-pressed'), 'true');
+      await page.fill('#gTo', '골목카페 사장님'); await page.click('.gift-go');
+      await page.waitForSelector('.gift-done:not([hidden]) input');
+      assert(/#\/gift\/g1a2b3c4d5$/.test(await page.inputValue('.gift-done input')));
+      assert.equal(st.giftCreate.p_kind, 'owner'); assert.equal(st.giftCreate.p_job, 'job-v1'); assert.equal(st.giftCreate.p_credits, 0);
+      await page.waitForSelector('.gift-list li');
+      await page.click('.gift-k[data-k="friend"]'); await page.click('.gift-go');
+      await page.waitForFunction(() => /충전한 회원만/.test(document.querySelector('.gift-note').textContent));
+    });
+    await page.close();
+    const g = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gs = mock(g, { login: false });
+    await step('gift: a guest opens the link, sees the video and claims it after signing up', async () => {
+      await g.goto(URL0 + '#/gift/g1a2b3c4d5'); await g.waitForSelector('.gift-card');
+      assert(/골목카페 사장님/.test(await g.textContent('.gift-letter'))); assert(await g.isVisible('.gift-media video'));
+      assert(/\+20/.test(await g.textContent('.gift-amount')));
+      await g.click('.gift-take'); assert(await g.isVisible('#loginModal'));
+      await g.fill('#loginEmail', 'n@b.c'); await g.click('#loginForm button[type=submit]');
+      await g.waitForSelector('#loginCode'); await g.fill('#loginCode', '123456');
+      await g.click('#loginForm button[type=submit]'); await g.waitForFunction(() => /선물/.test(document.body.innerText) && !document.querySelector('#loginModal:not([hidden])'));
+      await g.waitForFunction(() => document.querySelector('.gift-acts') && /이미 받은/.test(document.querySelector('.gift-acts').textContent));
+      assert.equal(gs.redeemed, 'g1a2b3c4d5');
+      const bad = await browser.newPage(); mock(bad, { login: false }); await bad.goto(URL0 + '#/gift/zzzzzzzz'); await bad.waitForFunction(() => /찾을 수 없/.test(document.body.innerText)); await bad.close();
+    });
+    await g.close();
+  }
+
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'gift', 'gift/g1a2b3c4d5', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     const wide = w <= 390 ? '' : await mp.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(-4).map((e) => e.tagName + '.' + e.className).join(' | '));
     assert(w <= 390, lang + ' ' + r + ' overflows: ' + w + ' ' + wide);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 14 routes × 5 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 16 routes × 5 languages');
   for (const [lang, title, nav, opt] of [['zh', '你想做什么？', '积分', '简体中文'], ['es', '¿Qué quieres crear?', 'Créditos', 'Español']]) {
     await mp.goto(URL0 + '?lang=' + lang + '#/'); await mp.waitForSelector('.hero h2');
     assert.equal(await mp.textContent('.hero h2'), title);
