@@ -881,6 +881,18 @@ async function catalog() {
     await fp.waitForFunction(() => /5개 있어요/.test(document.querySelector('.hp-note').innerText));
     await fp.close();
   });
+  await step('help menu shows a dot when a ticket has a new answer, and clears it after opening help', async () => {
+    const bp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const bs = mock(bp, {});
+    bs.tickets = [{ id: '11111111-2222-3333-4444-555555555555', no: 9, status: 'waiting_user', subject: '문의', helpful: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      studio_ticket_messages: [{ id: 1, author: 'user', body: '문의', created_at: new Date().toISOString() }, { id: 2, author: 'agent', body: '확인했어요', created_at: new Date().toISOString() }] }];
+    await bp.goto(URL0 + '#/jobs'); await bp.waitForSelector('.nav a[href="#/help"].has-new');
+    await bp.click('.nav a[href="#/help"]'); await bp.waitForSelector('.hp-t');
+    assert.equal(await bp.$('.nav a[href="#/help"].has-new'), null, 'dot clears on the help page');
+    await bp.goto(URL0 + '#/jobs'); await bp.reload(); await bp.waitForSelector('.job, .empty, main');
+    await bp.waitForTimeout(400);
+    assert.equal(await bp.$('.nav a[href="#/help"].has-new'), null, 'stays cleared after reload (already seen)');
+    await bp.close();
+  });
   await step('no script injection from job, character, key, gift, admin or typed text', async () => {
     const xp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const xs = mock(xp, { xss: true, admin: true, credits: 500 });
     for (const r of ['', 'jobs', 'image', 'video', 'characters', 'canvas', 'connect', 'settings', 'credits', 'admin', 'gift/g1a2b3c4d5', 'gift', 'help']) {

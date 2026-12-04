@@ -46,13 +46,13 @@ p,li{color:#d8d5cf;font-size:15px}
 // 운영자 정보: 사업자 정보가 정해지면 여기만 고치면 된다
 // 상호·대표·문의는 전자책 판매 페이지(practical-bible.html)에 공개된 정보와 같다
 var OPERATOR={name:'잔다 (JANDA)',rep:'김화현',bizNo:'592-55-00270',mailOrderNo:'2022-부산부산진-773호',address:'부산광역시 부산진구 중앙대로 922, 부산콘텐츠비즈타운 407호',email:'dev.janda@gmail.com',phone:'1833-4157 (평일 10:00–18:00)'};
-var UPDATED='2026-12-02';
+var UPDATED='2026-12-04';
 var T={
 ko:{back:'← 스튜디오로',updated:'시행일 '+UPDATED,todo:'운영자 확인 후 기재 예정',nav:{terms:'이용약관',privacy:'개인정보처리방침',refund:'환불 정책'},
   op:{title:'사업자 정보',name:'상호',rep:'대표자',bizNo:'사업자등록번호',mailOrderNo:'통신판매업 신고번호',address:'주소',email:'이메일',phone:'전화'},
   terms:[['제1조 (목적)','이 약관은 레마(이하 "서비스")가 제공하는 AI 이미지·영상·오디오 생성 서비스의 이용 조건과 절차, 회사와 이용자의 권리·의무를 정합니다.'],
     ['제2조 (계정)','이용자는 이메일 또는 소셜 계정으로 가입합니다. 계정과 API 키를 안전하게 관리할 책임은 이용자에게 있으며, 키가 유출되면 즉시 설정 화면에서 폐기해야 합니다.'],
-    ['제3조 (크레딧)','서비스는 크레딧으로 이용합니다. 가입 시 무료 크레딧이 지급될 수 있습니다. 유료 크레딧은 구매일로부터 1년간 유효하며, 무료 크레딧은 예고 후 회수될 수 있습니다. 크레딧은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.'],
+    ['제3조 (크레딧)','서비스는 크레딧으로 이용합니다. 가입 시 무료 크레딧이 지급될 수 있습니다. 유료 크레딧은 구매일로부터 1년간 유효하며, 무료 크레딧은 예고 후 회수될 수 있습니다. 크레딧은 현금으로 바꿀 수 없으며, 서비스가 제공하는 선물 기능으로만 다른 사람에게 보낼 수 있습니다. 선물로 보낸 크레딧은 받은 사람이 받기 전까지 취소할 수 있고, 받은 뒤에는 되돌릴 수 없습니다.'],
     ['제4조 (생성과 실패)','생성 요청 시 크레딧이 먼저 차감됩니다. 모델이 결과를 만들지 못하면 차감된 크레딧은 자동으로 되돌려집니다. 결과의 품질이나 특정 결과를 보장하지는 않습니다.'],
     ['제5조 (결과물의 권리)','이용자가 만든 결과물의 권리는 관계 법령과 각 AI 모델 제공사의 정책이 허용하는 범위에서 이용자에게 있습니다. 서비스는 결과물을 서비스 제공과 장애 대응 목적 외로 쓰지 않습니다.'],
     ['제6조 (금지 행위)','다음은 금지됩니다: 타인의 초상·목소리·저작물을 동의 없이 쓰는 행위, 실존 인물을 사칭하거나 오인하게 하는 콘텐츠, 아동을 성적으로 다루는 콘텐츠, 불법·혐오·폭력을 조장하는 콘텐츠, 서비스를 자동화 수단으로 과도하게 호출해 장애를 일으키는 행위. 위반 시 이용이 제한되고 남은 크레딧은 환불되지 않을 수 있습니다.'],
@@ -80,7 +80,7 @@ en:{back:'← Back to studio',updated:'Effective '+UPDATED,todo:'To be provided 
   op:{title:'Operator',name:'Company',rep:'Representative',bizNo:'Business registration no.',mailOrderNo:'Mail-order business no.',address:'Address',email:'Email',phone:'Phone'},
   terms:[['1. Purpose','These terms govern your use of Rhema (the "Service"), an AI image, video and audio generation service.'],
     ['2. Accounts','You sign up with email or a social account. You are responsible for keeping your account and API keys safe; revoke a leaked key immediately in Settings.'],
-    ['3. Credits','The Service runs on credits. Free credits may be granted at sign-up. Paid credits are valid for one year from purchase; free credits may be withdrawn with notice. Credits cannot be exchanged for cash or transferred.'],
+    ['3. Credits','The Service runs on credits. Free credits may be granted at sign-up. Paid credits are valid for one year from purchase; free credits may be withdrawn with notice. Credits cannot be exchanged for cash. They can be given to another person only through the Service’s gift feature; a gift can be canceled until it is redeemed and cannot be reversed afterwards.'],
     ['4. Generation and failures','Credits are charged when you start a job. If the model fails to produce a result, the credits are returned automatically. We do not guarantee quality or any specific result.'],
     ['5. Rights to outputs','To the extent permitted by law and by each model provider\'s policy, you own what you create. We use outputs only to provide the Service and handle incidents.'],
     ['6. Prohibited use','You may not: use another person\'s likeness, voice or work without consent; impersonate real people or create misleading content about them; create sexual content involving minors; create illegal, hateful or violent content; or overload the Service with automated calls. Violations may lead to suspension without refund of remaining credits.'],
@@ -108,7 +108,7 @@ ja:{back:'← スタジオへ戻る',updated:'施行日 '+UPDATED,todo:'運営�
   op:{title:'運営者情報（特定商取引法に基づく表記）',name:'事業者名',rep:'代表者',bizNo:'事業者登録番号',mailOrderNo:'通信販売業届出番号',address:'所在地',email:'メール',phone:'電話'},
   terms:[['第1条（目的）','本規約は、Rhema（以下「本サービス」）が提供するAI画像・動画・音声生成サービスの利用条件を定めます。'],
     ['第2条（アカウント）','メールまたはソーシャルアカウントで登録します。アカウントとAPIキーの管理は利用者の責任であり、キーが漏えいした場合は設定画面で直ちに無効化してください。'],
-    ['第3条（クレジット）','本サービスはクレジットで利用します。登録時に無料クレジットが付与される場合があります。有料クレジットの有効期限は購入日から1年です。無料クレジットは予告のうえ回収される場合があります。クレジットの換金・譲渡はできません。'],
+    ['第3条（クレジット）','本サービスはクレジットで利用します。登録時に無料クレジットが付与される場合があります。有料クレジットの有効期限は購入日から1年です。無料クレジットは予告のうえ回収される場合があります。クレジットは換金できません。他の人へは本サービスのギフト機能でのみ送ることができます。ギフトは受け取られる前であれば取り消せますが、受け取り後は取り消せません。'],
     ['第4条（生成と失敗）','生成開始時にクレジットが差し引かれます。モデルが結果を生成できなかった場合、クレジットは自動で返却されます。品質や特定の結果は保証しません。'],
     ['第5条（生成物の権利）','法令および各モデル提供者のポリシーが許す範囲で、生成物の権利は利用者に帰属します。当社はサービス提供と障害対応以外の目的で生成物を利用しません。'],
     ['第6条（禁止事項）','他人の肖像・声・著作物の無断使用、実在人物へのなりすましや誤認させるコンテンツ、児童の性的コンテンツ、違法・差別・暴力を助長するコンテンツ、自動化による過度な呼び出しは禁止です。違反時は利用停止となり、残りのクレジットは返金されない場合があります。'],

@@ -3,6 +3,11 @@
 고칠 때는 여기서 고치고 다시 실행한다. 답은 약관(studio/legal.html)·가격(studio-pay)·실제 기능과 같아야 한다.
 escalate=True: AI가 안내는 하되 사람이 꼭 확인 (돈·계정·안전)."""
 import os
+import sys
+
+sys.dont_write_bytecode = True  # ops/ 에 __pycache__ 를 남기지 않는다
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kb_i18n import KB_I18N  # noqa: E402  (ja·zh·es)
 
 KB = [
     # slug, category, sort, escalate, keywords, ko(q, a), en(q, a)
@@ -95,7 +100,7 @@ KB = [
      ('사람과 이야기하고 싶어요',
       'AI 답이 도움이 안 됐다면 "도움이 안 됐어요"를 눌러 주세요. 바로 담당자에게 넘어가고, 영업일 기준 3일 안에 이 화면으로 답드려요. 돈·계정·안전에 관한 문의는 처음부터 담당자가 확인해요.'),
      ('I want to talk to a person',
-      'If the AI answer did not help, tap "Not helpful". It goes straight to a person, who will reply here within 3 business days. Questions about money, your account or safety are always checked by a person.')),
+      'If the AI answer did not help, tap "No (talk to a person)". It goes straight to a person, who will reply here within 3 business days. Questions about money, your account or safety are always checked by a person.')),
 ]
 
 
@@ -107,6 +112,13 @@ rows = []
 for slug, cat, sort, esc, kw, ko, en in KB:
     for lang, (qq, aa) in (('ko', ko), ('en', en)):
         rows.append("(%s,'%s','%s',%s,%s,%s,%s,%d)" % (q(slug), lang, cat, q(qq), q(aa), q(kw), 'true' if esc else 'false', sort))
+    tr = KB_I18N.get(slug, {})
+    assert set(tr) == {'ja', 'zh', 'es'}, slug + ' needs ja/zh/es'
+    for lang in ('ja', 'zh', 'es'):
+        qq, aa, kw2 = tr[lang]
+        assert '$kb$' not in qq + aa + kw2
+        rows.append("(%s,'%s','%s',%s,%s,%s,%s,%d)" % (q(slug), lang, cat, q(qq), q(aa), q(kw2 + ' ' + kw), 'true' if esc else 'false', sort))
+assert set(KB_I18N) == {r[0] for r in KB}, 'kb_i18n slugs must match KB'
 
 sql = ("-- 지식베이스 기본 글 (ops/support/kb_seed.py 로 만든다. 직접 고치지 말 것)\n"
        "insert into public.studio_kb (slug, lang, category, question, answer, keywords, escalate, sort) values\n" +

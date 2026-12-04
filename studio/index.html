@@ -554,6 +554,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .cx-int{background:rgba(255,170,40,.12)}
 .cx-reply textarea{width:100%}
 .cx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.nav a.has-new .ico{position:relative}.nav a.has-new .ico::after{content:'';position:absolute;top:-2px;right:0;width:7px;height:7px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px var(--bg)}
 </style>
 </head>
 <body>
@@ -1187,7 +1188,7 @@ function verifyCode(email,code){
     .then(function(r){return r.json().then(function(d){if(!r.ok||!d.access_token)throw new Error('code');return d;});})
     .then(function(d){saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(d.expires_in||3600),user:{id:d.user&&d.user.id,email:d.user&&d.user.email||email}});
       codeFor=null;$('#codeBox').hidden=true;$('#loginCode').value='';$('#loginModal').hidden=true;toast(t('login.done'));
-      return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();});},
+      return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();helpBadge();});},
       function(){$('#loginNote').textContent=t('login.badCode');});
 }
 $('#loginForm').onsubmit=function(e){
@@ -3329,6 +3330,16 @@ function hpMsg(m){
   var au=m.author==='user'||m.author==='ai'?m.author:'agent',who=t('hp.who.'+(au==='user'?'me':au));
   return '<div class="hp-m hp-'+au+'"><small>'+esc(who)+' · '+esc(ago(m.created_at))+'</small><p>'+esc(m.body)+'</p></div>';}
 function askAi(id){return fn('studio-support',{action:'answer',ticketId:id}).catch(function(){return null;});}
+// 문의에 새 답(AI·담당자)이 오면 메뉴 '도움말·문의'에 점. 도움말 화면을 열면 지운다
+function hpSeenKey(){return session&&session.user?'vstudio.hpSeen.'+session.user.id:null;}
+function helpBadge(){
+  var a=$('.nav a[href="#/help"]'),k=hpSeenKey();if(!a)return;
+  if(!k){a.classList.remove('has-new');return;}
+  rest('studio_tickets?select=updated_at&status=in.(ai_answered,waiting_user)&order=updated_at.desc&limit=1').then(function(r){
+    var at=r&&r[0]?new Date(r[0].updated_at).getTime():0;
+    a.classList.toggle('has-new',at>(Number(ls(k))||0)&&!/^#\/help/.test(location.hash));
+  }).catch(function(){});
+}
 function viewHelp(v){
   var hd=handoff||{};handoff=null;
   var root=h('<div class="helpv"><section class="hero hp-hero"><h2>'+t('hp.title')+'</h2><p>'+t('hp.sub')+'</p>'+
@@ -3370,6 +3381,7 @@ function viewHelp(v){
     var box=$('.hp-mine',root);
     rest('studio_tickets?select=id,no,status,subject,helpful,created_at,updated_at,studio_ticket_messages(id,author,body,created_at)&order=updated_at.desc&limit=20').then(function(list){
       list=list||[];
+      var sk=hpSeenKey();if(sk)ls(sk,Date.now());var na=$('.nav a[href="#/help"]');if(na)na.classList.remove('has-new');
       if(!list.length){box.innerHTML='';return;}
       box.innerHTML='<h3>'+t('hp.mine')+'</h3>';
       list.forEach(function(tk){
@@ -3466,7 +3478,7 @@ function viewAdmin(v){
 
 // ── 시작 ──────────────────────────────────────────────
 applyStatic();renderAuth();
-consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();if(session)resumePending();else maybeWelcome();});
+consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 })();

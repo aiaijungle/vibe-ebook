@@ -107,7 +107,7 @@ for bad in ('insert ', 'update ', 'delete ', 'drop ', 'alter ', 'truncate ', 'gr
 
 # 10) 공개 저장소: 운영 문서에 이메일·비밀키 모양이 없다
 for p in glob.glob(os.path.join(ROOT, 'ops/**/*'), recursive=True):
-    if os.path.isdir(p):
+    if os.path.isdir(p) or '__pycache__' in p:
         continue
     s = open(p, encoding='utf-8').read()
     rel = os.path.relpath(p, ROOT)
