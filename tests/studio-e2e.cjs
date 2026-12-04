@@ -624,7 +624,7 @@ async function catalog() {
       assert.equal(await page.locator('.gal-it:not([hidden])').count(), 6);
       await page.click('.gal-morebtn'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 11);
       assert.equal(await page.locator('.gal-morebtn').isVisible(), false);
-      assert.equal(await page.locator('.hero .feat li').count(), 5);
+      assert.equal(await page.locator('.hero .hfeat li').count(), 5);
       await page.click('.gal-tabs [data-tab="anime"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 1);
       // 힉스필드식: 샘플 카드 → 같은 설정이 채워진 생성 화면
       await page.click('.gal-tabs [data-tab="shorts"]'); await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/video/);
