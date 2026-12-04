@@ -435,6 +435,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .dfy{margin:4px 0 18px}.dfy-hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.dfy-hd h3{margin:0;font-size:15px}.dfy-hd span{font-size:13px;color:var(--muted)}.dfy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.dfy-card{display:flex;flex-direction:column;gap:6px;padding:16px}.dfy-card b{font-size:15px}.dfy-card>span{font-size:13px;color:var(--muted);flex:1}.dfy-card strong{font-size:19px}.dfy-card small{font-size:12px;color:var(--quiet)}.dfy-card .btn{margin-top:6px;text-align:center}.dfy-note{color:var(--quiet);margin:8px 0 0}
 .celebrate{position:fixed;right:16px;bottom:16px;z-index:60;max-width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--panel,#16171d);border:1px solid rgba(255,122,61,.5);box-shadow:0 10px 30px rgba(0,0,0,.4)}.celebrate span{font-size:13px;color:var(--muted)}.celebrate div{display:flex;gap:8px;justify-content:flex-end}.celebrate .x{width:auto;padding:8px 12px}
 .sh-grid .kakao{background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700}
+.gal{margin:0 0 22px}.gal-tabs{margin:4px 0 12px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:stretch}.gal-it{margin:0;border-radius:12px;overflow:hidden;background:var(--panel-2);border:1px solid var(--border);display:flex;flex-direction:column}.gal-it img,.gal-it video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}.gal-it.fit img,.gal-it.fit video{object-fit:contain;background:#16213b}.gal-it figcaption{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}.gal-it figcaption b{font-size:14px}.gal-it figcaption span{font-size:12.5px;color:var(--muted);line-height:1.45}.gal-it figcaption{flex:1}.gal-it .btn{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -884,6 +885,9 @@ Object.assign(I18N.ja,{"dfy.title": "바쁘면 맡기세요: 제작 대행", "df
 Object.assign(I18N.ko,{"sh.firstSub":"내 링크로 가입한 친구는 보너스 크레딧을, 나는 그 친구가 결제하면 크레딧을 받아요.","sh.kakao": "카카오톡", "sh.kakaoPaste": "링크를 복사했어요. 카톡 대화창에 붙여넣어 보내세요.", "sh.firstTitle": "첫 작품 완성! 🎉 친구에게 자랑해 보세요"});
 Object.assign(I18N.en,{"sh.firstSub":"Friends who join from your link get bonus credits, and you earn credits when they buy.","sh.kakao": "KakaoTalk", "sh.kakaoPaste": "Link copied. Paste it into a KakaoTalk chat.", "sh.firstTitle": "Your first creation is ready! 🎉 Show your friends"});
 Object.assign(I18N.ja,{"sh.firstSub":"リンクから登録した友だちはボーナス、その友だちが購入するとあなたにもクレジット。","sh.kakao": "カカオトーク", "sh.kakaoPaste": "リンクをコピーしました。トークに貼り付けて送ってください。", "sh.firstTitle": "はじめての作品が完成！🎉 友だちに見せましょう"});
+Object.assign(I18N.ko,{"gal.title": "이런 걸 만들 수 있어요", "gal.all": "만들기 전체 보기", "gal.t.all": "전체", "gal.t.comic": "만화", "gal.t.senior": "시니어 · 강의", "gal.t.shorts": "쇼츠 · 광고", "gal.t.anime": "애니", "gal.make": "이 레시피로 만들기", "gal.try": "만들어 보기", "gal.c1": "4컷 만화: 새벽 2:30", "gal.c1d": "한글 말풍선이 깨지지 않아요. 인스타 캐러셀·웹툰 세로형으로도 저장.", "gal.c2": "밝은 웹툰 화풍", "gal.c2d": "굵은 선·플랫 컬러. 가게·브랜드 인스타툰에 딱.", "gal.c3": "흑백 망가 화풍", "gal.c3d": "스크린톤·집중선으로 극적인 장면.", "gal.c4": "시네마틱 만화 화풍", "gal.c4d": "네온·영화 같은 구도의 웹툰 컷.", "gal.s1": "시니어 건강 상식: 아침 물 한 잔", "gal.s1d": "큰 글씨 · 천천히 읽는 목소리. 어르신 채널용 강의 영상 (화면 예시, 소리 없음)", "gal.s2": "3분 강의: 생성형 AI란?", "gal.s2d": "사내 교육·학원 강의를 슬라이드 영상으로 (화면 예시, 소리 없음)", "gal.s3": "과학 강의: 하늘은 왜 파랄까?", "gal.s3d": "아이와 함께 보는 과학 상식 강의 (화면 예시, 소리 없음)", "gal.a1": "제품 광고 쇼츠", "gal.a1d": "향수 스플래시처럼 상품을 돋보이게.", "gal.a2": "공간·건축 홍보", "gal.a2d": "시선을 붙잡는 초현실 건축 장면. 부동산·카페 인테리어 홍보에.", "gal.a3": "브랜드 마스코트", "gal.a3d": "우리 가게 캐릭터가 인사하는 짧은 영상.", "gal.a4": "서비스 소개 오프닝", "gal.a4d": "첫 3초에 시선을 잡는 오프닝.", "gal.m1": "오리지널 애니 단편: 새벽 2:30", "gal.m1d": "18초 애니메이션 단편. 극장판 화풍.", "gal.m2": "극장판 애니 화풍", "gal.m2d": "빛 번짐·디테일 배경의 감성 컷."});
+Object.assign(I18N.en,{"gal.title": "What you can make", "gal.all": "See everything", "gal.t.all": "All", "gal.t.comic": "Comics", "gal.t.senior": "Seniors · lectures", "gal.t.shorts": "Shorts · ads", "gal.t.anime": "Anime", "gal.make": "Make with this recipe", "gal.try": "Try it", "gal.c1": "4-panel comic: 2:30 a.m.", "gal.c1d": "Speech bubbles never break. Save as an Instagram carousel or vertical webtoon too.", "gal.c2": "Bright webtoon style", "gal.c2d": "Bold lines, flat colors. Great for brand comics.", "gal.c3": "B&W manga style", "gal.c3d": "Screentone and speed lines for drama.", "gal.c4": "Cinematic manhwa style", "gal.c4d": "Neon, film-like framing.", "gal.s1": "Senior health tip: a morning glass of water", "gal.s1d": "Big text and a slow, clear voice for senior channels (screen preview, no sound)", "gal.s2": "3-minute lecture: what is generative AI?", "gal.s2d": "Turn training and classes into slide videos (screen preview, no sound)", "gal.s3": "Science lecture: why is the sky blue?", "gal.s3d": "Science for kids and families (screen preview, no sound)", "gal.a1": "Product ad short", "gal.a1d": "Make products pop, like a perfume splash.", "gal.a2": "Space and architecture promo", "gal.a2d": "Eye-catching surreal architecture for real estate or cafe interiors.", "gal.a3": "Brand mascot", "gal.a3d": "Your mascot says hi in a short clip.", "gal.a4": "Service intro opener", "gal.a4d": "Grab attention in the first 3 seconds.", "gal.m1": "Original anime short: 2:30 a.m.", "gal.m1d": "An 18-second anime short in film style.", "gal.m2": "Anime film style", "gal.m2d": "Glow and detailed backgrounds."});
+Object.assign(I18N.ja,{"gal.title": "こんなものが作れます", "gal.all": "すべて見る", "gal.t.all": "すべて", "gal.t.comic": "マンガ", "gal.t.senior": "シニア・講義", "gal.t.shorts": "ショート・広告", "gal.t.anime": "アニメ", "gal.make": "このレシピで作る", "gal.try": "作ってみる", "gal.c1": "4コマ：午前2:30", "gal.c1d": "吹き出しの文字が崩れません。インスタのカルーセルや縦読みでも保存。", "gal.c2": "明るいウェブトゥーン", "gal.c2d": "太い線・フラットカラー。お店のインスタ漫画に。", "gal.c3": "白黒マンガ", "gal.c3d": "スクリーントーンと集中線でドラマチックに。", "gal.c4": "シネマ風マンファ", "gal.c4d": "ネオンと映画のような構図。", "gal.s1": "シニア向け健康知識：朝の一杯の水", "gal.s1d": "大きな文字とゆっくりした声。シニアチャンネル向け（画面例・音声なし）", "gal.s2": "3分講義：生成AIとは？", "gal.s2d": "社内研修や授業をスライド動画に（画面例・音声なし）", "gal.s3": "科学講義：空はなぜ青い？", "gal.s3d": "親子で見る科学の講義（画面例・音声なし）", "gal.a1": "商品広告ショート", "gal.a1d": "香水スプラッシュのように商品を引き立てる。", "gal.a2": "空間・建築のPR", "gal.a2d": "目を引く幻想的な建築シーン。不動産やカフェの内装PRに。", "gal.a3": "ブランドマスコット", "gal.a3d": "お店のキャラクターがあいさつ。", "gal.a4": "サービス紹介オープニング", "gal.a4d": "最初の3秒で目を引く。", "gal.m1": "オリジナルアニメ短編：午前2:30", "gal.m1d": "18秒のアニメ短編。劇場版風。", "gal.m2": "劇場版アニメ風", "gal.m2d": "光とディテールのある背景。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1616,6 +1620,37 @@ function showcase(){
   vs.forEach(function(x){io.observe(x);});
   return el;
 }
+// ── 홈: "이런 걸 만들 수 있어요" 갤러리 (만화 · 시니어·강의 · 쇼츠·광고 · 애니)
+// 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
+var GAL=[
+  {tab:'comic',img:'showcase/make/comic-am230.jpg',n:'gal.c1',d:'gal.c1d',rc:'am230'},
+  {tab:'comic',img:'originals/style/webtoon.jpg',n:'gal.c2',d:'gal.c2d',href:'#/make/comic'},
+  {tab:'comic',img:'originals/style/manga.jpg',n:'gal.c3',d:'gal.c3d',href:'#/make/comic'},
+  {tab:'comic',img:'originals/style/manhwa.jpg',n:'gal.c4',d:'gal.c4d',href:'#/make/comic'},
+  {tab:'senior',fit:1,vid:'showcase/make/lec-water',n:'gal.s1',d:'gal.s1d',rc:'water'},
+  {tab:'senior',fit:1,vid:'showcase/make/lec-ai101',n:'gal.s2',d:'gal.s2d',rc:'ai101'},
+  {tab:'senior',fit:1,vid:'showcase/make/lec-sky',n:'gal.s3',d:'gal.s3d',rc:'sky'},
+  {tab:'shorts',vid:'originals/broll/product-perfume',n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'originals/broll/arch-waterfall',n:'gal.a2',d:'gal.a2d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'originals/broll/mascot-hello',n:'gal.a3',d:'gal.a3d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'originals/broll/tech-ai-burst',n:'gal.a4',d:'gal.a4d',href:'#/make/shorts'},
+  {tab:'anime',vid:'originals/anime-230am',n:'gal.m1',d:'gal.m1d',href:'#/originals'}];
+function gallery(){
+  var tabs=['all','comic','senior','shorts','anime'];
+  var el=h('<section class="gal"><div class="out-hd"><h2>'+t('gal.title')+'</h2><span class="sp"></span><a class="btn ghost" href="#/make">'+t('gal.all')+'</a></div>'+
+    '<div class="chips gal-tabs" role="group" aria-label="'+esc(t('gal.title'))+'"></div><div class="gal-grid"></div></section>');
+  tabs.forEach(function(k){var c=h('<button type="button" class="chip'+(k==='all'?' on':'')+'" data-tab="'+k+'">'+t('gal.t.'+k)+'</button>');
+    c.onclick=function(){$$('.gal-tabs .chip',el).forEach(function(x){x.classList.toggle('on',x===c);x.setAttribute('aria-pressed',String(x===c));});
+      $$('.gal-it',el).forEach(function(x){x.hidden=k!=='all'&&x.dataset.tab!==k;});};
+    c.setAttribute('aria-pressed',String(k==='all'));$('.gal-tabs',el).appendChild(c);});
+  GAL.forEach(function(g){
+    var media=g.vid?'<video muted loop playsinline preload="none" poster="'+g.vid+'.jpg" data-src="'+g.vid+'.mp4"></video>':'<img loading="lazy" alt="" src="'+g.img+'">';
+    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+t(g.n)+'</b><span>'+t(g.d)+'</span><button type="button" class="btn">'+t(g.rc?'gal.make':'gal.try')+'</button></figcaption></figure>');
+    $('button',it).onclick=function(){if(g.rc){var rc=RECIPES.find(function(r){return r.id===g.rc;});if(rc){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;return;}}location.hash=g.href||'#/make';};
+    $('.gal-grid',el).appendChild(it);});
+  autoplayIn(el);
+  return el;
+}
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
@@ -1629,6 +1664,7 @@ function viewHome(v){
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
   $('.showslot',root).replaceWith(showcase());
+  $('.show',root).before(gallery());
   $('.tiles',root).before(solStrip());
   root.appendChild(bigFooter());
   var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'}}};

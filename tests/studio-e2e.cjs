@@ -611,6 +611,12 @@ async function catalog() {
       await page.click('#shareClose');
       await page.reload(); await page.waitForTimeout(800); assert.equal(await page.locator('.celebrate').count(), 0, 'only once');
     });
+    await step('home gallery: comics, senior lectures, shorts, anime; tabs filter; recipe button opens a project', async () => {
+      await page.goto(URL0 + '#/'); await page.waitForSelector('.gal-it');
+      assert.equal(await page.locator('.gal-it').count(), 12);
+      await page.click('.gal-tabs [data-tab="senior"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 3);
+      await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/lecture\//);
+    });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');
       assert.equal(await page.locator('.dfy-card').count(), 4);
