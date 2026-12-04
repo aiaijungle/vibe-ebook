@@ -1,4 +1,4 @@
-# 바이브 스튜디오
+# 레마
 
 `studio/index.html`: 이미지·영상·오디오·도구·캐릭터·캔버스·크레딧을 갖춘 AI 콘텐츠 스튜디오. 전체 범위와 진행 상태는 [WBS.md](WBS.md).
 `supabase/functions/studio`(생성), `supabase/functions/studio-pay`(PayPal 충전), `supabase/migrations/20261201000000_studio.sql`(DB).

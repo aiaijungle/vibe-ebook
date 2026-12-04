@@ -311,7 +311,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   });
   await t('API key + MCP: initialize, auth, tools', async () => {
     let r = await call('POST', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, null, null, '?mcp');
-    assert.equal(r.data.result.serverInfo.name, 'vibe-studio');
+    assert.equal(r.data.result.serverInfo.name, 'rhema');
     r = await call('POST', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, null, null, '?mcp');
     assert.equal(r.status, 401);
     const k = await call('POST', { action: 'apikey-create', name: 'Claude' });
@@ -478,7 +478,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     let r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(r.data.customId, 'user-1');
     assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '12.00');
-    assert.equal(state.lastPlan.name, 'Vibe Studio 700 credits / month');
+    assert.equal(state.lastPlan.name, 'Rhema 700 credits / month');
     assert.equal(state.hookBody.url, 'https://sb.test/functions/v1/studio-pay?webhook=paypal');
     r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(state.ppProducts, 1); assert.equal(state.ppPlans, 1); assert.equal(state.ppHooks, 1);
@@ -497,7 +497,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     let r = await call('POST', { action: 'paypal-sub-plan', planId: 'yearly-pro' });
     assert.equal(state.lastPlan.billing_cycles[0].frequency.interval_unit, 'YEAR');
     assert.equal(state.lastPlan.billing_cycles[0].pricing_scheme.fixed_price.value, '336.00');
-    assert.equal(state.lastPlan.name, 'Vibe Studio 21400 credits / year');
+    assert.equal(state.lastPlan.name, 'Rhema 21400 credits / year');
     state.ppPlanId = r.data.paypalPlanId;
     state.ppTx = [{ id: '7YR00000000000001', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '336.00', currency_code: 'USD' } } }];
     r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUBYEAR1' });

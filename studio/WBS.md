@@ -1,4 +1,4 @@
-# 바이브 스튜디오 WBS
+# 레마 WBS
 
 목표: 지크(ZCRE)와 같은 범위의 AI 콘텐츠 스튜디오를 만든다. 마케터가 이미지·영상·오디오를 한곳에서 만들고 크레딧으로 결제하는 서비스다.
 기준일: 2026-12-01. 지크의 이름·로고·문구는 쓰지 않고 기능 범위만 맞춘다.
@@ -238,7 +238,7 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 2. **로그인 돌아올 주소**: Authentication → URL Configuration → Redirect URLs 에 `https://aiaijungle.github.io/vibe-ebook/studio/**` 추가.
 3. **구글 로그인** (화면 코드는 완료: Supabase에서 켜지는 순간 버튼이 자동으로 보인다)
    1. Google Cloud 콘솔 https://console.cloud.google.com/apis/credentials → 프로젝트 만들기(또는 선택)
-   2. OAuth 동의 화면 → 외부(External) → 앱 이름 "Vibe Studio", 지원 이메일 입력 → 범위는 기본(email·profile·openid)만 → 게시(프로덕션)
+   2. OAuth 동의 화면 → 외부(External) → 앱 이름 "Rhema", 지원 이메일 입력 → 범위는 기본(email·profile·openid)만 → 게시(프로덕션)
    3. 사용자 인증 정보 → OAuth 클라이언트 ID 만들기 → 웹 애플리케이션
       - 승인된 자바스크립트 원본: `https://aiaijungle.github.io`
       - 승인된 리디렉션 URI: `https://hzobwciaqtbfaxxvcots.supabase.co/auth/v1/callback`
@@ -277,7 +277,7 @@ Postgres: studio_profiles · studio_ledger · studio_jobs · studio_characters �
 | 17.9 | 내 프로젝트 저장(브라우저, 최근 30개) | ✅ |
 | 17.10 | 다음: 오리지널 샘플 결과물 제작(FAL_KEY 필요), 자막 입힌 영상, 프로젝트 서버 저장, 동화책·썸네일 메이커 | ⏳ |
 
-## 18. 바이브 오리지널 (#/originals)
+## 18. 레마 오리지널 (#/originals)
 
 | # | 항목 | 상태 |
 |---|---|---|

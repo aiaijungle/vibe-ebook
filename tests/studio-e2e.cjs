@@ -310,7 +310,7 @@ async function catalog() {
     await page.waitForSelector('.keyrow:has-text("Claude Desktop")');
     const urls = await page.locator('.cn-body code').allTextContents();
     assert(urls.includes('https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/mcp/vs_' + 'a'.repeat(40)), urls.join('|'));
-    assert.match(await page.textContent('.cn-body'), /claude mcp add --transport http vibe-studio .*\/studio\/mcp --header "Authorization: Bearer vs_a{40}"/);
+    assert.match(await page.textContent('.cn-body'), /claude mcp add --transport http rhema .*\/studio\/mcp --header "Authorization: Bearer vs_a{40}"/);
     await page.click('.cn-tabs button:has-text("ChatGPT")');
     assert.match(await page.textContent('.cn-body'), /openapi\.json/); assert.match(await page.textContent('.cn-body'), /legal\.html/);
     await page.click('.cn-tabs button:has-text("REST API")');
@@ -529,7 +529,7 @@ async function catalog() {
       assert.match(await sp.textContent('.or-cap'), /아침/);
       await sp.click('.or-cats .chip:has-text("건축")'); assert.equal(await sp.locator('.or-bv:not([hidden])').count(), 2);
       const [dl] = await Promise.all([sp.waitForEvent('download'), sp.click('.or-bv:not([hidden]) button >> nth=0')]);
-      assert.equal(dl.suggestedFilename(), 'vibe-studio-arch-waterfall.mp4');
+      assert.equal(dl.suggestedFilename(), 'rhema-arch-waterfall.mp4');
       await sp.click('.or-st:has-text("흑백 망가") button'); await sp.waitForSelector('#mkTopic');
       const proj = await sp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0]);
       assert.equal(proj.kind, 'comic'); assert.equal(proj.style, 'manga');

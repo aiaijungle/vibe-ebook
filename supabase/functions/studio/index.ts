@@ -1,4 +1,4 @@
-// 바이브 스튜디오 생성 함수 — 이미지·영상·오디오·도구를 fal.ai 큐로 보낸다.
+// 레마 생성 함수 — 이미지·영상·오디오·도구를 fal.ai 큐로 보낸다.
 // 크레딧은 제출 전에 차감하고, 제출 실패·생성 실패 시 한 번만 환불한다.
 //
 // 시크릿: FAL_KEY (필수), STUDIO_WEBHOOK_SECRET (선택). SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY 는 플랫폼이 넣어 준다.
@@ -721,7 +721,7 @@ function apiJson(data: unknown, status = 200): Response {
     "Access-Control-Allow-Headers": "authorization, content-type, x-api-key", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
 const API_ERRORS: Record<string, string> = {
-  unauthorized: "Send your Vibe Studio API key as 'Authorization: Bearer vs_...'. Create one in the studio under AI 연결 / Connect AI.",
+  unauthorized: "Send your Rhema API key as 'Authorization: Bearer vs_...'. Create one in the studio under AI 연결 / Connect AI.",
   insufficient_credits: "Not enough credits. Top up in the studio (Credits page).",
   too_many_running: "Too many jobs running at once. Wait for one to finish.",
   rate_limited: "Too many requests. Slow down.", not_configured: "Generation is not enabled on this server yet.",
@@ -791,10 +791,10 @@ function openApiSpec(): Row {
   const ok = (schema: Row, d = "OK") => ({ "200": { description: d, content: { "application/json": { schema } } } });
   return {
     openapi: "3.1.0",
-    info: { title: "Vibe Studio API", version: API_VERSION,
-      description: "Create AI images, videos, voice and music with Vibe Studio credits. Credits are charged when a job starts and refunded automatically if it fails." },
+    info: { title: "Rhema API", version: API_VERSION,
+      description: "Create AI images, videos, voice and music with Rhema credits. Credits are charged when a job starts and refunded automatically if it fails." },
     servers: [{ url: env("SUPABASE_URL") + "/functions/v1/studio/api/v1" }],
-    components: { securitySchemes: { apiKey: { type: "http", scheme: "bearer", description: "Vibe Studio API key (vs_...)" } }, schemas: { Job: job } },
+    components: { securitySchemes: { apiKey: { type: "http", scheme: "bearer", description: "Rhema API key (vs_...)" } }, schemas: { Job: job } },
     security: [{ apiKey: [] }],
     paths: {
       "/models": { get: { operationId: "listModels", summary: "List models with prices and input params",
@@ -832,7 +832,7 @@ const COMIC_STYLE: Record<string, string> = {
 const RO = { readOnlyHint: true, openWorldHint: false };
 const MCP_TOOLS = [
   { name: "list_models", title: "List models", annotations: RO,
-    description: "List Vibe Studio models (image, video, audio, tool) with credit prices and the params each one accepts. Call this first to choose a model.",
+    description: "List Rhema models (image, video, audio, tool) with credit prices and the params each one accepts. Call this first to choose a model.",
     inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["image", "video", "audio", "tool"] } } } },
   { name: "get_credits", title: "Credit balance", annotations: RO, description: "Get the user's current credit balance.", inputSchema: { type: "object", properties: {} } },
   { name: "estimate_cost", title: "Estimate cost", annotations: RO, description: "Estimate how many credits a generation will cost. Nothing is charged.",
@@ -973,15 +973,15 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
   const fail = (code: number, message: string, status = 200) => json(o, { jsonrpc: "2.0", id, error: { code, message } }, status);
   if (msg?.method === "initialize") {
     return reply({ protocolVersion: msg.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "vibe-studio", title: "Vibe Studio", version: API_VERSION },
-      instructions: "Vibe Studio makes AI images, videos, voice and music and charges the user's credits. " +
+      serverInfo: { name: "rhema", title: "Rhema", version: API_VERSION },
+      instructions: "Rhema makes AI images, videos, voice and music and charges the user's credits. " +
         "For a comic use make_comic; for a short, drama or lecture, plan_story writes the scenes. " +
         "Otherwise use list_models to pick a model and its params, estimate_cost for anything expensive (video), then generate. " +
         "generate waits for the result and returns an output URL; show that URL to the user. Ask before spending more than ~100 credits." });
   }
   if (typeof msg?.method === "string" && msg.method.startsWith("notifications/")) return new Response(null, { status: 202, headers: { "Access-Control-Allow-Origin": o } });
   if (msg?.method === "ping") return reply({});
-  if (!user) return fail(-32001, "Unauthorized: use the connection URL with your key, or send Authorization: Bearer <Vibe Studio API key>", 401);
+  if (!user) return fail(-32001, "Unauthorized: use the connection URL with your key, or send Authorization: Bearer <Rhema API key>", 401);
   if (msg?.method === "tools/list") return reply({ tools: MCP_TOOLS });
   if (msg?.method === "tools/call") {
     try {

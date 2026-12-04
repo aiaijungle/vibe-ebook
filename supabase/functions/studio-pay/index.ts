@@ -1,4 +1,4 @@
-// 바이브 스튜디오 결제 — 기본은 PayPal(USD, 1회 충전 + 월 구독).
+// 레마 결제 — 기본은 PayPal(USD, 1회 충전 + 월 구독).
 // 토스페이먼츠(KRW)·Stripe(USD/JPY)는 키를 넣을 때만 켜진다.
 //
 // POST {action:"paypal-sub-plan", planId} → PayPal 플랜 ID (없으면 자동 생성). 월·연 구독 모두
@@ -218,13 +218,13 @@ async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
   if (saved) return saved;
   let product = await setting(ppKey("product"));
   if (!product) {
-    const r = await pp("/v1/catalogs/products", "POST", { name: "Vibe Studio credits", type: "SERVICE", category: "SOFTWARE" });
+    const r = await pp("/v1/catalogs/products", "POST", { name: "Rhema credits", type: "SERVICE", category: "SOFTWARE" });
     if (!r.ok) throw new Error("paypal product " + r.status);
     product = String(r.data.id);
     await saveSetting(ppKey("product"), product);
   }
   const r = await pp("/v1/billing/plans", "POST", {
-    product_id: product, name: `Vibe Studio ${plan.credits} credits / ${plan.interval}`, status: "ACTIVE",
+    product_id: product, name: `Rhema ${plan.credits} credits / ${plan.interval}`, status: "ACTIVE",
     billing_cycles: [{ frequency: { interval_unit: plan.interval === "year" ? "YEAR" : "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0,
       pricing_scheme: { fixed_price: { value: plan.price.USD, currency_code: "USD" } } }],
     payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 1 },
@@ -347,7 +347,7 @@ Deno.serve(async (req: Request) => {
         const token = await paypalToken();
         const res = await fetch(paypalBase() + "/v2/checkout/orders", {
           method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-          body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ amount: { currency_code: "USD", value: pkg.price.USD }, description: "Vibe Studio credits: " + pkg.credits, custom_id: user.id }] }),
+          body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ amount: { currency_code: "USD", value: pkg.price.USD }, description: "Rhema credits: " + pkg.credits, custom_id: user.id }] }),
           signal: AbortSignal.timeout(15000),
         });
         const order = await res.json();
@@ -397,7 +397,7 @@ Deno.serve(async (req: Request) => {
       if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);
       const [sub] = await db("/rest/v1/studio_subscriptions?user_id=eq." + user.id + "&provider=eq.paypal&status=in.(active,approved,suspended)&order=created_at.desc&limit=1&select=subscription_id");
       if (!sub) return json(origin, { error: "not_found" }, 404);
-      const r = await pp("/v1/billing/subscriptions/" + encodeURIComponent(sub.subscription_id) + "/cancel", "POST", { reason: "Canceled by user in Vibe Studio" });
+      const r = await pp("/v1/billing/subscriptions/" + encodeURIComponent(sub.subscription_id) + "/cancel", "POST", { reason: "Canceled by user in Rhema" });
       if (!r.ok && r.status !== 422) return json(origin, { error: "payment_provider_error" }, 502);
       await db("/rest/v1/studio_subscriptions?subscription_id=eq." + encodeURIComponent(sub.subscription_id), "PATCH", { status: "canceled", updated_at: new Date().toISOString() });
       return json(origin, { ok: true });
@@ -409,7 +409,7 @@ Deno.serve(async (req: Request) => {
       if (!pkg) return json(origin, { error: "invalid_package" }, 400);
       const orderId = "vs" + crypto.randomUUID().replace(/-/g, "");
       await recordPayment(user.id, "toss", orderId, pkg.id, pkg.price.KRW, "KRW", pkg.credits);
-      return json(origin, { orderId, amount: Number(pkg.price.KRW), orderName: "Vibe Studio " + pkg.credits.toLocaleString() + " credits", customerKey: user.id });
+      return json(origin, { orderId, amount: Number(pkg.price.KRW), orderName: "Rhema " + pkg.credits.toLocaleString() + " credits", customerKey: user.id });
     }
     if (action === "toss-confirm") {
       if (!has.toss()) return json(origin, { error: "payments_not_configured" }, 503);
@@ -452,7 +452,7 @@ Deno.serve(async (req: Request) => {
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": cur.toLowerCase(),
         "line_items[0][price_data][unit_amount]": String(minorUnits(item.price[cur]!, cur)),
-        "line_items[0][price_data][product_data][name]": plan ? `Vibe Studio ${plan.interval === "year" ? "yearly" : "monthly"} · ${plan.credits} credits/${plan.interval}` : `Vibe Studio · ${item.credits} credits`,
+        "line_items[0][price_data][product_data][name]": plan ? `Rhema ${plan.interval === "year" ? "yearly" : "monthly"} · ${plan.credits} credits/${plan.interval}` : `Rhema · ${item.credits} credits`,
         "metadata[user]": user.id,
         "metadata[credits]": String(item.credits),
       };
