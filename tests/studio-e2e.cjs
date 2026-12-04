@@ -614,7 +614,7 @@ async function catalog() {
     });
     await step('home gallery: comics, shorts, anime; tabs filter; recipe button opens a project', async () => {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.gal-it');
-      assert.equal(await page.locator('.gal-it').count(), 14);
+      assert.equal(await page.locator('.gal-it').count(), 15);
       await page.click('.gal-tabs [data-tab="comic"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 4);
       await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/comic\//);
     });

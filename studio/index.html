@@ -906,6 +906,9 @@ Object.assign(I18N.ja,{"ex.lbl": "一文の例", "ex.list": "白いスニーカ�
 Object.assign(I18N.ko,{"gal.d1": "20초 사용법: 한 문장이면 끝", "gal.d1d": "실제 화면으로 보는 사용 순서. 한 문장 입력 → 만들기 → 광고 영상 완성."});
 Object.assign(I18N.en,{"gal.d1": "20-second walkthrough", "gal.d1d": "The real screen: type one sentence, tap Make, get an ad video."});
 Object.assign(I18N.ja,{"gal.d1": "20秒でわかる使い方", "gal.d1d": "実際の画面で：一文を入力→作る→広告動画が完成。"});
+Object.assign(I18N.ko,{"gal.h3": "뷰티 셀카 영상", "gal.h3d": "주근깨까지 살아 있는 자연광 셀카 느낌. 화장품·뷰티 홍보용."});
+Object.assign(I18N.en,{"gal.h3": "Beauty selfie video", "gal.h3d": "Natural-light selfie look, freckles and all. For cosmetics and beauty promos."});
+Object.assign(I18N.ja,{"gal.h3": "ビューティー自撮り動画", "gal.h3d": "そばかすまで自然な自撮り風。コスメ・美容のPRに。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1645,6 +1648,7 @@ function showcase(){
 var GAL=[
   {tab:'shorts',vid:'showcase/hf_duo',hero:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/product-perfume',n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/demo-ko',n:'gal.d1',d:'gal.d1d',href:'#/make/shorts'},
   {tab:'comic',img:'showcase/make/comic-am230.jpg',n:'gal.c1',d:'gal.c1d',rc:'am230'},
