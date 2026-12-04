@@ -15,7 +15,7 @@
 
 type Row = Record<string, any>;
 const env = (k: string) => Deno.env.get(k) ?? "";
-const SITE_ORIGINS = new Set(["https://aiaijungle.github.io",
+const SITE_ORIGINS = new Set(["https://aiaijungle.github.io", "https://rhemastudio.ai", "https://www.rhemastudio.ai",
   ...(env("STUDIO_DEV_ORIGINS")).split(",").map((s) => s.trim()).filter((s) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(s))]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODEL = "google/gemini-2.5-flash";

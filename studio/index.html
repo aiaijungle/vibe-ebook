@@ -663,7 +663,10 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
 var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
-var HOME_BY_LANG={ko:'../index.html',en:'../en/index.html',ja:'../ja/index.html',zh:'../en/index.html',es:'../en/index.html'};
+var ON_DOMAIN=location.hostname==='rhemastudio.ai'||location.hostname==='www.rhemastudio.ai';
+var SITE_URL=ON_DOMAIN?'https://rhemastudio.ai/':'https://aiaijungle.github.io/vibe-ebook/studio/';
+var PARENT=ON_DOMAIN?'https://aiaijungle.github.io/vibe-ebook/':'../';
+var HOME_BY_LANG={ko:PARENT+'index.html',en:PARENT+'en/index.html',ja:PARENT+'ja/index.html',zh:PARENT+'en/index.html',es:PARENT+'en/index.html'};
 
 // ── 유틸 ──────────────────────────────────────────────
 var $=function(s,r){return (r||document).querySelector(s);};
@@ -1291,7 +1294,7 @@ function paintNudges(){
 // ── 공유 (퇴근극장·AI바이블 방식: 기기 공유 → SNS 링크 → 복사) + 친구 초대
 var REFK='vstudio.ref',myRef=null;
 (function(){try{var q=new URLSearchParams(location.search).get('ref');if(q&&/^[a-z0-9]{4,12}$/i.test(q))ls(REFK,q.toLowerCase());}catch(e){}})();
-function studioUrl(){var u='https://aiaijungle.github.io/vibe-ebook/studio/';return myRef&&myRef.code?u+'?ref='+myRef.code:u;}
+function studioUrl(){var u=SITE_URL;return myRef&&myRef.code?u+'?ref='+myRef.code:u;}
 function loadMyRef(){if(!session)return Promise.resolve(null);
   return rest('rpc/studio_my_ref',{method:'POST',body:{}}).then(function(d){myRef=d;return d;}).catch(function(){return null;});}
 // ── 광고 성과 추적 ─────────────────
@@ -1379,7 +1382,6 @@ function firstDone(j){
   $('.x',c).onclick=function(){c.remove();};document.body.appendChild(c);setTimeout(function(){c.remove();},12000);
 }
 // ── 저장·자랑: 파일 바로 저장, 공개 자랑 페이지(#/s/<id>), 영상 완성 시트
-var SITE_URL='https://aiaijungle.github.io/vibe-ebook/studio/';
 var APPS={ig:['Instagram','https://www.instagram.com/'],tt:['TikTok','https://www.tiktok.com/upload'],yt:['YouTube Shorts','https://www.youtube.com/upload']};
 function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
 // 다른 주소의 파일도 새 탭이 아니라 기기에 바로 저장되게 (안 되면 새 탭으로 연다)
@@ -1986,8 +1988,8 @@ function showcase(){
     '<div class="sv-row">'+SHOW_CLIPS.map(function(n){return '<figure class="sv">'+vid(n)+'<button type="button" class="remix" aria-label="'+esc(t('show.remix'))+'" data-remix="'+n+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><path d="M15 3v4M13 5h4"/></svg><span>'+t('show.remix')+'</span></button></figure>';}).join('')+'</div>'+
     '<div class="sub">'+t('show.images')+'</div>'+
     '<div class="si-row">'+SHOW_IMAGES.map(function(n){return '<figure class="si"><img loading="lazy" alt="" src="showcase/'+n+'.jpg"><button type="button" class="remix" aria-label="'+esc(t('show.remix'))+'" data-remix="'+n+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><path d="M15 3v4M13 5h4"/></svg><span>'+t('show.remix')+'</span></button></figure>';}).join('')+'</div>'+
-    '<div class="sub">'+t('show.posters')+' <a href="../toegeun/" target="_blank" rel="noopener">'+t('show.postersLink')+'</a></div>'+
-    '<div class="posters">'+SHOW_POSTERS.map(function(n,i){return '<a href="../toegeun/" target="_blank" rel="noopener" aria-label="'+esc(t('show.postersLink'))+' '+(i+1)+'"><img loading="lazy" alt="" src="../toegeun/posters/'+n+'"></a>';}).join('')+'</div></section>');
+    '<div class="sub">'+t('show.posters')+' <a href="'+PARENT+'toegeun/" target="_blank" rel="noopener">'+t('show.postersLink')+'</a></div>'+
+    '<div class="posters">'+SHOW_POSTERS.map(function(n,i){return '<a href="'+PARENT+'toegeun/" target="_blank" rel="noopener" aria-label="'+esc(t('show.postersLink'))+' '+(i+1)+'"><img loading="lazy" alt="" src="'+PARENT+'toegeun/posters/'+n+'"></a>';}).join('')+'</div></section>');
   el.addEventListener('click',function(e){var b=e.target.closest('[data-remix]');if(!b)return;var n=b.dataset.remix,pr=SHOW_PROMPTS[n]||'';
     if(/^im_/.test(n))go('image',{model:'seedream',values:{prompt:pr,aspect:'3:4'}});else{ls('vstudio.vmode','t2v');go('video',{model:'seedance-fast',values:{prompt:pr,aspect:'9:16'}});}});
   var vs=$$('video',el),calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -8,7 +8,7 @@
 // 주의:   fal 모델 ID는 자주 바뀐다. 배포 전에 https://fal.ai/models 에서 CATALOG의 endpoint를 확인할 것.
 
 // 운영 출처만 허용. 로컬 개발·테스트 출처는 STUDIO_DEV_ORIGINS(쉼표 구분)로만 켠다
-const SITE_ORIGINS = new Set(["https://aiaijungle.github.io",
+const SITE_ORIGINS = new Set(["https://aiaijungle.github.io", "https://rhemastudio.ai", "https://www.rhemastudio.ai",
   ...(Deno.env.get("STUDIO_DEV_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter((s) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(s))]);
 const FAL_QUEUE = "https://queue.fal.run/";
 const MAX_MEDIA_BYTES = 8 * 1024 * 1024;

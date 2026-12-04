@@ -1,0 +1,2 @@
+# Internal docs stay in Git only; never served on rhemastudio.ai
+*.md

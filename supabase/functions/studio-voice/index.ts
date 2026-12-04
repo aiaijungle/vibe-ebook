@@ -5,7 +5,7 @@
 // 시크릿: FAL_KEY. SUPABASE_URL / SUPABASE_ANON_KEY 는 플랫폼이 넣어 준다.
 
 const env = (k: string) => Deno.env.get(k) ?? "";
-const SITE_ORIGINS = new Set(["https://aiaijungle.github.io",
+const SITE_ORIGINS = new Set(["https://aiaijungle.github.io", "https://rhemastudio.ai", "https://www.rhemastudio.ai",
   ...(env("STUDIO_DEV_ORIGINS")).split(",").map((s) => s.trim()).filter((s) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(s))]);
 const LANGS = new Set(["ko", "en", "ja", "zh", "es"]);
 const MAX_B64 = 4_000_000;   // base64 4MB ≈ 원본 3MB
