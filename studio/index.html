@@ -442,6 +442,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .hook{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px auto 6px}.hook video{height:min(62vh,640px);aspect-ratio:9/16;max-width:100%;border-radius:16px;background:#000;box-shadow:0 12px 40px rgba(0,0,0,.45);object-fit:cover}.hook .hook-go{width:auto;align-self:center;padding:12px 22px;font-size:16px}
 .gal-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}.gal-acts .btn{margin-top:6px}
 .nav-more{display:flex;align-items:center;gap:6px;width:100%;margin:8px 0 2px;padding:8px 10px;border:0;border-top:1px solid var(--border);background:none;color:var(--muted);font:inherit;font-size:13px;text-align:left;cursor:pointer;border-radius:0}.nav-more:hover{color:var(--text)}.tools-more{margin:16px 0}.tools-more>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:10px 4px;list-style:none}.tools-more>summary::-webkit-details-marker{display:none}.tools-more>summary::before{content:'▸ '}.tools-more[open]>summary::before{content:'▾ '}.tools-more .tiles{margin-top:6px}.rv{margin:0 0 22px}.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:14px}.rv-it{margin:0;padding:0;overflow:hidden}.rv-it video{width:100%;aspect-ratio:9/12;object-fit:cover;display:block}.rv-it blockquote{margin:12px 14px 4px;font-size:14.5px;line-height:1.5}.rv-it figcaption{margin:0 14px 14px;color:var(--muted);font-size:12.5px}.rv-beta{position:relative;padding:20px;border:1px solid var(--rec);background:linear-gradient(135deg,rgba(255,77,141,.10),rgba(255,178,63,.08))}.rv-beta h3{margin:6px 0 6px;font-size:19px}.rv-beta p{margin:0 0 10px;color:var(--muted);line-height:1.55}.rv-beta ul{margin:0 0 14px;padding-left:18px;line-height:1.7}.rv-beta small{display:block;margin-top:10px;color:var(--muted);font-size:12px}.rv-badge{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--rec);color:#fff;font-size:12px;font-weight:700}
+.feat{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin:10px auto 16px;padding:0;max-width:720px}.feat li{font-size:13px;padding:5px 11px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--text)}.feat li::before{content:'✓ ';color:var(--rec);font-weight:800}.gal-morebtn{display:block;margin:12px auto 0}.show-more{margin:6px 0 18px}.show-more>summary{cursor:pointer;color:var(--muted);font-size:14px;padding:10px 4px;list-style:none}.show-more>summary::-webkit-details-marker{display:none}.show-more>summary::before{content:'▸ '}.show-more[open]>summary::before{content:'▾ '}
 </style>
 </head>
 <body>
@@ -923,6 +924,9 @@ Object.assign(I18N.ja,{"gal.like": "この動画のように作る", "gal.photo"
 Object.assign(I18N.ko,{"nav.more": "전문가 도구", "home.moreTools": "전문가 도구 더 보기 (이미지·비디오·오디오·캐릭터·캔버스)", "rv.title": "고객이 만든 결과물", "rv.badge": "선착순 5곳", "rv.betaT": "첫 고객 5곳, 홍보 영상을 무료로 만들어 드려요", "rv.betaS": "가게·브랜드 홍보 쇼츠 1편을 무료로 제작해 드립니다. 대신 결과물과 한 줄 후기를 이 페이지에 소개하는 데 동의해 주세요.", "rv.b1": "세로 쇼츠 1편 (인스타·유튜브·틱톡용)", "rv.b2": "한글 자막 포함, 수정 1회", "rv.b3": "사람 얼굴·상표는 직접 가진 사진만 사용", "rv.apply": "무료 제작 신청하기", "rv.note": "신청이 5곳을 넘으면 다음 순서로 연락드려요. 후기 공개는 결과물을 보신 뒤 동의하실 때만 합니다.", "rv.mailSubj": "[무료 제작 신청] 첫 고객 홍보 영상", "rv.mailBody": "가게·브랜드 이름:\n업종:\n홍보하고 싶은 것 (메뉴·상품·이벤트):\n참고할 사진이나 링크 (선택):\n연락처:\n\n결과물이 마음에 들면 한 줄 후기와 결과물 공개에 동의합니다. (예/아니오)"});
 Object.assign(I18N.en,{"nav.more": "Pro tools", "home.moreTools": "More pro tools (image, video, audio, characters, canvas)", "rv.title": "Made by our customers"});
 Object.assign(I18N.ja,{"nav.more": "プロ向けツール", "home.moreTools": "プロ向けツールをもっと見る（画像・動画・音声・キャラクター・キャンバス）", "rv.title": "お客様の作品"});
+Object.assign(I18N.ko,{"feat.f1": "한 문장이면 영상 완성", "feat.f2": "제품 사진 → 광고 영상", "feat.f3": "한글 자막·말풍선 안 깨짐", "feat.f4": "상업 이용 가능", "feat.f5": "가입하면 20크레딧 무료", "gal.more": "예시 {n}개 더 보기", "home.moreEx": "더 많은 예시 보기 (영상·이미지 40여 개)"});
+Object.assign(I18N.en,{"feat.f1": "One sentence to a finished video", "feat.f2": "Product photo → ad video", "feat.f3": "Text in captions never breaks", "feat.f4": "Commercial use OK", "feat.f5": "20 free credits on sign-up", "gal.more": "See {n} more examples", "home.moreEx": "See more examples (40+ videos and images)"});
+Object.assign(I18N.ja,{"feat.f1": "一文で動画が完成", "feat.f2": "商品写真 → 広告動画", "feat.f3": "字幕・吹き出しの文字が崩れない", "feat.f4": "商用利用OK", "feat.f5": "登録で20クレジット無料", "gal.more": "例をあと{n}件見る", "home.moreEx": "もっと例を見る（動画・画像40点以上）"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1677,12 +1681,12 @@ var GAL=[
   {tab:'shorts',vid:'showcase/hf_host',pr:'hf_host',n:'gal.a6',d:'gal.a6d',href:'#/make/lecture'},
   {tab:'anime',vid:'originals/anime-230am',n:'gal.m1',d:'gal.m1d',href:'#/originals'}];
 function gallery(){
-  var tabs=['all','shorts','anime'];
+  var tabs=['all','shorts','anime'],cur='all',more=false,FIRST=6;
   var el=h('<section class="gal"><div class="out-hd"><h2>'+t('gal.title')+'</h2><span class="sp"></span><a class="btn ghost" href="#/make">'+t('gal.all')+'</a></div>'+
     '<div class="chips gal-tabs" role="group" aria-label="'+esc(t('gal.title'))+'"></div><div class="gal-grid"></div></section>');
   tabs.forEach(function(k){var c=h('<button type="button" class="chip'+(k==='all'?' on':'')+'" data-tab="'+k+'">'+t('gal.t.'+k)+'</button>');
     c.onclick=function(){$$('.gal-tabs .chip',el).forEach(function(x){x.classList.toggle('on',x===c);x.setAttribute('aria-pressed',String(x===c));});
-      $$('.gal-it',el).forEach(function(x){x.hidden=k!=='all'&&x.dataset.tab!==k;});};
+      cur=k;paint();};
     c.setAttribute('aria-pressed',String(k==='all'));$('.gal-tabs',el).appendChild(c);});
   GAL.forEach(function(g){
     var media=g.hero?'<video muted loop playsinline autoplay preload="auto" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video><span class="gal-badge">'+esc(t('gal.real'))+'</span>':g.vid?'<video muted loop playsinline preload="none" poster="'+g.vid+'.jpg" data-src="'+g.vid+'.mp4"></video>':'<img loading="lazy" alt="" src="'+g.img+'">';
@@ -1690,7 +1694,10 @@ function gallery(){
     var gp=$('.gal-photo',it);if(gp)gp.onclick=function(){ls('vstudio.vmode','i2v');go('video',{model:'seedance-fast',vmode:'i2v',values:{prompt:'Use the uploaded product photo as the product. '+(SHOW_PROMPTS[g.pr]||''),aspect:'9:16'}});};
     $('button',it).onclick=function(){if(g.pr&&SHOW_PROMPTS[g.pr]){ls('vstudio.vmode','t2v');go('video',{model:'seedance-fast',values:{prompt:SHOW_PROMPTS[g.pr],aspect:'9:16'}});return;}if(g.rc){var rc=RECIPES.find(function(r){return r.id===g.rc;});if(rc){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;return;}}location.hash=g.href||'#/make';};
     $('.gal-grid',el).appendChild(it);});
-  autoplayIn(el);
+  var mb=h('<button type="button" class="btn ghost gal-morebtn"></button>');mb.onclick=function(){more=true;paint();};el.appendChild(mb);
+  function paint(){var its=$$('.gal-it',el),n=0;its.forEach(function(x,i){x.hidden=(cur!=='all'&&x.dataset.tab!==cur)||(cur==='all'&&!more&&i>=FIRST);});
+    var rest=its.length-FIRST;mb.hidden=cur!=='all'||more||rest<=0;mb.textContent=t('gal.more',{n:rest});}
+  paint();autoplayIn(el);
   return el;
 }
 // 한 문장 예시: 비어 있는 입력칸에 예시 문장이 타자 치듯 써진다. 누르면 그 문장이 들어간다
@@ -1716,6 +1723,7 @@ function viewHome(v){
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+(LANG==='ko'?'<section class="hook"><video muted loop playsinline autoplay preload="auto" poster="showcase/hook-ko.jpg" src="showcase/hook-ko.mp4" aria-label="'+esc(t('hook.alt'))+'"></video>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>':'')+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
+    '<ul class="feat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
     '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">'+t('home.make')+'</button></div>'+
@@ -1726,9 +1734,10 @@ function viewHome(v){
   v.appendChild(root);
   var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
-  $('.show',root).before(gallery());
-  var rv=reviewsBlock();if(rv)$('.show',root).before(rv);
-  $('.tools-more',root).before(solStrip());
+  var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
+  shd.before(gallery());
+  var rv=reviewsBlock();if(rv)shd.before(rv);
+  $('.hero',root).after(solStrip());
   root.appendChild(bigFooter());
   var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'}}};
   var ta=$('textarea',root),note=$('.note',root),preset=null;

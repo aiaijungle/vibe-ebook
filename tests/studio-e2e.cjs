@@ -214,12 +214,12 @@ async function catalog() {
     assert.equal(st.lastGenerate.params.prompt, '바닷가 마을\n\nStyle: sweeping aerial drone shot');
   });
   await step('gallery remix: prompt is prefilled in the studio', async () => {
-    await page.goto(URL0 + '#/'); await page.waitForSelector('.remix[data-remix="hf_perfume"]');
+    await page.goto(URL0 + '#/'); await page.waitForSelector('.show-more'); await page.click('.show-more > summary'); await page.waitForSelector('.remix[data-remix="hf_perfume"]');
     await page.click('.remix[data-remix="hf_perfume"]'); await page.waitForSelector('#f_prompt');
     assert.match(await page.inputValue('#f_prompt'), /^Luxury perfume bottle/);
     assert.equal(await page.getAttribute('.model[aria-pressed="true"]', 'data-model'), 'seedance-fast');
     assert(await page.isVisible('.chip[aria-pressed="true"]:has-text("9:16")'));
-    await page.goto(URL0 + '#/'); await page.click('.remix[data-remix="im_supercar"]'); await page.waitForSelector('#f_prompt');
+    await page.goto(URL0 + '#/'); await page.click('.show-more > summary'); await page.click('.remix[data-remix="im_supercar"]'); await page.waitForSelector('#f_prompt');
     assert.match(await page.inputValue('#f_prompt'), /red supercar/); assert.equal(await page.textContent('#title'), '이미지 스튜디오');
     await page.goto(URL0 + '#/video'); await page.waitForSelector('.model[data-model="seedance-fast"]');
   });
@@ -616,6 +616,10 @@ async function catalog() {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.gal-it');
       assert.equal(await page.locator('.gal-it').count(), 11);
       assert.equal(await page.locator('.gal-it.gal-hero').count(), 1);
+      assert.equal(await page.locator('.gal-it:not([hidden])').count(), 6);
+      await page.click('.gal-morebtn'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 11);
+      assert.equal(await page.locator('.gal-morebtn').isVisible(), false);
+      assert.equal(await page.locator('.hero .feat li').count(), 5);
       await page.click('.gal-tabs [data-tab="anime"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 1);
       // 힉스필드식: 샘플 카드 → 같은 설정이 채워진 생성 화면
       await page.click('.gal-tabs [data-tab="shorts"]'); await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/video/);
