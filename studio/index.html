@@ -437,7 +437,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .celebrate{position:fixed;right:16px;bottom:16px;z-index:60;max-width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--panel,#16171d);border:1px solid rgba(255,122,61,.5);box-shadow:0 10px 30px rgba(0,0,0,.4)}.celebrate span{font-size:13px;color:var(--muted)}.celebrate div{display:flex;gap:8px;justify-content:flex-end}.celebrate .x{width:auto;padding:8px 12px}
 .sh-grid .kakao{background:#FEE500;color:#191919;border-color:#FEE500;font-weight:700}
 .gal{margin:0 0 22px}.gal-tabs{margin:4px 0 12px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:stretch}.gal-it{margin:0;border-radius:12px;overflow:hidden;background:var(--panel-2);border:1px solid var(--border);display:flex;flex-direction:column}.gal-it img,.gal-it video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}.gal-it.fit img,.gal-it.fit video{object-fit:contain;background:#16213b}.gal-it figcaption{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}.gal-it figcaption b{font-size:14px}.gal-it figcaption span{font-size:12.5px;color:var(--muted);line-height:1.45}.gal-it figcaption{flex:1}.gal-it .btn{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:13px}
-.gal-it{position:relative}.gal-it.gal-hero{grid-column:1/-1}.gal-it.gal-hero video{aspect-ratio:16/9;object-position:50% 40%}@media (max-width:640px){.gal-it.gal-hero video{aspect-ratio:4/5}}.gal-badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(4px)}.gal-it.gal-hero figcaption b{font-size:17px}
+.gal-it{position:relative}.gal-it.gal-hero{grid-column:1/-1}.gal-it.gal-hero video{aspect-ratio:16/9;max-height:440px;object-fit:contain;background:#0b0b0f}@media (max-width:640px){.gal-it.gal-hero video{aspect-ratio:4/5;max-height:none;object-fit:cover;object-position:50% 30%}}.gal-badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(4px)}.gal-it.gal-hero figcaption b{font-size:17px}
 </style>
 </head>
 <body>
@@ -896,6 +896,9 @@ Object.assign(I18N.ja,{"gal.title": "こんなものが作れます", "gal.all":
 Object.assign(I18N.ko,{"gal.h1": "실사 시네마틱: 설산 위의 드래곤", "gal.h1d": "문장 한 줄로 영화 같은 장면. 광고·쇼츠 첫 3초를 잡는 오프닝.", "gal.real": "AI가 만든 실사 영상"});
 Object.assign(I18N.en,{"gal.h1": "Cinematic: a dragon over snowy peaks", "gal.h1d": "A film-like shot from one sentence. An opener that grabs the first 3 seconds.", "gal.real": "AI-made realistic video"});
 Object.assign(I18N.ja,{"gal.h1": "実写シネマ：雪山の上のドラゴン", "gal.h1d": "一文で映画のようなシーン。広告やショートの最初の3秒をつかむ。", "gal.real": "AIが作った実写風動画"});
+Object.assign(I18N.ko,{"gal.h1": "제품 소개 영상: 운동화 리뷰", "gal.h1d": "사람이 직접 들고 보여주는 실사 홍보 영상. 촬영·모델 없이 문장 한 줄로.", "gal.h2": "카페 홍보 영상", "gal.h2d": "커피를 들고 가게를 소개하는 실사 진행자 영상. 매장 인스타·쇼츠용."});
+Object.assign(I18N.en,{"gal.h1": "Product video: sneaker review", "gal.h1d": "A realistic presenter shows your product. No shoot, no model, one sentence.", "gal.h2": "Cafe promo video", "gal.h2d": "A realistic host with a coffee introduces your shop. For Instagram and Shorts."});
+Object.assign(I18N.ja,{"gal.h1": "商品紹介動画：スニーカーレビュー", "gal.h1d": "人が手に取って見せる実写風の宣伝動画。撮影もモデルも不要、一文で。", "gal.h2": "カフェPR動画", "gal.h2d": "コーヒーを手にお店を紹介する実写風の司会者動画。インスタ・ショート向け。"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1633,7 +1636,8 @@ function showcase(){
 // ── 홈: "이런 걸 만들 수 있어요" 갤러리 (만화 · 시니어·강의 · 쇼츠·광고 · 애니)
 // 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
 var GAL=[
-  {tab:'shorts',vid:'showcase/hf_dragon',hero:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_duo',hero:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'showcase/hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
   {tab:'comic',img:'showcase/make/comic-am230.jpg',n:'gal.c1',d:'gal.c1d',rc:'am230'},
   {tab:'comic',img:'originals/style/webtoon.jpg',n:'gal.c2',d:'gal.c2d',href:'#/make/comic'},
   {tab:'comic',img:'originals/style/manga.jpg',n:'gal.c3',d:'gal.c3d',href:'#/make/comic'},
