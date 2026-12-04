@@ -337,12 +337,58 @@ function publicHttps(u: string): boolean {
     return !/(^|\.)(localhost|local|internal|intranet|lan|home|corp|svc|cluster)$/.test(h) && !h.endsWith(".supabase.internal");
   } catch { return false; }
 }
+// 사설·루프백·링크로컬·CGNAT·멀티캐스트·미지정 주소면 true (DNS 결과 검사용). 모르는 형식도 막는다
+export function isPrivateIp(ip: string): boolean {
+  let a = String(ip ?? "").trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
+  const v4 = (s: string): number[] | null => {
+    const m = s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (!m) return null;
+    const n = m.slice(1).map(Number);
+    return n.every((x) => x <= 255) ? n : null;
+  };
+  const priv4 = ([x, y]: number[]) => x === 0 || x === 10 || x === 127 || x >= 224 ||
+    (x === 100 && y >= 64 && y <= 127) || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168);
+  const q = v4(a);
+  if (q) return priv4(q);
+  if (!a.includes(":")) return true;
+  // 끝이 점 표기 IPv4면 16진 두 그룹으로 바꾼다 (::ffff:10.0.0.1)
+  const tail = a.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (tail) {
+    const t = v4(tail[2]); if (!t) return true;
+    a = tail[1] + ((t[0] << 8) | t[1]).toString(16) + ":" + ((t[2] << 8) | t[3]).toString(16);
+  }
+  const parts = a.split("::");
+  if (parts.length > 2) return true;
+  const head = parts[0] ? parts[0].split(":") : [];
+  const rest = parts.length === 2 && parts[1] ? parts[1].split(":") : [];
+  const fill = parts.length === 2 ? 8 - head.length - rest.length : 0;
+  if (fill < 0 || (parts.length === 1 && head.length !== 8)) return true;
+  const g = [...head, ...Array(fill).fill("0"), ...rest].map((h) => /^[0-9a-f]{1,4}$/.test(h) ? parseInt(h, 16) : NaN);
+  if (g.length !== 8 || g.some((x) => Number.isNaN(x))) return true;
+  if (g.every((x) => x === 0)) return true;                                   // ::
+  if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return true;         // ::1
+  if ((g[0] & 0xfe00) === 0xfc00) return true;                                // fc00::/7
+  if ((g[0] & 0xffc0) === 0xfe80) return true;                                // fe80::/10
+  if ((g[0] & 0xff00) === 0xff00) return true;                                // ff00::/8 멀티캐스트
+  if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0xffff || g[5] === 0)) // ::ffff:a.b.c.d, ::a.b.c.d
+    return priv4([g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255]);
+  return false;
+}
+// 호스트 이름을 실제로 풀어 보고, 하나라도 내부 주소면 거부한다 (공개 이름이 내부 IP를 가리키는 경우 차단)
+async function resolvesPublic(host: string): Promise<boolean> {
+  const ips: string[] = [];
+  for (const t of ["A", "AAAA"] as const) {
+    try { ips.push(...(await Deno.resolveDns(host, t)).map(String)); } catch { /* 해당 레코드 없음 */ }
+  }
+  return ips.length > 0 && !ips.some(isPrivateIp);
+}
 const PROBE_MAX_BYTES = 60 * 1024 * 1024;
-// 공개 주소만 받아 온다: 리다이렉트를 직접 따라가며 매 단계 주소를 다시 검사한다 (내부 주소로 넘기는 리다이렉트 차단)
-async function fetchPublic(u: string, ms: number): Promise<Response | null> {
+// 공개 주소만 받아 온다: 리다이렉트를 직접 따라가며 매 단계 주소와 DNS 결과를 다시 검사한다 (내부 주소로 넘기는 리다이렉트 차단)
+export async function fetchPublic(u: string, ms: number): Promise<Response | null> {
   let cur = u;
   for (let hop = 0; hop < 4; hop++) {
     if (!publicHttps(cur)) return null;
+    if (!(await resolvesPublic(new URL(cur).hostname))) return null;
     const res = await fetch(cur, { redirect: "manual", signal: AbortSignal.timeout(ms) });
     if (res.status < 300 || res.status >= 400) return res;
     const loc = res.headers.get("location");
@@ -765,6 +811,18 @@ const API_ERRORS: Record<string, string> = {
   unknown_model: "Unknown model. Call GET /models.", video_unreadable: "Could not read the video length. Use a public MP4/MOV URL.",
   blocked_content: "The prompt contains prohibited content.", budget_reached: "Monthly free-usage limit reached.",
 };
+// MCP 오류로 내보내도 되는 코드. 그 밖의 메시지(DB 응답 등)는 서버 로그에만 남기고 "unavailable"로 바꾼다
+const MCP_SAFE_ERRORS = new Set([...Object.keys(API_ERRORS), "insufficient_credits", "rate_limited", "not_configured", "invalid_id",
+  "not_found", "unknown_tool", "plan_failed", "missing_topic", "blocked_content", "budget_reached", "too_many_running", "invalid_tracks",
+  "video_unreadable", "video_too_short", "video_too_long", "unsupported_type", "too_large", "fetch_failed", "invalid_url", "storage_failed",
+  "invalid_request", "provider_error", "generation_failed", "invalid_data", "unavailable"]);
+export function mcpErrorText(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  const code = (m.match(/^[a-z_]+/) ?? [""])[0];
+  if (MCP_SAFE_ERRORS.has(code) && (m.length === code.length || m[code.length] === ":")) return m;
+  console.error("mcp tool error", m);
+  return "unavailable";
+}
 const apiErr = (code: string, status: number, extra: Row = {}) => apiJson({ error: code, message: API_ERRORS[code] ?? code, ...extra }, status);
 
 async function handleApi(req: Request, sub: string): Promise<Response> {
@@ -1025,7 +1083,7 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
       const [text, out] = await mcpCall(user.id, String(msg.params?.name ?? ""), (msg.params?.arguments ?? {}) as Row);
       return reply({ content: [{ type: "text", text: (text ? text + "\n\n" : "") + JSON.stringify(out, null, 2) }], structuredContent: out });
     } catch (e) {
-      return reply({ content: [{ type: "text", text: "Error: " + (e instanceof Error ? e.message : String(e)) }], isError: true });
+      return reply({ content: [{ type: "text", text: "Error: " + mcpErrorText(e) }], isError: true });
     }
   }
   return fail(-32601, "Method not found");

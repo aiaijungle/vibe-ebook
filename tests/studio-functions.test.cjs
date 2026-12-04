@@ -17,7 +17,10 @@ const ENV = { FAL_KEY: 'fal-test', SUPABASE_URL: 'https://sb.test', SUPABASE_ANO
   PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SECRET: 'pp-secret', TOSS_CLIENT_KEY: 'test_ck', TOSS_SECRET_KEY: 'test_sk',
   STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test', STUDIO_WEBHOOK_SECRET: 'hooksecret', STUDIO_DEV_ORIGINS: 'http://localhost:8000' };
 let handler = null;
-globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handler = h; } };
+// DNS: 기본은 공개 IP. rebind.test는 공개 이름이 내부 IP를 가리키는 경우, nodns.test는 풀리지 않는 경우
+const DNS = { 'rebind.test': { A: ['169.254.169.254'] }, 'rebind6.test': { A: ['8.8.8.8'], AAAA: ['::1'] }, 'nodns.test': {} };
+globalThis.Deno = { env: { get: (k) => ENV[k] }, serve: (h) => { handler = h; },
+  resolveDns: async (host, type) => { const d = DNS[host]; const r = d ? d[type] : (type === 'A' ? ['93.184.216.34'] : undefined); if (!r) throw new Error('NotFound'); return r; } };
 
 let state, calls;
 function reset() {
@@ -118,6 +121,7 @@ globalThis.fetch = async (url, init = {}) => {
     return new Response(mp4(3), { headers: { 'Content-Type': 'video/mp4' } });
   }
   if (url.startsWith('https://big.test/')) return new Response(new ReadableStream({ pull(c) { state.bigChunks = (state.bigChunks || 0) + 1; c.enqueue(new Uint8Array(1024 * 1024)); } }), { headers: { 'Content-Type': 'video/mp4' } });
+  if (/^https:\/\/(rebind6?|nodns)\.test\//.test(url)) { state.internalFetched = true; return new Response(mp4(3), { headers: { 'Content-Type': 'video/mp4' } }); }
   if (url.startsWith('https://evil.test/')) { state.evilFetched = true; return new Response(mp4(5)); }
   if (url.includes('paypal.com/v1/oauth2/token')) return J({ access_token: 'pp' });
   if (url.includes('paypal.com/v1/catalogs/products')) { state.ppProducts = (state.ppProducts || 0) + 1; return J({ id: 'PROD-1' }, 201); }
@@ -157,7 +161,33 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
   let pass = 0; const t = async (name, f) => { reset(); await f(); pass++; console.log('ok -', name); };
 
   // ───────── studio
-  await import(bundle('studio'));
+  const studio = await import(bundle('studio'));
+  await t('isPrivateIp: internal addresses are private, public ones are not', async () => {
+    for (const ip of ['10.1.2.3', '169.254.169.254', '127.0.0.1', '0.0.0.0', '100.64.0.1', '172.16.5.5', '192.168.0.1', '224.0.0.1', '240.0.0.1',
+      '::', '::1', 'fd00::1', 'fc00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:a9fe:a9fe', 'not-an-ip']) assert.equal(studio.isPrivateIp(ip), true, ip);
+    for (const ip of ['8.8.8.8', '2606:4700::1111', '172.32.0.1', '100.128.0.1', '::ffff:8.8.8.8']) assert.equal(studio.isPrivateIp(ip), false, ip);
+  });
+  await t('fetchPublic: refuses hosts whose DNS points inside or does not resolve, on every redirect hop', async () => {
+    for (const host of ['rebind.test', 'rebind6.test', 'nodns.test']) {
+      assert.equal(await studio.fetchPublic('https://' + host + '/a.mp4', 1000), null, host);
+      state.redirectTo = 'https://' + host + '/b.mp4';
+      assert.equal(await studio.fetchPublic('https://redir.test/a.mp4', 1000), null, 'redirect to ' + host);
+    }
+    assert(!state.internalFetched, 'hosts resolving to internal IPs are never contacted');
+    state.redirectTo = null;
+    assert.equal((await studio.fetchPublic('https://redir.test/a.mp4', 1000)).status, 200, 'public host still works');
+  });
+  await t('mcpErrorText: known codes pass, anything else becomes unavailable', async () => {
+    const ce = console.error; const logged = []; console.error = (...a) => logged.push(a.join(' '));
+    try {
+      assert.equal(studio.mcpErrorText(new Error('insufficient_credits: Not enough credits.')), 'insufficient_credits: Not enough credits.');
+      assert.equal(studio.mcpErrorText(new Error('rate_limited')), 'rate_limited');
+      assert.equal(studio.mcpErrorText(new Error('db 500 {"message":"relation studio_jobs secret detail"}')), 'unavailable');
+      assert.equal(studio.mcpErrorText(new Error('not_found_but_more')), 'unavailable');
+      assert.equal(studio.mcpErrorText('boom'), 'unavailable');
+      assert(logged.some((l) => /secret detail/.test(l)), 'original goes to server log');
+    } finally { console.error = ce; }
+  });
   await t('catalog lists every kind', async () => {
     const r = await call('GET');
     assert.equal(r.status, 200); assert.equal(r.data.configured, true);
@@ -465,6 +495,11 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await mcp({ method: 'tools/call', params: { name: 'generate', arguments: { model: 'veo', params: { prompt: 'x', duration: 8 } } } }, '/' + k);
     assert.equal(r.data.result.isError, true); assert.match(r.data.result.content[0].text, /insufficient_credits: Not enough credits/);
     r = await mcp({ method: 'tools/call', params: { name: 'get_job', arguments: { id: 'x' } } }, '/' + k); assert.equal(r.data.result.isError, true);
+    const f0 = globalThis.fetch, ce = console.error; console.error = () => {};
+    globalThis.fetch = async (u, i) => String(u).startsWith('https://sb.test/rest/v1/studio_jobs') ? new Response('{"message":"internal schema detail"}', { status: 500 }) : f0(u, i);
+    try { r = await mcp({ method: 'tools/call', params: { name: 'get_job', arguments: { id: '00000000-0000-4000-8000-000000000000' } } }, '/' + k); }
+    finally { globalThis.fetch = f0; console.error = ce; }
+    assert.equal(r.data.result.isError, true); assert.equal(r.data.result.content[0].text, 'Error: unavailable', 'db error text is not sent to clients');
     r = await call('GET', null, null, null, 'functions/v1/studio/mcp/' + k); assert.equal(r.status, 405);
     let last; for (let i = 0; i < 31; i++) last = await mcp({ method: 'tools/call', params: { name: 'upload_media', arguments: { url: 'https://v3b.fal.media/files/z.mp4' } } }, '/' + k);
     assert.equal(last.data.result.isError, true); assert.match(last.data.result.content[0].text, /rate_limited/, 'uploads are capped per minute');
