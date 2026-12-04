@@ -612,11 +612,12 @@ async function catalog() {
       await page.click('#shareClose');
       await page.reload(); await page.waitForTimeout(800); assert.equal(await page.locator('.celebrate').count(), 0, 'only once');
     });
-    await step('home gallery: comics, shorts, anime; tabs filter; recipe button opens a project', async () => {
+    await step('home gallery: product videos first; tabs filter; card button opens the maker', async () => {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.gal-it');
-      assert.equal(await page.locator('.gal-it').count(), 15);
-      await page.click('.gal-tabs [data-tab="comic"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 4);
-      await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/comic\//);
+      assert.equal(await page.locator('.gal-it').count(), 11);
+      assert.equal(await page.locator('.gal-it.gal-hero').count(), 1);
+      await page.click('.gal-tabs [data-tab="anime"]'); assert.equal(await page.locator('.gal-it:not([hidden])').count(), 1);
+      await page.click('.gal-tabs [data-tab="shorts"]'); await page.click('.gal-it:not([hidden]) .btn >> nth=0'); await page.waitForURL(/#\/make\/shorts/);
     });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');

@@ -1651,10 +1651,6 @@ var GAL=[
   {tab:'shorts',vid:'showcase/hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/demo-ko',n:'gal.d1',d:'gal.d1d',href:'#/make/shorts'},
-  {tab:'comic',img:'showcase/make/comic-am230.jpg',n:'gal.c1',d:'gal.c1d',rc:'am230'},
-  {tab:'comic',img:'originals/style/webtoon.jpg',n:'gal.c2',d:'gal.c2d',href:'#/make/comic'},
-  {tab:'comic',img:'originals/style/manga.jpg',n:'gal.c3',d:'gal.c3d',href:'#/make/comic'},
-  {tab:'comic',img:'originals/style/manhwa.jpg',n:'gal.c4',d:'gal.c4d',href:'#/make/comic'},
   {tab:'shorts',vid:'originals/broll/arch-waterfall',n:'gal.a2',d:'gal.a2d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/mascot-hello',n:'gal.a3',d:'gal.a3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'originals/broll/tech-ai-burst',n:'gal.a4',d:'gal.a4d',href:'#/make/shorts'},
@@ -1662,7 +1658,7 @@ var GAL=[
   {tab:'shorts',vid:'showcase/hf_host',n:'gal.a6',d:'gal.a6d',href:'#/make/lecture'},
   {tab:'anime',vid:'originals/anime-230am',n:'gal.m1',d:'gal.m1d',href:'#/originals'}];
 function gallery(){
-  var tabs=['all','comic','shorts','anime'];
+  var tabs=['all','shorts','anime'];
   var el=h('<section class="gal"><div class="out-hd"><h2>'+t('gal.title')+'</h2><span class="sp"></span><a class="btn ghost" href="#/make">'+t('gal.all')+'</a></div>'+
     '<div class="chips gal-tabs" role="group" aria-label="'+esc(t('gal.title'))+'"></div><div class="gal-grid"></div></section>');
   tabs.forEach(function(k){var c=h('<button type="button" class="chip'+(k==='all'?' on':'')+'" data-tab="'+k+'">'+t('gal.t.'+k)+'</button>');
