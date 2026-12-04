@@ -650,13 +650,21 @@ async function catalog() {
 
   // 모바일 가로 넘침
   const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(mp);
-  for (const lang of ['ko', 'en', 'ja']) for (const r of ['', 'make', 'make/lecture', 'originals', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
+  for (const lang of ['ko', 'en', 'ja', 'zh', 'es']) for (const r of ['', 'make', 'make/lecture', 'originals', 'image', 'video', 'audio', 'tools', 'characters', 'canvas', 'jobs', 'credits', 'settings', 'connect']) {
     await mp.goto(URL0 + '?lang=' + lang + '#/' + r); await mp.waitForTimeout(300);
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     const wide = w <= 390 ? '' : await mp.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 391).slice(-4).map((e) => e.tagName + '.' + e.className).join(' | '));
     assert(w <= 390, lang + ' ' + r + ' overflows: ' + w + ' ' + wide);
   }
-  pass++; console.log('ok - mobile: no horizontal overflow on 14 routes × 3 languages');
+  pass++; console.log('ok - mobile: no horizontal overflow on 14 routes × 5 languages');
+  for (const [lang, title, nav, opt] of [['zh', '你想做什么？', '积分', '简体中文'], ['es', '¿Qué quieres crear?', 'Créditos', 'Español']]) {
+    await mp.goto(URL0 + '?lang=' + lang + '#/'); await mp.waitForSelector('.hero h2');
+    assert.equal(await mp.textContent('.hero h2'), title);
+    assert.equal(await mp.getAttribute('html', 'lang'), lang);
+    assert(new RegExp(nav).test(await mp.textContent('.nav')), lang + ' nav');
+    assert(new RegExp(opt).test(await mp.textContent('#langSel')), lang + ' picker');
+  }
+  pass++; console.log('ok - Chinese and Spanish: home, menu and language picker are translated');
   if (SHOTS) { await mp.goto(URL0 + '?lang=ja#/video'); await mp.waitForTimeout(400); await mp.screenshot({ path: path.join(SHOTS, 'mobile-ja-video.png') }); }
   await mp.close();
 
