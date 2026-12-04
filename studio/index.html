@@ -439,6 +439,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.18),tra
 .gal{margin:0 0 22px}.gal-tabs{margin:4px 0 12px}.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-items:stretch}.gal-it{margin:0;border-radius:12px;overflow:hidden;background:var(--panel-2);border:1px solid var(--border);display:flex;flex-direction:column}.gal-it img,.gal-it video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}.gal-it.fit img,.gal-it.fit video{object-fit:contain;background:#16213b}.gal-it figcaption{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px}.gal-it figcaption b{font-size:14px}.gal-it figcaption span{font-size:12.5px;color:var(--muted);line-height:1.45}.gal-it figcaption{flex:1}.gal-it .btn{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:13px}
 .gal-it{position:relative}.gal-it.gal-hero{grid-column:1/-1}.gal-it.gal-hero video{aspect-ratio:16/9;max-height:440px;object-fit:contain;background:#0b0b0f}@media (max-width:640px){.gal-it.gal-hero video{aspect-ratio:4/5;max-height:none;object-fit:cover;object-position:50% 30%}}.gal-badge{position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(4px)}.gal-it.gal-hero figcaption b{font-size:17px}
 .ex-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.ex-row>span{font-size:12.5px;color:var(--muted);margin-right:2px}.chip.ex{font-size:12.5px;padding:6px 10px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.hook{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px auto 6px}.hook video{height:min(62vh,640px);aspect-ratio:9/16;max-width:100%;border-radius:16px;background:#000;box-shadow:0 12px 40px rgba(0,0,0,.45);object-fit:cover}.hook .hook-go{width:auto;align-self:center;padding:12px 22px;font-size:16px}
 </style>
 </head>
 <body>
@@ -909,6 +910,9 @@ Object.assign(I18N.ja,{"gal.d1": "20秒でわかる使い方", "gal.d1d": "実�
 Object.assign(I18N.ko,{"gal.h3": "뷰티 셀카 영상", "gal.h3d": "주근깨까지 살아 있는 자연광 셀카 느낌. 화장품·뷰티 홍보용."});
 Object.assign(I18N.en,{"gal.h3": "Beauty selfie video", "gal.h3d": "Natural-light selfie look, freckles and all. For cosmetics and beauty promos."});
 Object.assign(I18N.ja,{"gal.h3": "ビューティー自撮り動画", "gal.h3d": "そばかすまで自然な自撮り風。コスメ・美容のPRに。"});
+Object.assign(I18N.ko,{"hook.alt": "광고 영상, 촬영 없이 한 문장으로 만드는 바이브 스튜디오 소개 영상", "hook.cta": "나도 한 문장으로 만들어 보기 ↓"});
+Object.assign(I18N.en,{"hook.alt": "Vibe Studio intro video", "hook.cta": "Try it with one sentence ↓"});
+Object.assign(I18N.ja,{"hook.alt": "Vibe Studio 紹介動画", "hook.cta": "一文で作ってみる ↓"});
 function mLabel(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x&&x[0]?x[0]:m.label;}
 function mDesc(m){var x=MODEL_T[LANG]&&MODEL_T[LANG][m.id];return x?x[1]:m.desc;}
 function fLabel(m,f){if(LANG==='ko')return f.label;var T=FIELD_T[LANG];var k=f.type==='image'&&f.key==='image'?(f.required?'imageReq':'imageOpt'):f.key;return T[m.id+'.'+f.key]||T[k]||f.label;}
@@ -1694,7 +1698,8 @@ function typeExamples(ta,row){
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
-  var root=h('<div><section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
+  var root=h('<div>'+(LANG==='ko'?'<section class="hook"><video muted loop playsinline autoplay preload="auto" poster="showcase/hook-ko.jpg" src="showcase/hook-ko.mp4" aria-label="'+esc(t('hook.alt'))+'"></video>'+
+    '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>':'')+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
     '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">'+t('home.make')+'</button></div>'+
@@ -1703,6 +1708,7 @@ function viewHome(v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
+  var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
   $('.show',root).before(gallery());
   $('.tiles',root).before(solStrip());
