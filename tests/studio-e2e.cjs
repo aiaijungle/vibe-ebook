@@ -602,7 +602,7 @@ async function catalog() {
     });
     await step('done-for-you: Korean pricing shows three service packages with a prefilled email', async () => {
       await page.goto(URL0 + '#/credits'); await page.waitForSelector('.dfy-card');
-      assert.equal(await page.locator('.dfy-card').count(), 3);
+      assert.equal(await page.locator('.dfy-card').count(), 4);
       const href = await page.getAttribute('.dfy-card a', 'href'); assert(/^mailto:[^?]+\?subject=/.test(href) && /%EA%B0%80%EA%B2%8C/.test(href));
     });
     await step('ads: admin sees traffic sources and the opt-in count', async () => {
