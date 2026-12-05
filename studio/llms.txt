@@ -1,6 +1,6 @@
 # Rhema (레마)
 
-> Rhema (rhemastudio.ai) is an AI content studio. People who can't code, shoot or edit make images, video, voice and music from one sentence, and AI agents such as Claude and ChatGPT can take on the work directly through MCP, a REST API or a Claude Code plugin. Made by JANDA (Korea). Languages: English, 한국어, 日本語.
+> Just say it — Rhema (rhemastudio.ai) turns one sentence into a finished business video. It is an AI content studio. People who can't code, shoot or edit make images, video, voice and music from one sentence, and AI agents such as Claude and ChatGPT can take on the work directly through MCP, a REST API or a Claude Code plugin. Made by JANDA (Korea). Languages: English, 한국어, 日本語.
 
 ## What it does
 - One-sentence creation: text → image, text/image/reference → video, voice (TTS), music
