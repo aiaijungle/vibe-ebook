@@ -817,6 +817,9 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 <style id="login-link-help-style">
 .login-help{margin:4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.login-help summary{cursor:pointer;color:var(--text,#f0eef7);padding:7px 0}.login-help div{margin:2px 0 8px}
 </style>
+<style>
+.rfilm{margin:28px 0 22px;padding:clamp(13px,3vw,28px);min-width:0;border:1px solid #504064;border-radius:20px;background:radial-gradient(ellipse at top left,#271f39,#15131e 70%);color:#f9f5ff}.rfilm h2{margin:4px 0 3px;font-size:clamp(22px,4vw,35px);line-height:1.16;letter-spacing:-.03em}.rfilm-intro,.rfilm-grid p{color:#d3cde1;font-size:13px;line-height:1.5;margin:0}.rfilm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rfilm-grid article{border:1px solid #514462;background:#191623;border-radius:12px;overflow:hidden;min-width:0}.rfilm-grid video,.rfilm-flower img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0d0b13}.rfilm-grid article>div:not(.rfilm-flower){padding:11px 13px}.rfilm-grid h3{margin:0 0 4px;color:#fff;font-size:16px;line-height:1.4}.rfilm-grid button{margin-top:9px;min-height:44px;max-width:100%;white-space:normal}.rfilm-grid button:focus-visible,.rfilm-grid video:focus-visible{outline:2px solid #dfc4ff;outline-offset:-3px}@media(max-width:580px){.rfilm-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2602,6 +2605,27 @@ function seedanceComparison(){
     '<figure><video controls loop muted playsinline preload="none" width="960" height="540" aria-labelledby="rcompare-title" '+
     'poster="showcase/seedance-20-fast-vs-25.jpg" src="showcase/seedance-20-fast-vs-25.mp4"></video></figure></section>');
 }
+function seedanceFilmGallery(comparison){
+  var copy=({
+    ko:['SEEDANCE 2.5 쇼케이스','한 모델, 세 가지 장면','fal에서 Seedance 2.5로 제작한 4초 가로 샘플입니다. 레마스AI 생성 지원 모델은 아래에서 확인하세요.','바닷바람','인물 · 바람에 흩날리는 머리카락','마지막 열차','영화 · 빗물과 헤드라이트','유리병과 물','상품 광고 · 가상 세럼','꽃이 피는 순간','같은 프롬프트로 만든 2.0 Fast와 2.5 비교','꽃 비교 보기'],
+    en:['SEEDANCE 2.5 SHOWCASE','Three scenes, one model','Four-second landscape samples made with Seedance 2.5 on fal. See available creation models below.','Sea Breeze','Portrait · hair in the wind','The Last Train','Cinema · rain and headlights','Glass and Water','Product ad · fictional serum','When the Flower Opens','The same prompt in 2.0 Fast and 2.5','Watch the flower comparison'],
+    ja:['SEEDANCE 2.5 ショーケース','ひとつのモデル、三つのシーン','falのSeedance 2.5で作った横長4秒のサンプルです。制作対応モデルは下にあります。','海風','人物・風になびく髪','最終列車','映画・雨とヘッドライト','ガラスと水','商品広告・架空の美容液','花が開く瞬間','同じ指示で2.0 Fastと2.5を比較','花の比較を見る'],
+    zh:['SEEDANCE 2.5 作品展示','同一模型，三种场景','通过 fal 上的 Seedance 2.5 生成的 4 秒横屏样片。下方可查看本平台支持的模型。','海风','人物 · 风吹发丝','末班车','电影 · 雨水与车灯','玻璃与水','商品广告 · 虚构精华液','花开的瞬间','相同提示词对比 2.0 Fast 和 2.5','观看花开对比'],
+    es:['MUESTRAS DE SEEDANCE 2.5','Tres escenas, un modelo','Muestras horizontales de 4 segundos creadas con Seedance 2.5 en fal. Consulta abajo los modelos disponibles.','Brisa marina','Retrato · pelo al viento','El último tren','Cine · lluvia y faros','Vidrio y agua','Anuncio · sérum ficticio','Cuando se abre la flor','La misma indicación en 2.0 Fast y 2.5','Ver la comparación de la flor']
+  })[LANG]||[];
+  if(!copy.length)return document.createDocumentFragment();
+  var section=h('<section class="rfilm" aria-labelledby="rfilm-h"><span class="rcinema-k">'+esc(copy[0])+'</span><h2 id="rfilm-h">'+esc(copy[1])+'</h2><p class="rfilm-intro">'+esc(copy[2])+'</p><div class="rfilm-grid"></div></section>');
+  var grid=$('.rfilm-grid',section),players=[];
+  var clipSources={"seawall":"https://v3b.fal.media/files/b/0ab5367b/nM9Qb4ON9cuqvYuay6V9x_video.mp4","train":"https://v3b.fal.media/files/b/0ab53677/ta5ImekPE8swFDQi7UsqM_video.mp4","serum":"https://v3b.fal.media/files/b/0ab53671/sBrvtGADraVbfcU-an9T9_video.mp4"};
+  ['seawall','train','serum'].forEach(function(key,i){
+    var item=h('<article><video controls muted playsinline preload="none" width="854" height="480" aria-label="'+esc(copy[3+i*2])+'" poster="showcase/seedance-25-'+key+'.jpg" src="'+clipSources[key]+'"></video><div><h3>'+esc(copy[3+i*2])+'</h3><p>'+esc(copy[4+i*2])+'</p></div></article>');
+    var player=$('video',item);players.push(player);
+    player.addEventListener('play',function(){players.forEach(function(v){if(v!==player&&!v.paused)v.pause();});});grid.append(item);
+  });
+  var flower=h('<article><div class="rfilm-flower"><img width="960" height="540" loading="lazy" decoding="async" src="showcase/seedance-20-fast-vs-25.jpg" alt=""></div><div><h3>'+esc(copy[9])+'</h3><p>'+esc(copy[10])+'</p><button type="button" class="btn">'+esc(copy[11])+'</button></div></article>');
+  $('button',flower).onclick=function(){players.forEach(function(v){if(!v.paused)v.pause();});var video=$('video',comparison);comparison.scrollIntoView({block:'center',behavior:'auto'});video.focus({preventScroll:true});video.play().catch(function(){});};
+  grid.append(flower);return section;
+}
 function viewHome(v){
   var qCopy=QUICK_COPY[LANG]||QUICK_COPY.en;
   var kind=quickDraft&&quickDraft.kind||ls('vstudio.quickKind')||'video';
@@ -2670,7 +2694,7 @@ function viewHome(v){
   var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
-  controls.appendChild(typeBtn);var heroCompare=seedanceComparison();ta.before(controls,heroCompare);form.after(modelCinema());stopHeroCompare=watchComparePreview(heroCompare.querySelector('video'));
+  controls.appendChild(typeBtn);var heroCompare=seedanceComparison();ta.before(controls,heroCompare);form.after(seedanceFilmGallery(heroCompare),modelCinema());stopHeroCompare=watchComparePreview(heroCompare.querySelector('video'));
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
@@ -2766,7 +2790,7 @@ function viewHome(v){
     }
     function paused(){if(pausedByUs){pausedByUs--;return;}if(autoOwned&&!video.ended)optedOut=true;autoOwned=false;}
     function volume(){if(!video.muted){optedOut=true;autoOwned=false;}}
-    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.q-spot-grid video')){optedOut=true;stop();}}
+    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.q-spot-grid video,.rfilm-grid video')){optedOut=true;stop();}}
     var io=new IntersectionObserver(function(entries){onScreen=entries[0].isIntersecting&&entries[0].intersectionRatio>=.6;sync();},{threshold:[0,.6]});
     io.observe(video);document.addEventListener('visibilitychange',sync);document.addEventListener('play',other,true);
     if(motion.addEventListener)motion.addEventListener('change',sync);
