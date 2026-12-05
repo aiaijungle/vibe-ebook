@@ -1374,6 +1374,11 @@ Object.assign(I18N.en,{"mk.planModel":"Script AI model","mk.planAction":"Split i
 Object.assign(I18N.ja,{"mk.planModel":"台本 AI モデル","mk.planAction":"シーンに分ける","mk.planUnavailable":"確認中","mk.planCredits":"クレジット","err.plan_model_unavailable":"選択したモデルは現在使用できません。別のモデルを選んでください。","err.plan_price_changed":"価格が変わりました。更新された見積もりをご確認ください。"});
 Object.assign(I18N.zh,{"mk.planModel":"脚本 AI 模型","mk.planAction":"拆分场景","mk.planUnavailable":"暂不可用","mk.planCredits":"积分","err.plan_model_unavailable":"所选模型目前不可用，请另选一个模型。","err.plan_price_changed":"价格已变动，请查看更新后的报价。"});
 Object.assign(I18N.es,{"mk.planModel":"Modelo de IA para guion","mk.planAction":"Dividir en escenas","mk.planUnavailable":"No disponible","mk.planCredits":"créditos","err.plan_model_unavailable":"El modelo seleccionado no está disponible. Elige otro para continuar.","err.plan_price_changed":"El precio cambió. Revisa el importe actualizado antes de continuar."});
+Object.assign(I18N.ko,{"err.paid_subscription_required":"결제가 확인된 활성 구독이 필요합니다.","mk.planPaidLink":"구독 안내","mk.planPaidLogin":"로그인하고 구독 확인","mk.planPaidChecking":"구독 상태 확인 중"});
+Object.assign(I18N.en,{"err.paid_subscription_required":"An active subscription with verified payment is required.","mk.planPaidLink":"View subscription plans","mk.planPaidLogin":"Sign in to check subscription","mk.planPaidChecking":"Checking subscription"});
+Object.assign(I18N.ja,{"err.paid_subscription_required":"決済確認済みの有効なサブスクリプションが必要です。","mk.planPaidLink":"プランを見る","mk.planPaidLogin":"ログインして確認","mk.planPaidChecking":"契約状況を確認中"});
+Object.assign(I18N.zh,{"err.paid_subscription_required":"需要已验证付款的有效订阅。","mk.planPaidLink":"查看订阅方案","mk.planPaidLogin":"登录后确认订阅","mk.planPaidChecking":"正在确认订阅"});
+Object.assign(I18N.es,{"err.paid_subscription_required":"Necesitas una suscripción activa con el pago verificado.","mk.planPaidLink":"Consultar planes","mk.planPaidLogin":"Inicia sesión para comprobar tu suscripción","mk.planPaidChecking":"Comprobando la suscripción"});
 function errText(c){if(!c)return '';if(I18N.en['err.'+c])return t('err.'+c);if(/^missing_/.test(c))return t('err.missing');if(/^invalid_/.test(c))return t('err.invalid');return t('err.network');}
 function ago(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);if(s<60)return t('ago.s',{n:s});if(s<3600)return t('ago.m',{n:s/60|0});if(s<86400)return t('ago.h',{n:s/3600|0});return t('ago.d',{n:s/86400|0});}
 function applyStatic(){
@@ -3122,7 +3127,7 @@ function makeEditor(v,kind,pid){
       '<div class="mk-opts"></div>'+
       '<div class="sec"><div class="lbl"><label for="mkPlanModel">'+t('mk.planModel')+'</label><small id="mkPlanQuote" aria-live="polite"></small></div><select class="pick" id="mkPlanModel" aria-describedby="mkPlanQuote"></select></div>'+
       '<div class="mk-row"><button type="button" class="go mk-plan">'+t('mk.planAction')+'</button><button type="button" class="btn mk-add">'+t('mk.manual')+'</button></div>'+
-      '<div class="note mk-pnote" role="status"></div></section>'+
+      '<div class="note mk-plan-entitlement" aria-live="polite"></div><div class="note mk-pnote" role="status"></div></section>'+
     '<section class="panel mk-sec"><h3><span class="mk-n">2</span>'+t('mk.s2')+'</h3><p class="mut">'+t('mk.s2h.'+kind)+'</p><div class="mk-scenes"></div>'+
       '<div class="mk-row"><button type="button" class="btn mk-add2">+ '+t('mk.addScene')+'</button><span class="sp"></span><span class="cost mk-cost"></span><button type="button" class="go mk-gen">'+t('mk.genAll')+'</button></div>'+
       '<div class="note mk-gnote" role="status"></div></section>'+
@@ -3173,8 +3178,9 @@ function makeEditor(v,kind,pid){
 
   // 대본용 LLM 선택. 영상 렌더링 모델과 별도이며 프리미엄은 서버가 열어 준 계정만 선택 가능.
   var scriptSelect=$('#mkPlanModel',root),scriptQuote=$('#mkPlanQuote',root),scriptButton=$('.mk-plan',root),scriptBusy=false;
+  var scriptEntitled=false,scriptEntChecking=!!session;
   var scriptModels=[
-    {id:'gemini-flash',name:'Gemini 2.5 Flash',available:true,cost:1},
+    {id:'gemini-flash',name:'Gemini 2.5 Flash',available:false,cost:null},
     {id:'opus-55',name:'Claude Opus 5.5',available:false,cost:null}
   ];
   function chosenScript(){return scriptModels.find(function(m){return m.id===(p.planModel||'gemini-flash');});}
@@ -3188,14 +3194,27 @@ function makeEditor(v,kind,pid){
     scriptSelect.value=p.planModel||'gemini-flash';
     var m=chosenScript();
     scriptQuote.textContent=m&&m.available&&Number.isSafeInteger(m.cost)?num(m.cost)+' '+t('mk.planCredits'):t('mk.planUnavailable');
-    scriptButton.disabled=scriptBusy||!m||!m.available||!Number.isSafeInteger(m.cost);
+    scriptSelect.disabled=!session||!scriptEntitled||scriptBusy;
+    scriptButton.disabled=scriptBusy||scriptEntChecking||(!!session&&(!scriptEntitled||!m||!m.available||!Number.isSafeInteger(m.cost)));
+    var ent=$('.mk-plan-entitlement',root);
+    ent.replaceChildren();
+    if(!session)ent.textContent=t('mk.planPaidLogin');
+    else if(scriptEntChecking)ent.textContent=t('mk.planPaidChecking');
+    else if(!scriptEntitled){
+      var link=document.createElement('a');link.href='#/credits';link.textContent=t('mk.planPaidLink');
+      ent.append(t('err.paid_subscription_required')+' ',link);
+    }
   }
   function refreshScriptModels(){
     if(!session)return;
+    scriptEntChecking=true;paintScriptModels();
     return fn('studio',{action:'plan-models'}).then(function(d){
+      scriptEntitled=d.entitled===true;
       if(Array.isArray(d.planModels)&&d.planModels.some(function(m){return m.id==='gemini-flash';}))scriptModels=d.planModels;
-      paintScriptModels();
-    }).catch(function(){});
+      else scriptEntitled=false;
+    }).catch(function(){scriptEntitled=false;}).then(function(){
+      scriptEntChecking=false;paintScriptModels();
+    });
   }
   scriptSelect.onchange=function(){p.planModel=scriptSelect.value;save();pnote.textContent='';paintScriptModels();};
   paintScriptModels();refreshScriptModels();
@@ -3215,7 +3234,7 @@ function makeEditor(v,kind,pid){
       pnote.textContent=t('mk.planned',{n:p.scenes.length});paintScenes();paintFinal();
     }).catch(function(e){pnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')pnote.innerHTML=t('gen.short',{need:num(selected.cost),have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';})
       .then(function(){scriptBusy=false;paintScriptModels();
-        if(selected.id!=='gemini-flash')refreshScriptModels();});
+        refreshScriptModels();});
   };
   function addScene(){p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var all=$$('.mk-scene textarea',root);if(all.length)all[all.length-1].focus();}
   $('.mk-add',root).onclick=function(){if(!p.scenes.length)for(var i=0;i<p.n;i++)p.scenes.push({v:'',l:'',t:''});else p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var f=$('.mk-scene textarea',root);if(f)f.focus();};
