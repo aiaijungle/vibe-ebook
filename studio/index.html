@@ -1234,10 +1234,26 @@ function verifyCode(email,code){
       return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();helpBadge();});},
       function(){$('#loginNote').textContent=t('login.badCode');});
 }
+var loginSending=false;
+function loginSendError(status,d){
+  var code=d.code||d.error_code||'',messages={
+    ko:['로그인 메일 발송 한도를 초과했습니다. 1분 재시도로 해결되지 않을 수 있습니다. 이미 받은 메일이 있으면 최신 로그인 링크를 열어 주세요. 계속되면 고객지원에 문의해 주세요.','요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.','이 이메일로 메일을 보낼 수 없습니다. 고객지원에 문의해 주세요.'],
+    en:['The login email sending limit has been reached. Retrying in one minute may not resolve it. Use the latest login link already in your inbox, or contact support.','Too many requests. Please try again later.','Email delivery is unavailable for this address. Please contact support.'],
+    ja:['ログインメールの送信上限に達しました。1分後でも解消しない場合があります。受信済みの最新リンクを使うか、サポートにお問い合わせください。','リクエストが多すぎます。しばらくしてから再試行してください。','このアドレスには送信できません。サポートにお問い合わせください。'],
+    zh:['登录邮件发送已达上限。一分钟后重试也可能无法解决。请使用邮箱中最新的登录链接，或联系客服。','请求过多，请稍后重试。','无法向此地址发送邮件，请联系客服。'],
+    es:['Se alcanzó el límite de correos de acceso. Reintentar en un minuto puede no resolverlo. Usa el último enlace recibido o contacta con soporte.','Demasiadas solicitudes. Inténtalo más tarde.','No se puede enviar a esta dirección. Contacta con soporte.']};
+  var m=messages[LANG]||messages.en;
+  if(code==='over_email_send_rate_limit')return m[0];
+  if(code==='email_address_not_authorized')return m[2];
+  if(/captcha/i.test(code))return t('login.captcha');
+  return status===429?m[1]:t('login.fail');
+}
 $('#loginForm').onsubmit=function(e){
-  e.preventDefault();var email=$('#loginEmail').value.trim();if(!email)return;
+  e.preventDefault();if(loginSending)return;var email=$('#loginEmail').value.trim();if(!email)return;
   var code=$('#loginCode').value.replace(/\D/g,'');
-  if(codeFor===email&&code.length>=6){verifyCode(email,code);return;}
+  var submit=$('#loginForm [type=submit]');loginSending=true;submit.disabled=true;
+  function release(){loginSending=false;submit.disabled=false;}
+  if(codeFor===email&&code.length>=6){verifyCode(email,code).finally(release);return;}
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
@@ -1247,10 +1263,13 @@ $('#loginForm').onsubmit=function(e){
     return fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
   })
     .then(function(r){captchaUsed();
-      if(!r.ok&&r.status===400)return r.json().catch(function(){return {};}).then(function(d){$('#loginNote').textContent=t(/captcha/i.test(JSON.stringify(d))?'login.captcha':'login.fail');});
-      $('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t(r.status===429?'login.wait':'login.fail');
-      if(r.ok){codeFor=email;$('#codeBox').hidden=false;$('#loginForm [type=submit]').textContent=t('login.verify');$('#loginCode').focus();}})
-    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');});
+      return r.json().catch(function(){return {};}).then(function(d){
+        if(!r.ok){$('#loginNote').textContent=loginSendError(r.status,d);return;}
+        $('#loginNote').textContent=t('login.sent',{email:email});
+        codeFor=email;$('#codeBox').hidden=false;submit.textContent=t('login.verify');$('#loginCode').focus();
+      });})
+    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');})
+    .finally(release);
 };
 $('#logoutBtn').onclick=function(){
   var tk=session&&session.access_token;
