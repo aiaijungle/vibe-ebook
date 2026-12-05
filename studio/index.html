@@ -742,17 +742,12 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 <style id="model-cinema">
 .rcinema{margin:0 0 16px;padding:clamp(14px,3vw,26px);border:1px solid #4f3f64;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#3b2a57,#16121e 68%);color:#faf5ff;min-width:0;max-width:100%;text-align:center}
 .rcinema-k{font:750 11px/1.4 system-ui;letter-spacing:.17em;color:#e4cbff}.rcinema h2{font-size:clamp(22px,3.5vw,36px);line-height:1.2;margin:5px 0}.rcinema p{color:#e5dcec;font-size:14px;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
-.rcinema-stage{position:relative;isolation:isolate;min-width:0;block-size:clamp(150px,29vw,328px);perspective:740px;overflow:hidden;margin:12px 0;touch-action:pan-y}
-.rcinema-frame{display:grid;place-items:center;position:absolute;inset-block:0;inset-inline-start:50%;inline-size:min(70%,600px);padding:0;overflow:hidden;border:1px solid #8567ab;border-radius:14px;background:#0e0c17;transition:transform .42s ease,opacity .35s ease;box-shadow:0 8px 28px #100918;touch-action:pan-y}
-.rcinema-frame[data-side=center]{z-index:3;transform:translateX(-50%);border-color:#d3b3ff}
-.rcinema-frame[data-side=left]{z-index:2;transform:translateX(-96%) scale(.78) rotateY(31deg);opacity:.65}
-.rcinema-frame[data-side=right]{z-index:2;transform:translateX(-4%) scale(.78) rotateY(-31deg);opacity:.65}
-.rcinema-frame[data-side=away]{transform:translateX(-50%) scale(.55);opacity:0;visibility:hidden;pointer-events:none}
-.rcinema-frame img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;pointer-events:none}
-.rcinema-frame .rcinema-atmosphere{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(18px);opacity:.46;z-index:-1}
+.rcinema-stage{position:relative;isolation:isolate;inline-size:min(100%,820px);min-inline-size:0;max-inline-size:100%;aspect-ratio:var(--cinema-ratio,16/9);margin:14px auto;overflow:hidden;border-radius:14px;background:#0e0c17;box-shadow:0 8px 28px #100918;touch-action:pan-y}
+.rcinema-frame{display:block;position:absolute;inset:0;width:100%;height:100%;padding:0;overflow:hidden;border:1px solid #8567ab;border-radius:inherit;background:#0e0c17;cursor:default;touch-action:pan-y}
+.rcinema-frame img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;pointer-events:none}
 .rcinema-flow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:#e9daf5}
 .rcinema-flow li{white-space:normal}.rcinema-flow li:first-child{font-weight:800;color:#f8eaff}.rcinema-flow li+li::before{content:"→";margin-inline-end:9px;color:#c5a1e4}
-.rcinema-stage .cinema-motion{position:absolute;z-index:4;inset-block:1px;inset-inline-start:50%;transform:translateX(-50%);inline-size:min(calc(70% - 2px),598px);height:calc(100% - 2px);max-width:100%;object-fit:contain;pointer-events:none;border-radius:13px}
+.rcinema-stage .cinema-motion{position:absolute;z-index:2;inset:0;inline-size:100%;block-size:100%;max-inline-size:100%;object-fit:contain;object-position:center;pointer-events:none;border-radius:inherit}
 .rcinema .cinema-toggle{min-height:44px;margin-inline-start:6px}.rcinema-frame:focus-visible,.rcinema button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 .rcinema-title{font-size:clamp(17px,3.2vw,25px);font-weight:800}.rcinema-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}
 .rcinema .btn{min-height:44px;white-space:normal;max-width:100%}.rcinema-nav button{width:44px;font-size:19px;padding:0}.rcinema-status{min-width:6ch;color:#e5dcec}.rcinema .rcinema-note{font-size:12px;color:#e5dcec;margin:10px 0 0}
@@ -2505,9 +2500,9 @@ function modelCinema(){
     zh:['模型影院','选择下一幕','使用此模型创作','上一个模型','下一个模型','图片仅为风格参考，并非模型生成结果。'],
     es:['CINE DE MODELOS','Elige tu próxima escena','Crear con este modelo','Modelo anterior','Siguiente modelo','Las imágenes son referencias visuales, no resultados de los modelos.']}[LANG];
   var rows=[
-    ['seedance-pro','showcase/hf_dragon.jpg',['시네마틱 액션과 여러 장면 구성','Cinematic action and multi-shot storytelling','映画風アクションと複数カット','电影动作与多镜头叙事','Acción cinematográfica y varias tomas']],
-    ['seedance-fast','originals/broll/arch-waterfall.jpg',['빠른 콘셉트 테스트와 모션 시안','Quick concept and motion studies','コンセプトと動きの試作','快速测试创意与动作','Pruebas rápidas de concepto y movimiento']],
-    ['kling','showcase/hf_suv.jpg',['자동차와 역동적인 상업 장면','Cars and dynamic commercial shots','車や動きのある広告シーン','汽车与动感商业镜头','Coches y escenas comerciales dinámicas']],
+    ['seedance-pro','originals/broll/tech-control-room.jpg',['시네마틱 액션과 여러 장면 구성','Cinematic action and multi-shot storytelling','映画風アクションと複数カット','电影动作与多镜头叙事','Acción cinematográfica y varias tomas']],
+    ['seedance-fast','originals/broll/mascot-hello.jpg',['빠른 콘셉트 테스트와 모션 시안','Quick concept and motion studies','コンセプトと動きの試作','快速测试创意与动作','Pruebas rápidas de concepto y movimiento']],
+    ['kling','originals/broll/work-proposal.jpg',['기업 소개와 제품 설명 장면','Business introductions and product explainers','企業紹介と製品紹介の場面','企业介绍与产品说明','Presentaciones corporativas y de producto']],
     ['veo','originals/broll/tech-ai-burst.jpg',['브랜드 인트로와 신제품 티저','Brand intros and launch teasers','ブランド紹介と新商品ティザー','品牌片头与新品预告','Presentaciones de marca y avances']],
     ['hailuo','originals/rhema-product-demo-5s.jpg',['상품 클로즈업과 뷰티 광고','Product close-ups and beauty ads','商品の接写と美容広告','产品特写与美妆广告','Primeros planos y anuncios de belleza']]
   ].filter(function(x){var m=BY[x[0]];return m&&m.kind==='video'&&!m.hidden&&m.enabled!==false;});
@@ -2519,7 +2514,7 @@ function modelCinema(){
   var track=$('.rcinema-stage',section),nav=$('.rcinema-nav',section),link=$('.rcinema-create',section);
   var motionLabels=({ko:['미리보기 재생','미리보기 일시정지','영상·이미지는 연출 참고용입니다. H3 상품 샘플만 해당 모델의 실제 결과입니다.'],en:['Play preview','Pause preview','Clips and images are style references. The H3 product sample is actual H3 output.'],ja:['プレビューを再生','プレビューを一時停止','動画・画像は演出の参考です。H3の商品サンプルのみ実際のモデル出力です。'],zh:['播放预览','暂停预览','视频和图片仅供参考。只有 H3 产品示例为该模型的真实输出。'],es:['Reproducir muestra','Pausar muestra','Los clips son referencias. Solo la muestra de producto H3 es una salida real de su modelo.']})[LANG];
   $('.rcinema-note',section).textContent=motionLabels[2];
-  var clips={'seedance-pro':'showcase/hf_dragon.mp4','seedance-fast':'originals/broll/arch-waterfall.mp4','kling':'showcase/hf_suv.mp4','veo':'originals/broll/tech-ai-burst.mp4','hailuo':'originals/rhema-product-demo-5s.mp4'};
+  var clips={'seedance-pro':'originals/broll/tech-control-room.mp4','seedance-fast':'originals/broll/mascot-hello.mp4','kling':'originals/broll/work-proposal.mp4','veo':'originals/broll/tech-ai-burst.mp4','hailuo':'originals/rhema-product-demo-5s.mp4'};
   var movie=h('<video class="cinema-motion" muted playsinline loop preload="none" aria-hidden="true" hidden></video>');
   var toggle=h('<button type="button" class="btn cinema-toggle">'+esc(motionLabels[0])+'</button>');
   link.after(toggle);
@@ -2530,30 +2525,36 @@ function modelCinema(){
     if(!section.isConnected||!activeClip||bad||!seen||document.hidden||hold||(!manual&&(reduced.matches||(net&&net.saveData)))){movie.pause();showMotion(false);return;}
     if(!movie.getAttribute('src'))movie.src=activeClip;
     movie.muted=true;var key=changeKey;
-    var pending=movie.play();if(pending)pending.then(function(){if(key===changeKey&&!movie.paused&&section.isConnected)showMotion(true);}).catch(function(){if(key===changeKey)showMotion(false);});
+    var expected=new URL(activeClip,document.baseURI).href;
+    var pending=movie.play();if(pending)pending.then(function(){if(key===changeKey&&movie.currentSrc===expected&&!movie.paused&&section.isConnected)showMotion(true);}).catch(function(){if(key===changeKey)showMotion(false);});
   }
-  movie.addEventListener('error',function(){bad=true;toggle.hidden=true;showMotion(false);});
+  movie.addEventListener('error',function(){if(!activeClip||movie.currentSrc!==new URL(activeClip,document.baseURI).href)return;bad=true;toggle.hidden=true;showMotion(false);});
   toggle.onclick=function(){if(!movie.paused){hold=true;manual=false;}else{hold=false;manual=true;seen=true;}syncMotion();};
   var io='IntersectionObserver'in window?new IntersectionObserver(function(e){seen=e[0].isIntersecting&&e[0].intersectionRatio>=.6;syncMotion();},{threshold:[0,.6]}):null;
   if(io)io.observe(track);
   document.addEventListener('visibilitychange',syncMotion);
   if(reduced.addEventListener)reduced.addEventListener('change',syncMotion);
   stopCinemaPreview=function(){if(io)io.disconnect();document.removeEventListener('visibilitychange',syncMotion);if(reduced.removeEventListener)reduced.removeEventListener('change',syncMotion);movie.pause();};
-  track.appendChild(movie);
-  var cards=rows.map(function(x,i){
-    var b=h('<button type="button" class="rcinema-frame" aria-label="'+esc(mLabel(BY[x[0]]))+'"><img class="rcinema-atmosphere" alt="" aria-hidden="true" draggable="false" src="'+x[1]+'"><img alt="" draggable="false" decoding="async" src="'+x[1]+'"></button>');
-    b.onclick=function(){step(i);};track.appendChild(b);return b;
-  });
+  var frame=h('<div class="rcinema-frame"><img alt="" draggable="false" decoding="async"></div>'),poster=frame.firstElementChild;
+  track.append(frame,movie);
   function step(i){
     stageIndex=(i+rows.length)%rows.length;
-    cards.forEach(function(card,j){var d=(j-stageIndex+rows.length)%rows.length;var side=d===0?'center':d===1?'right':d===rows.length-1?'left':'away';card.dataset.side=side;card.disabled=side==='away';card.setAttribute('aria-hidden',String(side==='away'));card.setAttribute('aria-current',String(d===0));});
     var row=rows[stageIndex],nextClip=clips[row[0]]||'';
-    if(nextClip!==activeClip){changeKey++;movie.pause();showMotion(false);movie.removeAttribute('src');movie.load();bad=false;activeClip=nextClip;toggle.hidden=!activeClip;syncMotion();}
+    track.style.setProperty('--cinema-ratio',row[0]==='hailuo'?'960 / 548':'16 / 9');
+    track.dataset.model=row[0];
     $('.rcinema-title',section).textContent=mLabel(BY[row[0]]);$('.rcinema-description',section).textContent=row[2][langs[LANG]];$('.rcinema-status',section).textContent=(stageIndex+1)+' / '+rows.length;
+    if(poster.getAttribute('src')!==row[1]){
+      poster.style.visibility='hidden';
+      var expectedPoster=new URL(row[1],document.baseURI).href;
+      poster.onload=function(){if(poster.currentSrc===expectedPoster)poster.style.visibility='visible';};
+      poster.src=row[1];
+      if(poster.complete&&poster.naturalWidth&&poster.currentSrc===expectedPoster)poster.style.visibility='visible';
+    }
+    if(nextClip!==activeClip){changeKey++;movie.pause();showMotion(false);movie.removeAttribute('src');movie.load();activeClip=nextClip;bad=false;toggle.hidden=!activeClip;syncMotion();}
   }
   nav.firstElementChild.onclick=function(){step(stageIndex-1);};nav.lastElementChild.onclick=function(){step(stageIndex+1);};
   nav.hidden=rows.length===1;
-  section.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();step(stageIndex+(e.key==='ArrowLeft'?-1:1));if(e.target.classList.contains('rcinema-frame'))cards[stageIndex].focus({preventScroll:true});});
+  section.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();step(stageIndex+(e.key==='ArrowLeft'?-1:1));});
   var touch=null,blockClick=false;
   track.addEventListener('pointerdown',function(e){touch=e.pointerType!=='mouse'?[e.clientX,e.clientY]:null;blockClick=false;});
   track.addEventListener('pointercancel',function(){touch=null;});
@@ -2605,7 +2606,8 @@ function viewHome(v){
     return '<figure><video controls playsinline preload="none" aria-label="'+label+'" poster="showcase/'+x[0]+'.jpg" src="showcase/'+x[0]+'.mp4"></video><figcaption>'+label+'</figcaption></figure>';
   }).join('')+'</div></section>');
   var show=$('.showslot',root);
-  show.before(modelCinema(),rebaMore,compare);
+  firstHero.after(modelCinema());
+  show.before(rebaMore,compare);
   v.appendChild(root);
   function $copyGuest(){$('.reba-lead',root).after(guestCta());}
   $('.reba-product',root).addEventListener('click',function(e){
