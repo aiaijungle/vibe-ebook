@@ -2532,10 +2532,10 @@ function modelCinema(){
     zh:['模型影院','选择下一幕','使用此模型创作','上一个模型','下一个模型','图片仅为风格参考，并非模型生成结果。'],
     es:['CINE DE MODELOS','Elige tu próxima escena','Crear con este modelo','Modelo anterior','Siguiente modelo','Las imágenes son referencias visuales, no resultados de los modelos.']}[LANG];
   var rows=[
+    ['veo','originals/broll/tech-ai-burst.jpg',['브랜드 인트로와 신제품 티저','Brand intros and launch teasers','ブランド紹介と新商品ティザー','品牌片头与新品预告','Presentaciones de marca y avances']],
     ['seedance-pro','originals/broll/tech-control-room.jpg',['시네마틱 액션과 여러 장면 구성','Cinematic action and multi-shot storytelling','映画風アクションと複数カット','电影动作与多镜头叙事','Acción cinematográfica y varias tomas']],
     ['seedance-fast','originals/broll/mascot-hello.jpg',['빠른 콘셉트 테스트와 모션 시안','Quick concept and motion studies','コンセプトと動きの試作','快速测试创意与动作','Pruebas rápidas de concepto y movimiento']],
     ['kling','originals/broll/work-proposal.jpg',['기업 소개와 제품 설명 장면','Business introductions and product explainers','企業紹介と製品紹介の場面','企业介绍与产品说明','Presentaciones corporativas y de producto']],
-    ['veo','originals/broll/tech-ai-burst.jpg',['브랜드 인트로와 신제품 티저','Brand intros and launch teasers','ブランド紹介と新商品ティザー','品牌片头与新品预告','Presentaciones de marca y avances']],
     ['hailuo','originals/rhema-product-demo-5s.jpg',['상품 클로즈업과 뷰티 광고','Product close-ups and beauty ads','商品の接写と美容広告','产品特写与美妆广告','Primeros planos y anuncios de belleza']]
   ].filter(function(x){var m=BY[x[0]];return m&&m.kind==='video'&&!m.hidden&&m.enabled!==false;});
   if(!labels||!rows.length)return document.createDocumentFragment();
