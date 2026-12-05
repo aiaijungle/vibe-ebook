@@ -599,10 +599,10 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 /* Desktop showcase: one portrait lead with four varied examples. */
 .hook .hook-extra{display:none}
 @media(min-width:1101px){
- .hook .hook-rail{grid-template-columns:1.05fr 1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));height:clamp(640px,52vw,780px);align-items:stretch}
+ .hook .hook-rail{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:auto;align-items:stretch}
  .hook .hook-card{display:flex;flex-direction:column;min-height:0}
- .hook .hook-lead{grid-row:1 / span 3}
- .hook .hook-card video{flex:1;min-height:0;height:0;aspect-ratio:auto;object-fit:cover}
+ .hook .hook-lead{grid-row:1 / span 2}
+ .hook .hook-card video{flex:none;min-height:0;height:auto;aspect-ratio:9/16;object-fit:contain}
  .hook .hook-extra video{object-position:50% 10%}
  .hook .hook-extra video[src*="hf_knit"]{object-position:50% 28%}
  .hook .hook-extra video[src*="hf_holo"]{object-position:50% 55%}
