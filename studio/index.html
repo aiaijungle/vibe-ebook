@@ -727,6 +727,17 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .gal .gal-it.is-product-sample{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}
 .or-player.or-product{aspect-ratio:auto}
 </style>
+<style id="rhemas-value-ladder">
+.r-ladder{padding:clamp(14px,2.5vw,24px);margin-bottom:16px}
+.r-ladder h2{margin:0 0 9px;line-height:1.25;font-size:clamp(18px,3vw,26px)}
+.r-ladder ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.r-ladder li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px;align-items:start;border:1px solid #4c3d5f;border-radius:11px;padding:10px;background:#1a1626;overflow-wrap:anywhere}
+.r-ladder b{line-height:1.3;color:#f5eaff}.r-ladder li small{grid-column:2;color:var(--muted);line-height:1.45}.r-ladder .r-step{grid-row:1/3;font-variant-numeric:tabular-nums;color:#dbc1ff;font-weight:700}
+.r-ladder details{margin-top:12px}.r-ladder summary{cursor:pointer;color:#ded0ef;font-size:13px;min-height:36px;align-content:center}
+.r-ladder ul{margin:6px 0 0;padding-inline-start:18px;color:var(--muted);font-size:13px}
+.r-funnel-actions{display:flex;gap:7px;align-items:stretch;flex-wrap:wrap}.r-funnel-actions a{min-inline-size:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:44px;align-content:center}
+@media(max-width:680px){.r-ladder ol{grid-template-columns:minmax(0,1fr)}.r-funnel-actions .go{width:100%}}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -2461,9 +2472,14 @@ function viewHome(v){
     es:['RHEMAS AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Elige un modelo para ver el coste antes de generar. Los créditos de registro también sirven para imágenes.','Creación rápida']
   }[LANG]||[];
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
+  var funnelCopy=({
+    ko:['상품 사진으로 첫 광고 이미지 만들기','영상 만들기','무료 가입 크레딧은 이미지 실습에 쓸 수 있습니다. 영상 가격은 생성 전에 표시됩니다.','첫 광고를 만드는 순서','실제 샘플 보기','위 영상처럼 내 제품을 보여줄 장면을 정하세요.','내 상품 첫 컷 만들기','상품 사진을 올려 광고 이미지를 만들어보세요.','첫 컷을 영상으로','이미지가 마음에 들면 그 컷으로 영상을 만드세요.','바로 써볼 광고 프롬프트 3개','제품 로고와 라벨은 유지하고 배경만 밝은 스튜디오로 바꿔주세요.','제품의 질감이 보이도록 자연광이 비치는 접사로 연출해 주세요.','제품을 중앙에 두고 오른쪽에 광고 문구를 넣을 여백을 남겨주세요.'],
+    en:['Create your first product ad image','Make a video','Use welcome credits to try image creation. Video pricing is shown before generation.','Your first product ad in three steps','Watch a real sample','Choose how you want to show your product.','Make your first product shot','Upload your product photo and make an ad image.','Turn the shot into a video','Animate the image once you’re happy with it.','Three ad prompts to try','Keep the label and logo unchanged and replace only the background with a bright studio.','Use a close-up under natural light to show the product texture.','Center the product and leave room on the right for copy.']
+  }[LANG]||null);
+  var useFunnel=!!funnelCopy&&catalogConfigured&&!!(BY['image-edit']&&BY['image-edit'].enabled!==false);
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
     '<video class="reba-demo" controls playsinline preload="metadata" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video>'+
-    '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
+    '<div class="reba-actions">'+(useFunnel?'<div class="r-funnel-actions"><a class="go r-funnel-start" href="#/image">'+esc(funnelCopy[0])+'</a><a class="btn reba-product" href="#/video">'+esc(funnelCopy[1])+'</a></div><p>'+esc(funnelCopy[2])+'</p>':'<a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p>')+'</div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<section class="q-spot" aria-label="'+esc(qCopy[0])+'" hidden><div class="q-spot-head"><span class="q-spot-k">'+esc(qCopy[0])+'</span><h3>'+esc(qCopy[1])+'</h3><p>'+esc(qCopy[2])+'</p></div><div class="q-spot-grid"></div></section>'+
@@ -2477,6 +2493,15 @@ function viewHome(v){
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)$copyGuest();
+  if(useFunnel){
+    var f=funnelCopy;
+    var ladder=h('<section class="panel r-ladder" aria-labelledby="r-ladder-title"><h2 id="r-ladder-title">'+esc(f[3])+'</h2><ol>'+[4,6,8].map(function(k,i){return '<li><span class="r-step">0'+(i+1)+'</span><b>'+esc(f[k])+'</b><small>'+esc(f[k+1])+'</small></li>';}).join('')+'</ol><details><summary>'+esc(f[10])+'</summary><ul>'+f.slice(11).map(function(v){return '<li>'+esc(v)+'</li>';}).join('')+'</ul></details></section>');
+    $('.reba-lead',root).after(ladder);
+    $('.r-funnel-start',root).onclick=function(e){
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();
+      go('image',{model:'image-edit',values:{prompt:'Replace only the background with a softly lit studio setting. Keep the original product shape, brand, readable label and colors unchanged. Do not add text or logos.'}});
+    };
+  }
   var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
   var rebaMore=h('<section class="panel reba-more" aria-labelledby="reba-more-title"><h2 id="reba-more-title">'+esc(rebaMoreHeading)+'</h2><div class="reba-more-grid">'+[["hf_suv","sv.car"],["hf_duo","home.cast.male"],["hf_navy","sv.portrait"],["hf_perfume","gal.a1"]].map(function(x){
     var label=esc(t(x[1]));
