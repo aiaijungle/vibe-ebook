@@ -123,6 +123,10 @@ textarea:focus,input:focus{border-color:var(--border-2);outline:none}
 .ctx img{width:28px;height:28px;border-radius:4px;object-fit:cover}
 .ctx button{margin-left:auto;border:0;background:transparent;color:var(--quiet)}
 
+.diamond-demo{min-width:0;max-width:960px;margin:16px auto 0;padding:clamp(12px,3vw,24px);border:1px solid var(--border);border-radius:18px;background:var(--panel)}
+.diamond-demo h2{margin:0 0 10px;font-size:clamp(15px,2.5vw,20px)}
+.diamond-demo video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#272332}
+
 /* 결과 */
 .out{padding:16px;min-height:360px}
 .out-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
@@ -2657,6 +2661,9 @@ function viewHome(v){
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
+  var diamondTitle=({ko:'다이아몬드 · 레마스 AI 생성 예시',en:'Diamond · Rhemas AI video example',ja:'ダイヤモンド · Rhemas AI 生成例',zh:'钻石 · Rhemas AI 生成示例',es:'Diamante · Ejemplo de Rhemas AI'})[LANG]||'Diamond · Rhemas AI video example';
+  var diamondDemo=h('<section class="diamond-demo" aria-labelledby="diamond-demo-title"><h2 id="diamond-demo-title">'+esc(diamondTitle)+'</h2><video controls playsinline muted preload="none" width="1280" height="720" aria-labelledby="diamond-demo-title" poster="showcase/rhemas-diamond.jpg" src="showcase/rhemas-diamond.mp4"></video></section>');
+  $('.out',root).after(diamondDemo);
   var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
   var words=({ko:['말하면 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
   firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
