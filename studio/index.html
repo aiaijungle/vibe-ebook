@@ -821,6 +821,7 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 .rfilm{margin:28px 0 22px;padding:clamp(13px,3vw,28px);min-width:0;border:1px solid #504064;border-radius:20px;background:radial-gradient(ellipse at top left,#271f39,#15131e 70%);color:#f9f5ff}.rfilm h2{margin:4px 0 3px;font-size:clamp(22px,4vw,35px);line-height:1.16;letter-spacing:-.03em}.rfilm-intro,.rfilm-grid p{color:#d3cde1;font-size:13px;line-height:1.5;margin:0}.rfilm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rfilm-grid article{border:1px solid #514462;background:#191623;border-radius:12px;overflow:hidden;min-width:0}.rfilm-feature{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}.rfilm-grid video,.rfilm-flower img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0d0b13}.rfilm-grid article>div:not(.rfilm-flower){padding:11px 13px}.rfilm-grid h3{margin:0 0 4px;color:#fff;font-size:16px;line-height:1.4}.rfilm-grid button{margin-top:9px;min-height:44px;max-width:100%;white-space:normal}.rfilm-grid button:focus-visible,.rfilm-grid video:focus-visible{outline:2px solid #dfc4ff;outline-offset:-3px}@media(max-width:580px){.rfilm-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>.quick-extra-help{margin:10px 0 0}.quick-extra-help summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--muted);font-weight:600}.quick-extra-help summary:focus-visible{outline:2px solid #dcbcff;outline-offset:2px}.quick-extra-help .voice-hint{margin-top:4px}</style>
+<style>.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions";max-width:100%;justify-items:start}.reba-lead .bloom-loop{width:100%;max-width:960px;aspect-ratio:16/9;height:auto;object-fit:contain}.reba-lead .reba-copy h2{margin-bottom:5px}</style>
 </head>
 <body>
 <div class="app">
@@ -1833,8 +1834,9 @@ function poll(){
 
 // ── 라우팅 ────────────────────────────────────────────
 var current='';
-var stopComparePreview=null,stopCinemaPreview=null;
+var stopComparePreview=null,stopCinemaPreview=null,stopNaturePreview=null;
 function route(){
+  if(stopNaturePreview){stopNaturePreview();stopNaturePreview=null;}
   if(stopCinemaPreview){stopCinemaPreview();stopCinemaPreview=null;}
   if(stopComparePreview){stopComparePreview();stopComparePreview=null;}
   setTimeout(paintNudges,0);
@@ -2603,9 +2605,9 @@ function seedanceFilmGallery(){
   if(!copy.length)return document.createDocumentFragment();
   var section=h('<section class="rfilm" aria-labelledby="rfilm-h"><span class="rcinema-k">'+esc(copy[0])+'</span><h2 id="rfilm-h">'+esc(copy[1])+'</h2><p class="rfilm-intro">'+esc(copy[2])+'</p><div class="rfilm-grid"></div></section>');
   var grid=$('.rfilm-grid',section),players=[];
-  var bloomTitle=({ko:'꽃이 피는 순간',en:'When the Flower Opens',ja:'花が開く瞬間',zh:'花开的瞬间',es:'Cuando se abre la flor'})[LANG]||'When the Flower Opens';
-  var bloom=h('<article class="rfilm-feature"><video controls muted playsinline loop preload="none" width="854" height="480" aria-label="'+esc(bloomTitle)+' · Seedance 2.5" poster="showcase/seedance-25-bloom-share.jpg" src="https://v3b.fal.media/files/b/0ab5342c/BeRRltXHmtilNGxCZ5LR9_video.mp4"></video><div><h3>'+esc(bloomTitle)+'</h3><p>Seedance 2.5</p></div></article>');
-  var bloomVideo=$('video',bloom);players.push(bloomVideo);bloomVideo.addEventListener('play',function(){players.forEach(function(v){if(v!==bloomVideo&&!v.paused)v.pause();});});grid.append(bloom);
+  var treeTitle=({ko:'나무가 자라는 순간',en:'A Tree Takes Root',ja:'木が育つ瞬間',zh:'树木生长的瞬间',es:'Un árbol echa raíces'})[LANG]||'A Tree Takes Root';
+  var grow=h('<article><video class="tree-loop" controls muted playsinline loop preload="metadata" width="854" height="480" aria-label="'+esc(treeTitle)+' · Seedance 2.0 Fast" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video><div><h3>'+esc(treeTitle)+'</h3><p>Seedance 2.0 Fast</p></div></article>');
+  var treeVideo=$('video',grow);players.push(treeVideo);treeVideo.addEventListener('play',function(){players.forEach(function(v){if(v!==treeVideo&&!v.paused)v.pause();});});grid.append(grow);
   var clipSources={"seawall":"https://v3b.fal.media/files/b/0ab5367b/nM9Qb4ON9cuqvYuay6V9x_video.mp4","train":"https://v3b.fal.media/files/b/0ab53677/ta5ImekPE8swFDQi7UsqM_video.mp4","serum":"https://v3b.fal.media/files/b/0ab53671/sBrvtGADraVbfcU-an9T9_video.mp4"};
   ['seawall','train','serum','perfume'].forEach(function(key,i){
     var isPerfume=key==='perfume',poster=isPerfume?'originals/broll/product-perfume.jpg':'showcase/seedance-25-'+key+'.jpg',source=isPerfume?'originals/broll/product-perfume.mp4':clipSources[key];
@@ -2613,6 +2615,8 @@ function seedanceFilmGallery(){
     var player=$('video',item);players.push(player);
     player.addEventListener('play',function(){players.forEach(function(v){if(v!==player&&!v.paused)v.pause();});});grid.append(item);
   });
+  var product=h('<article><video controls playsinline preload="none" width="854" height="480" aria-label="Hailuo H3 · RHEMAS AI" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video><div><h3>Hailuo H3</h3><p>RHEMAS AI</p></div></article>');
+  var productPlayer=$('video',product);players.push(productPlayer);productPlayer.addEventListener('play',function(){players.forEach(function(v){if(v!==productPlayer&&!v.paused)v.pause();});});grid.append(product);
   return section;
 }
 function viewHome(v){
@@ -2624,15 +2628,15 @@ function viewHome(v){
   if(quickDraft)quickDraft.fromCredits=false;
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var lead={
-    ko:['레마스AI','말 한마디면 영상이 생성','가상의 제품으로 레마스AI에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','모델을 고르면 생성 전에 필요한 크레딧을 확인할 수 있어요. 가입 보너스는 이미지 생성에도 쓸 수 있어요.','간편 생성'],
-    en:['RHEMAS AI','Turn a sentence into a video','Watch a real 5-second RHEMAS AI demo with a fictional product. No login required.','Make with my product','Choose a model to see the cost before generating. Signup credits can also be used for images.','Quick create'],
-    ja:['RHEMAS AI','ひと言から動画を生成','架空の商品を使った5秒の実演。ログインなしで再生できます。','自分の商品で作る','生成前にモデル別の必要クレジットを確認できます。登録特典は画像にも利用できます。','かんたん生成'],
-    zh:['RHEMAS AI','一句话生成视频','观看使用虚构商品生成的 5 秒样片，无需登录。','用我的商品制作','生成前可查看所选模型所需积分。注册赠送的积分也可用于图片。','快速生成'],
-    es:['RHEMAS AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Elige un modelo para ver el coste antes de generar. Los créditos de registro también sirven para imágenes.','Creación rápida']
+    ko:['레마스AI','말하면 영상이 됩니다','Seedance 2.5 · 꽃이 피는 순간','내 상품으로 만들기','모델을 고르면 생성 전에 필요한 크레딧을 확인할 수 있어요. 가입 보너스는 이미지 생성에도 쓸 수 있어요.','간편 생성'],
+    en:['RHEMAS AI','Turn a sentence into a video','Seedance 2.5 · When the Flower Opens','Make with my product','Choose a model to see the cost before generating. Signup credits can also be used for images.','Quick create'],
+    ja:['RHEMAS AI','ひと言から動画を生成','Seedance 2.5 · 花が開く瞬間','自分の商品で作る','生成前にモデル別の必要クレジットを確認できます。登録特典は画像にも利用できます。','かんたん生成'],
+    zh:['RHEMAS AI','一句话生成视频','Seedance 2.5 · 花开的瞬间','用我的商品制作','生成前可查看所选模型所需积分。注册赠送的积分也可用于图片。','快速生成'],
+    es:['RHEMAS AI','Una frase se convierte en un vídeo','Seedance 2.5 · Cuando se abre la flor','Crear con mi producto','Elige un modelo para ver el coste antes de generar. Los créditos de registro también sirven para imágenes.','Creación rápida']
   }[LANG]||[];
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
-    '<video class="reba-demo" controls playsinline preload="metadata" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video>'+
+    '<video class="reba-demo bloom-loop" controls muted playsinline loop preload="none" width="854" height="480" aria-label="'+esc(lead[2])+'" poster="showcase/seedance-25-bloom-share.jpg" src="https://v3b.fal.media/files/b/0ab5342c/BeRRltXHmtilNGxCZ5LR9_video.mp4"></video>'+
     '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
@@ -2683,7 +2687,9 @@ function viewHome(v){
   var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
-  controls.appendChild(typeBtn);ta.before(controls);form.after(modelCinema(),seedanceFilmGallery());
+  controls.appendChild(typeBtn);ta.before(controls);var filmGallery=seedanceFilmGallery();form.after(modelCinema(),filmGallery);
+  var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery)].map(function(video){return video?watchComparePreview(video):null;});
+  stopNaturePreview=function(){natureCleanup.forEach(function(stop){if(stop)stop();});};
   var examples=$('.ex-row',root),templateLabel=examples.nextElementSibling,templates=templateLabel.nextElementSibling,voiceHint=$('.voice-hint',form);
   var ideaTitle=({ko:'예시와 템플릿 보기',en:'Examples and templates',ja:'例とテンプレート',zh:'示例与模板',es:'Ejemplos y plantillas'})[LANG]||'Examples and templates';
   var extraHelp=h('<details class="quick-extra-help"><summary>'+esc(ideaTitle)+'</summary></details>');
@@ -2782,7 +2788,7 @@ function viewHome(v){
     }
     function paused(){if(pausedByUs){pausedByUs--;return;}if(autoOwned&&!video.ended)optedOut=true;autoOwned=false;}
     function volume(){if(!video.muted){optedOut=true;autoOwned=false;}}
-    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.q-spot-grid video,.rfilm-grid video')){optedOut=true;stop();}}
+    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.bloom-loop,.q-spot-grid video,.rfilm-grid video')){if(!e.target.matches('.bloom-loop,.tree-loop'))optedOut=true;stop();}}
     var io=new IntersectionObserver(function(entries){onScreen=entries[0].isIntersecting&&entries[0].intersectionRatio>=.6;sync();},{threshold:[0,.6]});
     io.observe(video);document.addEventListener('visibilitychange',sync);document.addEventListener('play',other,true);
     if(motion.addEventListener)motion.addEventListener('change',sync);
