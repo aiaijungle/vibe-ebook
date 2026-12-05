@@ -2662,7 +2662,7 @@ function viewHome(v){
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   var diamondTitle=({ko:'다이아몬드 · 레마스 AI 생성 예시',en:'Diamond · Rhemas AI video example',ja:'ダイヤモンド · Rhemas AI 生成例',zh:'钻石 · Rhemas AI 生成示例',es:'Diamante · Ejemplo de Rhemas AI'})[LANG]||'Diamond · Rhemas AI video example';
-  var diamondDemo=h('<section class="diamond-demo" aria-labelledby="diamond-demo-title"><h2 id="diamond-demo-title">'+esc(diamondTitle)+'</h2><video controls playsinline muted preload="none" width="1280" height="720" aria-labelledby="diamond-demo-title" poster="showcase/rhemas-diamond.jpg" src="showcase/rhemas-diamond.mp4"></video></section>');
+  var diamondDemo=h('<section class="diamond-demo" aria-labelledby="diamond-demo-title"><h2 id="diamond-demo-title">'+esc(diamondTitle)+'</h2><video class="diamond-loop" controls playsinline muted loop preload="none" width="1280" height="720" aria-labelledby="diamond-demo-title" poster="showcase/rhemas-diamond.jpg" src="showcase/rhemas-diamond.mp4"></video></section>');
   $('.out',root).after(diamondDemo);
   var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
   var words=({ko:['말하면 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
@@ -2705,7 +2705,7 @@ function viewHome(v){
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
   controls.appendChild(typeBtn);ta.before(controls);var filmGallery=seedanceFilmGallery();form.after(modelCinema(),filmGallery);
-  var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery),$('.seawall-loop',filmGallery)].map(function(video){return video?watchComparePreview(video):null;});
+  var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery),$('.seawall-loop',filmGallery),$('.diamond-loop',root)].map(function(video){return video?watchComparePreview(video):null;});
   stopNaturePreview=function(){natureCleanup.forEach(function(stop){if(stop)stop();});};
   var examples=$('.ex-row',root),templateLabel=examples.nextElementSibling,templates=templateLabel.nextElementSibling,voiceHint=$('.voice-hint',form);
   var ideaTitle=({ko:'예시와 템플릿 보기',en:'Examples and templates',ja:'例とテンプレート',zh:'示例与模板',es:'Ejemplos y plantillas'})[LANG]||'Examples and templates';
@@ -2805,7 +2805,7 @@ function viewHome(v){
     }
     function paused(){if(pausedByUs){pausedByUs--;return;}if(autoOwned&&!video.ended)optedOut=true;autoOwned=false;}
     function volume(){if(!video.muted){optedOut=true;autoOwned=false;}}
-    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.bloom-loop,.q-spot-grid video,.rfilm-grid video')){if(e.target.matches('.tree-loop,.seawall-loop')&&video.matches('.tree-loop,.seawall-loop'))return;if(!e.target.matches('.bloom-loop,.tree-loop,.seawall-loop'))optedOut=true;stop();}}
+    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.bloom-loop,.diamond-loop,.q-spot-grid video,.rfilm-grid video')){var looping='.bloom-loop,.tree-loop,.seawall-loop,.diamond-loop';if(e.target.matches(looping)&&video.matches(looping))return;if(!e.target.matches(looping))optedOut=true;stop();}}
     var io=new IntersectionObserver(function(entries){onScreen=entries[0].isIntersecting&&entries[0].intersectionRatio>=.6;sync();},{threshold:[0,.6]});
     io.observe(video);document.addEventListener('visibilitychange',sync);document.addEventListener('play',other,true);
     if(motion.addEventListener)motion.addEventListener('change',sync);
