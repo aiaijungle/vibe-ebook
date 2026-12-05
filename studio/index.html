@@ -790,7 +790,7 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .voice-entry .voice-launch{min-height:44px;margin:0 0 10px;max-width:100%;white-space:normal;border-color:#a783c9;color:#f7edff}
 .voice-dialog{margin:.5rem 0 .8rem;padding:12px;border-radius:12px;background:#251a34;border:1px solid #765895;color:#fff}
 .voice-dialog [role=status]{font-weight:730;line-height:1.45;overflow-wrap:anywhere}
-.first-guide{margin:0 0 10px;padding:6px 12px;border:1px solid #58476a;border-radius:10px;background:#201829;color:#f3e7ff}.first-guide summary{cursor:pointer;min-height:32px;padding:5px 0;font-weight:700}.first-guide-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}.first-guide-tabs button[aria-pressed=true]{background:#e3c8ff;color:#1b1026;font-weight:750}.first-guide>p{font-size:13px;line-height:1.45;color:#ece0f4;margin:.25em 0 .5em}.first-guide button{min-height:44px;margin:0 6px 4px 0;white-space:normal;max-width:100%}
+.first-guide{margin:16px 0 10px;padding:6px 12px;border:1px solid #58476a;border-radius:10px;background:#201829;color:#f3e7ff}.first-guide summary{cursor:pointer;min-height:32px;padding:5px 0;font-weight:700}.first-guide-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}.first-guide-tabs button[aria-pressed=true]{background:#e3c8ff;color:#1b1026;font-weight:750}.first-guide>p{font-size:13px;line-height:1.45;color:#ece0f4;margin:.25em 0 .5em}.first-guide button{min-height:44px;margin:0 6px 4px 0;white-space:normal;max-width:100%}
 .voice-options{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.voice-options .btn{min-height:44px;white-space:normal;max-width:100%;color:#fff}
 .voice-dialog .voice-close{margin-top:6px;min-height:44px;text-decoration:underline;color:#eee4fb}
 .voice-entry .q-model-desc,.voice-entry .voice-hint,.voice-entry .q-in-label,.voice-entry .q-advanced{color:#ddd0e8}
@@ -820,6 +820,7 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 <style>
 .rfilm{margin:28px 0 22px;padding:clamp(13px,3vw,28px);min-width:0;border:1px solid #504064;border-radius:20px;background:radial-gradient(ellipse at top left,#271f39,#15131e 70%);color:#f9f5ff}.rfilm h2{margin:4px 0 3px;font-size:clamp(22px,4vw,35px);line-height:1.16;letter-spacing:-.03em}.rfilm-intro,.rfilm-grid p{color:#d3cde1;font-size:13px;line-height:1.5;margin:0}.rfilm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rfilm-grid article{border:1px solid #514462;background:#191623;border-radius:12px;overflow:hidden;min-width:0}.rfilm-grid video,.rfilm-flower img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0d0b13}.rfilm-grid article>div:not(.rfilm-flower){padding:11px 13px}.rfilm-grid h3{margin:0 0 4px;color:#fff;font-size:16px;line-height:1.4}.rfilm-grid button{margin-top:9px;min-height:44px;max-width:100%;white-space:normal}.rfilm-grid button:focus-visible,.rfilm-grid video:focus-visible{outline:2px solid #dfc4ff;outline-offset:-3px}@media(max-width:580px){.rfilm-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>.quick-extra-help{margin:10px 0 0}.quick-extra-help summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--muted);font-weight:600}.quick-extra-help summary:focus-visible{outline:2px solid #dcbcff;outline-offset:2px}.quick-extra-help .voice-hint{margin-top:4px}</style>
 </head>
 <body>
 <div class="app">
@@ -2683,8 +2684,11 @@ function viewHome(v){
   var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
-  controls.appendChild(typeBtn);ta.before(controls);form.after(seedanceFilmGallery(),modelCinema());
-  typeExamples(ta,$('.ex-row',root));
+  controls.appendChild(typeBtn);ta.before(controls);form.after(modelCinema(),seedanceFilmGallery());
+  var examples=$('.ex-row',root),templateLabel=examples.nextElementSibling,templates=templateLabel.nextElementSibling,voiceHint=$('.voice-hint',form);
+  var ideaTitle=({ko:'예시와 템플릿 보기',en:'Examples and templates',ja:'例とテンプレート',zh:'示例与模板',es:'Ejemplos y plantillas'})[LANG]||'Examples and templates';
+  var extraHelp=h('<details class="quick-extra-help"><summary>'+esc(ideaTitle)+'</summary></details>');
+  examples.before(extraHelp);if(voiceHint)extraHelp.append(voiceHint);extraHelp.append(examples,templateLabel,templates);typeExamples(ta,examples);
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
     {id:'ad',kind:'image',model:'seedream',extra:{aspect:'1:1'},n:{ko:['제품 광고 컷','깔끔한 스튜디오 광고 사진'],en:['Product ad shot','Clean studio product photo'],zh:['产品广告图','干净的影棚广告照'],es:['Foto publicitaria de producto','Foto de estudio limpia'],ja:['商品広告カット','清潔なスタジオ広告写真']},
@@ -2873,9 +2877,9 @@ function viewHome(v){
   var launch=h('<button type="button" class="btn voice-launch" aria-expanded="false">'+esc(convo[0])+'</button>');
   var dialog=h('<section class="voice-dialog" hidden id="voice-dialog"><div role="status"></div><div class="voice-options"></div><button type="button" class="btn ghost voice-close">'+esc(convo[11])+'</button></section>');
   launch.setAttribute('aria-controls','voice-dialog');form.before(launch);ta.after(dialog);
-  var g=({ko:['처음이세요? 20초 가이드','말하기를 누른 뒤 장면을 설명하세요. 브라우저가 처음 한 번 마이크 허용을 물을 수 있어요.','마이크 없이도 입력창에 원하는 장면을 바로 적을 수 있어요. 대화로 준비에서는 화면 비율과 분위기도 정할 수 있습니다.','예상 크레딧을 본 뒤 만들기를 누르면 영상이 시작됩니다.','다음','완료','건너뛰기'],en:['New here? 20-second guide','Tap Speak and describe your scene. Your browser may ask for microphone permission.','You can always type your idea. Conversation mode also lets you choose the format and mood.','Check the credit quote, then choose Generate.','Next','Done','Skip'],ja:['初めての方へ：20秒ガイド','シーンを話すか入力します。マイクは必須ではありません。','対話で比率と雰囲気を選びます。','クレジットを確認してから生成します。','次へ','完了','スキップ'],zh:['新手？20秒指南','说出或输入场景。没有麦克风也能输入。','用对话选择画幅和风格。','查看积分后再点击生成。','下一步','完成','跳过'],es:['¿Primera vez? Guía de 20 segundos','Habla o escribe tu escena. El micrófono es opcional.','Elige formato y estilo en la conversación.','Revisa los créditos antes de generar.','Siguiente','Listo','Omitir']})[LANG],gStep=0;
+  var g=({ko:['사용 가이드','말하기를 누른 뒤 장면을 설명하세요. 브라우저가 처음 한 번 마이크 허용을 물을 수 있어요.','마이크 없이도 입력창에 원하는 장면을 바로 적을 수 있어요. 대화로 준비에서는 화면 비율과 분위기도 정할 수 있습니다.','예상 크레딧을 본 뒤 만들기를 누르면 영상이 시작됩니다.','다음','완료','건너뛰기'],en:['New here? 20-second guide','Tap Speak and describe your scene. Your browser may ask for microphone permission.','You can always type your idea. Conversation mode also lets you choose the format and mood.','Check the credit quote, then choose Generate.','Next','Done','Skip'],ja:['初めての方へ：20秒ガイド','シーンを話すか入力します。マイクは必須ではありません。','対話で比率と雰囲気を選びます。','クレジットを確認してから生成します。','次へ','完了','スキップ'],zh:['新手？20秒指南','说出或输入场景。没有麦克风也能输入。','用对话选择画幅和风格。','查看积分后再点击生成。','下一步','完成','跳过'],es:['¿Primera vez? Guía de 20 segundos','Habla o escribe tu escena. El micrófono es opcional.','Elige formato y estilo en la conversación.','Revisa los créditos antes de generar.','Siguiente','Listo','Omitir']})[LANG],gStep=0;
   var guide=h('<details class="first-guide"><summary>'+esc(g[0])+'</summary><p role="status"></p><button type="button" class="btn guide-next"></button><button type="button" class="btn ghost guide-skip">'+esc(g[6])+'</button></details>');
-  guide.open=!ls('vstudio.voiceGuideSeen');var makerRow=$('.quick-row',form);makerRow.after(guide);
+  guide.open=false;var makerRow=$('.quick-row',form);makerRow.after(guide);
   var guideTabs=({ko:['말하기','텍스트 입력','크레딧 확인'],en:['Speak','Type','Check credits'],ja:['話す','入力','クレジット確認'],zh:['语音','文字输入','查看积分'],es:['Hablar','Escribir','Ver créditos']})[LANG],tabs=h('<div class="first-guide-tabs"></div>');
   $('summary',guide).after(tabs);
   guideTabs.forEach(function(name,i){var b=h('<button type="button" class="btn">'+esc(name)+'</button>');b.onclick=function(){gStep=i;guidePaint();};tabs.appendChild(b);});
