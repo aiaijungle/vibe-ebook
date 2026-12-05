@@ -394,7 +394,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .mk-item a{flex:1;text-decoration:none;display:flex;flex-direction:column;gap:2px;min-width:0}.mk-item small{color:var(--quiet);font-size:12px}
 .mk-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}.mk-top h2{margin:0;font-size:18px}
 .mk-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--rec);color:#fff;font-size:13px;font-family:var(--mono)}
-.mk-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 18px}
+.mk-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 18px}.mk-video-model{min-width:0}.mk-video-model select{width:100%;max-width:100%;font:inherit}.mk-video-model small{display:block;margin-top:6px;overflow-wrap:anywhere}
 .mk-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.mk-row .sp{flex:1}.mk-row .go{width:auto;padding-left:18px;padding-right:18px}
 .mk-row .cost{margin:0}
 .mk-scenes{display:grid;gap:10px}
@@ -3034,7 +3034,7 @@ function newProject(kind,rc){
 // 연재: 같은 화풍·형식·주인공으로 다음 화를 만든다. 지난 화 대사를 줄거리로 넘겨 AI 기획이 이어서 쓴다
 function nextEpisode(p){
   if(!p.series){p.series={id:p.id,name:(p.title||p.topic.slice(0,20)||t('mk.untitled')).replace(/\s*\d+화$/,''),ep:1};saveProject(p);}
-  var np=newProject(p.kind);['style','layout','n','aspect','tone','look','char','voice','speed','big'].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
+  var np=newProject(p.kind);['style','layout','n','aspect','tone','look','char','voice','speed','big','videoModel'].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
   np.series={id:p.series.id,name:p.series.name,ep:p.series.ep+1};np.title=t('mk.epTitle',{name:np.series.name,ep:np.series.ep});
   np.prevSum=((p.topic||'')+' / '+p.scenes.map(function(s){return s.l;}).filter(Boolean).join(' / ')).slice(0,600);
   return np;
@@ -3045,6 +3045,39 @@ function jobDone(id){return !!jobUrl(id);}
 function jobFailed(id){var j=jobById(id);return !!(j&&j.status==='FAILED');}
 function jobBusy(id){var j=jobById(id);return !!(j&&(j.status==='IN_QUEUE'||j.status==='IN_PROGRESS'));}
 
+Object.assign(I18N.ko,{"mk.model":"영상 모델","mk.sceneCost":"{n} 크레딧/장면","mk.modelFuture":"이후 생성할 장면에 적용됩니다. 완성된 장면은 그대로 유지됩니다.","mk.modelRef":"캐릭터 이미지를 사용하는 장면은 레퍼런스 모델로 생성됩니다.","mk.modelError":"선택한 모델은 이 화면비에서 사용할 수 없거나 현재 연결되어 있지 않습니다.","mk.runCost":"이번 생성 예상: {n} 크레딧","mk.audioOn":"소리 켬","mk.audioOff":"소리 끔"});
+Object.assign(I18N.en,{"mk.model":"Video model","mk.sceneCost":"{n} credits per scene","mk.modelFuture":"Applies to future generations. Completed scenes stay unchanged.","mk.modelRef":"Scenes using a character image use the reference model.","mk.modelError":"The selected model is unavailable or does not support this aspect ratio.","mk.runCost":"Estimated for this run: {n} credits","mk.audioOn":"Audio on","mk.audioOff":"Audio off"});
+Object.assign(I18N.ja,{"mk.model":"動画モデル","mk.sceneCost":"1シーン {n} クレジット","mk.modelFuture":"次に生成するシーンに適用します。完成済みのシーンは変わりません。","mk.modelRef":"キャラクター画像があるシーンには参照モデルを使用します。","mk.modelError":"選択したモデルは利用できないか、この画面比に対応していません。","mk.runCost":"今回の見積もり：{n} クレジット","mk.audioOn":"音声オン","mk.audioOff":"音声オフ"});
+Object.assign(I18N.zh,{"mk.model":"视频模型","mk.sceneCost":"每个场景 {n} 积分","mk.modelFuture":"仅应用于后续生成，已完成的场景不会更改。","mk.modelRef":"使用角色图片的场景会使用参考模型。","mk.modelError":"所选模型暂不可用或不支持此画面比例。","mk.runCost":"本次生成预计：{n} 积分","mk.audioOn":"开启声音","mk.audioOff":"关闭声音"});
+Object.assign(I18N.es,{"mk.model":"Modelo de vídeo","mk.sceneCost":"{n} créditos por escena","mk.modelFuture":"Se aplica a las próximas generaciones. Las escenas terminadas no cambian.","mk.modelRef":"Las escenas con imagen de personaje usan el modelo de referencia.","mk.modelError":"El modelo seleccionado no está disponible o no admite esta relación de aspecto.","mk.runCost":"Estimación para esta generación: {n} créditos","mk.audioOn":"Audio activado","mk.audioOff":"Audio desactivado"});
+// Director models are sourced from the runtime catalog; preferred settings still
+// need to match its current options so a stale recipe never receives a false quote.
+function directorVideo(p){return p.kind==='shorts'||p.kind==='drama';}
+function directorReference(p){return p.kind==='drama'&&p.char&&p.char.image_url;}
+function directorVideoId(p){return directorReference(p)?'seedance-ref':(p.videoModel||'seedance-fast');}
+function directorVideoParams(p,m,reference){
+  if(!m||m.kind!=='video'||m.enabled===false||m.probe||(!reference&&(m.hidden||m.mode))||!Array.isArray(m.fields))return null;
+  var pref={aspect:p.aspect,duration:5,resolution:m.id==='seedance-pro'?'720p':undefined,audio:p.kind==='drama'?'on':'off'};
+  var params={},failed=false;
+  if(!m.fields.some(function(f){return f.key==='prompt';})||!m.fields.some(function(f){return f.key==='aspect'&&f.type==='select';}))return null;
+  m.fields.forEach(function(f){
+    if(f.key==='prompt')return;
+    if(f.key==='image'&&reference){params.image=directorReference(p);return;}
+    if(f.type==='select'&&Array.isArray(f.options)){
+      var v=f.options.find(function(o){return String(o)===String(pref[f.key]);});
+      if(v===undefined&&f.key!=='aspect')v=f.options.find(function(o){return String(o)===String(f.default);});
+      if(v===undefined){if(f.required||f.key==='aspect')failed=true;return;}
+      params[f.key]=v;return;
+    }
+    if(f.required)failed=true;
+  });
+  var quote=costOf(m,params);
+  return !failed&&Number.isFinite(quote)&&quote>0?params:null;
+}
+function directorSceneTask(p,i,prompt){
+  var id=directorVideoId(p),params=directorVideoParams(p,BY[id],!!directorReference(p));
+  return ['s'+i,id,params?Object.assign({prompt:prompt},params):null];
+}
 // 장면 하나에서 만들 작업 목록 [key, model, params]
 function sceneTasks(p,i){
   var sc=p.scenes[i],ch=p.char||null,st=STYLE_P[p.style]||'',out=[];
@@ -3055,10 +3088,10 @@ function sceneTasks(p,i){
     else out.push(['s'+i,'seedream',{prompt:sc.v+'.'+who+' '+st+'. Comic panel, no text, no speech bubbles, no letters.',aspect:asp}]);
   }else if(p.kind==='drama'){
     var say=sc.l?' The character says: "'+sc.l+'"':'';
-    if(ch&&ch.image_url)out.push(['s'+i,'seedance-ref',{image:ch.image_url,prompt:'@Image1 '+sc.v+'. '+st+'.'+say,aspect:p.aspect,duration:5,resolution:'480p'}]);
-    else out.push(['s'+i,'seedance-fast',{prompt:sc.v+'.'+who+' '+st+'.'+say,aspect:p.aspect,duration:5,resolution:'480p'}]);
+    if(ch&&ch.image_url)out.push(directorSceneTask(p,i,'@Image1 '+sc.v+'. '+st+'.'+say));
+    else out.push(directorSceneTask(p,i,sc.v+'.'+who+' '+st+'.'+say));
   }else if(p.kind==='shorts'){
-    out.push(['s'+i,'seedance-fast',{prompt:sc.v+'.'+who+' '+st+'. Vertical short-form video, no text.',aspect:p.aspect,duration:5,resolution:'480p'}]);
+    out.push(directorSceneTask(p,i,sc.v+'.'+who+' '+st+(p.aspect==='9:16'?'. Vertical':'. Square')+' short-form video, no text.'));
   }else if(p.kind==='lecture'&&p.bg==='ai'){
     out.push(['s'+i,'flux-dev',{prompt:sc.v+'. '+st+'. Presentation slide background, no text, no letters, calm composition.',aspect:p.aspect==='9:16'?'9:16':'16:9'}]);
   }
@@ -3068,10 +3101,10 @@ function narrText(p){return p.scenes.map(function(s){return (s.l||'').trim();}).
 function projTasks(p){
   var out=[];p.scenes.forEach(function(_,i){out=out.concat(sceneTasks(p,i));});
   if((p.kind==='shorts'&&p.narr)||p.kind==='lecture'){var tx=narrText(p);if(tx&&(p.kind==='shorts'||p.narr))out.push(['narr','tts',{text:tx.slice(0,5000),voice:p.voice||'Calm_Woman',speed:p.speed||1}]);}
-  if((p.kind==='shorts'||p.kind==='drama')&&p.music){out.push(['music','music',{prompt:p.musicPrompt||'gentle upbeat background music for a short video',seconds:p.scenes.length*5>30?47:30}]);}
+  if((p.kind==='shorts'||p.kind==='drama')&&p.music){out.push(['music','music',{prompt:p.musicPrompt||'gentle upbeat background music for a short video',seconds:p.scenes.reduce(function(n,_,i){var j=jobById(p.jobs['s'+i]),tk=sceneTasks(p,i)[0];return n+(Number(j&&j.status!=='FAILED'&&j.input&&j.input.duration)||Number(tk&&tk[2]&&tk[2].duration)||5);},0)>30?47:30}]);}
   return out;
 }
-function taskCost(tk){var m=BY[tk[1]];return m?costOf(m,tk[2]):0;}
+function taskCost(tk){var m=BY[tk[1]];return m&&tk[2]?costOf(m,tk[2]):0;}
 function projCost(p,onlyTodo){return projTasks(p).filter(function(tk){return !onlyTodo||!(jobDone(p.jobs[tk[0]])||jobBusy(p.jobs[tk[0]]));}).reduce(function(a,tk){return a+taskCost(tk);},0);}
 
 function viewMake(v){
@@ -3108,7 +3141,7 @@ function makeEditor(v,kind,pid){
   if(pid)p=getProjects().filter(function(x){return x.id===pid&&x.kind===kind;})[0]||null;
   if(pid&&!p){location.replace('#/make/'+kind);return;}
   if(!p)p=newProject(kind);
-  var saveT=null;function save(){clearTimeout(saveT);saveT=setTimeout(function(){if(p.topic||p.scenes.length){saveProject(p);if(location.hash!=='#/make/'+kind+'/'+p.id)history.replaceState(null,'','#/make/'+kind+'/'+p.id);}},300);}
+  var saveT=null;function save(){clearTimeout(saveT);saveT=setTimeout(function(){if(p.topic||p.scenes.length||p.videoModel){saveProject(p);if(location.hash!=='#/make/'+kind+'/'+p.id)history.replaceState(null,'','#/make/'+kind+'/'+p.id);}},300);}
   var root=h('<div class="mk mk-ed">'+
     '<div class="mk-top"><a class="btn ghost" href="#/make">← '+t('mk.back')+'</a><h2>'+S.icon+' '+t('mk.k.'+kind)+'</h2></div>'+
     '<section class="panel mk-sec"><h3><span class="mk-n">1</span>'+t('mk.s1')+'</h3>'+
@@ -3145,6 +3178,31 @@ function makeEditor(v,kind,pid){
     if(p.tone==='science'&&S.styles.indexOf('science')>=0)p.style='science';saveProject(p);history.replaceState(null,'','#/make/'+kind+'/'+p.id);route();}));
   ob.appendChild(chips(t('mk.style'),'style',S.styles,function(o){return t('mk.st.'+o);}));
   if(S.aspects)ob.appendChild(chips(t('mk.aspect'),'aspect',S.aspects));
+  var videoPicker=null,videoSelect=null,videoHint=null;
+  if(directorVideo(p)){
+    videoPicker=h('<div class="sec mk-video-model"><div class="lbl"><label for="mkVideoModel">'+t('mk.model')+'</label></div><select id="mkVideoModel" aria-describedby="mkVideoHint"></select><small id="mkVideoHint" class="mut" aria-live="polite"></small></div>');
+    videoSelect=$('select',videoPicker);videoHint=$('small',videoPicker);
+    ob.appendChild(videoPicker);
+    videoSelect.onchange=function(){p.videoModel=videoSelect.value;save();paintScenes();paintFinal();};
+  }
+  function paintVideoPicker(){
+    if(!videoSelect)return;
+    var reference=!!directorReference(p),id=directorVideoId(p);
+    var models=reference?(BY[id]?[BY[id]]:[]):(catalog||[]).filter(function(m){return m&&directorVideoParams(p,m,false);});
+    var valid=models.some(function(m){return m.id===id&&directorVideoParams(p,m,reference);});
+    videoSelect.textContent='';
+    function option(value,label){
+      var o=document.createElement('option');o.value=value;o.textContent=label;videoSelect.appendChild(o);
+    }
+    if(!valid)option(id,modelName(id));
+    models.forEach(function(m){
+      var v=directorVideoParams(p,m,reference);
+      if(!v)return;
+      option(m.id,[mLabel(m),v.duration!=null?v.duration+'s':'',v.resolution||'',v.audio?t(v.audio==='on'?'mk.audioOn':'mk.audioOff'):'',t('mk.sceneCost',{n:num(costOf(m,v))})].filter(Boolean).join(' · '));
+    });
+    videoSelect.value=id;videoSelect.disabled=reference||!models.length;
+    videoHint.textContent=(reference?t('mk.modelRef'):t('mk.modelFuture'))+(valid?'':' '+t('mk.modelError'));
+  }
   if(S.layouts)ob.appendChild(chips(t('mk.layout'),'layout',S.layouts,function(o){return t('mk.lay.'+o);}));
   ob.appendChild(chips(t('mk.count'),'n',S.n,function(o){return o+t('mk.cuts');}));
   if(kind==='lecture'){ob.appendChild(chips(t('mk.bg'),'bg',['plain','ai'],function(o){return t('mk.bg.'+o);}));}
@@ -3196,6 +3254,7 @@ function makeEditor(v,kind,pid){
     return '<div class="mk-th"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+'</span><div class="bar"><i></i></div></div>';
   }
   function paintScenes(){
+    paintVideoPicker();
     box.innerHTML='';
     if(!p.scenes.length){box.appendChild(h('<div class="empty">'+t('mk.noScenes')+'</div>'));}
     p.scenes.forEach(function(sc,i){
@@ -3207,16 +3266,17 @@ function makeEditor(v,kind,pid){
         '</div><div class="mk-side">'+thumb(i)+'<div class="mk-acts"><button type="button" class="btn" data-a="re">'+t('mk.regen')+'</button><button type="button" class="btn ghost" data-a="up" aria-label="up">↑</button><button type="button" class="btn ghost" data-a="del" aria-label="'+esc(t('job.delete'))+'">×</button></div></div></div>');
       $$('textarea',el).forEach(function(ta){ta.value=sc[ta.dataset.k]||'';ta.oninput=function(){sc[ta.dataset.k]=ta.value;save();paintCost();};});
       var re=$('[data-a="re"]',el);if(!sceneTasks(p,i).length)re.hidden=true;
-      re.onclick=function(){sceneTasks(p,i).forEach(function(tk){delete p.jobs[tk[0]];});p.final=null;save();pump([i]);};
+      re.disabled=jobBusy(p.jobs['s'+i]);
+      re.onclick=function(){pump([i]);};
       $('[data-a="up"]',el).onclick=function(){if(!i)return;var x=p.scenes[i];p.scenes[i]=p.scenes[i-1];p.scenes[i-1]=x;var a=p.jobs['s'+i];p.jobs['s'+i]=p.jobs['s'+(i-1)];p.jobs['s'+(i-1)]=a;p.final=null;save();paintScenes();};
       $('[data-a="del"]',el).onclick=function(){p.scenes.splice(i,1);var nj={};Object.keys(p.jobs).forEach(function(k){var m=k.match(/^s(\d+)$/);if(!m)nj[k]=p.jobs[k];else if(+m[1]<i)nj[k]=p.jobs[k];else if(+m[1]>i)nj['s'+(m[1]-1)]=p.jobs[k];});p.jobs=nj;p.final=null;save();paintScenes();paintFinal();};
       box.appendChild(el);
     });
     paintCost();
   }
-  function paintCost(){var all=projCost(p),todo=projCost(p,true);
-    $('.mk-cost',root).innerHTML=p.scenes.length?t('mk.cost',{n:num(todo)})+(todo!==all?' <small>'+t('mk.costAll',{n:num(all)})+'</small>':'')+' · '+afterText(todo):'';
-    $('.mk-gen',root).disabled=!p.scenes.length;}
+  function paintCost(){var todo=projCost(p,true),blocked=projTasks(p).some(function(tk){var id=p.jobs[tk[0]];return !tk[2]&&!jobDone(id)&&!jobBusy(id);});
+    $('.mk-cost',root).innerHTML=p.scenes.length?(blocked?t('mk.modelError'):t('mk.cost',{n:num(todo)})+' · '+afterText(todo)):'';
+    $('.mk-gen',root).disabled=!p.scenes.length||blocked;}
 
   // 생성 펌프: 동시 실행 한도(무료 2·결제 4)에 걸리면 잠시 뒤 이어서 제출
   var pumping=false,retryT=null;
@@ -3224,12 +3284,13 @@ function makeEditor(v,kind,pid){
     if(!session){openLogin(t('login.needGen'));return;}
     if(p.scenes.some(function(s,i){return (kind!=='lecture'||p.bg==='ai')&&!s.v.trim();})){gnote.textContent=t('mk.needVisual');return;}
     if(kind==='lecture'&&p.narr&&!narrText(p)){gnote.textContent=t('mk.needLine');return;}
-    var list=projTasks(p).filter(function(tk){var id=p.jobs[tk[0]];return !(jobDone(id)||jobBusy(id))&&(!only||only.some(function(i){return tk[0]==='s'+i;}));});
+    var list=projTasks(p).filter(function(tk){var id=p.jobs[tk[0]];return !jobBusy(id)&&(only?only.some(function(i){return tk[0]==='s'+i;}):!jobDone(id));});
+    if(list.some(function(tk){return !tk[2];})){gnote.textContent=t('mk.modelError');return;}
     var need=list.reduce(function(a,tk){return a+taskCost(tk);},0);
     if(!list.length){gnote.textContent=t('mk.allDone');paintFinal();return;}
     if(need>credits){gnote.innerHTML=t('gen.short',{need:num(need),have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';return;}
     if(pumping)return;pumping=true;clearTimeout(retryT);
-    var k=0;gnote.textContent=t('gen.sending');
+    var k=0;gnote.textContent=t('gen.sending')+' · '+t('mk.runCost',{n:num(need)});
     (function next(){
       if(k>=list.length){pumping=false;gnote.textContent=t('mk.sent');paintScenes();return;}
       var tk=list[k],m=BY[tk[1]];if(!m){k++;return next();}
