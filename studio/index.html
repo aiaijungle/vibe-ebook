@@ -731,7 +731,7 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .or-player.or-product{aspect-ratio:auto}
 </style>
 <style id="rhemas-review-polish">
-.q-card[data-spot-model="hailuo"] .q-art{aspect-ratio:960/548;inline-size:100%}
+.q-card[data-spot-model="hailuo"] .q-art{aspect-ratio:16/9;inline-size:100%}
 .app>.main,.app>.main>.top,.app>.main>.view{box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
 .q-spot-grid,.packs.r-slide{box-sizing:border-box}
 @media(max-width:939px){.q-spot-grid,.view .packs.r-slide{--slide-size:100%}}
@@ -759,7 +759,8 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 <style id="seedance-comparison-main">
 .rcompare{margin:0 0 16px;padding:clamp(12px,3vw,27px);border:1px solid #7758a0;border-radius:18px;background:radial-gradient(ellipse at 48% 0%,#38234e,#171321 76%);color:#fbf6ff;text-align:center;min-width:0;max-width:100%}
 .rcompare h2{margin:0 0 12px;font-size:clamp(21px,3.5vw,34px);line-height:1.22;overflow-wrap:anywhere}
-.rcompare figure{width:min(100%,820px);min-width:0;margin:0 auto}
+.rcompare figure{width:min(100%,960px);min-width:0;margin:0 auto}
+@media(max-width:520px){.voice-entry .rcompare{padding:8px;border-radius:13px}.voice-entry .rcompare figure{width:100%}.voice-entry .rcompare video{border-radius:8px}}
 .rcompare video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#0e0b15}
 .rcompare video:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </style>
@@ -1828,8 +1829,9 @@ function poll(){
 
 // ── 라우팅 ────────────────────────────────────────────
 var current='';
-var stopComparePreview=null,stopCinemaPreview=null,stopHeroCompare=null;
+var stopComparePreview=null,stopCinemaPreview=null,stopHeroCompare=null,stopDesktopFlow=null;
 function route(){
+  if(stopDesktopFlow){stopDesktopFlow();stopDesktopFlow=null;}
   if(stopHeroCompare){stopHeroCompare();stopHeroCompare=null;}
   if(stopCinemaPreview){stopCinemaPreview();stopCinemaPreview=null;}
   if(stopComparePreview){stopComparePreview();stopComparePreview=null;}
@@ -2668,7 +2670,7 @@ function viewHome(v){
   var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
-  controls.appendChild(typeBtn);var heroCompare=seedanceComparison();ta.before(controls,heroCompare,modelCinema());stopHeroCompare=watchComparePreview(heroCompare.querySelector('video'));
+  controls.appendChild(typeBtn);var heroCompare=seedanceComparison();ta.before(controls,heroCompare);form.after(modelCinema());stopHeroCompare=watchComparePreview(heroCompare.querySelector('video'));
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
@@ -2698,9 +2700,9 @@ function viewHome(v){
   var modelSelect=$('#qSelectedModel',root),modelOptions=$('#qModelOptions',root),modelName=$('#qModelName',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
   var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
   var qInspiration=[
-    ['seedance-fast','showcase/hf_dragon.jpg',5,'showcase/hf_dragon.mp4',true],
+    ['seedance-fast','originals/broll/tech-control-room.jpg',3],
     ['hailuo','originals/rhema-product-demo-5s.jpg',4,'originals/rhema-product-demo-5s.mp4'],
-    ['kling','originals/broll/arch-waterfall.jpg',3,null,true],
+    ['kling','originals/broll/arch-waterfall.jpg',3],
     ['seedance-pro','originals/broll/mascot-hello.jpg',3],
     ['veo','originals/broll/tech-ai-burst.jpg',3]
   ];
@@ -2781,39 +2783,14 @@ function viewHome(v){
       var card=qInspiration[index];
       var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
-      var refCopy={ko:['고객 영상 예시 · 모델 결과 아님','큰 집에서 베개가 사람으로 바뀌는 예시 영상'],en:['Customer video examples · not this model’s output','Creative example: a pillow becomes a person'],ja:['お客様の動画作例 · 選択モデルの出力ではありません','枕が人物に変わる作例'],zh:['客户视频示例 · 非所选模型生成','创意示例：枕头变为人物'],es:['Ejemplos de clientes · no generados por este modelo','Ejemplo creativo: una almohada se convierte en una persona']};
-      var sample=card[2]===5, ref=refCopy[LANG]||refCopy.en;
-      var choiceCopy={ko:['설산의 용','베개 변신','예시 영상 선택'],en:['Mountain dragon','Pillow transformation','Choose a sample'],ja:['雪山のドラゴン','枕の変身','作例を選ぶ'],zh:['雪山飞龙','枕头变身','选择示例'],es:['Dragón de montaña','Transformación de almohada','Elegir ejemplo']};
-      var labels=choiceCopy[LANG]||choiceCopy.en;
-      var clips=[[card[1],card[3]],['showcase/penthouse-pillow.jpg?v=morph-1205','showcase/penthouse-pillow.mp4?v=morph-1205']];
-      var clipControls=sample?'<div class="duo-choices" role="group" aria-label="'+esc(labels[2])+'">'+labels.slice(0,2).map(function(n,i){return '<button type="button" class="btn ghost" data-clip="'+i+'" aria-pressed="'+(i===0)+'">'+esc(n)+'</button>';}).join('')+'</div>':'';
       var still='<img alt="" loading="lazy" decoding="async" src="'+card[1]+'">';
-      var media=card[3]?'<video '+(sample?'hidden data-duo-src="'+card[3]+'"':'src="'+card[3]+'"')+' controls playsinline '+(card[0]==='hailuo'?'muted ':'')+'preload="none" aria-label="'+esc(sample?labels[0]:useCopy[2])+'" poster="'+card[1]+'"></video>':still;
-      if(sample)media=still+'<button type="button" class="duo-play" aria-label="'+esc(labels[0])+'"><span aria-hidden="true">▶</span></button>'+media;
-      var fit=card[4]?' is-portrait':'';
-      var tile=h('<article class="q-card'+fit+'"><div class="q-art'+fit+'"'+(card[3]&&!card[4]?' style="--r-media-ratio:960/548"':'')+'>'+media+'</div><small>'+esc(sample?ref[0]:qCopy[card[2]])+'</small>'+
+      var media=card[3]?'<video src="'+card[3]+'" controls muted playsinline preload="none" aria-label="'+esc(useCopy[2])+'" poster="'+card[1]+'"></video>':still;
+      var tile=h('<article class="q-card"><div class="q-art">'+media+'</div><small>'+esc(qCopy[card[2]])+'</small>'+
         '<div class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span>'+
         '<p class="q-use"><em>'+esc(useCopy[0])+'</em>'+esc(useCopy[index+3])+'</p><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
-        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b>'+clipControls+'</div>'+
+        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></div>'+
         '<div class="q-card-actions"><button type="button" class="btn">'+esc(useCopy[1])+'</button>'+
         '</div></article>');
-      var play=tile.querySelector('.duo-play');
-      if(play){
-        var video=tile.querySelector('video'),poster=tile.querySelector('.q-art img'),pickedClip=0;
-        var toggles=tile.querySelectorAll('[data-clip]');
-        toggles.forEach(function(btn){btn.onclick=function(){
-          var idx=Number(btn.dataset.clip);if(idx===pickedClip)return;pickedClip=idx;
-          video.pause();video.onerror=null;video.removeAttribute('src');video.load();
-          video.hidden=true;poster.hidden=false;play.hidden=false;poster.src=clips[idx][0];video.poster=clips[idx][0];video.dataset.duoSrc=clips[idx][1];
-          play.setAttribute('aria-label',labels[idx]);video.setAttribute('aria-label',labels[idx]);
-          toggles.forEach(function(t){t.setAttribute('aria-pressed',String(t===btn));});
-        };});
-        play.onclick=function(){
-          var fallback=function(){video.hidden=true;poster.hidden=false;play.hidden=false;};
-          video.onerror=fallback;video.src=video.dataset.duoSrc;video.hidden=false;poster.hidden=true;play.hidden=true;
-          video.play().catch(function(){if(video.error)fallback();});
-        };
-      }
       var pick=tile.querySelector('.q-card-actions button');
       tile.dataset.spotModel=m.id;tile.dataset.picked=String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id);
       pick.setAttribute('aria-label',mLabel(m)+' · '+useCopy[1]);pick.setAttribute('aria-pressed',tile.dataset.picked);
@@ -2885,7 +2862,11 @@ function viewHome(v){
   launch.setAttribute('aria-controls','voice-dialog');form.before(launch);ta.after(dialog);
   var g=({ko:['처음이세요? 20초 가이드','말하기를 누른 뒤 장면을 설명하세요. 브라우저가 처음 한 번 마이크 허용을 물을 수 있어요.','마이크 없이도 입력창에 원하는 장면을 바로 적을 수 있어요. 대화로 준비에서는 화면 비율과 분위기도 정할 수 있습니다.','예상 크레딧을 본 뒤 만들기를 누르면 영상이 시작됩니다.','다음','완료','건너뛰기'],en:['New here? 20-second guide','Tap Speak and describe your scene. Your browser may ask for microphone permission.','You can always type your idea. Conversation mode also lets you choose the format and mood.','Check the credit quote, then choose Generate.','Next','Done','Skip'],ja:['初めての方へ：20秒ガイド','シーンを話すか入力します。マイクは必須ではありません。','対話で比率と雰囲気を選びます。','クレジットを確認してから生成します。','次へ','完了','スキップ'],zh:['新手？20秒指南','说出或输入场景。没有麦克风也能输入。','用对话选择画幅和风格。','查看积分后再点击生成。','下一步','完成','跳过'],es:['¿Primera vez? Guía de 20 segundos','Habla o escribe tu escena. El micrófono es opcional.','Elige formato y estilo en la conversación.','Revisa los créditos antes de generar.','Siguiente','Listo','Omitir']})[LANG],gStep=0;
   var guide=h('<details class="first-guide"><summary>'+esc(g[0])+'</summary><p role="status"></p><button type="button" class="btn guide-next"></button><button type="button" class="btn ghost guide-skip">'+esc(g[6])+'</button></details>');
-  guide.open=!ls('vstudio.voiceGuideSeen');$('.quick-row',form).after(guide);
+  guide.open=!ls('vstudio.voiceGuideSeen');var makerRow=$('.quick-row',form);makerRow.after(guide);
+  var desktopFlow=window.matchMedia('(min-width:1120px)');
+  function placeHeroComparison(){if(desktopFlow.matches)makerRow.after(heroCompare);else ta.before(heroCompare);}
+  placeHeroComparison();
+  if(desktopFlow.addEventListener){desktopFlow.addEventListener('change',placeHeroComparison);stopDesktopFlow=function(){desktopFlow.removeEventListener('change',placeHeroComparison);};}
   var guideTabs=({ko:['말하기','텍스트 입력','크레딧 확인'],en:['Speak','Type','Check credits'],ja:['話す','入力','クレジット確認'],zh:['语音','文字输入','查看积分'],es:['Hablar','Escribir','Ver créditos']})[LANG],tabs=h('<div class="first-guide-tabs"></div>');
   $('summary',guide).after(tabs);
   guideTabs.forEach(function(name,i){var b=h('<button type="button" class="btn">'+esc(name)+'</button>');b.onclick=function(){gStep=i;guidePaint();};tabs.appendChild(b);});
