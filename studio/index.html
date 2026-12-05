@@ -595,6 +595,21 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
  .g-cta{flex-wrap:nowrap;padding:8px 10px}.g-cta b{font-size:12px}.g-cta .go{font-size:12px;padding:8px 10px;flex-shrink:0}
 }
 
+
+/* Desktop showcase: one portrait lead with four varied examples. */
+.hook .hook-extra{display:none}
+@media(min-width:1101px){
+ .hook .hook-rail{grid-template-columns:1.05fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));height:clamp(480px,44vw,640px);align-items:stretch}
+ .hook .hook-card{display:flex;flex-direction:column;min-height:0}
+ .hook .hook-lead{grid-row:1 / span 2}
+ .hook .hook-card video{flex:1;min-height:0;height:0;aspect-ratio:auto;object-fit:contain}
+ .hook .hook-card figcaption{flex:none;min-height:40px;display:flex;align-items:center}
+ .hook .hook-extra .media-expand{min-height:36px;padding:6px 10px}
+}
+@media(max-width:1100px){
+ .hook .hook-rail{grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}
+}
+
 </style>
 </head>
 <body>
@@ -2253,7 +2268,8 @@ function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
-    '<figure class="hook-card">'+vid('hf_navy')+'<figcaption>'+t('show.videos')+'</figcaption></figure></div>'+
+    '<figure class="hook-card hook-lead">'+vid('hf_navy')+'<figcaption>'+t('show.videos')+'</figcaption></figure>'+
+    [['showcase/hf_perfume','gal.a1'],['showcase/hf_talk','gal.a6'],['originals/broll/arch-waterfall','gal.a2'],['originals/broll/mascot-hello','gal.a3']].map(function(x){return '<figure class="hook-card hook-extra"><video muted loop playsinline controls preload="none" poster="'+x[0]+'.jpg" src="'+x[0]+'.mp4" aria-label="'+esc(t(x[1]))+'"></video><figcaption>'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
@@ -2264,7 +2280,7 @@ function viewHome(v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
-  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook',root));
+  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook-lead',root));
   var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
