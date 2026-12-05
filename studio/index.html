@@ -731,6 +731,26 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 @keyframes price-arrival{0%,100%{box-shadow:inset 0 0 0 1px #b894eb38,inset 0 0 24px #a479ed24}42%{box-shadow:inset 0 0 0 1px #b894eb85,inset 0 0 38px #a479ed55}}
 @media(prefers-reduced-motion:reduce){.packs.r-slide .pack.price-pick{animation:none}}
 </style>
+<style id="pricing-team-preview">
+.pricing-page,.pricing-page .sol,.pricing-page .sol-grid,.pricing-page .sol-card,.pricing-page .subsec,.pricing-page .subsec>div,.team-preview,.team-tiers{inline-size:100%;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+.pricing-page .sol-card,.team-card{grid-template-columns:minmax(0,1fr)}
+.pricing-page :is(.sol-card,.pricing-plans .pack,.team-card)>*,.pricing-page .sol-card .mk-row>*{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.pricing-page :is(.sol-card,.pricing-plans .pack) .btn{min-height:44px;text-align:center;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.pricing-page .sol-card .mk-row .btn{flex:1 1 min(135px,100%)}
+.pricing-page .pricing-plans .pack .btn{inline-size:100%}
+.pricing-page .billsw{flex-wrap:wrap;max-inline-size:100%}.pricing-page .billsw button{min-inline-size:0;white-space:normal}
+.team-preview{margin:18px 0 24px;padding-block:15px;border-block:1px solid #44394f}
+.team-preview h3{font-size:16px;margin:0 0 4px}.team-preview>p{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+.team-tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.team-card{background:#211a2d;border-color:#4d405a;gap:7px;min-inline-size:0;overflow-wrap:anywhere}.team-card h4,.team-card p{margin:0}.team-card h4{font-size:17px}.team-card p{font-size:13px;color:#d2c7db;line-height:1.52}
+.team-card .team-state{justify-self:start;padding:4px 8px;border-radius:10px;background:#362749;color:#ead5ff;font-size:12px}
+.team-card .team-proposed{font:750 21px/1.2 var(--mono);color:#fcf4ff}.team-card .team-proposed small{font:500 12px/1.35 var(--sans);color:#d2c7db}
+@media(max-width:860px){
+  .pricing-page .pricing-plans.r-slide{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:12px;overflow:visible;scroll-snap-type:none}
+  .pricing-page .pricing-plans.r-slide>*{inline-size:100%;max-inline-size:100%}
+}
+@media(max-width:760px){.pricing-page .sol-grid,.team-tiers{grid-template-columns:minmax(0,1fr)}}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -3522,11 +3542,23 @@ function solBlock(info,cur,onPick){
     $('.sol-grid',box).appendChild(c);});
   return $('.sol-grid',box).children.length?box:document.createElement('span');
 }
+var TEAM_PREVIEW={
+  ko:['팀·기업 요금제','준비 중인 요금제입니다. 아래 가격은 제안가이며 현재 결제할 수 없습니다.','준비 중','팀','작은 콘텐츠 팀과 에이전시의 반복 영상 제작에 맞춰 검토 중입니다.','기업','여러 브랜드와 캠페인을 운영하는 기업의 제작 업무에 맞춰 검토 중입니다.','월 제안가','월 제안가 · 별도 견적'],
+  en:['Team & enterprise','These plans are in development. Prices are proposals only; checkout is not available.','In development','Team','Designed for recurring video production by small content teams and agencies.','Enterprise','Designed for companies creating content across several brands and campaigns.','Proposed per month','Proposed per month · custom quote'],
+  ja:['チーム・企業向け','開発中のプランです。下記は提案価格で、現在は購入できません。','準備中','チーム','少人数の制作チームや代理店の継続的な動画制作向け。','企業','複数ブランドやキャンペーンを運営する企業向け。','月額提案価格','月額提案価格・個別見積もり'],
+  zh:['团队与企业','方案筹备中。以下为拟定价格，目前不可购买。','筹备中','团队','面向有持续视频制作需求的小型内容团队和机构。','企业','面向运营多个品牌和营销活动的企业内容制作。','拟定月价','拟定月价 · 单独报价'],
+  es:['Equipos y empresas','Planes en desarrollo. Los precios son propuestas y por ahora no se pueden contratar.','En desarrollo','Equipo','Para la producción recurrente de vídeo de pequeños equipos y agencias.','Empresa','Para empresas que crean contenido para varias marcas y campañas.','Propuesta mensual','Propuesta mensual · presupuesto a medida']
+};
+function teamPreview(){
+  var x=TEAM_PREVIEW[LANG]||TEAM_PREVIEW.en,from=({ko:'부터',en:'From ',ja:'〜',zh:'起',es:'Desde '})[LANG]||'From ',isPrefix=LANG==='en'||LANG==='es',base=isPrefix?from+'$299':'$299'+from;
+  function tier(n,d,c,label){return '<article class="pack team-card"><span class="team-state">'+esc(x[2])+'</span><h4>'+esc(n)+'</h4><p>'+esc(d)+'</p><span class="team-proposed">'+esc(c)+' <small>USD · '+esc(label)+'</small></span></article>';}
+  return '<section class="team-preview"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+'</p><div class="team-tiers">'+tier(x[3],x[4],'$99',x[7])+tier(x[5],x[6],base,x[8])+'</div></section>';
+}
 // 로그인 전: 요금제를 먼저 보여 주고 로그인으로 연결 (구매 버튼은 로그인 후)
 function viewPricingPublic(v){
-  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' · '+t('pr.first')+'</span></div>'+
+  var root=h('<div class="pricing-page"><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' · '+t('pr.first')+'</span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
-    '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
+    '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans pricing-plans r-slide"></div>'+teamPreview()+
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
   v.appendChild(root);$('#prLogin').onclick=function(){openLogin();};
@@ -3551,10 +3583,10 @@ function viewCredits(v){
     v.appendChild(h('<aside class="panel q-return"><span>'+esc(qc[13])+'</span><a class="btn" href="#/">'+esc(qc[14])+'</a></aside>'));
   }
   if(!session){viewPricingPublic(v);return;}
-  var root=h('<div><section class="panel" style="padding:18px;margin-bottom:16px"><div class="lbl">'+t('cr.balance')+'</div><div style="font-family:var(--mono);font-size:34px;font-weight:600">'+num(credits)+'</div>'+
+  var root=h('<div class="pricing-page"><section class="panel" style="padding:18px;margin-bottom:16px"><div class="lbl">'+t('cr.balance')+'</div><div style="font-family:var(--mono);font-size:34px;font-weight:600">'+num(credits)+'</div>'+
     '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
     '<section class="panel refbox"></section>'+
-    '<div class="subsec"></div>'+
+    '<div class="subsec"></div>'+teamPreview()+
     '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
     '<h2 class="hist-h" style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
@@ -3635,7 +3667,7 @@ function viewCredits(v){
   function paintSubs(info){
     if(!info.methods||!(info.methods.paypal||info.methods.stripe)||!info.plans||!info.plans.length)return;
     var viaPayPal=!!info.methods.paypal,cur=viaPayPal?'USD':(LANG==='ja'?'JPY':'USD');
-    var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="swbox"></div><div class="packs r-slide"></div><div class="note subnote" role="status"></div></div>');
+    var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="swbox"></div><div class="packs pricing-plans r-slide"></div><div class="note subnote" role="status"></div></div>');
     function draw(){var box=$('.packs',sec);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
         var c=h(planCard(p,info,cur,'<button class="btn primary" type="button">'+t('sub.go')+'</button>'));c.dataset.plan=p.id;
