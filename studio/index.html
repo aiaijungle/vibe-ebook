@@ -12,13 +12,16 @@
 <meta property="og:site_name" content="레마스AI">
 <meta property="og:url" content="https://rhemastudio.ai/">
 <meta property="og:title" content="레마스AI">
-<meta property="og:description" content="말 한마디면 영상이 생성">
-<meta property="og:image" content="https://rhemastudio.ai/originals/rhema-product-demo-5s.jpg">
-<meta property="og:image:alt" content="레마스AI로 생성한 제품 광고 영상의 대표 이미지.">
+<meta property="og:description" content="같은 한 문장. 꽃이 피는 순간은 달랐습니다. Seedance 2.0 Fast와 2.5의 결과를 8초로 비교해 보세요.">
+<meta property="og:image" content="https://rhemastudio.ai/showcase/seedance-25-bloom-share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image:alt" content="Seedance 2.5 영상의 하얀 꽃이 숲에서 피어나는 장면">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="레마스AI">
-<meta name="twitter:description" content="말 한마디면 영상이 생성">
-<meta name="twitter:image" content="https://rhemastudio.ai/originals/rhema-product-demo-5s.jpg">
+<meta name="twitter:description" content="같은 한 문장. 꽃이 피는 순간은 달랐습니다. Seedance 2.0 Fast와 2.5의 결과를 8초로 비교해 보세요.">
+<meta name="twitter:image" content="https://rhemastudio.ai/showcase/seedance-25-bloom-share.jpg">
 <link rel="canonical" href="https://rhemastudio.ai/">
 <link rel="alternate" hreflang="en" href="https://rhemastudio.ai/?lang=en">
 <link rel="alternate" hreflang="ko" href="https://rhemastudio.ai/?lang=ko">
@@ -770,6 +773,18 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .voice-entry .micwrap{display:flex;gap:4px;flex-direction:column}.voice-entry-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;min-width:0}
 .voice-entry-controls .voice-type-direct{min-height:44px;max-width:100%;white-space:normal}
 .voice-entry .rcinema{margin:0 0 10px}
+.rcompare-hook{text-align:center;color:#dccce8;margin:4px 0 14px;line-height:1.5;font-size:clamp(13px,2.7vw,16px)}
+.q-model{min-width:0}
+.q-model-button,.q-model-option{width:100%;min-width:0;background:#20182a;color:#faf5ff;border:1px solid #6d4e88;border-radius:10px;padding:10px 12px;text-align:left;font:inherit;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;cursor:pointer;overflow-wrap:anywhere}
+.q-model-button:focus-visible,.q-model-option:focus-visible{outline:2px solid #e7caff;outline-offset:2px}
+.q-model-options{display:grid;gap:6px;margin-top:6px;background:#16121f;border-radius:10px;padding:6px}
+.q-model-options[hidden]{display:none!important}
+.q-model-option b,.q-model-option small{display:block}
+.q-model-option small{color:#d7c5e2;font-size:12px;line-height:1.48;margin-top:2px}
+.q-model-option[aria-pressed=true]{border-color:#d6aafa;background:#322142}
+.q-pill-check{visibility:hidden;color:#edceff;flex:none}.q-model-option[aria-pressed=true] .q-pill-check{visibility:visible}
+.q-model-arrow{flex:none;color:#edceff}.q-model-button[aria-expanded=true] .q-model-arrow{transform:rotate(180deg)}
+@media(max-width:520px){.q-model-tools{grid-template-columns:minmax(0,1fr)}}
 .voice-entry .micwrap .mic{position:static;align-self:flex-start;min-height:46px;margin:0 0 2px;color:#171020;background:#e2c6ff;border:1px solid #f3e6ff;font-weight:800}
 .voice-entry .voice-launch{min-height:44px;margin:0 0 10px;max-width:100%;white-space:normal;border-color:#a783c9;color:#f7edff}
 .voice-dialog{margin:.5rem 0 .8rem;padding:12px;border-radius:12px;background:#251a34;border:1px solid #765895;color:#fff}
@@ -1558,7 +1573,11 @@ function paintNudges(){
 // ── 공유 (퇴근극장·AI바이블 방식: 기기 공유 → SNS 링크 → 복사) + 친구 초대
 var REFK='vstudio.ref',myRef=null;
 (function(){try{var q=new URLSearchParams(location.search).get('ref');if(q&&/^[a-z0-9]{4,12}$/i.test(q))ls(REFK,q.toLowerCase());}catch(e){}})();
-function studioUrl(){var u=SITE_URL;return myRef&&myRef.code?u+'?ref='+myRef.code:u;}
+var BLOOM_SHARE={"ko":"같은 한 문장. 꽃이 피는 순간은 달랐습니다. Seedance 2.0 Fast와 2.5의 결과를 8초로 비교해 보세요.","en":"Same prompt. Two ways a flower blooms. Compare Seedance 2.0 Fast and 2.5 in eight seconds on Rhemas AI.","ja":"同じ一文。花の咲き方は違った。 Seedance 2.0 Fastと2.5の映像を8秒で見比べてください。","zh":"同一句提示词，花开得不一样。 在 Rhemas AI 用 8 秒对比 Seedance 2.0 Fast 和 2.5 的生成效果。","es":"La misma indicación. Dos formas de florecer. Compara Seedance 2.0 Fast y 2.5 en ocho segundos en Rhemas AI."};
+function studioUrl(){
+  var u=ON_DOMAIN?SITE_URL+'share/'+(Object.prototype.hasOwnProperty.call(BLOOM_SHARE,LANG)?LANG:'en')+'.html':SITE_URL;
+  return myRef&&/^[a-z0-9]{4,12}$/i.test(myRef.code||'')?u+'?ref='+encodeURIComponent(myRef.code):u;
+}
 function loadMyRef(){if(!session)return Promise.resolve(null);
   return rest('rpc/studio_my_ref',{method:'POST',body:{}}).then(function(d){myRef=d;return d;}).catch(function(){return null;});}
 // ── 광고 성과 추적 ─────────────────
@@ -1728,7 +1747,7 @@ function viewShare(v){
 function openShare(opt){
   opt=opt||{};
   var go2=function(){
-    var url=opt.url||studioUrl(),text=opt.text||t('sh.text'),e=encodeURIComponent;
+    var url=opt.url||studioUrl(),text=opt.text||(!opt.url&&!opt.job?BLOOM_SHARE[LANG]:null)||t('sh.text'),e=encodeURIComponent;
     var cu=function(ch){var i=url.indexOf('#'),b=i<0?url:url.slice(0,i),hs=i<0?'':url.slice(i);return b+(b.indexOf('?')<0?'?':'&')+'utm_source='+ch+'&utm_medium=share'+hs;},msg=function(ch){return e(text+' '+cu(ch));};
     $('#shareTitle').textContent=opt.title||(opt.job?t('sh.titleJob'):t('sh.title'));
     $('#shareSub').textContent=opt.job?t('sh.subJob'):t('sh.sub');
@@ -2575,7 +2594,8 @@ function modelCinema(){
 }
 function seedanceComparison(){
   var title=({ko:'Seedance 2.0 Fast vs 2.5',en:'Seedance 2.0 Fast vs 2.5',ja:'Seedance 2.0 Fast と 2.5',zh:'Seedance 2.0 Fast 对比 2.5',es:'Seedance 2.0 Fast frente a 2.5'})[LANG]||'Seedance 2.0 Fast vs 2.5';
-  return h('<section class="rcompare" aria-labelledby="rcompare-title"><h2 id="rcompare-title">'+esc(title)+'</h2>'+
+  var hook=({"ko":"같은 한 문장. 꽃이 피는 순간은 달랐습니다.","en":"Same prompt. Two ways a flower blooms.","ja":"同じ一文。花の咲き方は違った。","zh":"同一句提示词，花开得不一样。","es":"La misma indicación. Dos formas de florecer."})[LANG]||"Same prompt. Two ways a flower blooms.";
+  return h('<section class="rcompare" aria-labelledby="rcompare-title"><h2 id="rcompare-title">'+esc(title)+'</h2><p class="rcompare-hook">'+esc(hook)+'</p>'+
     '<figure><video controls loop muted playsinline preload="none" width="960" height="540" aria-labelledby="rcompare-title" '+
     'poster="showcase/seedance-20-fast-vs-25.jpg" src="showcase/seedance-20-fast-vs-25.mp4"></video></figure></section>');
 }
@@ -2604,7 +2624,7 @@ function viewHome(v){
     '<form id="quick-create" class="panel quick" style="scroll-margin-top:76px"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
     '<span class="sp"></span><div class="q-row-end"><a class="btn q-topup" href="#/credits" hidden>'+esc(qCopy[12])+'</a><button class="go" type="submit">'+t('home.make')+'</button></div></div>'+
-    '<div class="q-model-tools"><div class="q-model"><label for="qSelectedModel">'+esc(qCopy[5])+'</label><select id="qSelectedModel"></select></div>'+
+    '<div class="q-model-tools"><div class="q-model"><label id="qModelLabel" for="qSelectedModel">'+esc(qCopy[5])+'</label><button type="button" id="qSelectedModel" class="q-model-button" aria-expanded="false" aria-controls="qModelOptions" aria-labelledby="qModelLabel qModelName"><span id="qModelName"></span><span class="q-model-arrow" aria-hidden="true">⌄</span></button><div id="qModelOptions" class="q-model-options" role="group" aria-labelledby="qModelLabel" hidden></div></div>'+
     '<div class="q-input q-for-image" hidden><span class="q-in-label" id="qInputMode">'+esc(qCopy[6])+'</span><div class="chips" role="group" aria-labelledby="qInputMode"><button type="button" class="chip" data-qmode="t2v">'+esc(qCopy[7])+'</button><button type="button" class="chip" data-qmode="i2v">'+esc(qCopy[8])+'</button></div></div></div>'+
     '<div class="q-model-context q-model-caption" hidden><span class="q-model-desc"></span><span class="q-aspect" hidden>'+esc(qCopy[15])+'</span><span class="cost qc" role="status" style="margin:0"></span><a class="q-advanced" href="#/video">'+esc(qCopy[16])+' →</a></div><div class="q-image" hidden></div>'+
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
@@ -2674,7 +2694,7 @@ function viewHome(v){
       b.onclick=function(){preset=pr.id?pr:null;if(preset){kind=preset.kind;mids[kind==='video'?inputMode:'image']=preset.model;}
         ls('vstudio.quickKind',kind);paintKind();paintPresets();draft(false);ta.focus();};pbox.appendChild(b);});}
 
-  var modelSelect=$('#qSelectedModel',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
+  var modelSelect=$('#qSelectedModel',root),modelOptions=$('#qModelOptions',root),modelName=$('#qModelName',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
   var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
   var qInspiration=[
     ['seedance-fast','showcase/hf_dragon.jpg',5,'showcase/hf_dragon.mp4',true],
@@ -2821,10 +2841,17 @@ function viewHome(v){
     var choice=modelChoice(),m=choice.model;
     var signature=choice.list.map(function(mm){return mm.id;}).join();
     if(modelSelect.dataset.signature!==signature){
-      modelSelect.dataset.signature=signature; modelSelect.textContent='';
-      choice.list.forEach(function(mm){var o=document.createElement('option');o.value=mm.id;o.textContent=mLabel(mm);modelSelect.appendChild(o);});
+      setModelPicker(false);modelSelect.dataset.signature=signature;modelOptions.replaceChildren();
+      choice.list.forEach(function(mm){
+        var row=h('<button type="button" class="q-model-option" aria-pressed="false"><span><b>'+esc(mLabel(mm))+'</b><small>'+esc(mDesc(mm) || '')+'</small></span><span class="q-pill-check" aria-hidden="true">✓</span></button>');
+        row.dataset.model=mm.id;
+        row.onclick=function(){var latest=modelChoice();if(!latest.list.some(function(x){return x.id===mm.id;}))return;
+          mids[latest.key]=mm.id;setModelPicker(false);paintKind();draft(false);modelSelect.focus({preventScroll:true});};
+        modelOptions.appendChild(row);
+      });
     }
-    modelSelect.disabled=!m;if(m)modelSelect.value=m.id;
+    modelSelect.disabled=!m;modelName.textContent=m?mLabel(m):'—';
+    $$('.q-model-option',modelOptions).forEach(function(row){row.setAttribute('aria-pressed',String(!!m&&row.dataset.model===m.id));});
     modelCaption.hidden=!m; $('.q-model-desc',root).textContent=m?mDesc(m):''; $('.q-aspect',root).hidden=!(m&&kind==='video'&&inputMode==='i2v');
     showImage(m);paintCards();
     var vals=m?quickValues(m,false):{},qc=m?qQuote(m,vals):null;
@@ -2839,8 +2866,9 @@ function viewHome(v){
     if(kind==='video'&&inputMode==='i2v'&&qPhoto.image)vals.image=qPhoto.image;
     return vals;
   }
-  modelSelect.onchange=function(){var choice=modelChoice();if(!choice.list.some(function(m){return m.id===modelSelect.value;}))return;
-    mids[choice.key]=modelSelect.value;paintKind();draft(false);};
+  function setModelPicker(open){modelOptions.hidden=!open;modelSelect.setAttribute('aria-expanded',String(open));}
+  modelSelect.onclick=function(){setModelPicker(modelOptions.hidden);};
+  modelSelect.parentElement.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modelOptions.hidden){e.preventDefault();setModelPicker(false);modelSelect.focus({preventScroll:true});}});
   $$('[data-k]',root).forEach(function(b){b.onclick=function(){
     kind=b.dataset.k;ls('vstudio.quickKind',kind);if(preset&&preset.kind!==kind){preset=null;paintPresets();}paintKind();draft(false);
   };});
