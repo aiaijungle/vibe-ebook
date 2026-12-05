@@ -123,6 +123,15 @@ const CATALOG: Model[] = [
       sel("duration", "길이(초)", [4, 5, 6, 8, 10, 12, 15], 5), sel("resolution", "해상도", ["480p", "720p"], "480p")],
     build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? "auto" : v.aspect,
       duration: String(v.duration), resolution: v.resolution, generate_audio: true }) },
+  // Gate the expensive model in both the catalogue and the server dispatch table.
+  ...(/^[a-f0-9]{32,64}$/.test(Deno.env.get("STUDIO_SEEDANCE25_PILOT_NONCE") ?? "") ? [{
+    id: "seedance-25", kind: "video", label: "Seedance 2.5", desc: "시네마틱 영상 · 가로 · 소리 포함",
+    endpoint: "bytedance/seedance-2.5/us/text-to-video",
+    price: { unit: "second", base: 40 },
+    fields: [prompt(2000), sel("aspect", "화면비", ["16:9"], "16:9"),
+      sel("duration", "길이(초)", [4], 4), sel("resolution", "해상도", ["480p"], "480p")],
+    build: (v) => ({ prompt: v.prompt, aspect_ratio: "16:9", duration: "4", resolution: "480p", generate_audio: true, draft: false, codec: "H264", output_format: "mp4" }),
+  } satisfies Model] : []),
   { id: "seedance-pro", kind: "video", label: "Seedance 2.0", desc: "최고 품질 · 1080p · 소리 포함",
     endpoint: "bytedance/seedance-2.0/text-to-video", endpointWithImage: "bytedance/seedance-2.0/image-to-video",
     price: { unit: "second", by: "resolution", table: { "480p": 18, "720p": 41, "1080p": 91 } },
@@ -592,9 +601,11 @@ const PUBLIC_JOB = "id,kind,model,input,status,cost,refunded,output,error,delete
 const publicJob = (j: Row) => Object.fromEntries(PUBLIC_JOB.split(",").map((k) => [k, j[k]]));
 
 // ── 생성 (브라우저·MCP 공용)
-async function createJob(user: string, modelId: string, params: Row): Promise<{ status: number; body: Row }> {
+async function createJob(user: string, modelId: string, params: Row, pilotIdentity?: User): Promise<{ status: number; body: Row }> {
   const m = BY_ID.get(modelId);
   if (!m) return { status: 400, body: { error: "unknown_model" } };
+  const seedancePilotKey = m.id === "seedance-25" ? await seedance25PilotKey(pilotIdentity) : null;
+  if (m.id === "seedance-25" && (!seedancePilotKey || pilotIdentity?.id !== user)) return { status: 403, body: { error: "model_unavailable" } };
   const [v, err] = m.parse ? m.parse(params ?? {}) : validate(m, params ?? {});
   if (err) return { status: 400, body: { error: err } };
   if (m.probe) {
@@ -611,6 +622,11 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
   const cap = await concurrencyCap(user);
   if (running >= cap) return { status: 429, body: { error: "too_many_running", running, cap } };
 
+  if (seedancePilotKey) {
+    const [profile] = await db("/rest/v1/studio_profiles?user_id=eq." + user + "&select=credits");
+    if (Number(profile?.credits ?? 0) < cost) return { status: 402, body: { error: "insufficient_credits", cost } };
+    if (!(await claimPlanPilot(seedancePilotKey))) return { status: 403, body: { error: "model_unavailable" } };
+  }
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;
   const [job] = await db("/rest/v1/studio_jobs", {
@@ -676,8 +692,8 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
   return out;
 }
 
-function catalogPublic() {
-  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
+function catalogPublic(showSeedancePilot = false) {
+  return CATALOG.filter(m => m.id !== "seedance-25" || showSeedancePilot).map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
     const rates = price.by ? Object.values(price.table ?? {}) : [price.base ?? 0];
     return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage, mode, probe, hidden,
       credits: Math.min(...rates), perSecond: price.unit === "second" };   // credits/perSecond: 예전 화면 호환
@@ -744,7 +760,7 @@ function costLabel(m: Model): string {
   return p.by ? Object.entries(p.table ?? {}).map(([k, r]) => k + ": " + r + u).join(", ") : p.base + u;
 }
 function modelsForAgents(kind?: string) {
-  return CATALOG.filter((m) => !kind || m.kind === kind).map((m) => ({
+  return CATALOG.filter((m) => m.id !== "seedance-25" && (!kind || m.kind === kind)).map((m) => ({
     id: m.id, kind: m.kind, name: m.label, price: costLabel(m),
     description: m.desc + (m.id === "compose" ? " params: {\"tracks\":[{\"type\":\"video|image|audio\",\"keyframes\":[{\"url\":\"https://...\",\"timestamp\":0,\"duration\":5000}]}]} (exactly one video or image track, times in ms, URLs from your own results or upload_media)" : ""),
     tab: m.mode ?? (m.kind === "video" ? "text-or-image-to-video" : undefined),
@@ -873,7 +889,7 @@ async function handleApi(req: Request, sub: string): Promise<Response> {
 }
 
 function openApiSpec(): Row {
-  const ids = CATALOG.map((m) => m.id);
+  const ids = CATALOG.filter(m => m.id !== "seedance-25").map((m) => m.id);
   const job = { type: "object", properties: {
     id: { type: "string" }, model: { type: "string" }, kind: { type: "string" },
     status: { type: "string", enum: ["IN_QUEUE", "IN_PROGRESS", "COMPLETED", "FAILED"] }, cost: { type: "integer" },
@@ -1089,9 +1105,48 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
   return fail(-32601, "Method not found");
 }
 
-// ── 솔루션 메이커: AI 기획 (대본·장면 나누기). fal의 OpenRouter 라우터로 LLM을 부른다. 성공했을 때만 1크레딧
-const PLAN_COST = 1;
-const PLAN_MODEL = "google/gemini-2.5-flash";
+// ── Director planning models. Video/voice models and their credit prices are separate.
+const PLAN_MODELS = new Map([
+  ["gemini-flash", { name: "Gemini 2.5 Flash", route: "google/gemini-2.5-flash", cost: 1, premium: false }],
+  ["opus-55", { name: "Claude Opus 5.5", route: "anthropic/claude-opus-5.5", cost: 10, premium: true }],
+]);
+const DEFAULT_PLAN_MODEL = "gemini-flash";
+// One approved provider call globally per nonce. Never expose the nonce or remove its used marker.
+async function planPilotKey(u: User): Promise<string | null> {
+  const nonce = env("STUDIO_OPUS55_PILOT_NONCE");
+  if (!/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
+  return "plan-opus55-used-" + await sha256(nonce);
+}
+async function seedance25PilotKey(u?: User): Promise<string | null> {
+  const nonce = env("STUDIO_SEEDANCE25_PILOT_NONCE");
+  if (!u || !/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
+  return "video-seedance25-used-" + await sha256(nonce);
+}
+async function planCatalog(u?: User) {
+  let opusReady = false;
+  if (u && env("FAL_KEY")) {
+    try {
+      const key = await planPilotKey(u);
+      if (key) {
+        const used = await db("/rest/v1/studio_settings?key=eq." + key + "&select=key");
+        opusReady = Array.isArray(used) && used.length === 0;
+      }
+    } catch { /* Fail closed. */ }
+  }
+  return Array.from(PLAN_MODELS, ([id, m]) => ({
+    id, name: m.name, available: Boolean(env("FAL_KEY")) && (!m.premium || opusReady),
+    cost: !m.premium || opusReady ? m.cost : null,
+  }));
+}
+async function claimPlanPilot(key: string): Promise<boolean> {
+  try {
+    const rows = await db("/rest/v1/studio_settings?on_conflict=key", {
+      method: "POST", prefer: "resolution=ignore-duplicates,return=representation",
+      body: { key, value: "claimed" },
+    });
+    return Array.isArray(rows) && rows.length === 1 && rows[0]?.key === key;
+  } catch { return false; }
+}
 const PLAN_GUIDE: Record<string, string> = {
   drama: "A short live-action style AI drama episode with a clear beginning, twist and ending. 'line' is one short spoken line of dialogue (or narration) for that shot, max 80 characters. 'text' is empty.",
   comic: "A comic strip with a setup and a punchline in the last panel. 'line' is the speech-bubble text, max 40 characters. 'text' is empty. In 'visual', state the art style and the character's pose and expression.",
@@ -1110,15 +1165,24 @@ function parsePlan(out: string, n: number): Row | null {
     .filter((x: Row) => x.visual);
   return scenes.length ? { title: clip(d.title, 100), music: clip(d.music, 300), scenes } : null;
 }
-async function makePlan(user: string, b: Row): Promise<[number, Row]> {
+async function makePlan(u: User, b: Row): Promise<[number, Row]> {
+  const user = u.id;
   const kind = String(b.kind ?? "");
-  if (!PLAN_GUIDE[kind]) return [400, { error: "invalid_request" }];
+  if (!Object.hasOwn(PLAN_GUIDE, kind)) return [400, { error: "invalid_request" }];
+  const modelId = Object.hasOwn(b, "planModel") ? b.planModel : DEFAULT_PLAN_MODEL;
+  const model = typeof modelId === "string" ? PLAN_MODELS.get(modelId) : undefined;
+  if (!model) return [400, { error: "unknown_plan_model" }];
+  const pilotKey = model.premium ? await planPilotKey(u).catch(() => null) : null;
+  if (model.premium && !pilotKey) return [403, { error: "plan_model_unavailable" }];
+  // The server is the price source; changing or stale prices must be accepted before any use.
+  if (model.premium && b.quotedCredits !== model.cost) return [409, { error: "plan_price_changed", cost: model.cost }];
   const topic = clip(b.topic, 2000);
   if (!topic) return [400, { error: "missing_topic" }];
   if (blockedText({ topic, style: clip(b.style, 300), character: clip(b.character, 600) })) return [400, { error: "blocked_content" }];
   const n = Math.min(12, Math.max(2, Math.round(Number(b.scenes) || 4)));
   const lang = LANG_NAME[String(b.lang)] ?? "Korean";
-  if (await creditsOf(user) < PLAN_COST) return [402, { error: "insufficient_credits", cost: PLAN_COST }];
+  if (await creditsOf(user) < model.cost) return [402, { error: "insufficient_credits", cost: model.cost }];
+  if (pilotKey && !(await claimPlanPilot(pilotKey))) return [409, { error: "plan_model_unavailable" }];
   const system = "You are a storyboard writer for short AI-generated content. Reply with JSON only, no markdown, in this shape: " +
     '{"title":string,"music":string,"scenes":[{"visual":string,"text":string,"line":string}]}. ' +
     "Write exactly " + n + " scenes. 'visual' is a vivid English prompt for an image/video model: subject, action, setting, camera, lighting. " +
@@ -1130,7 +1194,9 @@ async function makePlan(user: string, b: Row): Promise<[number, Row]> {
   try {
     const res = await fetch("https://fal.run/openrouter/router", {
       method: "POST", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json" },
-      body: JSON.stringify({ model: PLAN_MODEL, system_prompt: system, prompt, temperature: 0.8, max_tokens: 3000 }), signal: AbortSignal.timeout(50000),
+      body: JSON.stringify({ model: model.route, system_prompt: system, prompt, temperature: 0.8, max_tokens: 3000,
+        ...(model.premium ? { enable_web_search: false, enable_safety_checker: true, reasoning: false } : {}) }),
+      signal: AbortSignal.timeout(50000),
     });
     const d = await res.json().catch(() => ({}));
     if (res.ok) out = String(d?.output ?? "");
@@ -1138,9 +1204,9 @@ async function makePlan(user: string, b: Row): Promise<[number, Row]> {
   } catch (e) { console.error("plan error", e instanceof Error ? e.message : e); }
   const plan = parsePlan(out, n);
   if (!plan) return [502, { error: "plan_failed" }];
-  const balance = await rpc("studio_spend", { p_user: user, p_amount: PLAN_COST, p_ref: "plan:" + crypto.randomUUID() });
-  if (balance < 0) return [402, { error: "insufficient_credits", cost: PLAN_COST }];
-  return [200, { plan, balance, cost: PLAN_COST }];
+  const balance = await rpc("studio_spend", { p_user: user, p_amount: model.cost, p_ref: "plan:" + crypto.randomUUID() });
+  if (balance < 0) return [402, { error: "insufficient_credits", cost: model.cost }];
+  return [200, { plan, balance, cost: model.cost, planModel: modelId }];
 }
 
 // ── 관리자
@@ -1191,7 +1257,7 @@ Deno.serve(async (req: Request) => {
   if (!SITE_ORIGINS.has(origin)) return json("null", { error: "origin_not_allowed" }, 403);
   if (req.method === "OPTIONS") return json(origin, { ok: true });
   // captchaSiteKey: Cloudflare Turnstile 사이트 키(공개값). 비밀 키는 Supabase Auth 설정에만 넣는다
-  if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), captchaSiteKey: env("TURNSTILE_SITE_KEY") || null, models: catalogPublic() });
+  if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), captchaSiteKey: env("TURNSTILE_SITE_KEY") || null, models: catalogPublic(), videoPilot: BY_ID.has("seedance-25") });
   if (req.method !== "POST") return json(origin, { error: "method_not_allowed" }, 405);
 
   const user = await userFromJwt(req);
@@ -1239,12 +1305,19 @@ Deno.serve(async (req: Request) => {
       return json(origin, r, r.error ? (r.error === "rate_limited" ? 429 : 400) : 200);
     }
     if (!env("FAL_KEY") && (b.action === "generate" || b.action === "status" || b.action === "plan")) return json(origin, { error: "not_configured" }, 503);
+    if (b.action === "plan-models") return json(origin, { planModels: await planCatalog(user) });
     if (b.action === "plan") {
-      const [st, body] = await makePlan(user.id, b);
+      const [st, body] = await makePlan(user, b);
       return json(origin, body, st);
     }
+    if (b.action === "video-pilot-catalog") {
+      const key = await seedance25PilotKey(user);
+      if (!key) return json(origin, { error: "model_unavailable" }, 403);
+      const used = await db("/rest/v1/studio_settings?key=eq." + key + "&select=key");
+      return json(origin, { models: catalogPublic(Array.isArray(used) && used.length === 0).filter(m => m.id === "seedance-25") });
+    }
     if (b.action === "generate") {
-      const r = await createJob(user.id, String(b.model), b.params ?? {});
+      const r = await createJob(user.id, String(b.model), b.params ?? {}, user);
       return json(origin, r.body, r.status);
     }
     if (b.action === "status") {
