@@ -723,6 +723,14 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 <style id="rhemas-wait-lesson">
 .r-wait-elapsed{white-space:nowrap;font-variant-numeric:tabular-nums}.r-wait-guide{margin:6px 8px;padding:7px 10px;border:1px solid #423b54;border-radius:9px;color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere;min-width:0;background:#181522}.r-wait-guide summary{cursor:pointer;min-height:36px;align-content:center;color:var(--text);font-weight:650}.r-wait-guide ol{margin:4px 0 8px;padding-inline-start:21px}.r-wait-guide li{padding-block:5px}.r-wait-guide li p{margin:3px 0 5px}.r-wait-guide a{color:#e2ccff}.r-wait-guide textarea{display:block;width:100%;min-height:6rem}.r-wait-status:empty{display:none}
 </style>
+<style id="price-best-choice">
+.packs.r-slide .pack.price-pick{background:linear-gradient(155deg,#2f2143 0%,#221a30 38%,var(--r-plum) 72%);border-color:#b894eb;box-shadow:inset 0 0 0 1px #b894eb38,inset 0 0 24px #a479ed24;animation:price-arrival 1.8s ease-out 1}
+.packs.r-slide .pack.price-pick[aria-pressed="true"]{border-color:#dac0ff;box-shadow:inset 0 0 0 2px #b894eb75,inset 0 0 24px #a479ed35}
+.packs.r-slide .pack .pick-badge{display:inline-flex;justify-self:start;align-items:center;gap:6px;max-inline-size:100%;padding:4px 10px;border:1px solid #9d79ce;border-radius:999px;background:#392750;color:#f2e5ff;font-size:12px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+.packs.r-slide .pack .pick-badge i{flex:none;font-style:normal;color:#dfc0ff}.packs.r-slide .pack>.pick-fit:not(.badge):not(.eq):not(.per){margin:0;color:#ddd1e8;font-size:13px;line-height:1.45}
+@keyframes price-arrival{0%,100%{box-shadow:inset 0 0 0 1px #b894eb38,inset 0 0 24px #a479ed24}42%{box-shadow:inset 0 0 0 1px #b894eb85,inset 0 0 38px #a479ed55}}
+@media(prefers-reduced-motion:reduce){.packs.r-slide .pack.price-pick{animation:none}}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -3437,12 +3445,21 @@ function billSwitch(info,onChange){
   function paint(){$$('button',el).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.b===billing()));});}
   $$('button',el).forEach(function(b){b.onclick=function(){ls(BILL,b.dataset.b);paint();onChange();};});paint();return el;
 }
+var PRICE_PICK_COPY={
+  ko:['베스트 선택','매달 여러 버전의 영상이나 광고를 만들 때','한 프로젝트에서 여러 시안을 시험할 때'],
+  en:['Best choice','For recurring batches of videos or ads','For trying several versions in one project'],
+  ja:['おすすめ','動画や広告を定期的に複数制作する方向け','ひとつの企画で複数案を試したい方向け'],
+  zh:['推荐选择','适合定期制作多版视频或广告','适合同一项目尝试多个版本'],
+  es:['Mejor opción','Para producir varios vídeos o anuncios con frecuencia','Para probar varias versiones en un proyecto']
+};
+function pricePickBadge(){var c=PRICE_PICK_COPY[LANG]||PRICE_PICK_COPY.en;return '<span class="pick-badge"><i aria-hidden="true">✦</i>'+esc(c[0])+'</span>';}
+function pricePickFit(i){var c=PRICE_PICK_COPY[LANG]||PRICE_PICK_COPY.en;return '<span class="pick-fit">'+esc(c[i])+'</span>';}
 function planCard(p,info,cur,btn){
-  var yr=p.interval==='year';
-  return '<div class="pack plan'+(p.badge?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('plan.'+p.id))+'</small>'+
+  var yr=p.interval==='year',pick=p.id===(yr?'yearly-pro':'monthly-pro');
+  return '<div class="pack plan'+(pick?' price-pick':'')+'">'+(pick?pricePickBadge():'')+'<small>'+esc(t('plan.'+p.id))+'</small>'+
     '<b>'+CUR_FMT[cur](p.price[cur])+'<small>'+t(yr?'sub.year':'sub.month')+'</small></b>'+
     (yr?'<span class="meq">'+t('sub.mEq',{p:CUR_FMT[cur]((Number(p.price[cur])/12).toFixed(cur==='USD'?2:0))})+'</span>':'')+
-    '<span>'+t(yr?'sub.perYear':'sub.perMonth',{n:num(p.credits)})+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+planExtras(p,info,cur)+btn+'</div>';
+    '<span>'+t(yr?'sub.perYear':'sub.perMonth',{n:num(p.credits)})+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+(pick?pricePickFit(1):'')+planExtras(p,info,cur)+btn+'</div>';
 }
 // 자주 묻는 질문: 요금 화면 아래 아코디언 (답에 든 링크는 우리가 쓴 고정 문구)
 function faqBlock(){
@@ -3524,7 +3541,7 @@ function viewPricingPublic(v){
         box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);}
     $('.swbox',root).appendChild(billSwitch(info,draw));draw();
     (info.packages||[]).forEach(function(p){if(!p.price[cur])return;
-      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
+      $('.onetime',root).appendChild(h('<div class="pack'+(p.id==='creator'?' price-pick':'')+'">'+(p.id==='creator'?pricePickBadge():(p.badge==='best'?'<span class="badge">'+esc(t('badge.best'))+'</span>':''))+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+(p.id==='creator'?pricePickFit(2):'')+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);
   }).catch(function(){$('.note',root).textContent=t('cr.loadFail');});
 }
@@ -3575,7 +3592,7 @@ function viewCredits(v){
     var box=$('.topup',root);box.innerHTML='';if(!payInfo||!method){slideRail(box,t('cr.topup'),-1);return;}   // 구독 카드(.subsec .packs)를 덮어쓰지 않게 충전 칸만
     var cur=currencyOf(method);
     payInfo.packages.forEach(function(p){var price=p.price[cur];if(!price)return;
-      var b=h('<button type="button" class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span>'+eqLine(p.credits)+perLine(price,p.credits,cur)+'</button>');
+      var b=h('<button type="button" class="pack'+(p.id==='creator'?' price-pick':'')+'">'+(p.id==='creator'?pricePickBadge():(p.badge==='best'?'<span class="badge">'+esc(t('badge.best'))+'</span>':''))+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span>'+eqLine(p.credits)+perLine(price,p.credits,cur)+(p.id==='creator'?pricePickFit(2):'')+'</button>');
       b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;$('.pack',box).forEach(function(el){el.setAttribute('aria-pressed',String(el===b));});mountPay(p,cur);};box.appendChild(b);});
     slideRail(box,t('cr.topup'),Array.from(box.children).findIndex(function(x){return x.getAttribute('aria-pressed')==='true';}));
   }
