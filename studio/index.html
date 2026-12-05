@@ -2274,7 +2274,7 @@ function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
-    '<figure class="hook-card hook-lead">'+vid('hf_navy')+'<figcaption>'+t('show.videos')+'</figcaption></figure>'+
+    '<figure class="hook-card hook-lead">'+vid('hf_suv')+'<figcaption>'+t('show.videos')+'</figcaption></figure>'+
     [['showcase/hf_duo','home.cast.male'],['showcase/hf_tip','home.cast.female'],['showcase/hf_holo','home.cast.creator'],['showcase/hf_perfume','gal.a1'],['originals/broll/arch-waterfall','gal.a2'],['originals/broll/mascot-hello','gal.a3']].map(function(x){return '<figure class="hook-card hook-extra"><video muted loop playsinline controls preload="none" poster="'+x[0]+'.jpg" src="'+x[0]+'.mp4" aria-label="'+esc(t(x[1]))+'"></video><figcaption>'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
