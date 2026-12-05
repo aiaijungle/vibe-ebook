@@ -752,10 +752,27 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .rcinema-frame .rcinema-atmosphere{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(18px);opacity:.46;z-index:-1}
 .rcinema-flow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:#e9daf5}
 .rcinema-flow li{white-space:normal}.rcinema-flow li:first-child{font-weight:800;color:#f8eaff}.rcinema-flow li+li::before{content:"→";margin-inline-end:9px;color:#c5a1e4}
-.rcinema-frame:focus-visible,.rcinema button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.rcinema-stage .cinema-motion{position:absolute;z-index:4;inset-block:1px;inset-inline-start:50%;transform:translateX(-50%);inline-size:min(calc(70% - 2px),598px);height:calc(100% - 2px);max-width:100%;object-fit:contain;pointer-events:none;border-radius:13px}
+.rcinema .cinema-toggle{min-height:44px;margin-inline-start:6px}.rcinema-frame:focus-visible,.rcinema button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 .rcinema-title{font-size:clamp(17px,3.2vw,25px);font-weight:800}.rcinema-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}
 .rcinema .btn{min-height:44px;white-space:normal;max-width:100%}.rcinema-nav button{width:44px;font-size:19px;padding:0}.rcinema-status{min-width:6ch;color:#e5dcec}.rcinema .rcinema-note{font-size:12px;color:#e5dcec;margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.rcinema-frame{transition:none}}
+</style>
+<style id="voice-first-home">
+.voice-entry{background:radial-gradient(ellipse at 12% 3%,#38214a,#17131f 68%);padding:clamp(13px,2.8vw,28px);text-align:left;min-width:0}
+.voice-entry>h2{font-size:clamp(28px,4.6vw,58px);line-height:1.12;margin:2px 0 7px;color:#fff;overflow-wrap:anywhere}
+html[lang="ko"] .voice-entry>h2{word-break:keep-all}
+.voice-entry>p{font-size:14px;color:#eadff4;margin:0 0 12px;text-align:left}
+.voice-entry .quick{margin:0;max-width:none}.voice-entry .quick textarea{min-height:86px;padding:10px;color:#faf6ff;font-size:16px}
+.voice-entry .quick textarea::placeholder{color:#c9bed2;opacity:1}
+.voice-entry .micwrap{display:flex;gap:4px;flex-direction:column}.voice-entry .micwrap .mic{position:static;align-self:flex-start;min-height:46px;margin:0 0 2px;color:#171020;background:#e2c6ff;border:1px solid #f3e6ff;font-weight:800}
+.voice-entry .voice-launch{min-height:44px;margin:0 0 10px;max-width:100%;white-space:normal;border-color:#a783c9;color:#f7edff}
+.voice-dialog{margin:.5rem 0 .8rem;padding:12px;border-radius:12px;background:#251a34;border:1px solid #765895;color:#fff}
+.voice-dialog [role=status]{font-weight:730;line-height:1.45;overflow-wrap:anywhere}
+.first-guide{margin:0 0 10px;padding:6px 12px;border:1px solid #58476a;border-radius:10px;background:#201829;color:#f3e7ff}.first-guide summary{cursor:pointer;min-height:32px;padding:5px 0;font-weight:700}.first-guide-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}.first-guide-tabs button[aria-pressed=true]{background:#e3c8ff;color:#1b1026;font-weight:750}.first-guide>p{font-size:13px;line-height:1.45;color:#ece0f4;margin:.25em 0 .5em}.first-guide button{min-height:44px;margin:0 6px 4px 0;white-space:normal;max-width:100%}
+.voice-options{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.voice-options .btn{min-height:44px;white-space:normal;max-width:100%;color:#fff}
+.voice-dialog .voice-close{margin-top:6px;min-height:44px;text-decoration:underline;color:#eee4fb}
+.voice-entry .q-model-desc,.voice-entry .voice-hint,.voice-entry .q-in-label,.voice-entry .q-advanced{color:#ddd0e8}
 </style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
@@ -1787,8 +1804,9 @@ function poll(){
 
 // ── 라우팅 ────────────────────────────────────────────
 var current='';
-var stopComparePreview=null;
+var stopComparePreview=null,stopCinemaPreview=null;
 function route(){
+  if(stopCinemaPreview){stopCinemaPreview();stopCinemaPreview=null;}
   if(stopComparePreview){stopComparePreview();stopComparePreview=null;}
   setTimeout(paintNudges,0);
   (function(){var r=(location.hash.replace(/^#\/?/,'').split(/[?/]/)[0])||'';$$('#dock a').forEach(function(a){a.classList.toggle('on',a.dataset.r===r);});})();
@@ -1821,7 +1839,7 @@ function micSupported(){return !!SRec||!!(navigator.mediaDevices&&navigator.medi
 function attachMics(root){if(!micSupported())return;$$(MIC_SEL,root||document).forEach(function(ta){if(ta.dataset.mic)return;ta.dataset.mic='1';
   var w=document.createElement('div');w.className='micwrap';ta.parentNode.insertBefore(w,ta);w.appendChild(ta);
   var b=h('<button type="button" class="mic" aria-label="'+esc(t('mic.start'))+'" title="'+esc(t('mic.start'))+'">'+MIC_SVG+'<span class="mic-l">'+esc(t('mic.short'))+'</span></button>');
-  w.appendChild(b);b.onclick=function(){if(micNow){micNow.stop();return;}startMic(ta,b);};});}
+  if(ta.closest('.voice-entry'))w.prepend(b);else w.appendChild(b);b.onclick=function(){if(micNow){micNow.stop();return;}startMic(ta,b);};});}
 var MIC_BIG='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg>';
 function micSheet(){var s=document.getElementById('micSheet');if(s)return s;
   s=h('<div id="micSheet" class="msheet" hidden role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msbox"><div class="orb"><span class="ring"></span><span class="ring r2"></span><span class="core">'+MIC_BIG+'</span></div>'+
@@ -2499,6 +2517,29 @@ function modelCinema(){
   var flow=({ko:['모델 선택','장면 설정','영상 제작'],en:['Pick model','Set the scene','Make a video'],ja:['モデル選択','シーン設定','動画制作'],zh:['选择模型','设置场景','制作视频'],es:['Elige modelo','Prepara la escena','Crea el vídeo']})[LANG];
   $('.rcinema-stage',section).before(h('<ol class="rcinema-flow">'+flow.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>'));
   var track=$('.rcinema-stage',section),nav=$('.rcinema-nav',section),link=$('.rcinema-create',section);
+  var motionLabels=({ko:['미리보기 재생','미리보기 일시정지','영상·이미지는 연출 참고용입니다. H3 상품 샘플만 해당 모델의 실제 결과입니다.'],en:['Play preview','Pause preview','Clips and images are style references. The H3 product sample is actual H3 output.'],ja:['プレビューを再生','プレビューを一時停止','動画・画像は演出の参考です。H3の商品サンプルのみ実際のモデル出力です。'],zh:['播放预览','暂停预览','视频和图片仅供参考。只有 H3 产品示例为该模型的真实输出。'],es:['Reproducir muestra','Pausar muestra','Los clips son referencias. Solo la muestra de producto H3 es una salida real de su modelo.']})[LANG];
+  $('.rcinema-note',section).textContent=motionLabels[2];
+  var clips={'seedance-pro':'showcase/hf_dragon.mp4','seedance-fast':'originals/broll/arch-waterfall.mp4','kling':'showcase/hf_suv.mp4','veo':'originals/broll/tech-ai-burst.mp4','hailuo':'originals/rhema-product-demo-5s.mp4'};
+  var movie=h('<video class="cinema-motion" muted playsinline loop preload="none" aria-hidden="true" hidden></video>');
+  var toggle=h('<button type="button" class="btn cinema-toggle">'+esc(motionLabels[0])+'</button>');
+  link.after(toggle);
+  var seen=false,bad=false,manual=false,hold=false,changeKey=0,activeClip='';
+  var reduced=matchMedia('(prefers-reduced-motion: reduce)'),net=navigator.connection;
+  function showMotion(ok){movie.hidden=!ok;toggle.textContent=motionLabels[ok?1:0];}
+  function syncMotion(){
+    if(!section.isConnected||!activeClip||bad||!seen||document.hidden||hold||(!manual&&(reduced.matches||(net&&net.saveData)))){movie.pause();showMotion(false);return;}
+    if(!movie.getAttribute('src'))movie.src=activeClip;
+    movie.muted=true;var key=changeKey;
+    var pending=movie.play();if(pending)pending.then(function(){if(key===changeKey&&!movie.paused&&section.isConnected)showMotion(true);}).catch(function(){if(key===changeKey)showMotion(false);});
+  }
+  movie.addEventListener('error',function(){bad=true;toggle.hidden=true;showMotion(false);});
+  toggle.onclick=function(){if(!movie.paused){hold=true;manual=false;}else{hold=false;manual=true;seen=true;}syncMotion();};
+  var io='IntersectionObserver'in window?new IntersectionObserver(function(e){seen=e[0].isIntersecting&&e[0].intersectionRatio>=.6;syncMotion();},{threshold:[0,.6]}):null;
+  if(io)io.observe(track);
+  document.addEventListener('visibilitychange',syncMotion);
+  if(reduced.addEventListener)reduced.addEventListener('change',syncMotion);
+  stopCinemaPreview=function(){if(io)io.disconnect();document.removeEventListener('visibilitychange',syncMotion);if(reduced.removeEventListener)reduced.removeEventListener('change',syncMotion);movie.pause();};
+  track.appendChild(movie);
   var cards=rows.map(function(x,i){
     var b=h('<button type="button" class="rcinema-frame" aria-label="'+esc(mLabel(BY[x[0]]))+'"><img class="rcinema-atmosphere" alt="" aria-hidden="true" draggable="false" src="'+x[1]+'"><img alt="" draggable="false" decoding="async" src="'+x[1]+'"></button>');
     b.onclick=function(){step(i);};track.appendChild(b);return b;
@@ -2506,7 +2547,9 @@ function modelCinema(){
   function step(i){
     stageIndex=(i+rows.length)%rows.length;
     cards.forEach(function(card,j){var d=(j-stageIndex+rows.length)%rows.length;var side=d===0?'center':d===1?'right':d===rows.length-1?'left':'away';card.dataset.side=side;card.disabled=side==='away';card.setAttribute('aria-hidden',String(side==='away'));card.setAttribute('aria-current',String(d===0));});
-    var row=rows[stageIndex];$('.rcinema-title',section).textContent=mLabel(BY[row[0]]);$('.rcinema-description',section).textContent=row[2][langs[LANG]];$('.rcinema-status',section).textContent=(stageIndex+1)+' / '+rows.length;
+    var row=rows[stageIndex],nextClip=clips[row[0]]||'';
+    if(nextClip!==activeClip){changeKey++;movie.pause();showMotion(false);movie.removeAttribute('src');movie.load();bad=false;activeClip=nextClip;toggle.hidden=!activeClip;syncMotion();}
+    $('.rcinema-title',section).textContent=mLabel(BY[row[0]]);$('.rcinema-description',section).textContent=row[2][langs[LANG]];$('.rcinema-status',section).textContent=(stageIndex+1)+' / '+rows.length;
   }
   nav.firstElementChild.onclick=function(){step(stageIndex-1);};nav.lastElementChild.onclick=function(){step(stageIndex+1);};
   nav.hidden=rows.length===1;
@@ -2521,7 +2564,7 @@ function modelCinema(){
 }
 function viewHome(v){
   var qCopy=QUICK_COPY[LANG]||QUICK_COPY.en;
-  var kind=quickDraft&&quickDraft.kind||ls('vstudio.quickKind')||'image';
+  var kind=quickDraft&&quickDraft.kind||ls('vstudio.quickKind')||'video';
   if(kind!=='video'&&kind!=='image')kind='image';
   var inputMode=quickDraft&&quickDraft.mode==='i2v'?'i2v':'t2v';
   var mids=Object.assign({},quickDraft&&quickDraft.models);
@@ -2550,13 +2593,19 @@ function viewHome(v){
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
+  var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
+  var words=({ko:['말 한마디면, 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
+  firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
+  $('.hfeat',firstHero).remove();
+  root.prepend(firstHero);firstHero.after(demo);
   if(!session)$copyGuest();
   var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
   var rebaMore=h('<section class="panel reba-more" aria-labelledby="reba-more-title"><h2 id="reba-more-title">'+esc(rebaMoreHeading)+'</h2><div class="reba-more-grid">'+[["hf_suv","sv.car"],["hf_duo","home.cast.male"],["hf_navy","sv.portrait"],["hf_perfume","gal.a1"]].map(function(x){
     var label=esc(t(x[1]));
     return '<figure><video controls playsinline preload="none" aria-label="'+label+'" poster="showcase/'+x[0]+'.jpg" src="showcase/'+x[0]+'.mp4"></video><figcaption>'+label+'</figcaption></figure>';
   }).join('')+'</div></section>');
-  $('.hero',root).before(modelCinema(),rebaMore);
+  var show=$('.showslot',root);
+  show.before(modelCinema(),rebaMore,compare);
   v.appendChild(root);
   function $copyGuest(){$('.reba-lead',root).after(guestCta());}
   $('.reba-product',root).addEventListener('click',function(e){
@@ -2572,7 +2621,8 @@ function viewHome(v){
   $('.hero',root).after(solStrip());
   $('.mk-strip',root).after(eventBanner());
   root.appendChild(bigFooter());
-  var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null;
+  var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
+  $('.quick-row',form).before($('.q-model-context',form));
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
@@ -2619,7 +2669,7 @@ function viewHome(v){
   var qPhoto={image:quickDraft&&quickDraft.image||undefined},qPaste=null;
   if(quickDraft&&quickDraft.prompt)ta.value=quickDraft.prompt;
   function draft(back){
-    quickDraft={prompt:ta.value,kind:kind,mode:inputMode,models:Object.assign({},mids),image:qPhoto.image,presetId:preset&&preset.id,fromCredits:back};
+    quickDraft={prompt:ta.value,kind:kind,mode:inputMode,models:Object.assign({},mids),image:qPhoto.image,presetId:preset&&preset.id,voiceAspect:voiceAspect,fromCredits:back};
   }
   function compatible(k,mode){
     return (catalog||[]).filter(function(m){
@@ -2752,13 +2802,14 @@ function viewHome(v){
     modelSelect.disabled=!m;if(m)modelSelect.value=m.id;
     modelCaption.hidden=!m; $('.q-model-desc',root).textContent=m?mDesc(m):''; $('.q-aspect',root).hidden=!(m&&kind==='video'&&inputMode==='i2v');
     showImage(m);paintCards();
-    var vals=m?defaults(m,preset,inputMode):{},qc=m?qQuote(m,vals):null;
-    goBtn.disabled=!m||!catalogConfigured||qc===null;
-    quote.innerHTML=qc===null?'':esc(qCopy[11])+': '+t('studio.creditsUnit',{n:num(qc)})+(session?afterText(qc):'');
+    var vals=m?quickValues(m,false):{},qc=m?qQuote(m,vals):null;
+    goBtn.disabled=convWorking||!m||!catalogConfigured||qc===null;
+    quote.innerHTML=qc===null?'':esc(qCopy[11])+': '+t('studio.creditsUnit',{n:num(qc)})+(kind==='video'&&inputMode==='t2v'&&vals.aspect?' · '+esc(vals.aspect):'')+(session?afterText(qc):'');
     topup.hidden=!session||qc===null||qc<=credits;
   }
   function quickValues(m,withPrompt){
     var vals=defaults(m,preset,inputMode),pr=ta.value.trim();
+    if(kind==='video'&&inputMode==='t2v'&&!preset&&voiceAspect&&m.fields.some(function(f){return f.key==='aspect'&&f.type==='select'&&Array.isArray(f.options)&&f.options.includes(voiceAspect);}))vals.aspect=voiceAspect;
     if(pr&&withPrompt)vals.prompt=preset?preset.tpl.replace('{x}',pr):pr;
     if(kind==='video'&&inputMode==='i2v'&&qPhoto.image)vals.image=qPhoto.image;
     return vals;
@@ -2774,9 +2825,67 @@ function viewHome(v){
     go(kind,{model:m.id,vmode:kind==='video'?inputMode:null,values:quickValues(m,true)});
   };
   ta.addEventListener('paste',function(e){var files=e.clipboardData&&Array.from(e.clipboardData.files||[]);var f=files&&files.find(function(x){return /^image\//.test(x.type);});if(f&&qPaste){e.preventDefault();qPaste(f);}});
+  var convo=({ko:['대화로 영상 준비','어떤 장면을 만들까요? 위에 말하거나 적어주세요.','이 장면으로 계속','화면 비율은요?','세로 쇼츠','가로 영상','분위기는요?','영화처럼','깔끔한 상품 광고','자연스러운 일상','요청이 준비됐어요. 문장과 예상 크레딧을 확인한 뒤 만들기를 눌러주세요.','대화 닫기'],en:['Plan with a conversation','What scene do you want? Speak or type above.','Continue with this scene','What format?','Vertical short','Landscape','What style?','Cinematic','Clean product ad','Natural lifestyle','Your brief is ready. Review it and the credit quote, then choose Generate.','Close conversation'],ja:['対話で動画を準備','どんなシーンにしますか？ 上に向かって話すか、入力してください。','このシーンで続ける','画面の比率は？','縦型ショート','横型動画','雰囲気は？','映画風','商品広告','自然な日常','準備できました。内容とクレジットを確認してから生成してください。','閉じる'],zh:['对话策划视频','想创作什么场景？在上方说出或输入。','继续','什么画幅？','竖屏短片','横屏视频','什么风格？','电影感','简洁产品广告','自然日常','已整理需求，确认提示词和积分后再生成。','关闭'],es:['Prepara el vídeo en conversación','¿Qué escena quieres? Cuéntala o escríbela arriba.','Continuar','¿Qué formato?','Vertical','Horizontal','¿Qué estilo?','Cine','Anuncio limpio','Vida cotidiana','Revisa el texto y los créditos antes de generar.','Cerrar']})[LANG];
+  var launch=h('<button type="button" class="btn voice-launch" aria-expanded="false">'+esc(convo[0])+'</button>');
+  var dialog=h('<section class="voice-dialog" hidden id="voice-dialog"><div role="status"></div><div class="voice-options"></div><button type="button" class="btn ghost voice-close">'+esc(convo[11])+'</button></section>');
+  launch.setAttribute('aria-controls','voice-dialog');form.before(launch);ta.after(dialog);
+  var g=({ko:['처음이세요? 20초 가이드','말하기를 누른 뒤 장면을 설명하세요. 브라우저가 처음 한 번 마이크 허용을 물을 수 있어요.','마이크 없이도 입력창에 원하는 장면을 바로 적을 수 있어요. 대화로 준비에서는 화면 비율과 분위기도 정할 수 있습니다.','예상 크레딧을 본 뒤 만들기를 누르면 영상이 시작됩니다.','다음','완료','건너뛰기'],en:['New here? 20-second guide','Tap Speak and describe your scene. Your browser may ask for microphone permission.','You can always type your idea. Conversation mode also lets you choose the format and mood.','Check the credit quote, then choose Generate.','Next','Done','Skip'],ja:['初めての方へ：20秒ガイド','シーンを話すか入力します。マイクは必須ではありません。','対話で比率と雰囲気を選びます。','クレジットを確認してから生成します。','次へ','完了','スキップ'],zh:['新手？20秒指南','说出或输入场景。没有麦克风也能输入。','用对话选择画幅和风格。','查看积分后再点击生成。','下一步','完成','跳过'],es:['¿Primera vez? Guía de 20 segundos','Habla o escribe tu escena. El micrófono es opcional.','Elige formato y estilo en la conversación.','Revisa los créditos antes de generar.','Siguiente','Listo','Omitir']})[LANG],gStep=0;
+  var guide=h('<details class="first-guide"><summary>'+esc(g[0])+'</summary><p role="status"></p><button type="button" class="btn guide-next"></button><button type="button" class="btn ghost guide-skip">'+esc(g[6])+'</button></details>');
+  guide.open=!ls('vstudio.voiceGuideSeen');$('.quick-row',form).after(guide);
+  var guideTabs=({ko:['말하기','텍스트 입력','크레딧 확인'],en:['Speak','Type','Check credits'],ja:['話す','入力','クレジット確認'],zh:['语音','文字输入','查看积分'],es:['Hablar','Escribir','Ver créditos']})[LANG],tabs=h('<div class="first-guide-tabs"></div>');
+  $('summary',guide).after(tabs);
+  guideTabs.forEach(function(name,i){var b=h('<button type="button" class="btn">'+esc(name)+'</button>');b.onclick=function(){gStep=i;guidePaint();};tabs.appendChild(b);});
+  function guidePaint(){$('p',guide).textContent=(gStep+1)+' / 3 · '+g[gStep+1];$('.guide-next',guide).textContent=g[gStep===2?5:4];Array.from(tabs.children).forEach(function(b,i){b.setAttribute('aria-pressed',String(i===gStep));});}
+  function guideFinish(){ls('vstudio.voiceGuideSeen',1);guide.open=false;gStep=0;guidePaint();$('summary',guide).focus({preventScroll:true});}
+  $('.guide-next',guide).onclick=function(){if(gStep===2)guideFinish();else{gStep++;guidePaint();}};
+  $('.guide-skip',guide).onclick=guideFinish;
+  guide.addEventListener('toggle',function(){if(!guide.open)ls('vstudio.voiceGuideSeen',1);});
+  guidePaint();
+  var brief='',aspect=null,answerRec=null,turnVersion=0;
+  var voiceWords=({ko:['말로 답하기','질문 듣기','듣고 있어요…','다시 말하거나 아래 버튼을 눌러주세요.'],en:['Answer by voice','Hear the question','Listening…','Try again or pick an option.'],ja:['声で答える','質問を聞く','聞いています…','もう一度話すかボタンを選んでください。'],zh:['语音回答','听取问题','正在聆听…','请重说或选择下方按钮。'],es:['Responder por voz','Oír la pregunta','Escuchando…','Inténtalo otra vez o elige una opción.']})[LANG];
+  var vertical=/9\s*[:대]\s*16|세로|숏츠|쇼츠|vertical|portrait|縦|竖/iu,wide=/16\s*[:대]\s*9|가로|landscape|horizontal|横|橫/iu;
+  var film=/영화|시네마|cinema|film|película|映画|电影/iu,ad=/광고|상품|product|clean|anuncio|広告|广告/iu,casual=/일상|자연|life|natural|日常|自然/iu;
+  function stopAnswer(){if(answerRec){try{answerRec.abort();}catch(_){}answerRec=null;}}
+  function ask(q,choices){
+    stopAnswer();var version=++turnVersion;
+    $('[role=status]',dialog).textContent=q;var os=$('.voice-options',dialog);os.replaceChildren();
+    choices.forEach(function(option){var b=h('<button type="button" class="btn">'+esc(option[0])+'</button>');b.onclick=option[1];os.appendChild(b);});
+    if(SRec&&choices.some(function(x){return x[2];})){
+      var answer=h('<button type="button" class="btn voice-answer">'+esc(voiceWords[0])+'</button>');
+      answer.onclick=function(){
+        if(answerRec||micNow)return;var rec;
+        try{rec=new SRec();rec.lang=SR_LANG[LANG]||'ko-KR';rec.interimResults=false;rec.maxAlternatives=1;}catch(_){return;}
+        var done=false;answerRec=rec;answer.textContent=voiceWords[2];answer.disabled=true;
+        function finish(){if(answerRec===rec)answerRec=null;if(version!==turnVersion||!root.isConnected)return;answer.textContent=voiceWords[0];answer.disabled=false;if(!done)$('[role=status]',dialog).textContent=q+' '+voiceWords[3];}
+        rec.onresult=function(e){if(version!==turnVersion||!root.isConnected)return;var txt=String(e.results[0][0].transcript||''),hits=choices.filter(function(x){return x[2]&&x[2].test(txt);});if(hits.length===1){done=true;hits[0][1]();}};
+        rec.onerror=finish;rec.onend=finish;try{rec.start();}catch(_){finish();}
+      };os.appendChild(answer);
+    }
+    if(window.speechSynthesis&&window.SpeechSynthesisUtterance&&choices.length){
+      var hear=h('<button type="button" class="btn voice-listen">'+esc(voiceWords[1])+'</button>');
+      hear.onclick=function(){var ut=new SpeechSynthesisUtterance(q);ut.lang=SR_LANG[LANG]||'ko-KR';speechSynthesis.speak(ut);};os.appendChild(hear);
+    }
+    if(os.firstElementChild)os.firstElementChild.focus({preventScroll:true});else $('[role=status]',dialog).setAttribute('tabindex','-1');
+  }
+  function stylePick(i){
+    var hints=['Cinematic framing, motivated lighting and controlled camera movement.','Clean premium product advertising, soft studio lighting and crisp details.','Natural lifestyle scene, plausible movement and soft daylight.'];
+    convWorking=false;kind='video';inputMode='t2v';preset=null;voiceAspect=aspect;ta.value=(brief+'\n'+hints[i]).slice(0,20000);
+    ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);
+    ask(convo[10],[]);$('[role=status]',dialog).focus({preventScroll:true});
+  }
+  function ratio(r){
+    aspect=r;ask(convo[6],[[convo[7],function(){stylePick(0);},film],[convo[8],function(){stylePick(1);},ad],[convo[9],function(){stylePick(2);},casual]]);
+  }
+  function startConversation(){
+    convWorking=true;paintKind();dialog.hidden=false;launch.setAttribute('aria-expanded','true');
+    ask(convo[1],[[convo[2],function(){brief=ta.value.trim();if(!brief){ta.focus();return;}ask(convo[3],[[convo[4],function(){ratio('9:16');},vertical],[convo[5],function(){ratio('16:9');},wide]]);}]]);ta.focus({preventScroll:true});
+  }
+  function closeConversation(){turnVersion++;stopAnswer();convWorking=false;paintKind();dialog.hidden=true;launch.setAttribute('aria-expanded','false');launch.focus({preventScroll:true});}
+  launch.onclick=function(){if(dialog.hidden)startConversation();else closeConversation();};
+  $('.voice-close',dialog).onclick=closeConversation;
   paintKind();paintPresets();
   form.onsubmit=function(e){
-    e.preventDefault();var m=modelChoice().model;if(!m||!catalogConfigured){note.textContent=t('studio.noCatalog');return;}
+    e.preventDefault();if(convWorking)return;var m=modelChoice().model;if(!m||!catalogConfigured){note.textContent=t('studio.noCatalog');return;}
     var vals=quickValues(m,true);
     if(!vals.prompt){note.textContent=t('home.needText');ta.focus();return;}
     if(kind==='video'&&inputMode==='i2v'&&!vals.image){note.textContent=t('form.required',{label:qCopy[8]});return;}
