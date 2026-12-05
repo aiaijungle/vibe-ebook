@@ -555,6 +555,46 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .cx-reply textarea{width:100%}
 .cx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .nav a.has-new .ico{position:relative}.nav a.has-new .ico::after{content:'';position:absolute;top:-2px;right:0;width:7px;height:7px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px var(--bg)}
+
+/* Responsive media: one large mobile slide, two tablet / three desktop cards. */
+.view{margin-inline:auto}
+.hook{margin:0 0 20px;align-items:stretch;gap:12px}
+.hook-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.hook-card{min-width:0;margin:0;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#000}
+.hook .hook-card video{width:100%;height:auto;max-width:none;aspect-ratio:9/16;object-fit:contain;border-radius:0;box-shadow:none;display:block}
+.hook-card figcaption{padding:10px 12px;color:var(--muted);font-size:13px;background:var(--panel)}
+.hook .hook-go{width:min(100%,480px);align-self:center;min-height:48px}
+.media-expand{position:absolute;right:10px;top:10px;z-index:2;min-height:44px;padding:8px 12px;border:1px solid #ffffff59;border-radius:10px;background:#000b;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.g-cta{padding:10px 14px;gap:8px 12px;margin-bottom:12px}
+.g-cta b{font-size:14px}.g-cta span,.g-cta .ways{display:none}.g-cta .go{padding:8px 14px;min-height:44px;font-size:13px}
+.gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gal-it.gal-hero{grid-column:auto}
+.gal-it img,.gal-it video,.gal-it.gal-hero video{aspect-ratio:9/12;max-height:none;object-fit:contain;background:#000}
+.sv video,.si img{object-fit:contain;background:#000}
+.grid>.job:only-child{grid-column:1/-1;width:min(100%,760px);justify-self:center}
+.job .screen:has(img),.job .screen:has(video){aspect-ratio:auto;min-height:180px}
+.job .screen img,.job .screen video{height:auto;max-height:70svh;object-fit:contain}
+.media-viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:60px 12px 16px;border:0;background:#050609fa;color:var(--text);overflow:auto}
+.media-viewer::backdrop{background:#000e}
+.media-viewer img,.media-viewer video{display:block;width:100%;height:calc(100dvh - 90px);object-fit:contain}
+.media-viewer .viewer-close{position:fixed;right:16px;top:12px;min-height:44px;z-index:2}
+@media(min-width:641px) and (max-width:1100px){
+ .hook-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .view{padding:12px}.top{gap:6px}.top .btn{padding:8px 10px}
+ .hook-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:0;padding-bottom:8px;overscroll-behavior-x:contain}
+ .hook-card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+ .hook .hook-card video{width:100%;height:auto;aspect-ratio:9/16}
+ .hook-card figcaption{font-size:12px}.hook .hook-go{width:100%;font-size:15px}
+ .gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:minmax(0,1fr)}
+ .gal-it img,.gal-it video,.gal-it.gal-hero video{aspect-ratio:auto;width:100%;height:auto;max-height:78svh;object-fit:contain}
+ .sv,.si{aspect-ratio:auto}.sv video,.sv img,.si img{width:100%;height:auto;max-height:78svh}
+ .gal-it .btn,.acts button{min-height:44px}.gal-acts{gap:8px}
+ .g-cta{flex-wrap:nowrap;padding:8px 10px}.g-cta b{font-size:12px}.g-cta .go{font-size:12px;padding:8px 10px;flex-shrink:0}
+}
+
 </style>
 </head>
 <body>
@@ -2193,7 +2233,10 @@ function viewEvent(v){
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
-  var root=h('<div>'+'<section class="hook"><video muted loop playsinline autoplay preload="auto" poster="showcase/hook-'+LANG+'.jpg?v=3" src="showcase/hook-'+LANG+'.mp4?v=3" aria-label="'+esc(t('hook.alt'))+'"></video>'+
+  var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
+    '<figure class="hook-card"><video muted loop playsinline autoplay controls preload="metadata" poster="showcase/hook-'+LANG+'.jpg?v=3" src="showcase/hook-'+LANG+'.mp4?v=3" aria-label="'+esc(t('hook.alt'))+'"></video><figcaption>1 / 3 · '+t('hook.alt')+'</figcaption></figure>'+
+    '<figure class="hook-card">'+vid('hf_duo')+'<figcaption>2 / 3 · '+t('gal.h1')+'</figcaption></figure>'+
+    '<figure class="hook-card">'+vid('hf_selfie')+'<figcaption>3 / 3 · '+t('gal.h3')+'</figcaption></figure></div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
@@ -2204,6 +2247,7 @@ function viewHome(v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
+  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook',root));
   var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
@@ -3479,6 +3523,30 @@ function viewAdmin(v){
 }
 
 // ── 시작 ──────────────────────────────────────────────
+
+function mediaLabel(close){var labels={ko:['크게 보기','닫기'],en:['Expand','Close'],ja:['拡大','閉じる'],zh:['放大','关闭'],es:['Ampliar','Cerrar']};return (labels[LANG]||labels.en)[close?1:0];}
+function addMediaExpand(scope){
+  scope.querySelectorAll('.hook-card,.gal-it,.sv,.si,.job .screen').forEach(function(box){
+    if(!box.querySelector('img,video')||box.querySelector('.media-expand'))return;
+    var b=document.createElement('button');b.type='button';b.className='media-expand';b.textContent=mediaLabel(false);box.appendChild(b);
+  });
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.media-expand');if(!b)return;
+  var media=b.parentElement.querySelector('img,video');if(!media)return;
+  var source=safeUrl(media.currentSrc||media.getAttribute('src')||media.dataset.src);if(!source)return;
+  var dlg=document.createElement('dialog');dlg.className='media-viewer';dlg.setAttribute('aria-label',mediaLabel(false));
+  var close=document.createElement('button');close.type='button';close.className='btn viewer-close';close.textContent=mediaLabel(true);
+  var copy=document.createElement(media.tagName.toLowerCase());copy.src=source;
+  if(media.tagName==='VIDEO'){copy.controls=true;copy.playsInline=true;copy.loop=true;copy.muted=media.muted;media.pause();}
+  else copy.alt=media.alt||'';
+  close.onclick=function(){dlg.close();};dlg.append(close,copy);document.body.appendChild(dlg);
+  dlg.addEventListener('close',function(){if(copy.pause)copy.pause();dlg.remove();if(b.isConnected)b.focus();});
+  dlg.showModal();close.focus();if(copy.play)copy.play().catch(function(){});
+});
+var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
+mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+
 applyStatic();renderAuth();
 consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
