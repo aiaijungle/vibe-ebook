@@ -753,6 +753,13 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .rcinema .btn{min-height:44px;white-space:normal;max-width:100%}.rcinema-nav button{width:44px;font-size:19px;padding:0}.rcinema-status{min-width:6ch;color:#e5dcec}.rcinema .rcinema-note{font-size:12px;color:#e5dcec;margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.rcinema-frame{transition:none}}
 </style>
+<style id="seedance-comparison-main">
+.rcompare{margin:0 0 16px;padding:clamp(12px,3vw,27px);border:1px solid #7758a0;border-radius:18px;background:radial-gradient(ellipse at 48% 0%,#38234e,#171321 76%);color:#fbf6ff;text-align:center;min-width:0;max-width:100%}
+.rcompare h2{margin:0 0 12px;font-size:clamp(21px,3.5vw,34px);line-height:1.22;overflow-wrap:anywhere}
+.rcompare figure{width:min(100%,820px);min-width:0;margin:0 auto}
+.rcompare video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#0e0b15}
+.rcompare video:focus-visible{outline:2px solid #fff;outline-offset:2px}
+</style>
 <style id="voice-first-home">
 .voice-entry{background:radial-gradient(ellipse at 12% 3%,#38214a,#17131f 68%);padding:clamp(13px,2.8vw,28px);text-align:left;min-width:0}
 .voice-entry>h2{font-size:clamp(28px,4.6vw,58px);line-height:1.12;margin:2px 0 7px;color:#fff;overflow-wrap:anywhere}
@@ -2566,6 +2573,12 @@ function modelCinema(){
   link.onclick=function(e){e.preventDefault();var id=rows[stageIndex][0];go('video',{model:id,vmode:BY[id].mode||'t2v'});};
   step(0);return section;
 }
+function seedanceComparison(){
+  var title=({ko:'Seedance 2.0 Fast vs 2.5',en:'Seedance 2.0 Fast vs 2.5',ja:'Seedance 2.0 Fast と 2.5',zh:'Seedance 2.0 Fast 对比 2.5',es:'Seedance 2.0 Fast frente a 2.5'})[LANG]||'Seedance 2.0 Fast vs 2.5';
+  return h('<section class="rcompare" aria-labelledby="rcompare-title"><h2 id="rcompare-title">'+esc(title)+'</h2>'+
+    '<figure><video controls muted playsinline preload="none" width="960" height="540" aria-labelledby="rcompare-title" '+
+    'poster="showcase/seedance-20-fast-vs-25.jpg" src="showcase/seedance-20-fast-vs-25.mp4"></video></figure></section>');
+}
 function viewHome(v){
   var qCopy=QUICK_COPY[LANG]||QUICK_COPY.en;
   var kind=quickDraft&&quickDraft.kind||ls('vstudio.quickKind')||'video';
@@ -2624,6 +2637,7 @@ function viewHome(v){
   shd.before(gallery());
   var rv=reviewsBlock();if(rv)shd.before(rv);
   $('.hero',root).after(solStrip());
+  firstHero.after(seedanceComparison());
   $('.mk-strip',root).after(eventBanner());
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
