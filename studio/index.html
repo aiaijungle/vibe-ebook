@@ -643,6 +643,9 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 @media(max-width:480px){.presets{grid-template-columns:repeat(2,minmax(0,1fr))}.preset,.ev-banner>*{min-width:0;overflow-wrap:anywhere}.top{min-width:0}.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-row .cost{white-space:normal}}
 @media(max-width:330px){.presets{grid-template-columns:minmax(0,1fr)}.top{gap:4px}.top .btn{padding-inline:8px}}
 </style>
+<style id="login-link-help-style">
+.login-help{margin:4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.login-help summary{cursor:pointer;color:var(--text,#f0eef7);padding:7px 0}.login-help div{margin:2px 0 8px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -710,8 +713,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
       <button type="button" class="github" data-provider="github"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="login.github"></span></button></div></div>
     <div class="or" data-i18n="login.or" hidden></div>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
-    <div id="codeBox" hidden><label class="lbl" for="loginCode" data-i18n="login.codeLbl"></label>
-      <input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div>
+    <details class="login-help"><summary data-i18n="login.noPassTitle"></summary><div data-i18n="login.noPassBody"></div></details>
     <label class="today mkt" id="mktRow"><input type="checkbox" id="mktChk"> <span data-i18n="login.mkt"></span></label>
     <div id="captchaBox" class="captcha"></div>
     <div class="note" id="loginNote" role="status"></div>
@@ -1237,11 +1239,19 @@ function renderAuth(){
   $('#loginBtn').hidden=on;$('#logoutBtn').hidden=!on;$('#creditBadge').hidden=!on;
   if(on)$('#logoutBtn').title=session.user&&session.user.email||'';
 }
-var codeFor=null;
+var loginLinkCopy={"ko":["로그인 링크 받기","링크 다시 받기","{email}에 로그인 링크를 보냈습니다. 최신 메일의 로그인 버튼을 눌러주세요. 못 찾으면 스팸함을 확인해 주세요.","비밀번호가 기억나지 않나요?","레마 자체 비밀번호는 없습니다. 가입할 때 쓴 이메일로 새 로그인 링크를 받을 수 있어요. 소셜 로그인 비밀번호를 잊었다면 해당 서비스에서 복구해 주세요.","메일로 로그인 링크를 보내드립니다. 처음 가입하면 <b>20 크레딧</b>을 드립니다."],"en":["Email me a sign-in link","Resend link","We sent a sign-in link to {email}. Open the newest email and use its sign-in button. Check spam if you do not see it.","Forgot your password?","Rhema does not use its own password. Get a new sign-in link using the email you signed up with. To recover a social-login password, use that provider.","We will email you a sign-in link. New accounts get <b>20 free credits</b>."],"ja":["ログインリンクを送る","リンクを再送","{email} にログインリンクを送りました。最新のメールのボタンを押してください。見つからない場合は迷惑メールを確認してください。","パスワードをお忘れですか？","Rhema専用のパスワードはありません。登録したメールで新しいリンクを受け取れます。ソーシャルログインのパスワードは各サービスで再設定してください。","ログインリンクをメールでお送りします。新規登録で<b>20クレジット</b>をプレゼント。"],"zh":["发送登录链接","重新发送链接","登录链接已发送至 {email}。请打开最新邮件并点击登录按钮。找不到时请检查垃圾邮件。","忘记密码？","Rhema 不使用独立密码。请用注册邮箱获取新链接。如果忘记第三方账号密码，请在该平台恢复。","我们会发送登录链接。新账户获赠 <b>20 积分</b>。"],"es":["Envíame un enlace de acceso","Reenviar enlace","Enviamos un enlace a {email}. Abre el correo más reciente y pulsa el botón de acceso. Si no lo ves, revisa el correo no deseado.","¿Olvidaste tu contraseña?","Rhema no usa una contraseña propia. Pide un enlace nuevo con el correo que usaste al registrarte. Si olvidaste la contraseña de un acceso social, recupérala con ese proveedor.","Te enviaremos un enlace de acceso. Las cuentas nuevas reciben <b>20 créditos gratis</b>."]};
+Object.keys(loginLinkCopy).forEach(function(lang){var m=loginLinkCopy[lang];Object.assign(I18N[lang],{'login.send':m[0],'login.resend':m[1],'login.sent':m[2],'login.noPassTitle':m[3],'login.noPassBody':m[4],'login.body':m[5]});});
+var loginLinkFor='',loginLinkUntil=0,loginLinkTimer=null,loginSending=false;
+function loginLinkPainting(){
+  var e=$('#loginEmail').value.trim().toLowerCase(),b=$('#loginForm [type=submit]'),same=!!e&&e===loginLinkFor;
+  b.textContent=t(same?'login.resend':'login.send');
+  b.disabled=loginSending||(same&&Date.now()<loginLinkUntil);
+}
 function openLogin(msg,welcome){
-  $('#loginNote').textContent=msg||'';$('#loginToday').hidden=!welcome;
+  var e=$('#loginEmail').value.trim();
+  $('#loginNote').textContent=msg||(e&&e.toLowerCase()===loginLinkFor?t('login.sent',{email:e}):'');$('#loginToday').hidden=!welcome;
   $('#loginTitle').textContent=t(welcome?'login.wTitle':'login.title');$('#loginForm p').innerHTML=t(welcome?'login.wBody':'login.body');
-  $('#codeBox').hidden=!codeFor;$('#loginModal').hidden=false;captchaMount();$(codeFor?'#loginCode':'#loginEmail').focus();
+  $('#loginModal').hidden=false;captchaMount();loginLinkPainting();$('#loginEmail').focus();
 }
 // 처음 온 손님에게 가입 혜택 안내 (오늘 하루 보지 않기)
 function maybeWelcome(){
@@ -1271,17 +1281,7 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 // Esc: 열린 창(로그인·공유·결제)을 닫는다. 포커스가 창 밖에 있어도 동작
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=$$('.modal').filter(function(x){return !x.hidden;}).pop();if(m){m.hidden=true;e.preventDefault();}});
-$('#loginEmail').oninput=function(){if(codeFor&&this.value.trim()!==codeFor){codeFor=null;$('#codeBox').hidden=true;$('#loginForm [type=submit]').textContent=t('login.send');}};
-function verifyCode(email,code){
-  $('#loginNote').textContent=t('login.checking');
-  return fetch(SB_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({type:'email',email:email,token:code})})
-    .then(function(r){return r.json().then(function(d){if(!r.ok||!d.access_token)throw new Error('code');return d;});})
-    .then(function(d){saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(d.expires_in||3600),user:{id:d.user&&d.user.id,email:d.user&&d.user.email||email}});
-      codeFor=null;$('#codeBox').hidden=true;$('#loginCode').value='';$('#loginModal').hidden=true;toast(t('login.done'));
-      return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();helpBadge();});},
-      function(){$('#loginNote').textContent=t('login.badCode');});
-}
-var loginSending=false;
+$('#loginEmail').oninput=function(){if(!loginSending)$('#loginNote').textContent='';loginLinkPainting();};
 function loginSendError(status,d){
   var code=d.code||d.error_code||'',messages={
     ko:['로그인 메일 발송 한도를 초과했습니다. 1분 재시도로 해결되지 않을 수 있습니다. 이미 받은 메일이 있으면 최신 로그인 링크를 열어 주세요. 계속되면 고객지원에 문의해 주세요.','요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.','이 이메일로 메일을 보낼 수 없습니다. 고객지원에 문의해 주세요.'],
@@ -1297,10 +1297,9 @@ function loginSendError(status,d){
 }
 $('#loginForm').onsubmit=function(e){
   e.preventDefault();if(loginSending)return;var email=$('#loginEmail').value.trim();if(!email)return;
-  var code=$('#loginCode').value.replace(/\D/g,'');
-  var submit=$('#loginForm [type=submit]');loginSending=true;submit.disabled=true;
-  function release(){loginSending=false;submit.disabled=false;}
-  if(codeFor===email&&code.length>=6){verifyCode(email,code).finally(release);return;}
+  if(email.toLowerCase()===loginLinkFor&&Date.now()<loginLinkUntil)return;
+  loginSending=true;loginLinkPainting();
+  function release(){loginSending=false;loginLinkPainting();}
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
@@ -1313,7 +1312,9 @@ $('#loginForm').onsubmit=function(e){
       return r.json().catch(function(){return {};}).then(function(d){
         if(!r.ok){$('#loginNote').textContent=loginSendError(r.status,d);return;}
         $('#loginNote').textContent=t('login.sent',{email:email});
-        codeFor=email;$('#codeBox').hidden=false;submit.textContent=t('login.verify');$('#loginCode').focus();
+        loginLinkFor=email.toLowerCase();loginLinkUntil=Date.now()+60000;
+        if(loginLinkTimer!==null)clearTimeout(loginLinkTimer);
+        loginLinkTimer=setTimeout(function(){loginLinkTimer=null;loginLinkPainting();},60050);
       });})
     .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');})
     .finally(release);
