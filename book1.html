@@ -193,6 +193,7 @@ a,button{-webkit-touch-callout:default!important;-webkit-user-select:auto!import
     <p>자료에서 사실을 가져오고 AI에게 표현을 맡깁니다. 먼저 한 번 제대로 끝낸 뒤 반복할 부분만 자동화합니다.</p><p><strong>이 책에서 남길 것</strong> — 검수된 초안 · 사실 확인표 · 7일 기록</p>
     <details class="aib-reading-contract"><summary>이번 권의 학습 흐름과 다음 단계</summary><p>공개 가능한 원문을 준비하고 초안을 만든 뒤 날짜·가격·링크를 대조합니다. 자동 발행은 검수 기준이 정해진 다음 단계입니다.</p><p><strong>읽는 중심선</strong><br>수동으로 초안 만들기 → 같은 입력으로 재실행 → 오류 찾기 → 반복할 부분 정하기</p><p><strong>다음 단계로 가기 전</strong><br>원문과 초안의 차이를 설명하고, 모르는 사실은 질문으로 남길 수 있다면 2권의 작은 도구 제작으로 넘어가세요.</p></details><details><summary>준비물과 읽는 순서</summary><p>공개 가능한 안내문 하나. API 키 없이 수동 초안부터 시작합니다.</p><p>처음 배우는 독자: 1 → 2 → 4 → 3 → 5. 대표·운영 담당자: 5권의 운영판부터 시작하고 필요한 구현 장으로 이동하세요. 권 번호는 주제 구분이며 난이도 순서는 아닙니다.</p></details>
     <nav aria-label="학습 경로"><a href="start-here.html">내게 맞는 책과 무료 첫 실습</a> · <a href="#aib-update-20261025">이 책의 실습과 완료 기준</a> · <a href="en/sales.html" lang="en">English edition</a></nav>
+    <p><strong>새 영상 실습:</strong> 레마스AI에서 가상의 상품 광고를 직접 만들었습니다. <a href="https://rhemastudio.ai/originals/rhema-product-demo-5s.mp4" target="_blank" rel="noopener noreferrer">5초 결과 보기</a> · 구매자 본문 2장에서 힉스필드와 비교하는 제작 순서와 프롬프트를 확인하세요.</p>
     <p class="aib-small">과거 사례는 당시 기록입니다. 실행 환경과 비용은 현재 제공자의 공식 안내를 확인하세요. 읽기·제안·실행·검증은 서로 다른 완료 단계입니다.</p></section>
 <!-- AI 시대 가치 배너 -->
 <div style="background:linear-gradient(135deg,#0d001f,#1a0040);padding:10px 16px;text-align:center;font-family:'Pretendard','Apple SD Gothic Neo',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:10001;border-bottom:1px solid rgba(167,139,250,0.3);">
@@ -912,6 +913,27 @@ a,button{-webkit-touch-callout:default!important;-webkit-user-select:auto!import
     Claude 웹: 무료 | ElevenLabs 기본: 무료 | Pexels: 무료<br>
     <strong>수동 실습과 API 자동화는 비용이 다릅니다. 무료 제공 범위·상업적 이용 조건·API 사용량을 확인하고 시작하세요.</strong>
   </div>
+
+  <section id="aib-v1-rhemas-video" aria-labelledby="aib-v1-rhemas-video-title">
+    <h3 class="content-h2" id="aib-v1-rhemas-video-title">추가 실습 · 상품 광고 첫 5초, 레마스AI와 힉스필드로 비교하기</h3>
+    <p class="para">60초 쇼츠 전체를 자동화하기 전에, 시청자가 가장 먼저 보는 상품 소개 컷 하나를 만들어봅니다. 아래 5초 샘플은 레마스AI에서 가상의 화장품을 소재로 <strong>MiniMax Hailuo H3</strong>를 사용해 실제 생성했습니다. 힉스필드는 같은 과제를 따로 해보는 비교 도구이며 이 샘플의 공동 제작사는 아닙니다.</p>
+    <figure style="max-width:32rem;margin:16px auto;">
+      <video controls playsinline preload="none" aria-label="레마스AI 실제 생성 예시: 가상 화장품 광고 5초" poster="https://rhemastudio.ai/originals/rhema-product-demo-5s.jpg" style="display:block;width:100%;max-height:440px;background:#14101f;border-radius:12px;">
+        <source src="https://rhemastudio.ai/originals/rhema-product-demo-5s.mp4" type="video/mp4">
+      </video>
+      <figcaption class="para">가상 제품으로 만든 레마스AI 샘플 · <a href="https://rhemastudio.ai/originals/rhema-product-demo-5s.mp4" target="_blank" rel="noopener noreferrer">MP4로 열기</a></figcaption>
+    </figure>
+    <ol class="para">
+      <li><strong>소재 준비:</strong> 직접 찍었거나 광고 사용 권한이 있는 세로 상품 사진 1장을 고릅니다. 공개하면 안 되는 상품이나 고객 정보는 올리지 않습니다.</li>
+      <li><strong>레마스AI:</strong> <a href="https://rhemastudio.ai/" target="_blank" rel="noopener noreferrer">레마스AI</a>에서 상품 사진으로 영상 만들기를 선택합니다. 해당 입력에 맞는 모델을 고르고 아래 프롬프트를 넣습니다. 5초를 지원하는 모델에서 시작하고, 생성 전 크레딧을 확인하세요. 사진을 넣으면 원본 사진 비율을 따르는 모델도 있으니 세로 사진으로 먼저 연습합니다.</li>
+      <li><strong>힉스필드:</strong> <a href="https://higgsfield.ai/creator-hub/help-center/tools/how-do-i-use-marketing-studio-to-create-video-ads" target="_blank" rel="noopener noreferrer">힉스필드 Marketing Studio 안내</a>를 보고 같은 사진과 프롬프트로 영상 시안을 만듭니다. 가능한 범위에서 길이와 비율을 맞춥니다. 설정이 다르면 도구의 우열로 해석하지 말고 차이를 기록합니다.</li>
+    </ol>
+    <pre class="code">상품 사진을 바탕으로 세로 광고 첫 장면을 만든다. 목표 길이는 5초.
+첫 장면에 제품이 한눈에 보이게 하고 카메라는 한 번만 천천히 다가간다.
+용기의 모양·색상·라벨은 원본 그대로 유지한다.
+새로운 글자, 효능, 인증 마크나 할인 문구는 추가하지 않는다.</pre>
+    <div class="trigger-box"><div class="label">완료 기준</div>두 도구 결과를 비교할 때 <strong>첫 장면에서 제품이 잘 보이는지, 라벨·색·모양이 원본과 맞는지, 세로 MP4가 정상 재생되는지</strong>를 먼저 봅니다. 모델·설정·사용 크레딧을 적고, 제품 정보가 왜곡된 영상은 게시하지 않습니다. 생성 비용과 이용 조건은 실행 화면에서 다시 확인하세요.</div>
+  </section>
 
   <h3 class="content-h2">트렌드 먼저 잡아라</h3>
 
