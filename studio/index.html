@@ -2616,8 +2616,8 @@ function seedanceFilmGallery(){
   if(!copy.length)return document.createDocumentFragment();
   var section=h('<section class="rfilm" aria-labelledby="rfilm-h"><span class="rcinema-k">'+esc(copy[0])+'</span><h2 id="rfilm-h">'+esc(copy[1])+'</h2><p class="rfilm-intro">'+esc(copy[2])+'</p><div class="rfilm-grid"></div></section>');
   var grid=$('.rfilm-grid',section),players=[];
-  var treeTitle=({ko:'나무가 자라는 순간',en:'A Tree Takes Root',ja:'木が育つ瞬間',zh:'树木生长的瞬间',es:'Un árbol echa raíces'})[LANG]||'A Tree Takes Root';
-  var grow=h('<article><video class="tree-loop" controls muted playsinline loop preload="metadata" width="854" height="480" aria-label="'+esc(treeTitle)+' · Seedance 2.0 Fast" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video><div><h3>'+esc(treeTitle)+'</h3><p>Seedance 2.0 Fast</p></div></article>');
+  var flowerTitle=({ko:'꽃이 피는 순간',en:'A Wildflower Blooms',ja:'花が咲く瞬間',zh:'野花绽放的瞬间',es:'Una flor silvestre florece'})[LANG]||'A Wildflower Blooms';
+  var grow=h('<article><video class="tree-loop" controls muted playsinline loop preload="metadata" width="854" height="480" aria-label="'+esc(flowerTitle)+' · Seedance 2.5" poster="showcase/seedance-25-bloom-share.jpg" src="https://v3b.fal.media/files/b/0ab5342c/BeRRltXHmtilNGxCZ5LR9_video.mp4"></video><div><h3>'+esc(flowerTitle)+'</h3><p>Seedance 2.5</p></div></article>');
   var treeVideo=$('video',grow);players.push(treeVideo);treeVideo.addEventListener('play',function(){players.forEach(function(v){if(v!==treeVideo&&!v.matches('.seawall-loop')&&!v.paused)v.pause();});});grid.append(grow);
   var clipSources={"seawall":"https://v3b.fal.media/files/b/0ab5367b/nM9Qb4ON9cuqvYuay6V9x_video.mp4","train":"https://v3b.fal.media/files/b/0ab53677/ta5ImekPE8swFDQi7UsqM_video.mp4","serum":"https://v3b.fal.media/files/b/0ab53671/sBrvtGADraVbfcU-an9T9_video.mp4"};
   ['seawall','train','serum','perfume'].forEach(function(key,i){
@@ -2639,15 +2639,15 @@ function viewHome(v){
   if(quickDraft)quickDraft.fromCredits=false;
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var lead={
-    ko:['레마스AI','말하면 영상이 됩니다','Seedance 2.5 · 꽃이 피는 순간','내 상품으로 만들기','모델을 고르면 생성 전에 필요한 크레딧을 확인할 수 있어요. 가입 보너스는 이미지 생성에도 쓸 수 있어요.','간편 생성'],
-    en:['RHEMAS AI','Turn a sentence into a video','Seedance 2.5 · When the Flower Opens','Make with my product','Choose a model to see the cost before generating. Signup credits can also be used for images.','Quick create'],
-    ja:['RHEMAS AI','ひと言から動画を生成','Seedance 2.5 · 花が開く瞬間','自分の商品で作る','生成前にモデル別の必要クレジットを確認できます。登録特典は画像にも利用できます。','かんたん生成'],
-    zh:['RHEMAS AI','一句话生成视频','Seedance 2.5 · 花开的瞬间','用我的商品制作','生成前可查看所选模型所需积分。注册赠送的积分也可用于图片。','快速生成'],
-    es:['RHEMAS AI','Una frase se convierte en un vídeo','Seedance 2.5 · Cuando se abre la flor','Crear con mi producto','Elige un modelo para ver el coste antes de generar. Los créditos de registro también sirven para imágenes.','Creación rápida']
+    ko:['레마스AI','말하면 영상이 됩니다','Seedance 2.0 Fast · 나무가 자라는 순간','내 상품으로 만들기','모델을 고르면 생성 전에 필요한 크레딧을 확인할 수 있어요. 가입 보너스는 이미지 생성에도 쓸 수 있어요.','간편 생성'],
+    en:['RHEMAS AI','Turn a sentence into a video','Seedance 2.0 Fast · A Tree Takes Root','Make with my product','Choose a model to see the cost before generating. Signup credits can also be used for images.','Quick create'],
+    ja:['RHEMAS AI','ひと言から動画を生成','Seedance 2.0 Fast · 木が育つ瞬間','自分の商品で作る','生成前にモデル別の必要クレジットを確認できます。登録特典は画像にも利用できます。','かんたん生成'],
+    zh:['RHEMAS AI','一句话生成视频','Seedance 2.0 Fast · 树木生长的瞬间','用我的商品制作','生成前可查看所选模型所需积分。注册赠送的积分也可用于图片。','快速生成'],
+    es:['RHEMAS AI','Una frase se convierte en un vídeo','Seedance 2.0 Fast · Un árbol echa raíces','Crear con mi producto','Elige un modelo para ver el coste antes de generar. Los créditos de registro también sirven para imágenes.','Creación rápida']
   }[LANG]||[];
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
-    '<video class="reba-demo bloom-loop" controls muted playsinline loop preload="none" width="854" height="480" aria-label="'+esc(lead[2])+'" poster="showcase/seedance-25-bloom-share.jpg" src="https://v3b.fal.media/files/b/0ab5342c/BeRRltXHmtilNGxCZ5LR9_video.mp4"></video>'+
+    '<video class="reba-demo bloom-loop" controls muted playsinline loop preload="metadata" width="864" height="496" aria-label="'+esc(lead[2])+'" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video>'+
     '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
@@ -2669,8 +2669,8 @@ function viewHome(v){
   firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
   $('.hfeat',firstHero).remove();
   root.prepend(firstHero);
-  var bloomHero=$('.bloom-loop',demo),demoActions=$('.reba-actions',demo);
-  $('h2',firstHero).after(bloomHero,demoActions);
+  var treeHero=$('.bloom-loop',demo),demoActions=$('.reba-actions',demo);
+  $('h2',firstHero).after(treeHero,demoActions);
   demo.remove();
   if(!session)$copyGuest();
   var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
