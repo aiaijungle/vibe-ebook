@@ -2637,7 +2637,6 @@ function viewHome(v){
   shd.before(gallery());
   var rv=reviewsBlock();if(rv)shd.before(rv);
   $('.hero',root).after(solStrip());
-  firstHero.after(seedanceComparison());
   $('.mk-strip',root).after(eventBanner());
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
@@ -2648,7 +2647,7 @@ function viewHome(v){
   var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
-  controls.appendChild(typeBtn);ta.before(controls,modelCinema());
+  controls.appendChild(typeBtn);ta.before(controls,seedanceComparison(),modelCinema());
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
