@@ -1301,9 +1301,23 @@ function consumeAuthHash(){
   var p=new URLSearchParams(hs.replace(/^#\/?/,''));
   history.replaceState(null,'',location.pathname+location.search+'#/');
   if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
+  function retryCopy(transient){
+    var ko=LANG==='ko';
+    var msg=transient?(ko?'로그인 확인 서버에 연결하지 못했습니다. 메일 링크를 다시 열거나 새 로그인 링크를 요청해 주세요.':'Could not reach sign-in verification. Reopen the email link or request a fresh sign-in link.'):(ko?'로그인 링크가 유효하지 않습니다. 새 로그인 링크를 요청해 주세요.':'This sign-in link is not valid. Request a fresh sign-in link.');
+    toast(msg,function(){openLogin(msg);},ko?'로그인 다시 열기':'Open sign-in');
+  }
   var s={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600)};
-  return fetch(SB_URL+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).then(function(r){return r.json();})
-    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);toast(t('login.done'));}});
+  if(!s.access_token){retryCopy(false);return Promise.resolve();}
+  var request={headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}};
+  if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')request.signal=AbortSignal.timeout(8000);
+  return fetch(SB_URL+'/auth/v1/user',request).then(function(r){
+    if(!r.ok){retryCopy(r.status===408||r.status===429||r.status>=500);return null;}
+    return r.json().then(function(u){
+      if(!u||typeof u.id!=='string'||!u.id){retryCopy(true);return;}
+      s.user={id:u.id,email:u.email};saveSession(s);toast(t('login.done'));
+    });
+  })
+    .catch(function(){retryCopy(true);});
 }
 var refreshing=null;
 function token(){
