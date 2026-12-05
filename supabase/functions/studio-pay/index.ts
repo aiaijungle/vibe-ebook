@@ -312,6 +312,53 @@ async function handlePayPalWebhook(req: Request): Promise<Response> {
 }
 
 // 환불·지불 거절도 본문을 믿지 않고 PayPal에서 다시 조회한 상태로만 회수한다
+function paypalLinkedId(resource: Row, family: "capture" | "order"): string {
+  const pattern = family === "capture" ? /^\/v2\/payments\/captures\/([A-Z0-9]{5,40})$/ : /^\/v2\/checkout\/orders\/([A-Z0-9]{5,40})$/;
+  for (const link of Array.isArray(resource.links) ? resource.links : []) {
+    if (link?.rel !== "up" || typeof link.href !== "string") continue;
+    // Parse the identifier only; REST lookups always use the configured API host.
+    const path = /^https:\/\/api(?:-m)?\.(?:sandbox\.)?paypal\.com(\/[^?#]+)$/.exec(link.href)?.[1];
+    const match = path ? pattern.exec(path) : null;
+    if (match) return match[1];
+  }
+  return "";
+}
+async function reconcilePayPalCapture(type: string, resource: Row, get: typeof pp,
+  findPayment: (orderId: string) => Promise<Row | undefined>,
+  revoke: (orderId: string, reason: string) => Promise<unknown>) {
+  const id = (x: unknown) => typeof x === "string" && /^[A-Z0-9]{5,40}$/.test(x) ? x : "";
+  const getVerified = async (path: string, expectedId: string) => {
+    const result = await get(path);
+    if (result.status === 429 || result.status >= 500 || result.status === 401 || result.status === 403) throw new Error("paypal reconciliation lookup unavailable");
+    return result.ok && result.data?.id === expectedId ? result.data : null;
+  };
+  let captureId = id(resource.id);
+  if (!captureId) return;
+  if (type === "PAYMENT.CAPTURE.REFUNDED") {
+    const refund = await getVerified("/v2/payments/refunds/" + captureId, captureId);
+    if (refund?.status !== "COMPLETED") return;
+    captureId = id(refund.supplementary_data?.related_ids?.capture_id) || paypalLinkedId(refund, "capture");
+    if (!captureId) return;
+  }
+  const capture = await getVerified("/v2/payments/captures/" + captureId, captureId);
+  const required = type === "PAYMENT.CAPTURE.REFUNDED" ? "REFUNDED" : "REVERSED";
+  if (capture?.status !== required) return;
+  const orderId = id(capture.supplementary_data?.related_ids?.order_id) || paypalLinkedId(capture, "order");
+  if (!orderId) return;
+  const order = await getVerified("/v2/checkout/orders/" + orderId, orderId);
+  const units = order?.purchase_units;
+  const captures = units?.[0]?.payments?.captures;
+  if (units?.length !== 1 || captures?.length !== 1 || captures[0].id !== captureId) return;
+  const pay = await findPayment(orderId);
+  if (!pay || pay.provider !== "paypal" || pay.status !== "COMPLETED" ||
+      capMismatch(capture.amount, pay) || capMismatch(captures[0].amount, pay) || units[0].custom_id !== pay.user_id) return;
+  await revoke(orderId, required.toLowerCase());
+
+  function capMismatch(amount: Row | undefined, payment: Row) {
+    return amount?.currency_code !== payment.currency || amount?.value !== payment.amount;
+  }
+}
+
 async function handlePayPalRefund(type: string, res: Row) {
   if (type === "PAYMENT.SALE.REFUNDED" || type === "PAYMENT.SALE.REVERSED") {   // 구독 결제
     const saleId = String(type.endsWith("REFUNDED") ? res.sale_id ?? "" : res.id ?? "");
@@ -319,11 +366,11 @@ async function handlePayPalRefund(type: string, res: Row) {
     const sale = await pp("/v1/payments/sale/" + saleId);
     if (sale.ok && ["refunded", "reversed"].includes(String(sale.data.state))) await revokePayment("pp:" + saleId, String(sale.data.state));
   } else if (type === "PAYMENT.CAPTURE.REFUNDED" || type === "PAYMENT.CAPTURE.REVERSED") {   // 1회 충전
-    const orderId = String(res.supplementary_data?.related_ids?.order_id ?? "");
-    if (!/^[A-Z0-9]{5,40}$/.test(orderId)) return;
-    const o = await pp("/v2/checkout/orders/" + orderId);
-    const st = String(o.data?.purchase_units?.[0]?.payments?.captures?.[0]?.status ?? "");
-    if (o.ok && (st === "REFUNDED" || st === "REVERSED")) await revokePayment(orderId, st.toLowerCase());
+    await reconcilePayPalCapture(type, res, pp, async (orderId) => {
+      const [pay] = await db("/rest/v1/studio_payments?order_id=eq." + orderId +
+        "&provider=eq.paypal&status=eq.COMPLETED&select=provider,status,user_id,amount,currency");
+      return pay;
+    }, revokePayment);
   }
 }
 
