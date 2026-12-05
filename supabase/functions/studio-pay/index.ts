@@ -205,10 +205,10 @@ async function saveSetting(key: string, value: string) {
   await db("/rest/v1/studio_settings?on_conflict=key", "POST", { key, value }, "resolution=merge-duplicates");
 }
 const ppKey = (k: string) => "paypal:" + (env("PAYPAL_ENV") === "live" ? "live" : "sandbox") + ":" + k;
-async function pp(path: string, method = "GET", body?: unknown): Promise<{ ok: boolean; status: number; data: Row }> {
+async function pp(path: string, method = "GET", body?: unknown, requestId?: string): Promise<{ ok: boolean; status: number; data: Row }> {
   const token = await paypalToken();
   const res = await fetch(paypalBase() + path, {
-    method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=representation" },
+    method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "return=representation", ...(requestId ? { "PayPal-Request-Id": requestId } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20000),
   });
   const text = await res.text();
@@ -217,10 +217,13 @@ async function pp(path: string, method = "GET", body?: unknown): Promise<{ ok: b
 async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
   const planKey = "plan:" + plan.id + ":" + plan.price.USD + ":" + plan.credits;   // 가격·크레딧이 바뀌면 새 PayPal 플랜
   const saved = await setting(ppKey(planKey));
-  if (saved) return saved;
+  if (saved) {
+    await saveSetting(ppKey("planid:" + saved), plan.id);
+    return saved;
+  }
   let product = await setting(ppKey("product"));
   if (!product) {
-    const r = await pp("/v1/catalogs/products", "POST", { name: "Rhema credits", type: "SERVICE", category: "SOFTWARE" });
+    const r = await pp("/v1/catalogs/products", "POST", { name: "Rhema credits", type: "SERVICE", category: "SOFTWARE" }, "rhema-studio-product-credits-v1");
     if (!r.ok) throw new Error("paypal product " + r.status);
     product = String(r.data.id);
     await saveSetting(ppKey("product"), product);
@@ -230,46 +233,70 @@ async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
     billing_cycles: [{ frequency: { interval_unit: plan.interval === "year" ? "YEAR" : "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0,
       pricing_scheme: { fixed_price: { value: plan.price.USD, currency_code: "USD" } } }],
     payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 1 },
-  });
+  }, `rhema:${plan.id}:${plan.price.USD}:${plan.credits}`);
   if (!r.ok) throw new Error("paypal plan " + r.status);
   await saveSetting(ppKey(planKey), String(r.data.id));
   await saveSetting(ppKey("planid:" + r.data.id), plan.id);
   return String(r.data.id);
 }
-async function ensurePayPalWebhook() {
-  if (await setting(ppKey("webhook"))) return;
-  const r = await pp("/v1/notifications/webhooks", "POST", {
-    url: env("SUPABASE_URL") + "/functions/v1/studio-pay?webhook=paypal",
-    event_types: ["PAYMENT.SALE.COMPLETED", "BILLING.SUBSCRIPTION.ACTIVATED", "BILLING.SUBSCRIPTION.CANCELLED",
-      "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED",
-      "PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED", "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED"].map((name) => ({ name })),
-  });
-  if (r.ok || r.data?.name === "WEBHOOK_URL_ALREADY_EXISTS") await saveSetting(ppKey("webhook"), String(r.data?.id ?? "exists"));
-  else console.error("paypal webhook setup failed", r.status, r.data?.name);
+const requiredPayPalSubscriptionEvents = ["PAYMENT.SALE.COMPLETED", "BILLING.SUBSCRIPTION.ACTIVATED",
+  "BILLING.SUBSCRIPTION.CANCELLED", "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED",
+  "PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED"];
+async function validatePayPalSubscriptionWebhook(): Promise<boolean> {
+  const id = env("PAYPAL_WEBHOOK_ID");
+  if (!id) return false;
+  const webhook = await pp("/v1/notifications/webhooks/" + encodeURIComponent(id));
+  const eventTypes = Array.isArray(webhook.data?.event_types) ? webhook.data.event_types : [];
+  return webhook.ok && webhook.data.id === id &&
+    webhook.data.url === env("SUPABASE_URL") + "/functions/v1/studio-pay?webhook=paypal" &&
+    (eventTypes.some((e: Row) => e.name === "*") ||
+      requiredPayPalSubscriptionEvents.every((name) => eventTypes.some((e: Row) => e.name === name)));
 }
 const ppStatus = (s: string) => s === "ACTIVE" ? "active" : s === "CANCELLED" ? "canceled" : String(s || "").toLowerCase();
 
 // 구독 상태를 PayPal에서 다시 읽어 DB에 반영하고, 완료된 결제마다 크레딧을 한 번 지급한다
-async function syncPayPalSubscription(subId: string, expectUser?: string): Promise<Row | null> {
+async function syncPayPalSubscription(subId: string, expectUser?: string,
+  saleHint?: { id: string; time: string }): Promise<Row | null> {
   const r = await pp("/v1/billing/subscriptions/" + encodeURIComponent(subId));
-  if (!r.ok) return null;
+  if (r.status === 404 && !saleHint) return null;
+  if (!r.ok) throw new Error("paypal subscription lookup unavailable");
   const s = r.data, user = String(s.custom_id ?? "");
-  if (!user || (expectUser && user !== expectUser)) return null;
+  if (s.id !== subId || !user || (expectUser && user !== expectUser)) return null;
   const planId = await setting(ppKey("planid:" + s.plan_id));
   const plan = PLANS.find((p) => p.id === planId);
   if (!plan) return null;
   await db("/rest/v1/studio_subscriptions?on_conflict=subscription_id", "POST", {
     user_id: user, provider: "paypal", subscription_id: s.id, customer_id: s.subscriber?.payer_id ?? null, plan_id: plan.id,
-    status: ppStatus(s.status), current_period_end: s.billing_info?.next_billing_time ?? null, updated_at: new Date().toISOString(),
+    status: ppStatus(s.status), current_period_end: s.status === "CANCELLED" ? null : s.billing_info?.next_billing_time ?? null, updated_at: new Date().toISOString(),
   }, "resolution=merge-duplicates");
-  const start = new Date(new Date(s.create_time ?? s.start_time ?? Date.now()).getTime() - 86400000).toISOString();
-  const tx = await pp(`/v1/billing/subscriptions/${encodeURIComponent(s.id)}/transactions?start_time=${start}&end_time=${new Date(Date.now() + 60000).toISOString()}`);
-  for (const t of (tx.ok ? tx.data.transactions ?? [] : [])) {
-    if (t.status !== "COMPLETED") continue;
-    const amount = t.amount_with_breakdown?.gross_amount;
-    if (!amount || amount.currency_code !== "USD" || Number(amount.value) < Number(plan.price.USD)) continue;
-    await recordPayment(user, "paypal", "pp:" + t.id, plan.id, String(amount.value), "USD", plan.credits);
-    await completePayment("pp:" + t.id);
+  // The provider settlement ID, not the subscription status, grants credits.
+  // For webhooks query a narrow window around the specific sale (including late deliveries).
+  // Interactive reconciliation checks recent history without depending on the subscription age.
+  if (saleHint || expectUser) {
+    const moment = saleHint ? Date.parse(saleHint.time) : Date.now();
+    if (!Number.isFinite(moment)) throw new Error("paypal settlement timestamp unavailable");
+    const day = 86400000;
+    const start = new Date(moment - (saleHint ? day : 31 * day)).toISOString();
+    const end = new Date(saleHint ? Math.min(Date.now() + 60000, moment + day) : Date.now() + 60000).toISOString();
+    const tx = await pp(`/v1/billing/subscriptions/${encodeURIComponent(s.id)}/transactions?start_time=${encodeURIComponent(start)}&end_time=${encodeURIComponent(end)}`);
+    if (!tx.ok) throw new Error("paypal transactions lookup unavailable");
+    const transactions = Array.isArray(tx.data.transactions) ? tx.data.transactions : [];
+    const matched = saleHint ? transactions.find((t: Row) => t.id === saleHint.id) : null;
+    if (saleHint && (!matched || !["COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED", "DECLINED", "FAILED"].includes(matched.status))) {
+      throw new Error("paypal settlement not yet reconciled");
+    }
+    for (const t of (saleHint ? [matched] : transactions)) {
+      if (t.status !== "COMPLETED" || !/^[A-Z0-9]{8,40}$/.test(String(t.id ?? ""))) continue;
+      const amount = t.amount_with_breakdown?.gross_amount;
+      if (!amount || amount.currency_code !== "USD" || !/^\d{1,10}(?:\.\d{1,2})?$/.test(String(amount.value)) ||
+          minorUnits(amount.value, "USD") !== minorUnits(plan.price.USD, "USD")) {
+        console.error("paypal subscription settlement price mismatch", t.id, plan.id);
+        if (saleHint) throw new Error("paypal settlement price mismatch");
+        continue;
+      }
+      await recordPayment(user, "paypal", "pp:" + t.id, plan.id, String(amount.value), "USD", plan.credits);
+      await completePayment("pp:" + t.id);
+    }
   }
   return { user, plan: plan.id, status: ppStatus(s.status) };
 }
@@ -300,13 +327,20 @@ async function handlePayPalWebhook(req: Request): Promise<Response> {
   const ev = JSON.parse(raw);
   const res: Row = ev?.resource ?? {};
   let subId = "";
+  let saleHint: { id: string; time: string } | undefined;
   if (ev?.event_type === "PAYMENT.SALE.COMPLETED" && /^[A-Z0-9]{8,40}$/.test(String(res.id ?? ""))) {
     const sale = await pp("/v1/payments/sale/" + res.id);
-    if (sale.ok && sale.data.state === "completed") subId = String(sale.data.billing_agreement_id ?? "");
+    if (!sale.ok) throw new Error("paypal sale lookup unavailable");
+    if (sale.data.id === res.id && sale.data.state === "completed") {
+      // The verified webhook may supply the agreement identifier if omitted by the Sale API.
+      // The authoritative agreement transactions must still contain this exact sale before granting.
+      subId = String(sale.data.billing_agreement_id ?? res.billing_agreement_id ?? "");
+      saleHint = { id: res.id, time: String(sale.data.create_time ?? ev.create_time ?? "") };
+    }
   } else if (String(ev?.event_type ?? "").startsWith("BILLING.SUBSCRIPTION.")) {
     subId = String(res.id ?? "");
   }
-  if (/^I-[A-Z0-9]{6,40}$/.test(subId)) await syncPayPalSubscription(subId);
+  if (/^I-[A-Z0-9]{6,40}$/.test(subId)) await syncPayPalSubscription(subId, undefined, saleHint);
   await handlePayPalRefund(String(ev?.event_type ?? ""), res);
   return json("null", { received: true });
 }
@@ -364,7 +398,11 @@ async function handlePayPalRefund(type: string, res: Row) {
     const saleId = String(type.endsWith("REFUNDED") ? res.sale_id ?? "" : res.id ?? "");
     if (!/^[A-Z0-9]{8,40}$/.test(saleId)) return;
     const sale = await pp("/v1/payments/sale/" + saleId);
-    if (sale.ok && ["refunded", "reversed"].includes(String(sale.data.state))) await revokePayment("pp:" + saleId, String(sale.data.state));
+
+    if (!sale.ok) throw new Error("paypal subscription refund lookup unavailable");
+    if (sale.data.id === saleId && ["refunded", "reversed"].includes(String(sale.data.state))) {
+      await revokePayment("pp:" + saleId, String(sale.data.state));
+    }
   } else if (type === "PAYMENT.CAPTURE.REFUNDED" || type === "PAYMENT.CAPTURE.REVERSED") {   // 1회 충전
     await reconcilePayPalCapture(type, res, pp, async (orderId) => {
       const [pay] = await db("/rest/v1/studio_payments?order_id=eq." + orderId +
@@ -422,6 +460,7 @@ Deno.serve(async (req: Request) => {
       packages: PACKAGES, plans: PLANS,
       methods: { paypal: has.paypal(), toss: has.toss(), stripe: has.stripe() },
       paypalClientId: has.paypal() ? env("PAYPAL_CLIENT_ID") : null,
+      paypalSubscriptionsConfigured: has.paypal() && !!env("PAYPAL_WEBHOOK_ID"),
       tossClientKey: has.toss() ? env("TOSS_CLIENT_KEY") : null,
     });
   }
@@ -477,7 +516,8 @@ Deno.serve(async (req: Request) => {
       if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);
       const plan = PLANS.find((p) => p.id === b.planId);
       if (!plan) return json(origin, { error: "invalid_package" }, 400);
-      const [paypalPlanId] = await Promise.all([ensurePayPalPlan(plan), ensurePayPalWebhook()]);
+      if (!(await validatePayPalSubscriptionWebhook())) return json(origin, { error: "subscription_webhook_not_ready" }, 503);
+      const paypalPlanId = await ensurePayPalPlan(plan);
       return json(origin, { paypalPlanId, customId: user.id });
     }
     if (action === "paypal-sub-confirm") {
@@ -495,8 +535,9 @@ Deno.serve(async (req: Request) => {
       if (!sub) return json(origin, { error: "not_found" }, 404);
       const r = await pp("/v1/billing/subscriptions/" + encodeURIComponent(sub.subscription_id) + "/cancel", "POST", { reason: "Canceled by user in Rhema" });
       if (!r.ok && r.status !== 422) return json(origin, { error: "payment_provider_error" }, 502);
-      await db("/rest/v1/studio_subscriptions?subscription_id=eq." + encodeURIComponent(sub.subscription_id), "PATCH", { status: "canceled", updated_at: new Date().toISOString() });
-      return json(origin, { ok: true });
+      const state = await syncPayPalSubscription(sub.subscription_id, user.id);
+      if (!state || state.status !== "canceled") return json(origin, { error: "cancellation_not_confirmed" }, 502);
+      return json(origin, { ok: true, status: "canceled" });
     }
 
     // ── 토스페이먼츠 (KRW)
