@@ -1,0 +1,31 @@
+# Rhema (레마)
+
+> Just say it — Rhema (rhemastudio.ai) turns one sentence into a finished business video. It is an AI content studio. People who can't code, shoot or edit make images, video, voice and music from one sentence, and AI agents such as Claude and ChatGPT can take on the work directly through MCP, a REST API or a Claude Code plugin. Made by JANDA (Korea). Languages: English, 한국어, 日本語.
+
+## What it does
+- One-sentence creation: text → image, text/image/reference → video, voice (TTS), music
+- Solutions: AI drama, comics/webtoons (Korean speech bubbles rendered cleanly, not drawn by AI), Shorts/Reels, lecture videos — AI plans the scenes, makes each one and joins them
+- Video tools: edit, extend, motion copy, video translation, vertical conversion, background removal, upscaling
+- Models in one account and one credit balance: Seedance, Kling, Veo, MiniMax, Seedream, Flux
+- Characters: keep the same face across scenes with a saved character
+
+## Pricing facts
+- Everything is paid in credits; the credit cost is shown next to the button before generating
+- New accounts get 20 free credits; first purchase gets 20% extra credits
+- Failed generations are refunded automatically
+- Purchased credits are valid for 1 year; annual plans are up to 20% cheaper than monthly
+- Payment by PayPal (cards accepted without a PayPal account)
+- Refund: full refund within 7 days if no credits were used
+
+## For AI agents
+- Connect Claude or ChatGPT: open https://rhemastudio.ai/#/connect, create a key, follow the guide
+- Claude Code plugin: `claude plugin marketplace add aiaijungle/vibe-ebook` then `claude plugin install vibe-studio@vibe-studio`
+- The agent asks before spending large amounts of credits; a person picks the final result
+
+## Safety
+- Real-person deepfakes, sexual content and anything involving minors are blocked before generation
+
+## Pages
+- [Studio](https://rhemastudio.ai/): the web app
+- [About and FAQ](https://rhemastudio.ai/about.html): mission, principles, products, full FAQ (ko/en/ja)
+- [Legal](https://rhemastudio.ai/legal.html): terms of service, privacy policy, refund policy
