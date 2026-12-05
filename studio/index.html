@@ -787,6 +787,9 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .seed25-home .seed25-watch{min-height:42px;max-width:100%;white-space:normal}
 .seed25-home .seed25-watch:focus-visible,.seed25-featured:focus-visible{outline:2px solid #f4c75a;outline-offset:3px}
 .seed25-featured{scroll-margin-top:100px}
+[data-model-preview="seedance-25"]:disabled{cursor:not-allowed;opacity:.82}
+[data-model-preview="seedance-25"]:disabled b{color:#ece3f4}
+[data-model-preview="seedance-25"]:disabled em,[data-model-preview="seedance-25"]:disabled small{color:#e2c592}
 @media(max-width:460px){.seed25-home{grid-template-columns:clamp(66px,19vw,98px) minmax(0,1fr)}.seed25-home .seed25-watch{grid-column:1/-1;justify-self:stretch}}
 .voice-entry>p{font-size:14px;color:#eadff4;margin:0 0 12px;text-align:left}
 .voice-entry .quick{margin:0;max-width:none}.voice-entry .quick textarea{min-height:86px;padding:10px;color:#faf6ff;font-size:16px}
@@ -2181,6 +2184,7 @@ var EXAMPLES={
     en:[['Product ad','The woman holds the cosmetic from @Image1 in a sunlit bathroom and shows it to camera with a smile. Soft close-up.'],['Same person','The person from @Image1 walks down a city street and smiles at the camera. Natural handheld.']],
     ja:[['商品広告','@Image1 のコスメを持った女性が朝日の差すバスルームで微笑み、カメラに商品を見せる。やわらかいクローズアップ。'],['同じ人物で','@Image1 の人物が街を歩き、カメラに笑いかける。自然な手持ち撮影。']]}
 };
+function seed25AvailabilityLabel(){return ({ko:'준비 중',en:'Coming soon',ja:'準備中',zh:'准备中',es:'Próximamente'})[LANG]||'Coming soon';}
 function viewStudio(kind,v){
   var all=(catalog||[]).filter(function(m){return m.kind===kind&&!m.hidden;}),list=all,pick=null;
   var vmode=kind==='video'?(ls('vstudio.vmode')||'t2v'):null;
@@ -2234,6 +2238,9 @@ function viewStudio(kind,v){
         model().fields.forEach(function(f){if(f.type==='select'&&values[f.key]!=null&&f.options.map(String).indexOf(String(values[f.key]))<0)delete values[f.key];});
         delete values.duration;renderModels();paste=buildForm(fields,model(),values,note,cost);examples();presets();cost();};
       box.appendChild(b);});
+    if(kind==='video'&&vmode==='t2v'&&!list.some(function(m){return m.id==='seedance-25';})){
+      box.appendChild(h('<button type="button" class="model" data-model-preview="seedance-25" disabled><b>Seedance 2.5</b><em>'+esc(seed25AvailabilityLabel())+'</em></button>'));
+    }
   }
   function examples(){
     var old=$('.exs',root);if(old)old.remove();var ex=EXAMPLES[mid];if(!ex)return;var list2=ex[LANG]||ex.en,key=model().fields.some(function(f){return f.key==='text';})?'text':'prompt';
@@ -2888,7 +2895,8 @@ function viewHome(v){
     $$('.q-for-image',root).forEach(function(x){x.hidden=kind!=='video';});
     $$('[data-qmode]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.qmode===inputMode));});
     var choice=modelChoice(),m=choice.model;
-    var signature=choice.list.map(function(mm){return mm.id;}).join();
+    var showUnavailable25=kind==='video'&&inputMode==='t2v'&&!choice.list.some(function(mm){return mm.id==='seedance-25';});
+    var signature=choice.list.map(function(mm){return mm.id;}).join()+(showUnavailable25?'|preview-seedance-25':'');
     if(modelSelect.dataset.signature!==signature){
       setModelPicker(false);modelSelect.dataset.signature=signature;modelOptions.replaceChildren();
       choice.list.forEach(function(mm){
@@ -2898,6 +2906,7 @@ function viewHome(v){
           mids[latest.key]=mm.id;setModelPicker(false);paintKind();draft(false);modelSelect.focus({preventScroll:true});};
         modelOptions.appendChild(row);
       });
+      if(showUnavailable25)modelOptions.appendChild(h('<button type="button" class="q-model-option" data-model-preview="seedance-25" disabled><span><b>Seedance 2.5</b><small>'+esc(seed25AvailabilityLabel())+'</small></span></button>'));
     }
     modelSelect.disabled=!m;modelName.textContent=m?mLabel(m):'—';
     $$('.q-model-option',modelOptions).forEach(function(row){row.setAttribute('aria-pressed',String(!!m&&row.dataset.model===m.id));});
