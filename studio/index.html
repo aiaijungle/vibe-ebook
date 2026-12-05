@@ -666,7 +666,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .r-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--panel-2);border:1px solid var(--border-2);border-radius:10px;color:var(--text);font-size:21px}
 .r-controls button:disabled{opacity:.42;cursor:default}.r-controls output{min-width:4ch;text-align:center;font:650 12px/1.3 var(--mono);font-variant-numeric:tabular-nums}
 .packs.r-slide{align-items:stretch;margin-bottom:0}.packs.r-slide .pack{display:grid;align-content:start;grid-auto-rows:max-content;gap:8px;min-width:0;overflow-wrap:anywhere}.packs.r-slide .pack b{line-height:1.14}.packs.r-slide .pack .btn,.packs.r-slide .pack .go{min-height:44px;max-width:100%;white-space:normal}
-.paybox .packs.r-slide{margin-bottom:0}
+.paybox .packs.r-slide{margin-bottom:0}.payzone .paysum{margin-top:8px}.payzone{scroll-margin-block:76px}
 @container (min-width:560px){.q-spot-grid{grid-auto-columns:minmax(0,calc((100% - 12px)/2))}}
 @container (min-width:820px){.q-spot-grid{grid-auto-columns:minmax(0,calc((100% - 24px)/3))}}
 @media(min-width:660px){.view .packs.r-slide{grid-auto-columns:minmax(0,calc((100% - 12px)/2))}}
@@ -3310,16 +3310,15 @@ function plansFor(info){var b=billing();return (info.plans||[]).filter(function(
 function billSwitch(info,onChange){
   var hasYear=(info.plans||[]).some(function(p){return p.interval==='year';});
   if(!hasYear)return document.createElement('span');
-  var el=h('<div class="billsw" role="group"><button type="button" data-b="month">'+t('bill.month')+'</button><button type="button" data-b="year">'+t('bill.year')+' <em>'+t('bill.save')+'</em></button></div>');
+  var el=h('<div class="billsw" role="group"><button type="button" data-b="month">'+t('bill.month')+'</button><button type="button" data-b="year">'+t('bill.year')+'</button></div>');
   function paint(){$$('button',el).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.b===billing()));});}
   $$('button',el).forEach(function(b){b.onclick=function(){ls(BILL,b.dataset.b);paint();onChange();};});paint();return el;
 }
 function planCard(p,info,cur,btn){
-  var yr=p.interval==='year',twin=yr&&(info.plans||[]).filter(function(x){return x.interval!=='year'&&x.id.split('-')[1]===p.id.split('-')[1];})[0];
-  var off=twin?Math.round((1-Number(p.price[cur])/(Number(twin.price[cur])*12))*100):0;
+  var yr=p.interval==='year';
   return '<div class="pack plan'+(p.badge?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('plan.'+p.id))+'</small>'+
     '<b>'+CUR_FMT[cur](p.price[cur])+'<small>'+t(yr?'sub.year':'sub.month')+'</small></b>'+
-    (yr?'<span class="meq">'+t('sub.mEq',{p:CUR_FMT[cur]((Number(p.price[cur])/12).toFixed(cur==='USD'?2:0))})+(off>0?' · <span class="off">'+t('sub.yOff',{n:off})+'</span>':'')+'</span>':'')+
+    (yr?'<span class="meq">'+t('sub.mEq',{p:CUR_FMT[cur]((Number(p.price[cur])/12).toFixed(cur==='USD'?2:0))})+'</span>':'')+
     '<span>'+t(yr?'sub.perYear':'sub.perMonth',{n:num(p.credits)})+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+planExtras(p,info,cur)+btn+'</div>';
 }
 // 자주 묻는 질문: 요금 화면 아래 아코디언 (답에 든 링크는 우리가 쓴 고정 문구)
