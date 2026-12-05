@@ -958,7 +958,16 @@ var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 // 밖에서 받은 주소는 https(로컬 개발은 127.0.0.1·localhost)·data:미디어·blob:만 쓴다 (javascript: 등 차단)
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/]|data:(image|video|audio)\/|blob:)/i.test(u)?u:'';}
-function cleanJob(j){if(j&&j.output&&!safeUrl(j.output.url))j.output=null;return j;}
+function cleanJob(j){
+  if(j&&j.model==='seedance-25'){
+    var o=j.output;
+    j.privateSeedance=!!(o&&o.bucket==='studio-private-media'&&o.type==='video'&&
+      typeof o.object_key==='string'&&/^results\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp4$/.test(o.object_key)&&
+      o.object_key.endsWith('/'+j.id+'.mp4'));
+    j.output=null; // Never expose this result to generic share, board, recents, or URL reuse.
+  }else if(j&&j.output&&!safeUrl(j.output.url))j.output=null;
+  return j;
+}
 function cleanChar(c){if(c&&c.image_url&&!safeUrl(c.image_url))c.image_url='';return c;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null;}localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
@@ -1408,7 +1417,11 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
-function saveSession(s){session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();}
+function saveSession(s){
+  var oldOwner=session&&session.user&&session.user.id,newOwner=s&&s.user&&s.user.id;
+  if(oldOwner!==newOwner&&typeof seedancePrivateViewers!=='undefined')seedancePrivateViewers.forEach(function(stop){stop();});
+  session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
+}
 function consumeAuthHash(){
   var hs=location.hash;
   if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return Promise.resolve();
@@ -1964,7 +1977,66 @@ function screenHtml(j){
   return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
 }
 function elapsed(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
+var seedancePrivateViewers=new Set();
+var seedancePrivateCopy={
+ ko:['비공개 영상 열기','초대 계정의 비공개 영상입니다.','영상 링크를 열지 못했습니다. 다시 눌러 주세요.','초대된 계정만 이 모델을 쓸 수 있습니다.'],
+ en:['Play private video','Private video for an invited account.','Could not open the video. Please try again.','This model is limited to invited preview accounts.'],
+ ja:['非公開動画を再生','招待アカウント向けの非公開動画です。','再生できませんでした。もう一度お試しください。','招待されたアカウントのみ利用できます。'],
+ zh:['播放私密视频','这是受邀账号的私密视频。','无法打开视频，请重试。','此模型仅限受邀体验账号使用。'],
+ es:['Reproducir vídeo privado','Vídeo privado de una cuenta invitada.','No se pudo abrir el vídeo. Inténtalo de nuevo.','Solo pueden usar este modelo las cuentas invitadas.']
+};
+Object.keys(seedancePrivateCopy).forEach(function(lang){I18N[lang]['err.model_access_required']=seedancePrivateCopy[lang][3];});
+function seedanceSignedResult(id, owner){
+  return fn('studio',{action:'private-media-download',id:id}).then(function(d){
+    if(!session||!session.user||session.user.id!==owner||!d||d.expiresIn!==120)throw Error('unavailable');
+    var u=new URL(d.url), sb=new URL(SB_URL);
+    var expected='/storage/v1/object/sign/studio-private-media/results/'+owner+'/'+id+'.mp4';
+    if(u.protocol!=='https:'||u.origin!==sb.origin||u.pathname!==expected||u.username||u.password||
+       u.hash||u.searchParams.size!==1||!u.searchParams.get('token'))throw Error('unavailable');
+    return u.href;
+  });
+}
+function privateSeedanceCard(j){
+  var words=seedancePrivateCopy[LANG]||seedancePrivateCopy.en;
+  var el=h('<article class="job"><div class="screen"><div class="state">'+esc(words[1])+'</div></div>'+
+    '<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags"><span>Seedance 2.5</span><span>160cr</span></div></div>'+
+    '<div class="acts"><button type="button" data-a="play">'+esc(words[0])+'</button><button type="button" data-a="download">'+t('sv.save')+'</button>'+
+    '<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
+  var screen=$('.screen',el), timer=0, closer=null;
+  var owner=function(){return session&&session.user&&session.user.id;};
+  function reset(){
+    clearTimeout(timer); if(closer){seedancePrivateViewers.delete(closer);closer=null;}
+    var v=$('video',screen);if(v){v.pause();v.removeAttribute('src');v.load();}
+    screen.replaceChildren(h('<div class="state">'+esc(words[1])+'</div>'));
+  }
+  function run(button, work){
+    var uid=owner();if(!uid){openLogin();return;}button.disabled=true;
+    seedanceSignedResult(j.id,uid).then(function(url){if(el.isConnected&&owner()===uid)return work(url,uid);})
+      .catch(function(){if(el.isConnected&&owner()===uid)toast(words[2]);})
+      .finally(function(){button.disabled=false;});
+  }
+  $('[data-a="play"]',el).onclick=function(){run(this,function(url){
+    reset();
+    var v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';
+    v.src=url;screen.replaceChildren(v);
+    closer=reset;seedancePrivateViewers.add(closer);timer=setTimeout(reset,120000);
+    v.play().catch(function(){});
+  });};
+  $('[data-a="download"]',el).onclick=function(){run(this,function(url,uid){
+    return fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'})
+      .then(function(r){if(!r.ok)throw Error('unavailable');return r.blob();}).then(function(blob){
+        if(!el.isConnected||owner()!==uid)return;
+        var a=document.createElement('a'), o=URL.createObjectURL(blob);
+        a.href=o;a.download='rhemas-seedance-'+j.id.slice(0,8)+'.mp4';document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(o);},5000);
+      });
+  });};
+  $('[data-a="reuse"]',el).onclick=function(){reset();go('video',{model:'seedance-25',vmode:'t2v',values:j.input});};
+  $('[data-a="del"]',el).onclick=function(){reset();deleteJob(j);};
+  return el;
+}
 function jobCard(j){
+  if(j.status==='COMPLETED'&&j.privateSeedance)return privateSeedanceCard(j);
   var done=j.status==='COMPLETED'&&j.output;
   var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
