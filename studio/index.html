@@ -628,6 +628,26 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .hook .hook-card figcaption{flex:none;height:40px;min-height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;padding:10px}
 .hook .media-expand{min-height:36px;padding:6px 10px;font-size:12px;top:8px;right:8px}
 
+
+/* Quick Model Spotlight — pull supported entries from the live studio catalogue. */
+.q-spot{margin:0 0 18px;padding:18px;border:1px solid #3a3157;background:radial-gradient(ellipse at 18% 10%,#292142 0%,#131422 50%,#11131d 100%);border-radius:18px;color:#f8f7ff;box-shadow:0 12px 28px rgba(10,7,22,.22)}
+.q-spot-k{font:700 10px/1.4 var(--mono);color:#d7c6ff;letter-spacing:.16em;text-transform:uppercase}
+.q-spot-head h3{margin:4px 0 2px;font-size:clamp(20px,3vw,28px);letter-spacing:-.035em}.q-spot-head p{margin:0 0 14px;color:#cbc5dc;font-size:13px}
+.q-spot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.q-card{appearance:none;isolation:isolate;position:relative;display:flex;overflow:hidden;min-width:0;min-height:218px;flex-direction:column;justify-content:space-between;text-align:left;background:#252136;color:white;border:1px solid #5d507c;border-radius:13px;padding:11px;font:inherit;cursor:pointer}
+.q-card img,.q-card::after{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 43%;pointer-events:none}.q-card::after{content:"";background:linear-gradient(180deg,rgba(10,8,25,.65),transparent 32%,rgba(11,9,23,.98) 94%)}
+.q-card:hover,.q-card[aria-pressed="true"]{border-color:#c9adff;box-shadow:inset 0 0 0 1px #c9adff}.q-card:focus-visible,.q-input button:focus-visible,.q-model select:focus-visible{outline:2px solid #bb9af7;outline-offset:3px}
+.q-card small{display:inline-block;max-width:100%;width:max-content;padding:3px 7px;border:1px solid #9583ae;background:#19142dd9;border-radius:999px;font-size:10px;color:#f5efff;overflow-wrap:anywhere}
+.q-card-body{display:grid;gap:4px;overflow-wrap:anywhere}.q-card-body strong{font-size:16px;line-height:1.12}.q-card-body span{font-size:11px;color:#eee7fd}.q-card-body b{font:650 11px/1.4 var(--mono);color:#fff7db}
+.q-model-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0 10px}.q-model-tools[hidden],.q-image[hidden],.q-topup[hidden],.q-for-image[hidden],.q-spot[hidden],.q-model-caption[hidden]{display:none!important}
+.q-model-tools label,.q-model-tools .q-in-label{display:block;margin:0 0 4px;color:var(--muted);font-weight:650;font-size:12px}
+.q-model select{width:100%;min-height:42px;background:var(--bg);color:var(--ink,var(--txt,inherit));border:1px solid var(--border);border-radius:10px;padding:5px 8px;font:inherit;font-size:13px}
+.q-model-context{display:grid;gap:4px;margin:5px 0 10px;color:var(--muted);font-size:12px;line-height:1.45}
+.q-input .chips{margin:0}.q-input .chip{min-height:42px}.q-image{margin:8px 0}.q-image .sec{margin:0}.q-image .drop{min-height:60px}.q-row-end{display:flex;gap:7px;align-items:center;flex-wrap:wrap;min-width:0}.q-row-end .qc{max-width:100%;overflow-wrap:anywhere}
+.q-return{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px;margin-bottom:10px;font-size:13px}
+@media(max-width:670px){.q-spot{padding:12px}.q-spot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.q-card{min-height:156px}.q-card-body strong{font-size:14px}}
+@media(max-width:340px){.q-spot-grid{grid-template-columns:minmax(0,1fr)}.q-card{min-height:132px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
+
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -2309,25 +2329,36 @@ Object.assign(I18N.en,{'home.cast.dragon':'Dragon · fantasy cinema'});
 Object.assign(I18N.ja,{'home.cast.dragon':'ドラゴン · ファンタジー'});
 Object.assign(I18N.zh,{'home.cast.dragon':'巨龙 · 奇幻电影'});
 Object.assign(I18N.es,{'home.cast.dragon':'Dragón · cine fantástico'});
+var quickDraft=null;
+var QUICK_COPY={"ko":["영상 모델 비교","장면에 맞는 AI를 고르세요","모델마다 장점과 비용이 달라요. 카드를 선택하면 바로 시작할 수 있어요.","스타일 예시 · 모델 결과 아님","H3 실제 생성 예시","모델 선택","영상 입력 방식","문장만","상품 사진","문장 · 사진","문장","예상 비용","크레딧 확인·충전","작성 중인 모델과 입력을 유지하고 있어요.","간편 생성으로 돌아가기","사진에서 영상 생성 시 선택 모델에 따라 원본 사진 비율을 따를 수 있어요.","모델 설정 자세히"],"en":["Video model lineup","Choose the AI for your shot","Compare strengths and credits, then pick a card to start.","Style reference · not a model result","Verified H3 sample","Choose a model","Video input","Text prompt","Product photo","Text · photo","Text","Estimated cost","View or top up credits","Your model and draft are kept in this tab.","Return to Quick Create","Photo-to-video output may follow the source image ratio, depending on the model.","Advanced model settings"],"ja":["動画モデル比較","シーンに合うAIを選択","モデルの特徴と必要クレジットを比較できます。","スタイル参考・モデル生成例ではありません","H3の実生成例","モデル選択","動画の入力","テキスト","商品写真","テキスト・写真","テキスト","見積もり","クレジットを確認・購入","このタブに下書きを保持しています。","かんたん生成に戻る","写真の縦横比に合わせて生成されることがあります。","詳細設定"],"zh":["视频模型对比","为场景选择模型","比较模型优势和所需积分，点选卡片即可开始。","风格参考，非模型结果","已验证的 H3 示例","选择模型","视频输入","文本描述","商品照片","文本 · 照片","文本","预计费用","查看或充值积分","草稿保留在当前标签页。","返回快速生成","图生视频可能跟随原始照片比例。","高级模型设置"],"es":["Modelos de vídeo","Elige la IA para tu escena","Compara las fortalezas y los créditos, y elige una tarjeta para empezar.","Referencia visual, no resultado del modelo","Muestra de H3 verificada","Elegir modelo","Entrada de vídeo","Texto","Foto de producto","Texto · foto","Texto","Coste estimado","Ver o recargar créditos","El borrador se mantiene en esta pestaña.","Volver a creación rápida","Según el modelo, la foto puede determinar la relación de aspecto.","Ajustes avanzados"]};
 function viewHome(v){
-  var kind=ls('vstudio.quickKind')||'image';
+  var qCopy=QUICK_COPY[LANG]||QUICK_COPY.en;
+  var kind=quickDraft&&quickDraft.kind||ls('vstudio.quickKind')||'image';
+  if(kind!=='video'&&kind!=='image')kind='image';
+  var inputMode=quickDraft&&quickDraft.mode==='i2v'?'i2v':'t2v';
+  var mids=Object.assign({},quickDraft&&quickDraft.models);
+  if(quickDraft)quickDraft.fromCredits=false;
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var lead={
-    ko:['레마스AI','말 한마디면 영상이 생성','가상의 제품으로 레마스AI에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','상품 사진으로 5초 영상: 기본 75크레딧. 가입 보너스 20크레딧은 이미지에 사용 가능.','간편 생성'],
-    en:['RHEMAS AI','Turn a sentence into a video','Watch a real 5-second RHEMAS AI demo with a fictional product. No login required.','Make with my product','5s product-photo video: 75 credits by default. The 20 signup credits can be used for images.','Quick create'],
-    ja:['RHEMAS AI','ひと言から動画を生成','架空の商品を使った5秒の実演。ログインなしで再生できます。','自分の商品で作る','商品写真から5秒動画：標準75クレジット。登録特典20は画像に利用できます。','かんたん生成'],
-    zh:['RHEMAS AI','一句话生成视频','观看使用虚构商品生成的 5 秒样片，无需登录。','用我的商品制作','商品照片生成 5 秒视频：默认 75 积分。注册赠送的 20 积分可用于图片。','快速生成'],
-    es:['RHEMAS AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Vídeo de 5 s desde una foto: 75 créditos por defecto. Los 20 de registro sirven para imágenes.','Creación rápida']
+    ko:['레마스AI','말 한마디면 영상이 생성','가상의 제품으로 레마스AI에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','모델을 고르면 생성 전에 필요한 크레딧을 확인할 수 있어요. 가입 보너스는 이미지 생성에도 쓸 수 있어요.','간편 생성'],
+    en:['RHEMAS AI','Turn a sentence into a video','Watch a real 5-second RHEMAS AI demo with a fictional product. No login required.','Make with my product','Choose a model to see the cost before generating. Signup credits can also be used for images.','Quick create'],
+    ja:['RHEMAS AI','ひと言から動画を生成','架空の商品を使った5秒の実演。ログインなしで再生できます。','自分の商品で作る','生成前にモデル別の必要クレジットを確認できます。登録特典は画像にも利用できます。','かんたん生成'],
+    zh:['RHEMAS AI','一句话生成视频','观看使用虚构商品生成的 5 秒样片，无需登录。','用我的商品制作','生成前可查看所选模型所需积分。注册赠送的积分也可用于图片。','快速生成'],
+    es:['RHEMAS AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Elige un modelo para ver el coste antes de generar. Los créditos de registro también sirven para imágenes.','Creación rápida']
   }[LANG]||[];
-  if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','5 seconds: 75 credits by default.','Quick create'];
+  if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
     '<video class="reba-demo" controls playsinline preload="metadata" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video>'+
     '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
-    '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
+    '<section class="q-spot" aria-label="'+esc(qCopy[0])+'" hidden><div class="q-spot-head"><span class="q-spot-k">'+esc(qCopy[0])+'</span><h3>'+esc(qCopy[1])+'</h3><p>'+esc(qCopy[2])+'</p></div><div class="q-spot-grid"></div></section>'+
+    '<form id="quick-create" class="panel quick" style="scroll-margin-top:76px"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
-    '<span class="sp"></span><span class="cost qc" style="margin:0"></span><button class="go" type="submit">'+t('home.make')+'</button></div>'+
+    '<span class="sp"></span><div class="q-row-end"><a class="btn q-topup" href="#/credits" hidden>'+esc(qCopy[12])+'</a><button class="go" type="submit">'+t('home.make')+'</button></div></div>'+
+    '<div class="q-model-tools"><div class="q-model"><label for="qSelectedModel">'+esc(qCopy[5])+'</label><select id="qSelectedModel"></select></div>'+
+    '<div class="q-input q-for-image" hidden><span class="q-in-label" id="qInputMode">'+esc(qCopy[6])+'</span><div class="chips" role="group" aria-labelledby="qInputMode"><button type="button" class="chip" data-qmode="t2v">'+esc(qCopy[7])+'</button><button type="button" class="chip" data-qmode="i2v">'+esc(qCopy[8])+'</button></div></div></div>'+
+    '<div class="q-model-context q-model-caption" hidden><span class="q-model-desc"></span><span class="q-aspect" hidden>'+esc(qCopy[15])+'</span><span class="cost qc" role="status" style="margin:0"></span><a class="q-advanced" href="#/video">'+esc(qCopy[16])+' →</a></div><div class="q-image" hidden></div>'+
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
@@ -2341,8 +2372,10 @@ function viewHome(v){
   v.appendChild(root);
   function $copyGuest(){$('.reba-lead',root).after(guestCta());}
   $('.reba-product',root).addEventListener('click',function(e){
-    e.preventDefault();
-    go('video',{model:'seedance-fast',vmode:'i2v',values:{duration:5,resolution:'480p',aspect:'9:16',prompt:'Create a short vertical product video from the provided photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text or logos.'}});
+    e.preventDefault();kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);
+    if(!mids.i2v)mids.i2v='seedance-fast';
+    if(!ta.value.trim())ta.value='Create a short product video from the provided photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text or logos.';
+    paintPresets();paintKind();draft(false);routeComposeScroll();
   });
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
@@ -2351,8 +2384,7 @@ function viewHome(v){
   $('.hero',root).after(solStrip());
   $('.mk-strip',root).after(eventBanner());
   root.appendChild(bigFooter());
-  var QUICK={image:{model:'flux-dev',extra:{aspect:'1:1'}},video:{model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'}}};
-  var ta=$('textarea',root),note=$('.note',root),preset=null;
+  var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null;
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
@@ -2369,21 +2401,132 @@ function viewHome(v){
     {id:'scene',kind:'video',model:'seedance-fast',extra:{aspect:'16:9',duration:5,resolution:'480p'},n:{ko:['감성 풍경 컷','브이로그·인트로 B롤'],en:['Mood landscape','Vlog / intro B-roll'],zh:['氛围风景','Vlog / 片头 B-roll'],es:['Paisaje con ambiente','Vlog / B-roll de intro'],ja:['エモい風景カット','Vlog・イントロ用Bロール']},
      tpl:'Cinematic atmospheric shot of {x}, golden hour light, gentle camera drift, film grain, calm mood.'}
   ];
-  var pbox=$('.presets',root);
+  var pbox=$('.presets',form);
+  preset=quickDraft&&PRESETS.find(function(pr){return pr.id===quickDraft.presetId&&pr.kind===kind;})||null;
   function paintPresets(){pbox.innerHTML='';
     [{id:null}].concat(PRESETS).forEach(function(pr){var nm=pr.id?(pr.n[LANG]||pr.n.en):[t('tpl.none'),''];
       var pm=pr.id&&BY[pr.model],free=pm&&costOf(pm,pr.extra)<=20;
       var b=h('<button type="button" class="preset"><b>'+esc(nm[0])+'</b>'+(nm[1]?'<span>'+esc(nm[1])+'</span>':'')+(free?'<em class="free">'+t('tpl.free')+'</em>':'')+'</button>');
       b.setAttribute('aria-pressed',String((preset?preset.id:null)===pr.id));
-      b.onclick=function(){preset=pr.id?pr:null;if(preset)kind=preset.kind;paintKind();paintPresets();ta.focus();};pbox.appendChild(b);});}
-  function paintKind(){$$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});var m=BY[QUICK[kind].model];var ex=QUICK[kind].extra;if(preset){m=BY[preset.model];ex=preset.extra;}if(!m){$('.qc',root).textContent='';return;}var qc=costOf(m,ex);$('.qc',root).innerHTML=t('studio.creditsUnit',{n:num(qc)})+wonOf(qc)+(session?afterText(qc):'');}
-  $$('[data-k]',root).forEach(function(b){b.onclick=function(){kind=b.dataset.k;ls('vstudio.quickKind',kind);if(preset&&preset.kind!==kind){preset=null;paintPresets();}paintKind();};});
+      b.onclick=function(){preset=pr.id?pr:null;if(preset){kind=preset.kind;mids[kind==='video'?inputMode:'image']=preset.model;}
+        ls('vstudio.quickKind',kind);paintKind();paintPresets();draft(false);ta.focus();};pbox.appendChild(b);});}
+
+  var modelSelect=$('#qSelectedModel',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
+  var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
+  var qInspiration=[['seedance-fast','showcase/hf_fashion.jpg',3],['hailuo','originals/rhema-product-demo-5s.jpg',4],['kling','showcase/hf_suv.jpg',3]];
+  var qPhoto={image:quickDraft&&quickDraft.image||undefined},qPaste=null;
+  if(quickDraft&&quickDraft.prompt)ta.value=quickDraft.prompt;
+  function draft(back){
+    quickDraft={prompt:ta.value,kind:kind,mode:inputMode,models:Object.assign({},mids),image:qPhoto.image,presetId:preset&&preset.id,fromCredits:back};
+  }
+  function compatible(k,mode){
+    return (catalog||[]).filter(function(m){
+      if(!m||m.kind!==k||m.hidden||m.enabled===false||m.mode||!Array.isArray(m.fields))return false;
+      if(!m.fields.some(function(f){return f.key==='prompt';}))return false;
+      if(k==='video'&&mode==='i2v')return !!m.acceptsImage&&m.fields.some(function(f){return f.key==='image'&&f.type==='image';});
+      return !m.fields.some(function(f){return f.required&&(f.type==='image'||f.type==='video');});
+    });
+  }
+  function defaults(m,pr,mode){
+    var pref=pr?pr.extra:m.kind==='video'?{aspect:mode==='i2v'?'9:16':'16:9',duration:5}:{aspect:'1:1'};
+    var vals={};
+    m.fields.forEach(function(f){
+      if(f.default!==undefined)vals[f.key]=f.default;
+      if(f.type==='select'&&pref[f.key]!=null&&Array.isArray(f.options)){
+        var allowed=f.options.find(function(o){return String(o)===String(pref[f.key]);});
+        if(allowed!==undefined)vals[f.key]=allowed;
+      }
+    });
+    return vals;
+  }
+  function modelChoice(){
+    var list=compatible(kind,inputMode),k=kind==='video'?inputMode:'image',id=mids[k]||(preset&&preset.model)||(kind==='video'?'seedance-fast':'flux-dev');
+    var m=list.find(function(x){return x.id===id;})||list[0];
+    return {list:list,key:k,model:m};
+  }
+  function qQuote(m,vals){
+    var due=costOf(m,vals);
+    return Number.isFinite(due)&&due>0?due:null;
+  }
+  function routeComposeScroll(){
+    form.scrollIntoView({block:'start',behavior:'auto'});
+    modelSelect.focus({preventScroll:true});
+  }
+  function paintCards(){
+    var supported=compatible('video','t2v');
+    var signature=supported.map(function(m){return m.id+':'+qQuote(m,defaults(m,null,'t2v'));}).join()+'|'+kind+'|'+inputMode+'|'+(modelChoice().model&&modelChoice().model.id);
+    if(signature===cardSignature)return;
+    cardSignature=signature;cardGrid.textContent='';
+    qInspiration.forEach(function(card){
+      var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
+      var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
+      var tile=h('<button type="button" class="q-card"><img alt="" loading="lazy" decoding="async" src="'+card[1]+'"><small>'+esc(qCopy[card[2]])+'</small>'+
+        '<span class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
+        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></span></button>');
+      tile.dataset.spotModel=m.id;tile.setAttribute('aria-pressed',String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id));
+      tile.onclick=function(){
+        kind='video';inputMode=inputMode==='i2v'&&m.acceptsImage?'i2v':'t2v';mids[inputMode]=m.id;
+        preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();
+      };cardGrid.appendChild(tile);
+    });
+    spot.hidden=!cardGrid.children.length;
+  }
+  function showImage(m){
+    var active=kind==='video'&&inputMode==='i2v'&&m;
+    imageWrap.hidden=!active;
+    if(!active){qPaste=null;return;}
+    var field=m.fields.find(function(f){return f.type==='image'&&f.key==='image';});
+    if(!field)return;
+    if(imageWrap.dataset.model===m.id&&imageWrap.firstElementChild){qPaste=imageWrap.firstElementChild._paste;return;}
+    var w=mediaField(m,Object.assign({},field,{required:true}),qPhoto,note,function(){draft(false);});
+    imageWrap.replaceChildren(w);imageWrap.dataset.model=m.id;qPaste=w._paste;
+  }
+  function paintKind(){
+    $$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});
+    $$('.q-for-image',root).forEach(function(x){x.hidden=kind!=='video';});
+    $$('[data-qmode]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.qmode===inputMode));});
+    var choice=modelChoice(),m=choice.model;
+    var signature=choice.list.map(function(mm){return mm.id;}).join();
+    if(modelSelect.dataset.signature!==signature){
+      modelSelect.dataset.signature=signature; modelSelect.textContent='';
+      choice.list.forEach(function(mm){var o=document.createElement('option');o.value=mm.id;o.textContent=mLabel(mm);modelSelect.appendChild(o);});
+    }
+    modelSelect.disabled=!m;if(m)modelSelect.value=m.id;
+    modelCaption.hidden=!m; $('.q-model-desc',root).textContent=m?mDesc(m):''; $('.q-aspect',root).hidden=!(m&&kind==='video'&&inputMode==='i2v');
+    showImage(m);paintCards();
+    var vals=m?defaults(m,preset,inputMode):{},qc=m?qQuote(m,vals):null;
+    goBtn.disabled=!m||!catalogConfigured||qc===null;
+    quote.innerHTML=qc===null?'':esc(qCopy[11])+': '+t('studio.creditsUnit',{n:num(qc)})+(session?afterText(qc):'');
+    topup.hidden=!session||qc===null||qc<=credits;
+  }
+  function quickValues(m,withPrompt){
+    var vals=defaults(m,preset,inputMode),pr=ta.value.trim();
+    if(pr&&withPrompt)vals.prompt=preset?preset.tpl.replace('{x}',pr):pr;
+    if(kind==='video'&&inputMode==='i2v'&&qPhoto.image)vals.image=qPhoto.image;
+    return vals;
+  }
+  modelSelect.onchange=function(){var choice=modelChoice();if(!choice.list.some(function(m){return m.id===modelSelect.value;}))return;
+    mids[choice.key]=modelSelect.value;paintKind();draft(false);};
+  $$('[data-k]',root).forEach(function(b){b.onclick=function(){
+    kind=b.dataset.k;ls('vstudio.quickKind',kind);if(preset&&preset.kind!==kind){preset=null;paintPresets();}paintKind();draft(false);
+  };});
+  $$('[data-qmode]',root).forEach(function(b){b.onclick=function(){inputMode=b.dataset.qmode;paintKind();draft(false);};});
+  topup.onclick=function(e){e.preventDefault();draft(true);go('credits');};
+  advanced.onclick=function(e){e.preventDefault();var m=modelChoice().model;if(!m)return;draft(false);
+    go(kind,{model:m.id,vmode:kind==='video'?inputMode:null,values:quickValues(m,true)});
+  };
+  ta.addEventListener('paste',function(e){var files=e.clipboardData&&Array.from(e.clipboardData.files||[]);var f=files&&files.find(function(x){return /^image\//.test(x.type);});if(f&&qPaste){e.preventDefault();qPaste(f);}});
   paintKind();paintPresets();
-  $('form',root).onsubmit=function(e){e.preventDefault();var p=ta.value.trim();if(!p){note.textContent=t('home.needText');ta.focus();return;}
-    if(preset){var pm=BY[preset.model];if(!pm){note.textContent=t('studio.noCatalog');return;}
-      generate(pm,Object.assign({prompt:preset.tpl.replace('{x}',p)},preset.extra),note,$('.go',root));return;}
-    var q=QUICK[kind],m=BY[q.model];if(!m){note.textContent=t('studio.noCatalog');return;}
-    generate(m,Object.assign({prompt:p},q.extra),note,$('.go',root));};
+  form.onsubmit=function(e){
+    e.preventDefault();var m=modelChoice().model;if(!m||!catalogConfigured){note.textContent=t('studio.noCatalog');return;}
+    var vals=quickValues(m,true);
+    if(!vals.prompt){note.textContent=t('home.needText');ta.focus();return;}
+    if(kind==='video'&&inputMode==='i2v'&&!vals.image){note.textContent=t('form.required',{label:qCopy[8]});return;}
+    var pf=m.fields.find(function(f){return f.key==='prompt';});
+    if(pf&&pf.max&&vals.prompt.length>pf.max){note.textContent=t('form.required',{label:mLabel(m)+' · '+num(pf.max)});return;}
+    if(qQuote(m,vals)===null){note.textContent=t('studio.noCatalog');return;}
+    draft(false);generate(m,vals,note,goBtn);
+  };
   var grid=$('.grid',root);
   function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?t('home.empty'):t('home.emptyOut'));paintPresets();paintKind();return true;}
   paint();refreshers.push(paint);
@@ -3215,6 +3358,10 @@ function viewPricingPublic(v){
   }).catch(function(){$('.note',root).textContent=t('cr.loadFail');});
 }
 function viewCredits(v){
+  if(quickDraft&&quickDraft.fromCredits){
+    var qc=QUICK_COPY[LANG]||QUICK_COPY.en;
+    v.appendChild(h('<aside class="panel q-return"><span>'+esc(qc[13])+'</span><a class="btn" href="#/">'+esc(qc[14])+'</a></aside>'));
+  }
   if(!session){viewPricingPublic(v);return;}
   var root=h('<div><section class="panel" style="padding:18px;margin-bottom:16px"><div class="lbl">'+t('cr.balance')+'</div><div style="font-family:var(--mono);font-size:34px;font-weight:600">'+num(credits)+'</div>'+
     '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
