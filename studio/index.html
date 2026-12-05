@@ -9,16 +9,18 @@
 <title>Rhema</title>
 <meta name="description" content="AI content studio for marketers: images, video, voice and music in one place. Seedance, Kling, Veo and Flux models plus background removal and upscaling. English · 한국어 · 日本語.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Rhema">
+<meta property="og:site_name" content="레바AI">
 <meta property="og:url" content="https://rhemastudio.ai/">
-<meta property="og:title" content="레마 | 한 문장이면 만화·쇼츠·강의 영상">
-<meta property="og:description" content="AI가 기획부터 그림, 목소리, 영상까지. 한글 말풍선·자막이 깨지지 않아요. 가입하면 20크레딧 무료.">
-<meta property="og:image" content="https://rhemastudio.ai/og.jpg">
+<meta property="og:title" content="레바AI">
+<meta property="og:description" content="말 한마디면 영상이 생성">
+<meta property="og:image" content="https://rhemastudio.ai/og-reba-ai.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Rhema: comics, shorts and lecture videos from one sentence">
+<meta property="og:image:alt" content="레바AI. 제품을 든 여성과 말 한마디면 영상이 생성 문구.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://rhemastudio.ai/og.jpg">
+<meta name="twitter:title" content="레바AI">
+<meta name="twitter:description" content="말 한마디면 영상이 생성">
+<meta name="twitter:image" content="https://rhemastudio.ai/og-reba-ai.jpg">
 <link rel="canonical" href="https://rhemastudio.ai/">
 <link rel="alternate" hreflang="en" href="https://rhemastudio.ai/?lang=en">
 <link rel="alternate" hreflang="ko" href="https://rhemastudio.ai/?lang=ko">
@@ -628,6 +630,17 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .hook .hook-card figcaption{flex:none;height:40px;min-height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;padding:10px}
 .hook .media-expand{min-height:36px;padding:6px 10px;font-size:12px;top:8px;right:8px}
 
+</style>
+<style id="reba-launch-qa">
+.reba-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"copy demo" "actions demo";align-items:center;gap:14px 22px;margin:0 0 16px;padding:clamp(14px,3vw,30px)}
+.reba-copy{grid-area:copy;min-width:0}.reba-copy h2{margin:4px 0 10px;font-size:clamp(25px,4vw,48px);line-height:1.13;letter-spacing:-.03em}
+.reba-copy p,.reba-actions p{margin:0;color:var(--muted);line-height:1.5}.reba-copy .reba-brand{font-weight:800;color:var(--g1)}
+.reba-demo{grid-area:demo;display:block;width:100%;min-width:0;aspect-ratio:7/4;object-fit:contain;border-radius:12px;background:#0d0e13}
+.reba-actions{grid-area:actions;min-width:0}.reba-actions .go{display:inline-flex;text-align:center;justify-content:center;align-items:center;text-decoration:none;min-height:44px;white-space:normal}.reba-actions p{margin-top:8px;font-size:13px}
+@media(max-width:820px){.dock{display:none}.view{padding-bottom:24px!important}}
+@media(max-width:600px){.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions"}.reba-actions .go{width:100%}}
+@media(max-width:480px){.presets{grid-template-columns:repeat(2,minmax(0,1fr))}.preset,.ev-banner>*{min-width:0;overflow-wrap:anywhere}.top{min-width:0}.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-row .cost{white-space:normal}}
+@media(max-width:330px){.presets{grid-template-columns:minmax(0,1fr)}.top{gap:4px}.top .btn{padding-inline:8px}}
 </style>
 </head>
 <body>
@@ -2297,9 +2310,18 @@ Object.assign(I18N.es,{'home.cast.dragon':'Dragón · cine fantástico'});
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
-  var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
-    [['hf_suv','sv.car'],['hf_duo','home.cast.male'],['hf_navy','sv.portrait'],['hf_perfume','gal.a1']].map(function(x){return '<figure class="hook-card">'+vid(x[0])+'<figcaption title="'+esc(t(x[1]))+'">'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
-    '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
+  var lead={
+    ko:['레바AI','말 한마디면 영상이 생성','가상의 제품으로 레바에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','상품 사진으로 5초 영상: 기본 75크레딧. 가입 보너스 20크레딧은 이미지에 사용 가능.','간편 생성'],
+    en:['Rhema AI','Turn a sentence into a video','Watch a real 5-second Rhema demo with a fictional product. No login required.','Make with my product','5s product-photo video: 75 credits by default. The 20 signup credits can be used for images.','Quick create'],
+    ja:['Rhema AI','ひと言から動画を生成','架空の商品を使った5秒の実演。ログインなしで再生できます。','自分の商品で作る','商品写真から5秒動画：標準75クレジット。登録特典20は画像に利用できます。','かんたん生成'],
+    zh:['Rhema AI','一句话生成视频','观看使用虚构商品生成的 5 秒样片，无需登录。','用我的商品制作','商品照片生成 5 秒视频：默认 75 积分。注册赠送的 20 积分可用于图片。','快速生成'],
+    es:['Rhema AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Vídeo de 5 s desde una foto: 75 créditos por defecto. Los 20 de registro sirven para imágenes.','Creación rápida']
+  }[LANG]||[];
+  if(!lead.length)lead=['Rhema AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','5 seconds: 75 credits by default.','Quick create'];
+  var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
+    '<video class="reba-demo" controls playsinline preload="metadata" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video>'+
+    '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
+    '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
@@ -2307,10 +2329,13 @@ function viewHome(v){
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
-  if(!session)v.appendChild(guestCta());
+  if(!session)$copyGuest();
   v.appendChild(root);
-  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook',root));
-  var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
+  function $copyGuest(){$('.reba-lead',root).after(guestCta());}
+  $('.reba-product',root).addEventListener('click',function(e){
+    e.preventDefault();
+    go('video',{model:'seedance-fast',vmode:'i2v',values:{duration:5,resolution:'480p',aspect:'9:16',prompt:'Create a short vertical product video from the provided photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text or logos.'}});
+  });
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
   shd.before(gallery());
