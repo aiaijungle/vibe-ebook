@@ -9,23 +9,25 @@
 <title>레마AI · Rhema AI</title>
 <meta name="description" content="AI content studio for marketers: images, video, voice and music in one place. Seedance, Kling, Veo and Flux models plus background removal and upscaling. English · 한국어 · 日本語.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Rhema AI">
-<meta property="og:url" content="https://aiaijungle.github.io/vibe-ebook/studio/">
-<meta property="og:title" content="레마 | 한 문장이면 만화·쇼츠·강의 영상">
-<meta property="og:description" content="AI가 기획부터 그림, 목소리, 영상까지. 한글 말풍선·자막이 깨지지 않아요. 가입하면 20크레딧 무료.">
-<meta property="og:image" content="https://aiaijungle.github.io/vibe-ebook/studio/og.jpg">
+<meta property="og:site_name" content="레마AI">
+<meta property="og:url" content="https://rhemastudio.ai/">
+<meta property="og:title" content="레마AI">
+<meta property="og:description" content="말 한마디면 영상이 생성">
+<meta property="og:image" content="https://rhemastudio.ai/og-rhema-ai.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Rhema: comics, shorts and lecture videos from one sentence">
+<meta property="og:image:alt" content="레마AI. 제품을 든 여성과 말 한마디면 영상이 생성 문구.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://aiaijungle.github.io/vibe-ebook/studio/og.jpg">
-<link rel="canonical" href="https://aiaijungle.github.io/vibe-ebook/studio/">
-<link rel="alternate" hreflang="en" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=en">
-<link rel="alternate" hreflang="ko" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=ko">
-<link rel="alternate" hreflang="ja" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=ja">
-<link rel="alternate" hreflang="zh-Hans" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=zh">
-<link rel="alternate" hreflang="es" href="https://aiaijungle.github.io/vibe-ebook/studio/?lang=es">
-<link rel="alternate" hreflang="x-default" href="https://aiaijungle.github.io/vibe-ebook/studio/">
+<meta name="twitter:title" content="레마AI">
+<meta name="twitter:description" content="말 한마디면 영상이 생성">
+<meta name="twitter:image" content="https://rhemastudio.ai/og-rhema-ai.jpg">
+<link rel="canonical" href="https://rhemastudio.ai/">
+<link rel="alternate" hreflang="en" href="https://rhemastudio.ai/?lang=en">
+<link rel="alternate" hreflang="ko" href="https://rhemastudio.ai/?lang=ko">
+<link rel="alternate" hreflang="ja" href="https://rhemastudio.ai/?lang=ja">
+<link rel="alternate" hreflang="zh-Hans" href="https://rhemastudio.ai/?lang=zh">
+<link rel="alternate" hreflang="es" href="https://rhemastudio.ai/?lang=es">
+<link rel="alternate" hreflang="x-default" href="https://rhemastudio.ai/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -555,6 +557,91 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .cx-reply textarea{width:100%}
 .cx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .nav a.has-new .ico{position:relative}.nav a.has-new .ico::after{content:'';position:absolute;top:-2px;right:0;width:7px;height:7px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px var(--bg)}
+
+/* Responsive media: one large mobile slide, two tablet / three desktop cards. */
+.view{margin-inline:auto}
+.hook{margin:0 0 20px;align-items:stretch;gap:12px}
+.hook-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.hook-rail:has(>.hook-card:only-child){grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}.hook-card{min-width:0;margin:0;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#000}
+.hook .hook-card video,.hook .hook-card img{width:100%;height:auto;max-width:none;aspect-ratio:9/16;object-fit:contain;border-radius:0;box-shadow:none;display:block}
+.hook-card figcaption{padding:10px 12px;color:var(--muted);font-size:13px;background:var(--panel)}
+.hook .hook-go{width:min(100%,480px);align-self:center;min-height:48px}
+.media-expand{position:absolute;right:10px;top:10px;z-index:2;min-height:44px;padding:8px 12px;border:1px solid #ffffff59;border-radius:10px;background:#000b;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.g-cta{padding:10px 14px;gap:8px 12px;margin-bottom:12px}
+.g-cta b{font-size:14px}.g-cta span,.g-cta .ways{display:none}.g-cta .go{padding:8px 14px;min-height:44px;font-size:13px}
+.gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gal-it.gal-hero{grid-column:auto}
+.gal-it img,.gal-it video,.gal-it.gal-hero video{aspect-ratio:9/12;max-height:none;object-fit:contain;background:#000}
+.sv video,.si img{object-fit:contain;background:#000}
+.grid>.job:only-child{grid-column:1/-1;width:min(100%,760px);justify-self:center}
+.job .screen:has(img),.job .screen:has(video){aspect-ratio:auto;min-height:180px}
+.job .screen img,.job .screen video{height:auto;max-height:70svh;object-fit:contain}
+.media-viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:60px 12px 16px;border:0;background:#050609fa;color:var(--text);overflow:auto}
+.media-viewer::backdrop{background:#000e}
+.media-viewer img,.media-viewer video{display:block;width:100%;height:calc(100dvh - 90px);object-fit:contain}
+.media-viewer .viewer-close{position:fixed;right:16px;top:12px;min-height:44px;z-index:2}
+@media(min-width:641px) and (max-width:1100px){
+ .hook-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .view{padding:12px}.top{gap:6px}.top .btn{padding:8px 10px}
+ .hook-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:0;padding-bottom:8px;overscroll-behavior-x:contain}
+ .hook-card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+ .hook .hook-card video,.hook .hook-card img{width:100%;height:auto;aspect-ratio:9/16}
+ .hook-card figcaption{font-size:12px}.hook .hook-go{width:100%;font-size:15px}
+ .gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:minmax(0,1fr)}
+ .gal-it img,.gal-it video,.gal-it.gal-hero video{aspect-ratio:auto;width:100%;height:auto;max-height:78svh;object-fit:contain}
+ .sv,.si{aspect-ratio:auto}.sv video,.sv img,.si img{width:100%;height:auto;max-height:78svh}
+ .gal-it .btn,.acts button{min-height:44px}.gal-acts{gap:8px}
+ .g-cta{flex-wrap:nowrap;padding:8px 10px}.g-cta b{font-size:12px}.g-cta .go{font-size:12px;padding:8px 10px;flex-shrink:0}
+}
+
+
+/* Desktop showcase: one portrait lead with four varied examples. */
+.hook .hook-extra{display:none}
+@media(min-width:1101px){
+ .hook .hook-rail{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:auto;width:min(100%,calc((100svh - 360px)*1.125 + 48px));align-self:center;align-items:stretch}
+ .hook .hook-card{display:flex;flex-direction:column;min-height:0}
+ .hook .hook-lead{grid-row:1 / span 2}
+ .hook .hook-card video{flex:none;min-height:0;height:auto;aspect-ratio:9/16;object-fit:contain}
+ .hook .hook-extra video{object-position:50% 10%}
+ .hook .hook-extra video[src*="hf_knit"]{object-position:50% 28%}
+ .hook .hook-extra video[src*="hf_holo"]{object-position:50% 55%}
+ .hook .hook-extra video[src*="hf_perfume"],.hook .hook-extra video[src*="arch-waterfall"]{object-position:center}
+ .hook .hook-extra video[src*="hf_dragon"]{object-position:50% 55%}
+ .hook .hook-card figcaption{flex:none;min-height:40px;height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .hook .hook-extra .media-expand{min-height:36px;padding:6px 10px}
+}
+@media(max-width:1100px){
+ .hook .hook-rail{grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}
+}
+
+
+.hook-lead-stack{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;min-width:0;min-height:0}
+@media(min-width:1101px){.hook .hook-lead-stack video{object-position:50% 30%}.hook .hook-lead-stack .hook-card:first-child video{object-position:50% 10%}.hook .hook-extra video[src*="hf_duo"]{object-position:50% 20%}}
+@media(max-width:1100px){.hook-lead-stack{grid-template-rows:auto auto;flex:0 0 100%}.hook-lead-stack .hook-card{min-width:0}}
+
+
+/* Four selected previews, matching the requested two-by-two layout. */
+.hook .hook-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));width:min(100%,900px);height:auto;gap:12px;align-self:center;align-items:stretch;overflow:visible;padding:0}
+.hook .hook-card{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hook .hook-card video{flex:none;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain}
+.hook .hook-card figcaption{flex:none;height:40px;min-height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;padding:10px}
+.hook .media-expand{min-height:36px;padding:6px 10px;font-size:12px;top:8px;right:8px}
+
+</style>
+<style id="reba-launch-qa">
+.reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.reba-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"copy demo" "actions demo";align-items:center;gap:14px 22px;margin:0 0 16px;padding:clamp(14px,3vw,30px)}
+.reba-copy{grid-area:copy;min-width:0}.reba-copy h2{margin:4px 0 10px;font-size:clamp(25px,4vw,48px);line-height:1.13;letter-spacing:-.03em}
+.reba-copy p,.reba-actions p{margin:0;color:var(--muted);line-height:1.5}.reba-copy .reba-brand{font-weight:800;color:var(--g1)}
+.reba-demo{grid-area:demo;display:block;width:100%;min-width:0;aspect-ratio:7/4;object-fit:contain;border-radius:12px;background:#0d0e13}
+.reba-actions{grid-area:actions;min-width:0}.reba-actions .go{display:inline-flex;text-align:center;justify-content:center;align-items:center;text-decoration:none;min-height:44px;white-space:normal}.reba-actions p{margin-top:8px;font-size:13px}
+@media(max-width:820px){.dock{display:none}.view{padding-bottom:24px!important}}
+@media(max-width:600px){.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions"}.reba-actions .go{width:100%}}
+@media(max-width:480px){.presets{grid-template-columns:repeat(2,minmax(0,1fr))}.preset,.ev-banner>*{min-width:0;overflow-wrap:anywhere}.top{min-width:0}.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-row .cost{white-space:normal}}
+@media(max-width:330px){.presets{grid-template-columns:minmax(0,1fr)}.top{gap:4px}.top .btn{padding-inline:8px}}
 </style>
 </head>
 <body>
@@ -1196,10 +1283,26 @@ function verifyCode(email,code){
       return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();helpBadge();});},
       function(){$('#loginNote').textContent=t('login.badCode');});
 }
+var loginSending=false;
+function loginSendError(status,d){
+  var code=d.code||d.error_code||'',messages={
+    ko:['로그인 메일 발송 한도를 초과했습니다. 1분 재시도로 해결되지 않을 수 있습니다. 이미 받은 메일이 있으면 최신 로그인 링크를 열어 주세요. 계속되면 고객지원에 문의해 주세요.','요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.','이 이메일로 메일을 보낼 수 없습니다. 고객지원에 문의해 주세요.'],
+    en:['The login email sending limit has been reached. Retrying in one minute may not resolve it. Use the latest login link already in your inbox, or contact support.','Too many requests. Please try again later.','Email delivery is unavailable for this address. Please contact support.'],
+    ja:['ログインメールの送信上限に達しました。1分後でも解消しない場合があります。受信済みの最新リンクを使うか、サポートにお問い合わせください。','リクエストが多すぎます。しばらくしてから再試行してください。','このアドレスには送信できません。サポートにお問い合わせください。'],
+    zh:['登录邮件发送已达上限。一分钟后重试也可能无法解决。请使用邮箱中最新的登录链接，或联系客服。','请求过多，请稍后重试。','无法向此地址发送邮件，请联系客服。'],
+    es:['Se alcanzó el límite de correos de acceso. Reintentar en un minuto puede no resolverlo. Usa el último enlace recibido o contacta con soporte.','Demasiadas solicitudes. Inténtalo más tarde.','No se puede enviar a esta dirección. Contacta con soporte.']};
+  var m=messages[LANG]||messages.en;
+  if(code==='over_email_send_rate_limit')return m[0];
+  if(code==='email_address_not_authorized')return m[2];
+  if(/captcha/i.test(code))return t('login.captcha');
+  return status===429?m[1]:t('login.fail');
+}
 $('#loginForm').onsubmit=function(e){
-  e.preventDefault();var email=$('#loginEmail').value.trim();if(!email)return;
+  e.preventDefault();if(loginSending)return;var email=$('#loginEmail').value.trim();if(!email)return;
   var code=$('#loginCode').value.replace(/\D/g,'');
-  if(codeFor===email&&code.length>=6){verifyCode(email,code);return;}
+  var submit=$('#loginForm [type=submit]');loginSending=true;submit.disabled=true;
+  function release(){loginSending=false;submit.disabled=false;}
+  if(codeFor===email&&code.length>=6){verifyCode(email,code).finally(release);return;}
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
@@ -1209,10 +1312,13 @@ $('#loginForm').onsubmit=function(e){
     return fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
   })
     .then(function(r){captchaUsed();
-      if(!r.ok&&r.status===400)return r.json().catch(function(){return {};}).then(function(d){$('#loginNote').textContent=t(/captcha/i.test(JSON.stringify(d))?'login.captcha':'login.fail');});
-      $('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t(r.status===429?'login.wait':'login.fail');
-      if(r.ok){codeFor=email;$('#codeBox').hidden=false;$('#loginForm [type=submit]').textContent=t('login.verify');$('#loginCode').focus();}})
-    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');});
+      return r.json().catch(function(){return {};}).then(function(d){
+        if(!r.ok){$('#loginNote').textContent=loginSendError(r.status,d);return;}
+        $('#loginNote').textContent=t('login.sent',{email:email});
+        codeFor=email;$('#codeBox').hidden=false;submit.textContent=t('login.verify');$('#loginCode').focus();
+      });})
+    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');})
+    .finally(release);
 };
 $('#logoutBtn').onclick=function(){
   var tk=session&&session.access_token;
@@ -2005,6 +2111,7 @@ function showcase(){
 // 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
 var GAL=[
   {tab:'shorts',vid:'showcase/hf_duo',hero:1,pr:'hf_duo',photo:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
+  {tab:'shorts',vid:'originals/rhema-product-demo-5s',sample:1,n:{"ko":"레마 실생성 · 제품 광고 샘플","en":"Made in Rhema · Product ad sample","ja":"Rhemaで生成 · 商品広告サンプル","zh":"Rhema 实际生成 · 产品广告示例","es":"Hecho en Rhema · Anuncio de producto"},d:{"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."},href:'#/originals'},
   {tab:'shorts',vid:'originals/broll/product-perfume',pr:'hf_perfume',photo:1,n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_selfie',pr:'hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_cafe',pr:'hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
@@ -2024,8 +2131,8 @@ function gallery(){
       cur=k;paint();};
     c.setAttribute('aria-pressed',String(k==='all'));$('.gal-tabs',el).appendChild(c);});
   GAL.forEach(function(g){
-    var media=g.hero?'<video muted loop playsinline autoplay preload="auto" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video><span class="gal-badge">'+esc(t('gal.real'))+'</span>':g.vid?'<video muted loop playsinline preload="none" poster="'+g.vid+'.jpg" data-src="'+g.vid+'.mp4"></video>':'<img loading="lazy" alt="" src="'+g.img+'">';
-    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+(g.hero?' gal-hero':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+t(g.n)+'</b><span>'+t(g.d)+'</span><div class="gal-acts"><button type="button" class="btn">'+t(g.rc?'gal.make':g.pr?'gal.like':'gal.try')+'</button>'+(g.photo?'<button type="button" class="btn ghost gal-photo">'+t('gal.photo')+'</button>':'')+'</div></figcaption></figure>');
+    var media=g.sample?'<video controls playsinline preload="metadata" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video>':g.hero?'<video muted loop playsinline autoplay preload="auto" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video><span class="gal-badge">'+esc(t('gal.real'))+'</span>':g.vid?'<video muted loop playsinline preload="none" poster="'+g.vid+'.jpg" data-src="'+g.vid+'.mp4"></video>':'<img loading="lazy" alt="" src="'+g.img+'">';
+    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+(g.hero?' gal-hero':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+(g.sample?esc(rcText(g.n)):t(g.n))+'</b><span>'+(g.sample?esc(rcText(g.d)):t(g.d))+'</span><div class="gal-acts"><button type="button" class="btn">'+t(g.rc?'gal.make':g.pr?'gal.like':'gal.try')+'</button>'+(g.photo?'<button type="button" class="btn ghost gal-photo">'+t('gal.photo')+'</button>':'')+'</div></figcaption></figure>');
     var gp=$('.gal-photo',it);if(gp)gp.onclick=function(){ls('vstudio.vmode','i2v');go('video',{model:'seedance-fast',vmode:'i2v',values:{prompt:'Use the uploaded product photo as the product. '+(SHOW_PROMPTS[g.pr]||''),aspect:'9:16'}});};
     $('button',it).onclick=function(){if(g.pr&&SHOW_PROMPTS[g.pr]){ls('vstudio.vmode','t2v');go('video',{model:'seedance-fast',values:{prompt:SHOW_PROMPTS[g.pr],aspect:'9:16'}});return;}if(g.rc){var rc=RECIPES.find(function(r){return r.id===g.rc;});if(rc){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;return;}}location.hash=g.href||'#/make';};
     $('.gal-grid',el).appendChild(it);});
@@ -2192,11 +2299,32 @@ function viewEvent(v){
   $('[data-a="share"]',root).onclick=function(){openShare({url:studioBase()+'?lang='+LANG+'#/event',text:t('ev.shareText')});};
   v.appendChild(root);
 }
+// Diverse fictional AI presenters in the desktop showcase.
+Object.assign(I18N.ko,{'home.cast.male':'남성 모델 · 패션 소개','home.cast.female':'여성 크리에이터 · 라이프스타일','home.cast.creator':'남성 크리에이터 · 테크 연출'});
+Object.assign(I18N.en,{'home.cast.male':'Male model · fashion','home.cast.female':'Female creator · lifestyle','home.cast.creator':'Male creator · tech effects'});
+Object.assign(I18N.ja,{'home.cast.male':'男性モデル · ファッション','home.cast.female':'女性クリエイター · ライフスタイル','home.cast.creator':'男性クリエイター · テック演出'});
+Object.assign(I18N.zh,{'home.cast.male':'男模特 · 时尚','home.cast.female':'女性创作者 · 生活方式','home.cast.creator':'男性创作者 · 科技特效'});
+Object.assign(I18N.es,{'home.cast.male':'Modelo masculino · moda','home.cast.female':'Creadora · estilo de vida','home.cast.creator':'Creador · efectos tecnológicos'});
+Object.assign(I18N.ko,{'home.cast.dragon':'용 · 판타지 시네마'});
+Object.assign(I18N.en,{'home.cast.dragon':'Dragon · fantasy cinema'});
+Object.assign(I18N.ja,{'home.cast.dragon':'ドラゴン · ファンタジー'});
+Object.assign(I18N.zh,{'home.cast.dragon':'巨龙 · 奇幻电影'});
+Object.assign(I18N.es,{'home.cast.dragon':'Dragón · cine fantástico'});
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
-  var root=h('<div>'+'<section class="hook"><video muted loop playsinline autoplay preload="auto" poster="showcase/hook-'+LANG+'.jpg?v=3" src="showcase/hook-'+LANG+'.mp4?v=3" aria-label="'+esc(t('hook.alt'))+'"></video>'+
-    '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
+  var lead={
+    ko:['레마AI','말 한마디면 영상이 생성','가상의 제품으로 레마에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','상품 사진으로 5초 영상: 기본 75크레딧. 가입 보너스 20크레딧은 이미지에 사용 가능.','간편 생성'],
+    en:['Rhema AI','Turn a sentence into a video','Watch a real 5-second Rhema demo with a fictional product. No login required.','Make with my product','5s product-photo video: 75 credits by default. The 20 signup credits can be used for images.','Quick create'],
+    ja:['Rhema AI','ひと言から動画を生成','架空の商品を使った5秒の実演。ログインなしで再生できます。','自分の商品で作る','商品写真から5秒動画：標準75クレジット。登録特典20は画像に利用できます。','かんたん生成'],
+    zh:['Rhema AI','一句话生成视频','观看使用虚构商品生成的 5 秒样片，无需登录。','用我的商品制作','商品照片生成 5 秒视频：默认 75 积分。注册赠送的 20 积分可用于图片。','快速生成'],
+    es:['Rhema AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Vídeo de 5 s desde una foto: 75 créditos por defecto. Los 20 de registro sirven para imágenes.','Creación rápida']
+  }[LANG]||[];
+  if(!lead.length)lead=['Rhema AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','5 seconds: 75 credits by default.','Quick create'];
+  var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
+    '<video class="reba-demo" controls playsinline preload="metadata" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video>'+
+    '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
+    '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
     '<div class="quick-row"><div class="chips"><button type="button" class="chip" data-k="image">'+t('home.image')+'</button><button type="button" class="chip" data-k="video">'+t('home.video')+'</button></div>'+
@@ -2204,9 +2332,19 @@ function viewHome(v){
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
-  if(!session)v.appendChild(guestCta());
+  if(!session)$copyGuest();
+  var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
+  var rebaMore=h('<section class="panel reba-more" aria-labelledby="reba-more-title"><h2 id="reba-more-title">'+esc(rebaMoreHeading)+'</h2><div class="reba-more-grid">'+[["hf_suv","sv.car"],["hf_duo","home.cast.male"],["hf_navy","sv.portrait"],["hf_perfume","gal.a1"]].map(function(x){
+    var label=esc(t(x[1]));
+    return '<figure><video controls playsinline preload="none" aria-label="'+label+'" poster="showcase/'+x[0]+'.jpg" src="showcase/'+x[0]+'.mp4"></video><figcaption>'+label+'</figcaption></figure>';
+  }).join('')+'</div></section>');
+  $('.hero',root).before(rebaMore);
   v.appendChild(root);
-  var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
+  function $copyGuest(){$('.reba-lead',root).after(guestCta());}
+  $('.reba-product',root).addEventListener('click',function(e){
+    e.preventDefault();
+    go('video',{model:'seedance-fast',vmode:'i2v',values:{duration:5,resolution:'480p',aspect:'9:16',prompt:'Create a short vertical product video from the provided photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text or logos.'}});
+  });
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
   shd.before(gallery());
@@ -2792,6 +2930,8 @@ function viewOriginals(v){
   var root=h('<div class="orig">'+
     '<section class="hero or-hero"><h2>'+t('or.title')+'</h2><p>'+t('or.sub')+'</p>'+
       '<div class="or-jump"><a class="chip" href="#or-anime">'+t('or.s1')+'</a><a class="chip" href="#or-style">'+t('or.s2')+'</a><a class="chip" href="#or-broll">'+t('or.s3')+'</a></div></section>'+
+    '<section class="panel or-sec" id="or-product-demo"><h2>'+esc(rcText({"ko":"레마 실생성 · 제품 광고 샘플","en":"Made in Rhema · Product ad sample","ja":"Rhemaで生成 · 商品広告サンプル","zh":"Rhema 实际生成 · 产品广告示例","es":"Hecho en Rhema · Anuncio de producto"}))+'</h2><p class="mut">'+esc(rcText({"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."}))+'</p>'+
+      '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'rhema-product-demo-5s.jpg" src="'+ORIG_DIR+'rhema-product-demo-5s.mp4"></video></div></section>'+
     '<section class="panel or-sec" id="or-anime"><div class="or-badge">'+t('or.badge1')+'</div><h2>'+t('or.animeT')+'</h2><p class="mut">'+t('or.animeD')+'</p>'+
       '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'anime-230am.jpg" src="'+ORIG_DIR+'anime-230am.mp4"></video><div class="or-cap" aria-live="polite"></div></div>'+
       '<div class="or-acts"><button type="button" class="go or-remake">'+t('or.animeRemake')+'</button><button type="button" class="btn ghost or-dl" data-p="anime-230am.mp4">'+t('or.dlFree')+'</button></div>'+
@@ -3481,6 +3621,30 @@ function viewAdmin(v){
 }
 
 // ── 시작 ──────────────────────────────────────────────
+
+function mediaLabel(close){var labels={ko:['크게 보기','닫기'],en:['Expand','Close'],ja:['拡大','閉じる'],zh:['放大','关闭'],es:['Ampliar','Cerrar']};return (labels[LANG]||labels.en)[close?1:0];}
+function addMediaExpand(scope){
+  scope.querySelectorAll('.hook-card,.gal-it,.sv,.si,.job .screen').forEach(function(box){
+    if(!box.querySelector('img,video')||box.querySelector('.media-expand'))return;
+    var b=document.createElement('button');b.type='button';b.className='media-expand';b.textContent=mediaLabel(false);box.appendChild(b);
+  });
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.media-expand');if(!b)return;
+  var media=b.parentElement.querySelector('img,video');if(!media)return;
+  var raw=media.currentSrc||media.getAttribute('src')||media.dataset.src;if(!raw)return;var source;try{source=safeUrl(new URL(raw,location.href).href);}catch(er){return;}if(!source)return;
+  var dlg=document.createElement('dialog');dlg.className='media-viewer';dlg.setAttribute('aria-label',mediaLabel(false));
+  var close=document.createElement('button');close.type='button';close.className='btn viewer-close';close.textContent=mediaLabel(true);
+  var copy=document.createElement(media.tagName.toLowerCase());copy.src=source;
+  if(media.tagName==='VIDEO'){copy.controls=true;copy.playsInline=true;copy.loop=true;copy.muted=media.muted;media.pause();}
+  else copy.alt=media.alt||'';
+  close.onclick=function(){dlg.close();};dlg.append(close,copy);document.body.appendChild(dlg);
+  dlg.addEventListener('close',function(){if(copy.pause)copy.pause();dlg.remove();if(b.isConnected)b.focus();});
+  dlg.showModal();close.focus();if(copy.play)copy.play().catch(function(){});
+});
+var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
+mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+
 applyStatic();renderAuth();
 consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
