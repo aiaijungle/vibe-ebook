@@ -560,7 +560,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .view{margin-inline:auto}
 .hook{margin:0 0 20px;align-items:stretch;gap:12px}
 .hook-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
-.hook-card{min-width:0;margin:0;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#000}
+.hook-rail:has(>.hook-card:only-child){grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}.hook-card{min-width:0;margin:0;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#000}
 .hook .hook-card video,.hook .hook-card img{width:100%;height:auto;max-width:none;aspect-ratio:9/16;object-fit:contain;border-radius:0;box-shadow:none;display:block}
 .hook-card figcaption{padding:10px 12px;color:var(--muted);font-size:13px;background:var(--panel)}
 .hook .hook-go{width:min(100%,480px);align-self:center;min-height:48px}
@@ -2253,9 +2253,7 @@ function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
-    '<figure class="hook-card"><video muted loop playsinline autoplay controls preload="metadata" poster="showcase/hook-'+LANG+'.jpg?v=3" src="showcase/hook-'+LANG+'.mp4?v=3" aria-label="'+esc(t('hook.alt'))+'"></video><figcaption>1 / 3 · '+t('hook.alt')+'</figcaption></figure>'+
-    '<figure class="hook-card">'+vid('hf_duo')+'<figcaption>2 / 3 · '+t('gal.h1')+'</figcaption></figure>'+
-    '<figure class="hook-card">'+vid('hf_navy')+'<figcaption>3 / 3 · '+t('show.videos')+'</figcaption></figure></div>'+
+    '<figure class="hook-card">'+vid('hf_navy')+'<figcaption>'+t('show.videos')+'</figcaption></figure></div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
