@@ -140,8 +140,12 @@ var nav0=String((navigator.languages&&navigator.languages[0])||navigator.languag
 var lang=T[q.get('lang')]?q.get('lang'):T[stored]?stored:T[nav0]?nav0:'en';
 var doc=['terms','privacy','refund'].indexOf(q.get('doc'))>=0?q.get('doc'):'terms';
 var L=T[lang];
+var IP={ko:['서비스 보호 (복제·수집 금지)','서비스의 화면 구성, 디자인, 소스 코드, 프롬프트·레시피, 예시 영상, 문구 등 서비스가 만든 자료의 저작권과 지식재산권은 회사에 있습니다. 회사의 서면 동의 없이 이를 복제·배포·개작하거나, 자동화된 수단(크롤러·스크레이퍼·봇)으로 수집하거나, AI 학습 데이터로 쓰거나, 비슷한 서비스를 만드는 데 쓸 수 없습니다. 이용자가 만든 결과물의 권리는 앞의 조항을 따릅니다.'],
+en:['Protection of the Service (no copying or scraping)','The Service\'s interface, design, source code, prompts and recipes, sample videos and copy are owned by the company. Without our written permission you may not copy, distribute or adapt them, collect them by automated means (crawlers, scrapers, bots), use them to train AI models, or use them to build a similar service. Rights in your own outputs are covered by the sections above.'],
+ja:['サービスの保護（複製・収集の禁止）','本サービスの画面構成、デザイン、ソースコード、プロンプト・レシピ、サンプル動画、文言等の著作権・知的財産権は当社に帰属します。当社の書面による同意なく、複製・配布・改変、自動化された手段（クローラー・スクレイパー・ボット）による収集、AI学習データとしての利用、類似サービスの構築に利用することはできません。利用者が作成した成果物の権利は前各条に従います。']};
+if(IP[lang])L.terms=L.terms.concat([IP[lang]]);
 document.documentElement.lang=lang;
-document.title=L.nav[doc]+' · Rhema';
+document.title=L.nav[doc]+' · Rhemas AI';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var nav=document.getElementById('nav');
 nav.innerHTML=['terms','privacy','refund'].map(function(d){return '<a href="?doc='+d+'&lang='+lang+'"'+(d===doc?' aria-current="page"':'')+'>'+esc(L.nav[d])+'</a>';}).join('')+
