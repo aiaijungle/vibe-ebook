@@ -4015,8 +4015,13 @@ function paintBrand(box){
   chipRow(t('brand.onLbl'),'on',['true','false']);chipRow(t('brand.posLbl'),'pos',['tl','tr','bl','br']);chipRow(t('brand.sizeLbl'),'size',['s','m','l']);
 }
 // ── 화면: AI 연결 (API·MCP) — 키 하나로 Claude·ChatGPT·스크립트에서 스튜디오를 쓴다
+Object.assign(I18N.ko,{'cn.headerOnly':'Authorization 헤더를 설정할 수 있는 MCP 앱만 지원합니다. 주소만 입력하는 연결은 OAuth 지원 전까지 사용할 수 없습니다.','cn.placeholder':'예시의 자리표시자를 만든 키로 바꾸세요. 키를 주소에 붙이지 마세요.','cn.copyOnce':'새 키는 숨겨져 있습니다. 60초 안에 한 번만 복사하세요.','cn.clipUnavailable':'클립보드 복사를 사용할 수 없습니다. 브라우저 권한을 확인하세요.'});
+Object.assign(I18N.en,{'cn.headerOnly':'Only MCP clients that accept an Authorization header are supported. URL-only connectors are unavailable until OAuth is supported.','cn.placeholder':'Replace the placeholder with your key. Never add a key to a URL.','cn.copyOnce':'Your new key is hidden. Copy it once within 60 seconds.','cn.clipUnavailable':'Clipboard access is unavailable. Check your browser permissions.'});
+Object.assign(I18N.ja,{'cn.headerOnly':'Authorization ヘッダーを設定できる MCP クライアントのみ利用できます。URL のみの接続は OAuth 対応まで利用できません。','cn.placeholder':'例のプレースホルダーを発行したキーに置き換えてください。URL にキーを付けないでください。','cn.copyOnce':'新しいキーは非表示です。60 秒以内に一度だけコピーしてください。','cn.clipUnavailable':'クリップボードを使用できません。ブラウザの権限を確認してください。'});
+Object.assign(I18N.zh,{'cn.headerOnly':'仅支持可以设置 Authorization 标头的 MCP 客户端。仅支持 URL 的连接需要等待 OAuth 支持。','cn.placeholder':'用实际密钥替换示例占位符，请勿在 URL 中使用密钥。','cn.copyOnce':'新密钥已隐藏，请在 60 秒内复制一次。','cn.clipUnavailable':'无法使用剪贴板，请检查浏览器权限。'});
+Object.assign(I18N.es,{'cn.headerOnly':'Solo se admiten clientes MCP que acepten el encabezado Authorization. Los conectores que solo admiten URL no estarán disponibles hasta que se implemente OAuth.','cn.placeholder':'Sustituye el marcador por tu clave. Nunca incluyas la clave en una URL.','cn.copyOnce':'Tu clave está oculta. Cópiala una sola vez en 60 segundos.','cn.clipUnavailable':'No se puede acceder al portapapeles. Comprueba los permisos del navegador.'});
 function viewConnect(v){
-  var key=null,tab=ls('vstudio.cnTab')||'claude';
+  var tab=ls('vstudio.cnTab')||'claude';
   var root=h('<div class="connect">'+
     '<section class="panel cn-hero"><h2>'+t('cn.title')+'</h2><p>'+t('cn.lead')+'</p><ol class="cn-steps"><li>'+t('cn.s1')+'</li><li>'+t('cn.s2')+'</li><li>'+t('cn.s3')+'</li></ol></section>'+
     '<section class="panel cn-sec"><h3>1. '+t('cn.keyTitle')+'</h3><p class="muted">'+t('set.keysDesc')+'</p><div class="keyarea"></div></section>'+
@@ -4024,26 +4029,26 @@ function viewConnect(v){
     '<section class="panel cn-sec"><h3>3. '+t('cn.tryTitle')+'</h3><p class="muted">'+t('cn.tryDesc')+'</p><div class="cn-ex"></div></section></div>');
   v.appendChild(root);
   root.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;copy(b.dataset.copy);});
-  var K=function(){return key||'vs_…';};
+  var K=function(){return '<YOUR_RHEMAS_API_KEY>';};
   function box(label,text,note){return '<div class="lbl" style="margin-top:12px">'+label+'</div>'+(text.indexOf('\n')>=0?'<div class="cn-pre"><pre class="code">'+esc(text)+'</pre><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>':
     '<div class="codebox"><code>'+esc(text)+'</code><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>')+(note?'<div class="small">'+note+'</div>':'');}
   var TABS={
-    claude:function(){return '<p>'+t('cn.plugin')+'</p>'+box(t('cn.cmd'),'claude plugin marketplace add aiaijungle/vibe-ebook\nclaude plugin install vibe-studio@vibe-studio')+'<p style="margin-top:16px">'+t('cn.claudeWeb')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+    claude:function(){return '<p>'+t('cn.headerOnly')+'</p>'+box(t('cn.connUrl'),MCP_URL)+
       '<p style="margin-top:16px">'+t('cn.claudeCode')+'</p>'+box(t('cn.cmd'),'claude mcp add --transport http rhema '+MCP_URL+' --header "Authorization: Bearer '+K()+'"');},
-    chatgpt:function(){return '<p>'+t('cn.gptConn')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+    chatgpt:function(){return '<p>'+t('cn.headerOnly')+'</p>'+
       '<p style="margin-top:16px">'+t('cn.gptActions')+'</p>'+box(t('cn.schemaUrl'),OPENAPI_URL)+box(t('cn.apiKey'),K(),t('cn.authHow'))+box(t('cn.privacy'),LEGAL_URL);},
     api:function(){return '<p>'+t('cn.apiDesc')+'</p>'+box('Base URL',API_URL)+
       box(t('cn.curl'),'curl -X POST '+API_URL+'/generate \\\n  -H "Authorization: Bearer '+K()+'" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"flux-schnell","params":{"prompt":"a cat in Seoul at night","aspect":"9:16"},"wait":30}\'')+
       box(t('cn.endpoints'),'GET  /models          '+t('cn.e1')+'\nGET  /credits         '+t('cn.e2')+'\nPOST /estimate        '+t('cn.e3')+'\nPOST /generate        '+t('cn.e4')+'\nGET  /jobs/{id}?wait= '+t('cn.e5')+'\nGET  /jobs            '+t('cn.e6')+'\nPOST /uploads         '+t('cn.e7'))+
       box('OpenAPI',OPENAPI_URL);},
     other:function(){return '<p>'+t('cn.otherDesc')+'</p>'+box(t('cn.cfg'),JSON.stringify({mcpServers:{'rhema':{type:'http',url:MCP_URL,headers:{Authorization:'Bearer '+K()}}}},null,2))+
-      box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'));}
+      box(t('cn.connUrl'),MCP_URL,t('cn.headerOnly'));}
   };
   var tabs=$('.cn-tabs',root);
   [['claude','Claude'],['chatgpt','ChatGPT'],['api','REST API'],['other',t('cn.other')]].forEach(function(x){
     var b=h('<button type="button" role="tab">'+esc(x[1])+'</button>');b.dataset.tab=x[0];b.onclick=function(){tab=x[0];ls('vstudio.cnTab',tab);paint();};tabs.appendChild(b);});
   function paint(){$$('button',tabs).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.tab===tab));b.setAttribute('aria-selected',String(b.dataset.tab===tab));});
-    $('.cn-body',root).innerHTML=(key?'':'<div class="ctx" style="margin:10px 0"><span>'+t('cn.needKey')+'</span></div>')+(TABS[tab]||TABS.claude)();}
+    $('.cn-body',root).innerHTML='<div class="ctx" style="margin:10px 0"><span>'+t('cn.placeholder')+'</span></div>'+(TABS[tab]||TABS.claude)();}
   var ex=(t('cn.examples')||'').split('|');
   $('.cn-ex',root).innerHTML='<ul class="cn-list">'+ex.map(function(x){return '<li><span>“'+esc(x)+'”</span><button class="btn ghost" type="button" data-copy="'+esc(x)+'">'+t('set.copy')+'</button></li>';}).join('')+'</ul><p class="small">'+t('cn.safety')+'</p>';
   paint();
@@ -4060,12 +4065,33 @@ function viewConnect(v){
         keysBox.appendChild(row);});
     }).catch(function(){keysBox.textContent=t('loadFail');});
   }
-  $('.keyform',area).onsubmit=function(e){e.preventDefault();var name=$('input',this).value.trim()||tab;
+  var clearLatest=function(){};
+  $('.keyform',area).onsubmit=function(e){e.preventDefault();
+    var own=session&&session.user&&session.user.id, form=this, submit=$('button[type="submit"]',form);
+    if(!own||submit.disabled)return;
+    if(!navigator.clipboard||!navigator.clipboard.writeText){toast(t('cn.clipUnavailable'));return;}
+    clearLatest();
+    var name=$('input',form).value.trim()||tab;
+    submit.disabled=true;
     fn('studio',{action:'apikey-create',name:name}).then(function(d){
-      key=d.key;var nk=$('.newkey',area);nk.innerHTML='';
-      nk.appendChild(h('<div class="ctx" style="margin-top:12px;flex-wrap:wrap"><span style="color:var(--warn)">'+t('set.newKey')+'</span><div class="codebox" style="width:100%"><code>'+esc(d.key)+'</code><button class="btn" type="button" data-copy="'+esc(d.key)+'">'+t('set.copy')+'</button></div></div>'));
-      $('.keyform input',area).value='';paintKeys();paint();
-    }).catch(function(er){toast(errText(er.code));});};
+      if(!root.isConnected||!session||!session.user||session.user.id!==own||!d||!/^vs_[0-9a-f]{40}$/.test(d.key))return;
+      var fresh=d.key;d.key=null;
+      var nk=$('.newkey',area);nk.innerHTML='';
+      var notice=h('<div class="ctx" style="margin-top:12px;flex-wrap:wrap"><span style="color:var(--warn)">'+t('cn.copyOnce')+'</span><div class="codebox" style="width:100%"><code></code><button class="btn" type="button">'+t('set.copy')+'</button></div></div>');
+      $('code',notice).textContent=(d.prefix||'vs_')+'…';
+      var timer, copyBtn=$('button',notice);
+      function clear(){clearTimeout(timer);fresh=null;notice.remove();}
+      clearLatest=clear;timer=setTimeout(clear,60000);
+      copyBtn.onclick=function(){
+        if(!fresh||!root.isConnected||!session||!session.user||session.user.id!==own){clear();return;}
+        copyBtn.disabled=true;
+        navigator.clipboard.writeText(fresh).then(function(){clear();toast(t('set.copied'));}).catch(function(){
+          if(fresh)copyBtn.disabled=false;toast(t('cn.clipUnavailable'));
+        });
+      };
+      nk.appendChild(notice);
+      $('.keyform input',area).value='';paintKeys();
+    }).catch(function(er){toast(errText(er.code));}).finally(function(){submit.disabled=false;});};
   paintKeys();
 }
 function copy(text){
