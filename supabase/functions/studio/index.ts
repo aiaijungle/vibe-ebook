@@ -1101,9 +1101,17 @@ async function planPilotKey(u: User): Promise<string | null> {
   if (!/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
   return "plan-opus55-used-" + await sha256(nonce);
 }
-async function planCatalog(u?: User) {
+async function hasPaidDirectorSubscription(user: string): Promise<boolean> {
+  try {
+    return await rpc("studio_has_paid_director_subscription", { p_user: user }) === true;
+  } catch {
+    return false; // Missing migration or unconfirmed settlement must never grant access.
+  }
+}
+async function planCatalog(u: User) {
+  const entitled = await hasPaidDirectorSubscription(u.id);
   let opusReady = false;
-  if (u && env("FAL_KEY")) {
+  if (entitled && env("FAL_KEY")) {
     try {
       const key = await planPilotKey(u);
       if (key) {
@@ -1112,10 +1120,10 @@ async function planCatalog(u?: User) {
       }
     } catch { /* Fail closed. */ }
   }
-  return Array.from(PLAN_MODELS, ([id, m]) => ({
-    id, name: m.name, available: Boolean(env("FAL_KEY")) && (!m.premium || opusReady),
-    cost: !m.premium || opusReady ? m.cost : null,
-  }));
+  return { entitled, planModels: Array.from(PLAN_MODELS, ([id, m]) => ({
+    id, name: m.name, available: entitled && Boolean(env("FAL_KEY")) && (!m.premium || opusReady),
+    cost: entitled && (!m.premium || opusReady) ? m.cost : null,
+  })) };
 }
 async function claimPlanPilot(key: string): Promise<boolean> {
   try {
@@ -1151,6 +1159,7 @@ async function makePlan(u: User, b: Row): Promise<[number, Row]> {
   const modelId = Object.hasOwn(b, "planModel") ? b.planModel : DEFAULT_PLAN_MODEL;
   const model = typeof modelId === "string" ? PLAN_MODELS.get(modelId) : undefined;
   if (!model) return [400, { error: "unknown_plan_model" }];
+  if (!(await hasPaidDirectorSubscription(user))) return [403, { error: "paid_subscription_required" }];
   const pilotKey = model.premium ? await planPilotKey(u).catch(() => null) : null;
   if (model.premium && !pilotKey) return [403, { error: "plan_model_unavailable" }];
   // The server is the price source; changing or stale prices must be accepted before any use.
@@ -1284,7 +1293,7 @@ Deno.serve(async (req: Request) => {
       return json(origin, r, r.error ? (r.error === "rate_limited" ? 429 : 400) : 200);
     }
     if (!env("FAL_KEY") && (b.action === "generate" || b.action === "status" || b.action === "plan")) return json(origin, { error: "not_configured" }, 503);
-    if (b.action === "plan-models") return json(origin, { planModels: await planCatalog(user) });
+    if (b.action === "plan-models") return json(origin, await planCatalog(user));
     if (b.action === "plan") {
       const [st, body] = await makePlan(user, b);
       return json(origin, body, st);
