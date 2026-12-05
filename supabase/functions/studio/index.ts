@@ -1,4 +1,4 @@
-import { archivePrivateResult, privateResultPatch } from "./private-result-archive.mjs";
+import { archivePrivateResult, privateResultPatch, PRIVATE_FAL_HEADERS } from "./private-result-archive.mjs";
 import { privateMediaDownload } from "./private-media-download.mjs";
 // 레마 생성 함수 — 이미지·영상·오디오·도구를 fal.ai 큐로 보낸다.
 // 크레딧은 제출 전에 차감하고, 제출 실패·생성 실패 시 한 번만 환불한다.
@@ -513,17 +513,17 @@ type Row = Record<string, any>;
 async function refresh(job: Row): Promise<Row> {
   if (!isFalUrl(job.provider_status_url) || !isFalUrl(job.provider_response_url)) return job;
   const h = { Authorization: "Key " + env("FAL_KEY") };
-  const s = await fetch(job.provider_status_url, { headers: h, signal: AbortSignal.timeout(12000) });
+  const s = await fetch(job.provider_status_url, { headers: h, ...(job.private_result === true ? { redirect: "error" as const } : {}), signal: AbortSignal.timeout(12000) });
   const st = await s.json().catch(() => ({}));
   let patch: Row | null = null;
   if (st.status === "COMPLETED") {
-    const r = await fetch(job.provider_response_url, { headers: h, signal: AbortSignal.timeout(12000) });
+    const r = await fetch(job.provider_response_url, { headers: h, ...(job.private_result === true ? { redirect: "error" as const } : {}), signal: AbortSignal.timeout(12000) });
     const out = await r.json().catch(() => ({}));
     const media = r.ok ? pickOutput(out) : null;
     if (job.private_result === true) {
       const archived = media ? await archivePrivateResult({
         userId: job.user_id, jobId: job.id, media, readCapped,
-        storageOrigin: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY"),
+        storageOrigin: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY"), falKey: env("FAL_KEY"),
       }) : null;
       patch = privateResultPatch(archived);
     } else {
@@ -660,17 +660,18 @@ async function submitToFal(m: Model, v: Row, job: Row, balance: number): Promise
   let data: Row = {}, ok = false, status = 0;
   try {
     const res = await fetch(FAL_QUEUE + endpoint + "?fal_webhook=" + encodeURIComponent(hook), {
-      method: "POST", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json" },
+      method: "POST", redirect: "error", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json",
+        ...(job.private_result === true ? PRIVATE_FAL_HEADERS : {}) },
       body: JSON.stringify(v.image && m.buildWithImage ? m.buildWithImage(v) : m.build(v)), signal: AbortSignal.timeout(30000),
     });
     status = res.status;
     data = await res.json().catch(() => ({}));
     ok = res.ok && !!data.request_id;
   } catch (e) {
-    console.error("fal submit error", e instanceof Error ? e.message : e);
+    console.error("fal submit error", job.private_result === true ? "private_request" : e instanceof Error ? e.message : e);
   }
   if (!ok) {
-    console.error("fal submit failed", m.id, status, JSON.stringify(data).slice(0, 300));
+    console.error("fal submit failed", m.id, status, job.private_result === true ? "private_request" : JSON.stringify(data).slice(0, 300));
     await db("/rest/v1/studio_jobs?id=eq." + job.id, { method: "PATCH", body: { status: "FAILED", error: "provider_error" } });
     const refunded = await rpc("studio_refund_job", { p_job: job.id });
     return { status: 502, body: { error: "provider_error", balance: refunded } };
