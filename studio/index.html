@@ -672,6 +672,24 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 @media(min-width:660px){.view .packs.r-slide{grid-auto-columns:minmax(0,calc((100% - 12px)/2))}}
 @media(min-width:1220px){.view .packs.r-slide{grid-auto-columns:minmax(0,calc((100% - 24px)/3))}}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.q-card{grid-template-rows:auto auto 1fr auto;align-content:stretch;cursor:default}.q-card .q-art{height:clamp(154px,44vw,226px)}.q-card small{max-width:calc(100% - 24px)}.q-card[data-picked="true"]{border-color:#c9adff;box-shadow:inset 0 0 0 1px #c9adff}.q-card-body .q-use{margin:4px 0 1px;padding:7px 8px;border-radius:8px;background:#272138;color:#efe7fc;font-size:12px;line-height:1.45}.q-use em{display:block;color:#d5bafa;font:650 10px/1.3 system-ui;margin:0 0 2px}.q-card-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:7px;padding:0 12px 12px}.q-card-actions>*{min-height:44px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}.q-card-actions button{flex:1 1 auto}.q-card-actions a{flex:1 1 auto}.q-card-actions :focus-visible{outline:2px solid #bb9af7;outline-offset:2px}
+/* Shared model / checkout visual tokens, scoped to the creation and purchase journeys. */
+.q-spot,.packs.r-slide,.paysum,.q-model-context,.paybox{--r-plum:#1e1a2b;--r-charcoal:#16141e;--r-stroke:#43394f;--r-text:#faf7fc;--r-muted:#cec6d5;--r-focus:#d5b8ff;--r-numeric:var(--mono)}
+.q-spot{color:var(--r-text);background:radial-gradient(ellipse at top left,#262030,var(--r-charcoal) 66%);border-color:var(--r-stroke)}
+.q-spot-k{font:700 12px/1.4 system-ui;letter-spacing:.08em;color:var(--r-muted)}.q-spot-head h3{line-height:1.24}.q-spot-head p{font-size:14px;line-height:1.55;color:var(--r-muted)}
+.q-card{background:var(--r-plum);border-color:var(--r-stroke);color:var(--r-text)}
+.q-card small{background:#211b2e;border-color:#50445f;color:var(--r-muted);font-size:12px;line-height:1.35}
+.q-card-body{gap:7px}.q-card-body strong{font-size:clamp(18px,2.4vw,21px);font-weight:750;line-height:1.22}
+.q-card-body span,.q-card-body .q-use{font-size:13px;line-height:1.48;color:var(--r-muted)}.q-use em{color:var(--r-text);font:750 12px/1.4 system-ui}
+.q-card-body b,.q-model-context .qc,.packs.r-slide .pack b,.paysum>span{font-family:var(--r-numeric);font-variant-numeric:tabular-nums;color:var(--r-text)}
+.q-card-body b{font-size:14px}.q-model-context .qc{background:var(--r-charcoal);border-color:var(--r-stroke);font-size:14px;line-height:1.4}.q-model-context .q-model-desc{font-size:13px;line-height:1.48}
+.q-spot :focus-visible,.r-slide :focus-visible,.r-controls :focus-visible{outline:2px solid #d5b8ff;outline-offset:2px}.r-controls{color:#cec6d5}.r-controls button{background:#211b2b;border-color:#4d415e}.r-controls output{font-size:13px}
+.packs.r-slide .pack,.paysum{background:var(--r-plum);border:1px solid var(--r-stroke);color:var(--r-text);box-shadow:none}
+.packs.r-slide .pack.feat,.packs.r-slide .pack[aria-pressed="true"]{border-color:#9e82c5;box-shadow:inset 0 0 0 1px #9e82c5}
+.packs.r-slide .pack b{font-size:clamp(21px,3vw,25px)}.packs.r-slide .pack>small{font-size:15px;font-weight:750;color:var(--r-text)}.packs.r-slide .pack .eq,.packs.r-slide .pack .per,.packs.r-slide .pack .badge{font-size:12px;color:var(--r-muted);line-height:1.48}
+.packs.r-slide .pack .badge{background:#2c2239;border-color:#665674}.packs.r-slide .pack>span:not(.badge):not(.eq):not(.per){font-size:14px;line-height:1.48}
+.paysum{flex-wrap:wrap}.paysum>span{font-size:15px;font-weight:750}.q-card-actions .btn,.packs.r-slide .pack .btn{font-size:13px;line-height:1.35}
+html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:keep-all;overflow-wrap:anywhere} 
 @media(max-width:480px){.top{gap:5px;padding-inline:8px}.top .btn{padding-inline:7px}.top .credit{padding-inline:6px}.view{padding-inline:10px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="reba-launch-qa">
@@ -2461,7 +2479,21 @@ function viewHome(v){
 
   var modelSelect=$('#qSelectedModel',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
   var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
-  var qInspiration=[['seedance-fast','showcase/hf_fashion.jpg',3],['hailuo','originals/rhema-product-demo-5s.jpg',4],['kling','showcase/hf_suv.jpg',3],['seedance-pro','showcase/hf_navy.jpg',3],['veo','showcase/hf_perfume.jpg',3]];
+  var qInspiration=[
+    ['seedance-fast','showcase/hf_closet.jpg',3],
+    ['hailuo','originals/rhema-product-demo-5s.jpg',4,'originals/rhema-product-demo-5s.mp4'],
+    ['kling','originals/broll/arch-waterfall.jpg',3],
+    ['seedance-pro','originals/broll/mascot-hello.jpg',3],
+    ['veo','originals/broll/tech-ai-burst.jpg',3]
+  ];
+  var useCopy=({
+    ko:['추천 용도','이 모델로 만들기','5초 생성 영상 보기','패션·라이프스타일 쇼츠 시안 빠르게 비교하기','가상의 화장품 같은 상품을 보여주는 짧은 광고','폭포·도시처럼 움직임이 뚜렷한 풍경 컷','마스코트나 캐릭터가 등장하는 브랜드 인트로','신제품 발표·테크 서비스용 분위기 컷'],
+    en:['Recommended use','Create with this model','Watch 5s generation','Fast concepts for fashion and lifestyle shorts','Short product ads for items such as fictional cosmetics','Scenic motion shots, such as waterfalls or cityscapes','Brand intros with a mascot or character','Mood shots for product launches and tech services'],
+    ja:['おすすめの用途','このモデルで作る','5秒の生成動画を見る','ファッション・ライフスタイル短編の案を比較','架空の化粧品などの商品を見せる短い広告','滝や街並みなどの動きがある風景','マスコットやキャラクターのブランド紹介','新商品やテックサービスの雰囲気を伝える場面'],
+    zh:['推荐用途','用此模型创作','观看 5 秒生成视频','快速对比时尚、生活方式短片样稿','展示虚构化妆品等商品的短广告','瀑布或城市等有明显动态的风景镜头','吉祥物或角色出场的品牌片头','新品发布或科技服务的氛围镜头'],
+    es:['Uso recomendado','Crear con este modelo','Ver la generación de 5 s','Bocetos rápidos de moda y estilo de vida','Anuncios breves de productos, como cosméticos ficticios','Escenas en movimiento, como cascadas o ciudades','Introducciones de marca con mascota o personaje','Planos de ambiente para lanzamientos y tecnología']
+  });
+  useCopy=useCopy[LANG]||useCopy.en;
   var qPhoto={image:quickDraft&&quickDraft.image||undefined},qPaste=null;
   if(quickDraft&&quickDraft.prompt)ta.value=quickDraft.prompt;
   function draft(back){
@@ -2505,14 +2537,19 @@ function viewHome(v){
     var signature=supported.map(function(m){return m.id+':'+qQuote(m,defaults(m,null,'t2v'));}).join()+'|'+kind+'|'+inputMode+'|'+(modelChoice().model&&modelChoice().model.id);
     if(signature===cardSignature)return;
     cardSignature=signature;cardGrid.textContent='';
-    qInspiration.forEach(function(card){
+    qInspiration.forEach(function(card,index){
       var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
-      var tile=h('<button type="button" class="q-card"><span class="q-art"><img alt="" loading="lazy" decoding="async" src="'+card[1]+'"></span><small>'+esc(qCopy[card[2]])+'</small>'+
-        '<span class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
-        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></span></button>');
-      tile.dataset.spotModel=m.id;tile.setAttribute('aria-pressed',String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id));
-      tile.onclick=function(){
+      var tile=h('<article class="q-card"><span class="q-art"><img alt="" loading="lazy" decoding="async" src="'+card[1]+'"></span><small>'+esc(qCopy[card[2]])+'</small>'+
+        '<div class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span>'+
+        '<p class="q-use"><em>'+esc(useCopy[0])+'</em>'+esc(useCopy[index+3])+'</p><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
+        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></div>'+
+        '<div class="q-card-actions"><button type="button" class="btn">'+esc(useCopy[1])+'</button>'+
+        (card[3]?'<a class="btn ghost" href="'+card[3]+'" target="_blank" rel="noopener">'+esc(useCopy[2])+'</a>':'')+'</div></article>');
+      var pick=tile.querySelector('button');
+      tile.dataset.spotModel=m.id;tile.dataset.picked=String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id);
+      pick.setAttribute('aria-label',mLabel(m)+' · '+useCopy[1]);pick.setAttribute('aria-pressed',tile.dataset.picked);
+      pick.onclick=function(){
         kind='video';inputMode=inputMode==='i2v'&&m.acceptsImage?'i2v':'t2v';mids[inputMode]=m.id;
         preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();
       };cardGrid.appendChild(tile);
