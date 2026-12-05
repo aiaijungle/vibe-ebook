@@ -1,3 +1,4 @@
+import { privateMediaDownload } from "./private-media-download.mjs";
 // 레마 생성 함수 — 이미지·영상·오디오·도구를 fal.ai 큐로 보낸다.
 // 크레딧은 제출 전에 차감하고, 제출 실패·생성 실패 시 한 번만 환불한다.
 //
@@ -1209,6 +1210,22 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    // Staging-only reader. No legacy migration, publish, storage writes, or provider calls.
+    if (b.action === "private-media-download") {
+      const result = await privateMediaDownload({
+        enabled: env("STUDIO_PRIVATE_MEDIA_READ_ENABLED") === "true",
+        viewerId: user.id,
+        jobId: String(b.id ?? ""),
+        getJob: async (ownerId: string, jobId: string) => {
+          const rows = await db("/rest/v1/studio_jobs?id=eq." + jobId +
+            "&user_id=eq." + ownerId + "&deleted_at=is.null&select=id,user_id,status,output,deleted_at&limit=1");
+          return rows?.[0] ?? null;
+        },
+        storageOrigin: env("SUPABASE_URL"),
+        serviceKey: env("SUPABASE_SERVICE_ROLE_KEY"),
+      });
+      return json(origin, result.body, result.status, { "Referrer-Policy": "no-referrer" });
+    }
     if (typeof b.action === "string" && b.action.startsWith("admin-")) {
       if (b.action === "admin-check") return json(origin, { admin: await isAdmin(user) });
       const [st, body] = await handleAdmin(user, b);
