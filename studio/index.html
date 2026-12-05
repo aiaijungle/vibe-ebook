@@ -2303,7 +2303,6 @@ function showcase(){
 // 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
 var GAL=[
   {tab:'shorts',vid:'showcase/hf_duo',hero:1,pr:'hf_duo',photo:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'originals/rhema-product-demo-5s',sample:1,n:{"ko":"레마스AI 실생성 · 제품 광고 샘플","en":"Made in RHEMAS AI · Product ad sample","ja":"RHEMAS AIで生成 · 商品広告サンプル","zh":"RHEMAS AI 实际生成 · 产品广告示例","es":"Hecho en RHEMAS AI · Anuncio de producto"},d:{"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."},href:'#/originals'},
   {tab:'shorts',vid:'originals/broll/product-perfume',pr:'hf_perfume',photo:1,n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_selfie',pr:'hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_cafe',pr:'hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
@@ -2545,9 +2544,9 @@ function modelCinema(){
   var flow=({ko:['모델 선택','장면 설정','영상 제작'],en:['Pick model','Set the scene','Make a video'],ja:['モデル選択','シーン設定','動画制作'],zh:['选择模型','设置场景','制作视频'],es:['Elige modelo','Prepara la escena','Crea el vídeo']})[LANG];
   $('.rcinema-stage',section).before(h('<ol class="rcinema-flow">'+flow.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>'));
   var track=$('.rcinema-stage',section),nav=$('.rcinema-nav',section),link=$('.rcinema-create',section);
-  var motionLabels=({ko:['미리보기 재생','미리보기 일시정지','영상·이미지는 연출 참고용입니다. H3 상품 샘플만 해당 모델의 실제 결과입니다.'],en:['Play preview','Pause preview','Clips and images are style references. The H3 product sample is actual H3 output.'],ja:['プレビューを再生','プレビューを一時停止','動画・画像は演出の参考です。H3の商品サンプルのみ実際のモデル出力です。'],zh:['播放预览','暂停预览','视频和图片仅供参考。只有 H3 产品示例为该模型的真实输出。'],es:['Reproducir muestra','Pausar muestra','Los clips son referencias. Solo la muestra de producto H3 es una salida real de su modelo.']})[LANG];
+  var motionLabels=({ko:['미리보기 재생','미리보기 일시정지','영상·이미지는 연출 참고용입니다.'],en:['Play preview','Pause preview','Clips and images are style references.'],ja:['プレビューを再生','プレビューを一時停止','動画・画像は演出の参考です。'],zh:['播放预览','暂停预览','视频和图片仅供参考。'],es:['Reproducir muestra','Pausar muestra','Los clips son referencias.']})[LANG];
   $('.rcinema-note',section).textContent=motionLabels[2];
-  var clips={'seedance-pro':'originals/broll/tech-control-room.mp4','seedance-fast':'originals/broll/mascot-hello.mp4','kling':'originals/broll/work-proposal.mp4','veo':'originals/broll/tech-ai-burst.mp4','hailuo':'originals/rhema-product-demo-5s.mp4'};
+  var clips={'seedance-pro':'originals/broll/tech-control-room.mp4','seedance-fast':'originals/broll/mascot-hello.mp4','kling':'originals/broll/work-proposal.mp4','veo':'originals/broll/tech-ai-burst.mp4'};
   var movie=h('<video class="cinema-motion" muted playsinline loop preload="none" aria-hidden="true" hidden></video>');
   var toggle=h('<button type="button" class="btn cinema-toggle">'+esc(motionLabels[0])+'</button>');
   link.after(toggle);
@@ -2715,7 +2714,7 @@ function viewHome(v){
   var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
   var qInspiration=[
     ['seedance-fast','originals/broll/tech-control-room.jpg',3],
-    ['hailuo','originals/rhema-product-demo-5s.jpg',4,'originals/rhema-product-demo-5s.mp4'],
+    ['hailuo','originals/rhema-product-demo-5s.jpg',4],
     ['kling','originals/broll/arch-waterfall.jpg',3],
     ['seedance-pro','originals/broll/mascot-hello.jpg',3],
     ['veo','originals/broll/tech-ai-burst.jpg',3]
@@ -2812,7 +2811,7 @@ function viewHome(v){
         kind='video';inputMode=inputMode==='i2v'&&m.acceptsImage?'i2v':'t2v';mids[inputMode]=m.id;
         preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();
       };cardGrid.appendChild(tile);
-      if(card[0]==='hailuo')stopComparePreview=watchComparePreview(tile.querySelector('video'));
+      if(card[0]==='hailuo'&&card[3])stopComparePreview=watchComparePreview(tile.querySelector('video'));
     });
     spot.hidden=!cardGrid.children.length;slideRail(cardGrid,qCopy[0],-1);
   }
