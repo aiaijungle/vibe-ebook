@@ -822,11 +822,21 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 </style>
 <style>.quick-extra-help{margin:10px 0 0}.quick-extra-help summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--muted);font-weight:600}.quick-extra-help summary:focus-visible{outline:2px solid #dcbcff;outline-offset:2px}.quick-extra-help .voice-hint{margin-top:4px}</style>
 <style>.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions";max-width:100%;justify-items:start}.voice-entry .bloom-loop{display:block;min-width:0;width:100%;max-width:960px;aspect-ratio:16/9;height:auto;object-fit:contain;margin:10px 0 12px}.reba-lead .reba-copy h2{margin-bottom:5px}</style>
+<style>
+.rh-wordmark{font:750 17px/1.12 system-ui,-apple-system,sans-serif;letter-spacing:.028em;white-space:nowrap;color:#F6F2EA;text-decoration:none;min-width:0}
+.brand.rh-wordmark{display:block;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#F6F2EA}
+.rh-wordmark .rh-wordmark-ai{color:#F4C75A}.rh-wordmark:focus-visible{outline:2px solid #F4C75A;outline-offset:3px}
+.rh-wordmark-top{display:none}
+@media(max-width:880px){
+.rh-wordmark-top{display:block;flex:0 0 auto;font-size:clamp(11px,3.45vw,17px)}
+#title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+</style>
 </head>
 <body>
 <div class="app">
   <aside id="side">
-    <a class="brand" href="#/"><span class="dot" aria-hidden="true"></span><span id="brandName">RHEMAS AI</span></a>
+    <a class="brand rh-wordmark" href="#/" aria-label="RHEMAS AI"><span>RHEMAS</span> <span class="rh-wordmark-ai">AI</span></a>
     <nav class="nav" aria-label="Studio">
       <a href="#/"><span class="ico">✦</span><span data-i18n="nav.home"></span></a>
       <a href="#/make"><span class="ico">✚</span><span data-i18n="nav.make"></span></a>
@@ -859,7 +869,7 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
     <a class="promobar" id="promoBar" href="#/credits" hidden></a>
     <header class="top">
       <button class="menu-btn" id="menuBtn" data-i18n-aria="top.menu">☰</button>
-      <h1 id="title"></h1>
+      <h1 id="title"></h1><a class="rh-wordmark rh-wordmark-top" href="#/" aria-label="RHEMAS AI"><span>RHEMAS</span> <span class="rh-wordmark-ai">AI</span></a>
       <span class="sp"></span>
       <a class="upbtn" href="#/credits" id="upBtn" hidden>✦ <span class="lbl2" data-i18n="nudge.up"></span><span class="lbl3" data-i18n="nudge.upShort"></span></a>
       <a class="credit" href="#/credits" id="creditBadge" hidden><span aria-hidden="true">₵</span><b id="creditNum">0</b></a>
@@ -1847,7 +1857,6 @@ function route(){
   current=r;
   $('#title').textContent=t(ROUTES[r]);
   var displayBrand=LANG==='ko'?'레마스AI':'RHEMAS AI';
-  $('#brandName').textContent=displayBrand;
   document.title=t(ROUTES[r])+' · '+displayBrand;
   $$('.nav a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#/'+r?'page':'false');});
   navAdv(String(ls('vstudio.navAdv'))==='1'||!!$('#navAdv [aria-current="page"]'),false);
