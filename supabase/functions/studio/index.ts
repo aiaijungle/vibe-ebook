@@ -118,6 +118,28 @@ const CATALOG: Model[] = [
     }) },
 
   // ── 영상 (모두 초당 과금)
+  { id: "seedance-25", kind: "video", label: "Seedance 2.5 (limited preview)",
+    desc: "텍스트 → 영상 · 4초 · 480p · 16:9 · 160 크레딧 · 초대 계정만",
+    endpoint: "bytedance/seedance-2.5/us/text-to-video",
+    price: { unit: "item", base: 160 },
+    fields: [prompt(), sel("aspect", "화면비", ["16:9"], "16:9"),
+      sel("duration", "길이(초)", [4], 4), sel("resolution", "해상도", ["480p"], "480p")],
+    parse: (params) => {
+      if (!params || typeof params !== "object" || Array.isArray(params) ||
+          Object.keys(params).some((k) => !["prompt", "aspect", "duration", "resolution"].includes(k)) ||
+          (params.aspect != null && params.aspect !== "16:9") ||
+          (params.duration != null && params.duration !== "4" && params.duration !== 4) ||
+          (params.resolution != null && params.resolution !== "480p") ||
+          typeof params.prompt !== "string" || !params.prompt.trim() || params.prompt.length > 2000) {
+        return [{}, "invalid_request"];
+      }
+      return [{ prompt: params.prompt.trim(), aspect: "16:9", duration: 4, resolution: "480p" }, null];
+    },
+    build: (v) => ({
+      prompt: v.prompt, aspect_ratio: "16:9", duration: "4", resolution: "480p",
+      generate_audio: true, draft: false, codec: "H264", output_format: "mp4",
+    }),
+  },
   { id: "seedance-fast", kind: "video", label: "Seedance 2.0 Fast", desc: "가성비 좋은 기본 영상 · 소리 포함",
     endpoint: "bytedance/seedance-2.0/fast/text-to-video", endpointWithImage: "bytedance/seedance-2.0/fast/image-to-video",
     price: { unit: "second", by: "resolution", table: { "480p": 15, "720p": 33 } },
@@ -217,6 +239,23 @@ const CATALOG: Model[] = [
     price: { unit: "item", base: 1 }, fields: [needImage], build: (v) => ({ image_url: v.image }) },
 ];
 const BY_ID = new Map(CATALOG.map((m) => [m.id, m]));
+
+const SEEDANCE_25_ID = "seedance-25";
+function seedance25Owners(): Set<string> {
+  return new Set(env("STUDIO_SEEDANCE_25_OWNER_IDS").split(",").map((u) => u.trim())
+    .filter((u) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(u)));
+}
+// Human-controlled release flags are not a substitute for verifying the normal
+// payment/credit ledger, model-side ACL and authenticated client in staging.
+function seedance25Ready(): boolean {
+  return env("STUDIO_SEEDANCE_25_ENABLED") === "true" &&
+    env("STUDIO_SEEDANCE_25_BILLING_READY") === "true" &&
+    env("STUDIO_SEEDANCE_25_PRIVATE_CLIENT_READY") === "true" &&
+    env("STUDIO_PRIVATE_MEDIA_READ_ENABLED") === "true" && !!env("FAL_KEY") &&
+    seedance25Owners().size > 0;
+}
+const availableCatalog = () => CATALOG.filter((m) => m.id !== SEEDANCE_25_ID || seedance25Ready());
+
 
 // 크레딧 계산 (화면도 같은 규칙을 쓴다)
 function costOf(m: Model, v: Record<string, unknown>): number {
@@ -603,6 +642,9 @@ const publicJob = (j: Row) => Object.fromEntries(PUBLIC_JOB.split(",").map((k) =
 
 // ── 생성 (브라우저·MCP 공용)
 async function createJob(user: string, modelId: string, params: Row): Promise<{ status: number; body: Row }> {
+  const isSeedance25 = modelId === SEEDANCE_25_ID;
+  if (isSeedance25 && (!seedance25Ready() || !seedance25Owners().has(user)))
+    return { status: 403, body: { error: "model_access_required" } };
   const m = BY_ID.get(modelId);
   if (!m) return { status: 400, body: { error: "unknown_model" } };
   const [v, err] = m.parse ? m.parse(params ?? {}) : validate(m, params ?? {});
@@ -623,7 +665,7 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
 
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;
-  const privateResult = env("STUDIO_PRIVATE_RESULTS_WRITE_ENABLED") === "true";
+  const privateResult = isSeedance25 || env("STUDIO_PRIVATE_RESULTS_WRITE_ENABLED") === "true";
   if (privateResult && env("STUDIO_PRIVATE_MEDIA_READ_ENABLED") !== "true") {
     return { status: 503, body: { error: "private_media_unavailable" } };
   }
@@ -693,7 +735,7 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
 }
 
 function catalogPublic() {
-  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
+  return availableCatalog().map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
     const rates = price.by ? Object.values(price.table ?? {}) : [price.base ?? 0];
     return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage, mode, probe, hidden,
       credits: Math.min(...rates), perSecond: price.unit === "second" };   // credits/perSecond: 예전 화면 호환
@@ -748,6 +790,7 @@ function jobView(j: Row): Row {
     error: j.error ?? null, created_at: j.created_at };
 }
 function estimate(modelId: string, params: Row): Row {
+  if (modelId === SEEDANCE_25_ID && !seedance25Ready()) return { error: "unknown_model" };
   const m = BY_ID.get(modelId);
   if (!m) return { error: "unknown_model" };
   const [v, err] = m.parse ? m.parse(params ?? {}) : validate(m, params ?? {});
@@ -760,7 +803,7 @@ function costLabel(m: Model): string {
   return p.by ? Object.entries(p.table ?? {}).map(([k, r]) => k + ": " + r + u).join(", ") : p.base + u;
 }
 function modelsForAgents(kind?: string) {
-  return CATALOG.filter((m) => !kind || m.kind === kind).map((m) => ({
+  return availableCatalog().filter((m) => !kind || m.kind === kind).map((m) => ({
     id: m.id, kind: m.kind, name: m.label, price: costLabel(m),
     description: m.desc + (m.id === "compose" ? " params: {\"tracks\":[{\"type\":\"video|image|audio\",\"keyframes\":[{\"url\":\"https://...\",\"timestamp\":0,\"duration\":5000}]}]} (exactly one video or image track, times in ms, URLs from your own results or upload_media)" : ""),
     tab: m.mode ?? (m.kind === "video" ? "text-or-image-to-video" : undefined),
@@ -823,6 +866,7 @@ const API_ERRORS: Record<string, string> = {
   unauthorized: "Send your Rhema API key as 'Authorization: Bearer vs_...'. Create one in the studio under AI 연결 / Connect AI.",
   insufficient_credits: "Not enough credits. Top up in the studio (Credits page).",
   too_many_running: "Too many jobs running at once. Wait for one to finish.",
+  model_access_required: "Seedance 2.5 is available only to approved preview accounts.",
   rate_limited: "Too many requests. Slow down.", not_configured: "Generation is not enabled on this server yet.",
   unknown_model: "Unknown model. Call GET /models.", video_unreadable: "Could not read the video length. Use a public MP4/MOV URL.",
   blocked_content: "The prompt contains prohibited content.", budget_reached: "Monthly free-usage limit reached.",
@@ -889,7 +933,7 @@ async function handleApi(req: Request, sub: string): Promise<Response> {
 }
 
 function openApiSpec(): Row {
-  const ids = CATALOG.map((m) => m.id);
+  const ids = availableCatalog().map((m) => m.id);
   const job = { type: "object", properties: {
     id: { type: "string" }, model: { type: "string" }, kind: { type: "string" },
     status: { type: "string", enum: ["IN_QUEUE", "IN_PROGRESS", "COMPLETED", "FAILED"] }, cost: { type: "integer" },
