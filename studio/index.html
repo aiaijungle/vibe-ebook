@@ -706,6 +706,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .paysum{flex-wrap:wrap}.paysum>span{font-size:15px;font-weight:750}.q-card-actions .btn,.packs.r-slide .pack .btn{font-size:13px;line-height:1.35}
 html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:keep-all;overflow-wrap:anywhere} 
 @media(max-width:480px){.top{gap:5px;padding-inline:8px}.top .btn{padding-inline:7px}.top .credit{padding-inline:6px}.view{padding-inline:10px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
+.sns-reward{margin-top:14px;border:1px solid #5b4a38;border-radius:13px;background:#211b20}.sns-reward summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:44px;padding:9px 12px;list-style:none}.sns-reward summary::-webkit-details-marker{display:none}.sns-reward summary span{color:#f4c75a;white-space:nowrap;font-size:12px}.sns-body{padding:0 12px 12px;font-size:13px}.sns-body p{margin:5px 0 10px}.sns-claim label{display:block;margin-top:10px}.sns-claim input,.sns-claim textarea{font:inherit;width:100%;display:block;margin:4px 0 8px;padding:8px;min-height:42px;color:inherit;background:#141218;border:1px solid #51455a;border-radius:8px}.sns-status:empty{display:none}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1783,6 +1784,49 @@ function viewShare(v){
     };
   },gone);
 }
+// SNS reward pilot. Keep false until the sandbox review and approval flow passes.
+var SNS_REWARD_PILOT_ENABLED=false;
+function snsRewardPanel(){
+  var el=h('<details class="sns-reward"><summary><strong>SNS 게시 보상</strong><span>+10 크레딧</span></summary><div class="sns-body"><p>레마스로 만든 작품을 공개로 올리고 실제 게시가 확인되면 지급합니다. 계정당 첫 1회입니다.</p><button class="btn" type="button" data-a="begin">게시용 확인 코드 받기</button><div class="sns-claim"></div><p class="sns-status" role="status" aria-live="polite"></p></div></details>');
+  var area=$('.sns-claim',el), status=$('.sns-status',el), btn=$('[data-a=begin]',el), claim=null;
+  var labels={closed:'현재 보상 신청을 받지 않습니다.',profile_required:'프로필 설정이 끝난 뒤 신청해 주세요.',try_later:'잠시 후 다시 시도해 주세요.',invalid_post_url:'지원하는 SNS의 공개 게시물 주소를 붙여넣어 주세요.',claim_not_available:'이 신청을 진행할 수 없습니다.',pending:'게시물을 확인 중입니다.',approved:'게시물 확인 완료 · 10크레딧 지급',rejected:'게시물 확인 기준을 충족하지 못했습니다.',expired:'확인 코드가 만료됐습니다. 새로 받아 주세요.'};
+  function announce(state){status.textContent=labels[state]||labels.try_later;}
+  function rpc(name,body){return rest('rpc/studio_sns_reward_'+name,{method:'POST',body:body});}
+  function check(){
+    if(!claim)return;return rpc('status',{p_claim:claim}).then(function(d){
+      announce(d.state);if(d.state==='approved')return loadCredits();
+    }).catch(function(){announce('try_later');});
+  }
+  function pending(){
+    area.replaceChildren(h('<button class="btn" type="button">확인 상태 새로고침</button>'));
+    $('button',area).onclick=check;
+  }
+  function draft(code){
+    area.replaceChildren(h('<label>게시물에 넣을 보상 안내와 확인 코드<textarea rows="2" readonly></textarea></label><button class="btn" type="button" data-a="copy">안내 문구 복사</button><label>공개 게시물 링크<input type="url" inputmode="url" maxlength="360" placeholder="https://"></label><button class="btn primary" type="button" data-a="submit">게시물 확인 요청</button>'));
+    var txt=$('textarea',area);txt.value='레마스 AI로 만든 작품입니다. 이 게시물로 레마스 AI 크레딧을 받을 수 있습니다. 확인 코드: '+code;
+    var copy=$('[data-a=copy]',area);copy.onclick=function(){
+      if(!navigator.clipboard){txt.focus();txt.select();return;}
+      navigator.clipboard.writeText(txt.value).then(function(){status.textContent='복사했습니다.';},function(){txt.focus();txt.select();});
+    };
+    var input=$('input',area),submit=$('[data-a=submit]',area);
+    submit.onclick=function(){
+      var v=input.value.trim();if(!v||!input.checkValidity()){announce('invalid_post_url');input.focus();return;}
+      // Do not fetch the submitted URL. The server accepts only canonical platform IDs.
+      submit.disabled=true;
+      rpc('submit',{p_claim:claim,p_url:v}).then(function(d){announce(d.state);if(d.state==='pending')pending();}).catch(function(){announce('try_later');}).finally(function(){submit.disabled=false;});
+    };
+  }
+  btn.onclick=function(){
+    btn.disabled=true;status.textContent='';
+    rpc('begin',{}).then(function(d){
+      if(d.claimId)claim=d.claimId;
+      if(d.state==='draft'&&d.proofCode){draft(d.proofCode);return;}
+      announce(d.state);if(d.state==='pending')pending();if(d.state==='approved')return loadCredits();
+    }).catch(function(){announce('try_later');}).finally(function(){btn.disabled=false;});
+  };
+  return el;
+}
+
 function openShare(opt){
   opt=opt||{};
   var go2=function(){
@@ -1829,6 +1873,7 @@ function openShare(opt){
       $('#shOff').onclick=function(){rest('rpc/studio_share_job',{method:'POST',body:{p_job:jr.id,p_on:false}}).then(function(){jr.shared_at=null;$('#shareModal').hidden=true;toast(t('sv.offDone'));refreshJobViews();},function(){toast(t('err.generic'));});};}
     var r=$('#shareRef');r.hidden=false;
     r.innerHTML=myRef&&myRef.code?t('sh.ref',{bonus:myRef.bonus,pct:myRef.pct,cap:myRef.cap}):t('sh.refOut');
+    if(SNS_REWARD_PILOT_ENABLED&&LANG==='ko'&&session&&opt.jobRef&&opt.url&&opt.jobRef.share_id)r.appendChild(snsRewardPanel());
     $('#shareModal').hidden=false;$('#shareClose').focus();
   };
   if(session&&!myRef)loadMyRef().then(go2);else go2();
