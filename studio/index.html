@@ -51,7 +51,7 @@ button{cursor:pointer}
 
 /* 셸 */
 .app{display:grid;grid-template-columns:var(--side) 1fr;min-height:100vh}
-aside{border-right:1px solid var(--border);background:var(--bg-2);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+#side{border-right:1px solid var(--border);background:var(--bg-2);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;padding:6px 10px 16px;text-decoration:none;letter-spacing:-.02em}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 4px rgba(255,77,61,.18);flex:none}
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;text-decoration:none;color:var(--muted);font-size:14px}
@@ -77,8 +77,8 @@ aside{border-right:1px solid var(--border);background:var(--bg-2);padding:16px 1
 
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
-  aside{position:fixed;left:0;top:0;z-index:40;width:260px;transform:translateX(-100%);transition:transform .2s}
-  aside.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
+  #side{position:fixed;left:0;top:0;z-index:40;width:260px;transform:translateX(-100%);transition:transform .2s}
+  #side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
   .menu-btn{display:inline-flex;align-items:center;justify-content:center}
   .top{padding:0 12px}.view{padding:14px}
   .top h1{font-size:15px}
@@ -648,6 +648,31 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 @media(max-width:670px){.q-spot{padding:12px}.q-spot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.q-card{min-height:156px}.q-card-body strong{font-size:14px}}
 @media(max-width:340px){.q-spot-grid{grid-template-columns:minmax(0,1fr)}.q-card{min-height:132px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
 
+
+/* Compare models and credit options in contained, swipeable rails. */
+.app{grid-template-columns:var(--side) minmax(0,1fr)}
+.main,.view,.view>div,.hero,.q-spot,.paybox,.payzone,.subsec{min-inline-size:0;max-inline-size:100%}
+.view{width:100%;max-width:1400px}
+.top h1{min-width:0;overflow-wrap:anywhere}.top .sp{min-width:0}
+.top .btn,.top .credit{max-width:100%;white-space:normal}
+.q-spot{container-type:inline-size;padding:clamp(12px,2vw,20px)}
+.q-spot-grid,.packs.r-slide{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,100%);gap:12px;min-inline-size:0;max-inline-size:100%;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:3px;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#625880 transparent;padding:3px 3px 9px}
+.q-spot-grid>*,.packs.r-slide>*{min-width:0;max-width:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.q-card{min-height:0;display:grid;align-content:start;gap:0;text-align:start;padding:0;background:#191629;isolation:auto}
+.q-card::after{content:none}.q-card img{display:block;position:static;z-index:auto;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none}
+.q-card .q-art{height:clamp(130px,23vw,210px);overflow:hidden;min-width:0;display:block;background:radial-gradient(ellipse at 50% 44%,#453867 0,#1a192e 58%,#0e101c 100%);border-bottom:1px solid #453954}
+.q-card small{margin:10px 12px 0}.q-card-body{padding:8px 12px 13px;gap:5px}.q-card-body strong{font-size:clamp(15px,2.2vw,20px)}
+.r-controls{display:flex;gap:7px;align-items:center;justify-content:flex-end;margin:4px 3px 8px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.r-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--panel-2);border:1px solid var(--border-2);border-radius:10px;color:var(--text);font-size:21px}
+.r-controls button:disabled{opacity:.42;cursor:default}.r-controls output{min-width:4ch;text-align:center;font:650 12px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.packs.r-slide{align-items:stretch;margin-bottom:0}.packs.r-slide .pack{display:grid;align-content:start;grid-auto-rows:max-content;gap:8px;min-width:0;overflow-wrap:anywhere}.packs.r-slide .pack b{line-height:1.14}.packs.r-slide .pack .btn,.packs.r-slide .pack .go{min-height:44px;max-width:100%;white-space:normal}
+.paybox .packs.r-slide{margin-bottom:0}
+@container (min-width:560px){.q-spot-grid{grid-auto-columns:minmax(0,calc((100% - 12px)/2))}}
+@container (min-width:820px){.q-spot-grid{grid-auto-columns:minmax(0,calc((100% - 24px)/3))}}
+@media(min-width:660px){.view .packs.r-slide{grid-auto-columns:minmax(0,calc((100% - 12px)/2))}}
+@media(min-width:1220px){.view .packs.r-slide{grid-auto-columns:minmax(0,calc((100% - 24px)/3))}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.top{gap:5px;padding-inline:8px}.top .btn{padding-inline:7px}.top .credit{padding-inline:6px}.view{padding-inline:10px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -756,7 +781,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
     <p class="pm-sub" id="paySub"></p>
     <div class="meter" aria-hidden="true"><i id="payMeter"></i></div>
     <div class="pm-nums" id="payNums"></div>
-    <div class="packs" id="payPacks"></div>
+    <div class="packs r-slide" id="payPacks"></div>
     <div class="note" id="payNote" role="status"></div>
     <div class="row"><button type="button" class="btn ghost" id="payClose"></button><a class="btn" href="#/credits" id="payAll"></a></div>
   </div>
@@ -1876,6 +1901,7 @@ function openPaywall(m,values,need){
         ls(WANT,p.id);$('#payModal').hidden=true;
         if(location.hash==='#/credits')route();else location.hash='#/credits';};
       box.appendChild(c);});
+    slideRail(box,t('pr.packs'),0);
     if(!ready)note.textContent=t('pay.none');
   }).catch(function(){note.textContent=t('cr.loadFail');});
 }
@@ -2329,6 +2355,28 @@ Object.assign(I18N.en,{'home.cast.dragon':'Dragon · fantasy cinema'});
 Object.assign(I18N.ja,{'home.cast.dragon':'ドラゴン · ファンタジー'});
 Object.assign(I18N.zh,{'home.cast.dragon':'巨龙 · 奇幻电影'});
 Object.assign(I18N.es,{'home.cast.dragon':'Dragón · cine fantástico'});
+var SLIDE_NAV={ko:['이전 카드','다음 카드'],en:['Previous card','Next card'],ja:['前のカード','次のカード'],zh:['上一张卡片','下一张卡片'],es:['Tarjeta anterior','Tarjeta siguiente']};
+var activeRails=[];
+function slideRail(track,label,selected){
+  var ctr=track._rail, words=SLIDE_NAV[LANG]||SLIDE_NAV.en;
+  if(!ctr){
+    var nav=h('<div class="r-controls"><button type="button">‹</button><output></output><button type="button">›</button></div>');
+    track.after(nav);track.setAttribute('role','region');track.setAttribute('aria-label',label);
+    var prev=nav.firstElementChild,next=nav.lastElementChild,out=nav.children[1];
+    prev.setAttribute('aria-label',words[0]);next.setAttribute('aria-label',words[1]);
+    function offset(card){return card.getBoundingClientRect().left-track.getBoundingClientRect().left+track.scrollLeft-3;}
+    function read(){var best=Infinity,i=0;for(var j=0;j<track.children.length;j++){var d=Math.abs(offset(track.children[j])-track.scrollLeft);if(d<best){best=d;i=j;}}return i;}
+    function sync(){var n=track.children.length,max=track.scrollWidth-track.clientWidth,scrollable=n>1&&max>3;
+      nav.hidden=!scrollable;track.tabIndex=scrollable?0:-1;prev.disabled=track.scrollLeft<3;next.disabled=max-track.scrollLeft<3;var counter=(read()+1)+' / '+n;if(out.value!==counter)out.value=counter;}
+    function jump(i,smooth){var c=track.children[i];if(!c)return;track.scrollTo({left:Math.max(0,offset(c)),behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});sync();}
+    prev.onclick=function(){jump(read()-1,true);};next.onclick=function(){jump(read()+1,true);};
+    track.addEventListener('scroll',sync,{passive:true});
+    track.addEventListener('keydown',function(e){if(e.target!==track||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();jump(e.key==='Home'?0:e.key==='End'?track.children.length-1:read()+(e.key==='ArrowLeft'?-1:1),true);});
+    ctr=track._rail={sync:sync,jump:jump};activeRails=activeRails.filter(function(el){return el.isConnected;});activeRails.push(track);
+  }
+  requestAnimationFrame(function(){if(track.isConnected){if(selected>=0)ctr.jump(selected,false);ctr.sync();}});
+}
+window.addEventListener('resize',function(){activeRails=activeRails.filter(function(el){if(!el.isConnected)return false;el._rail.sync();return true;});},{passive:true});
 var quickDraft=null;
 var QUICK_COPY={"ko":["영상 모델 비교","장면에 맞는 AI를 고르세요","모델마다 장점과 비용이 달라요. 카드를 선택하면 바로 시작할 수 있어요.","스타일 예시 · 모델 결과 아님","H3 실제 생성 예시","모델 선택","영상 입력 방식","문장만","상품 사진","문장 · 사진","문장","예상 비용","크레딧 확인·충전","작성 중인 모델과 입력을 유지하고 있어요.","간편 생성으로 돌아가기","사진에서 영상 생성 시 선택 모델에 따라 원본 사진 비율을 따를 수 있어요.","모델 설정 자세히"],"en":["Video model lineup","Choose the AI for your shot","Compare strengths and credits, then pick a card to start.","Style reference · not a model result","Verified H3 sample","Choose a model","Video input","Text prompt","Product photo","Text · photo","Text","Estimated cost","View or top up credits","Your model and draft are kept in this tab.","Return to Quick Create","Photo-to-video output may follow the source image ratio, depending on the model.","Advanced model settings"],"ja":["動画モデル比較","シーンに合うAIを選択","モデルの特徴と必要クレジットを比較できます。","スタイル参考・モデル生成例ではありません","H3の実生成例","モデル選択","動画の入力","テキスト","商品写真","テキスト・写真","テキスト","見積もり","クレジットを確認・購入","このタブに下書きを保持しています。","かんたん生成に戻る","写真の縦横比に合わせて生成されることがあります。","詳細設定"],"zh":["视频模型对比","为场景选择模型","比较模型优势和所需积分，点选卡片即可开始。","风格参考，非模型结果","已验证的 H3 示例","选择模型","视频输入","文本描述","商品照片","文本 · 照片","文本","预计费用","查看或充值积分","草稿保留在当前标签页。","返回快速生成","图生视频可能跟随原始照片比例。","高级模型设置"],"es":["Modelos de vídeo","Elige la IA para tu escena","Compara las fortalezas y los créditos, y elige una tarjeta para empezar.","Referencia visual, no resultado del modelo","Muestra de H3 verificada","Elegir modelo","Entrada de vídeo","Texto","Foto de producto","Texto · foto","Texto","Coste estimado","Ver o recargar créditos","El borrador se mantiene en esta pestaña.","Volver a creación rápida","Según el modelo, la foto puede determinar la relación de aspecto.","Ajustes avanzados"]};
 function viewHome(v){
@@ -2460,7 +2508,7 @@ function viewHome(v){
     qInspiration.forEach(function(card){
       var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
-      var tile=h('<button type="button" class="q-card"><img alt="" loading="lazy" decoding="async" src="'+card[1]+'"><small>'+esc(qCopy[card[2]])+'</small>'+
+      var tile=h('<button type="button" class="q-card"><span class="q-art"><img alt="" loading="lazy" decoding="async" src="'+card[1]+'"></span><small>'+esc(qCopy[card[2]])+'</small>'+
         '<span class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
         '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></span></button>');
       tile.dataset.spotModel=m.id;tile.setAttribute('aria-pressed',String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id));
@@ -2469,7 +2517,7 @@ function viewHome(v){
         preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();
       };cardGrid.appendChild(tile);
     });
-    spot.hidden=!cardGrid.children.length;
+    spot.hidden=!cardGrid.children.length;slideRail(cardGrid,qCopy[0],-1);
   }
   function showImage(m){
     var active=kind==='video'&&inputMode==='i2v'&&m;
@@ -3339,8 +3387,8 @@ function solBlock(info,cur,onPick){
 function viewPricingPublic(v){
   var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' · '+t('pr.first')+'</span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
-    '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans"></div>'+
-    '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime"></div>'+
+    '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
+    '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
   v.appendChild(root);$('#prLogin').onclick=function(){openLogin();};
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
@@ -3351,10 +3399,11 @@ function viewPricingPublic(v){
     if(LANG==='ko')$('.onetime',root).after(dfyBlock());
     function draw(){var box=$('.plans',root);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
-        box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});}
+        box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);}
     $('.swbox',root).appendChild(billSwitch(info,draw));draw();
     (info.packages||[]).forEach(function(p){if(!p.price[cur])return;
       $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
+    slideRail($('.onetime',root),t('pr.packs'),0);
   }).catch(function(){$('.note',root).textContent=t('cr.loadFail');});
 }
 function viewCredits(v){
@@ -3367,7 +3416,7 @@ function viewCredits(v){
     '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
     '<section class="panel refbox"></section>'+
     '<div class="subsec"></div>'+
-    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup"></div>'+
+    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
     '<h2 class="hist-h" style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
   v.appendChild(root);
@@ -3401,11 +3450,12 @@ function viewCredits(v){
       b.onclick=function(){method=m;sel=null;$('.payzone',root).innerHTML='';paintMethods(ms);paintPacks();};box.appendChild(b);});
   }
   function paintPacks(){
-    var box=$('.topup',root);box.innerHTML='';if(!payInfo||!method)return;   // 구독 카드(.subsec .packs)를 덮어쓰지 않게 충전 칸만
+    var box=$('.topup',root);box.innerHTML='';if(!payInfo||!method){slideRail(box,t('cr.topup'),-1);return;}   // 구독 카드(.subsec .packs)를 덮어쓰지 않게 충전 칸만
     var cur=currencyOf(method);
     payInfo.packages.forEach(function(p){var price=p.price[cur];if(!price)return;
       var b=h('<button type="button" class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span>'+eqLine(p.credits)+perLine(price,p.credits,cur)+'</button>');
-      b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;paintPacks();mountPay(p,cur);};box.appendChild(b);});
+      b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;$('.pack',box).forEach(function(el){el.setAttribute('aria-pressed',String(el===b));});mountPay(p,cur);};box.appendChild(b);});
+    slideRail(box,t('cr.topup'),Array.from(box.children).findIndex(function(x){return x.getAttribute('aria-pressed')==='true';}));
   }
   function mountPay(p,cur){
     var zone=$('.payzone',root);zone.innerHTML='';note.textContent='';
@@ -3446,7 +3496,7 @@ function viewCredits(v){
   function paintSubs(info){
     if(!info.methods||!(info.methods.paypal||info.methods.stripe)||!info.plans||!info.plans.length)return;
     var viaPayPal=!!info.methods.paypal,cur=viaPayPal?'USD':(LANG==='ja'?'JPY':'USD');
-    var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="swbox"></div><div class="packs"></div><div class="note subnote" role="status"></div></div>');
+    var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="swbox"></div><div class="packs r-slide"></div><div class="note subnote" role="status"></div></div>');
     function draw(){var box=$('.packs',sec);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
         var c=h(planCard(p,info,cur,'<button class="btn primary" type="button">'+t('sub.go')+'</button>'));c.dataset.plan=p.id;
@@ -3455,6 +3505,7 @@ function viewCredits(v){
           b.disabled=true;subnote.textContent=t('pay.redirect');
           fn('studio-pay',{action:'stripe-checkout',planId:p.id,currency:cur,lang:LANG}).then(function(d){location.href=d.url;}).catch(function(e){b.disabled=false;subnote.textContent=errText(e.code);});};
         box.appendChild(c);});
+      slideRail(box,t('sub.title'),0);
     }
     $('.swbox',sec).appendChild(billSwitch(info,draw));draw();
     function pickPlan(id,go){if(billing()!=='month'){ls(BILL,'month');var mb=$('.billsw [data-b="month"]',sec);if(mb)mb.click();else draw();}
