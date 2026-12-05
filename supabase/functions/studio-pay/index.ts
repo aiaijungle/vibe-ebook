@@ -54,6 +54,9 @@ const env = (k: string) => Deno.env.get(k) ?? "";
 const paypalBase = () => env("PAYPAL_ENV") === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 const has = { paypal: () => !!(env("PAYPAL_CLIENT_ID") && env("PAYPAL_SECRET")), toss: () => !!(env("TOSS_CLIENT_KEY") && env("TOSS_SECRET_KEY")), stripe: () => !!env("STRIPE_SECRET_KEY") };
 
+// Card Fields are limited to this explicitly provisioned sandbox candidate.
+const paypalCardFieldsEnabled = () => has.paypal() && env("PAYPAL_ENV") === "sandbox" && env("PAYPAL_CARD_FIELDS_SANDBOX") === "true";
+
 function json(origin: string, data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -375,6 +378,7 @@ Deno.serve(async (req: Request) => {
       packages: PACKAGES, plans: PLANS,
       methods: { paypal: has.paypal(), toss: has.toss(), stripe: has.stripe() },
       paypalClientId: has.paypal() ? env("PAYPAL_CLIENT_ID") : null,
+      paypalCardFields: paypalCardFieldsEnabled(),
       tossClientKey: has.toss() ? env("TOSS_CLIENT_KEY") : null,
     });
   }
@@ -389,14 +393,18 @@ Deno.serve(async (req: Request) => {
 
   try {
     // ── PayPal (USD)
-    if (action === "paypal-create" || action === "paypal-capture") {
+    if (action === "paypal-create" || action === "paypal-card-create" || action === "paypal-capture") {
       if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);
-      if (action === "paypal-create") {
+      if (action !== "paypal-capture") {
+        const card = action === "paypal-card-create";
+        if (card && !paypalCardFieldsEnabled()) return json(origin, { error: "card_not_available" }, 503);
         if (!pkg) return json(origin, { error: "invalid_package" }, 400);
         const token = await paypalToken();
         const res = await fetch(paypalBase() + "/v2/checkout/orders", {
           method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-          body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ amount: { currency_code: "USD", value: pkg.price.USD }, description: "Rhema credits: " + pkg.credits, custom_id: user.id }] }),
+          body: JSON.stringify({ intent: "CAPTURE", purchase_units: [{ amount: { currency_code: "USD", value: pkg.price.USD }, description: "Rhema credits: " + pkg.credits, custom_id: user.id }],
+            ...(card ? { payment_source: { card: { attributes: { verification: { method: "SCA_WHEN_REQUIRED" } },
+              experience_context: { shipping_preference: "NO_SHIPPING", return_url: STUDIO_URL[origin] + "#/credits", cancel_url: STUDIO_URL[origin] + "#/credits" } } } } : {}) }),
           signal: AbortSignal.timeout(15000),
         });
         const order = await res.json();
