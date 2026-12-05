@@ -599,7 +599,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 /* Desktop showcase: one portrait lead with four varied examples. */
 .hook .hook-extra{display:none}
 @media(min-width:1101px){
- .hook .hook-rail{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:auto;align-items:stretch}
+ .hook .hook-rail{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:auto;width:min(100%,calc((100svh - 360px)*1.125 + 48px));align-self:center;align-items:stretch}
  .hook .hook-card{display:flex;flex-direction:column;min-height:0}
  .hook .hook-lead{grid-row:1 / span 2}
  .hook .hook-card video{flex:none;min-height:0;height:auto;aspect-ratio:9/16;object-fit:contain}
@@ -608,7 +608,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
  .hook .hook-extra video[src*="hf_holo"]{object-position:50% 55%}
  .hook .hook-extra video[src*="hf_perfume"],.hook .hook-extra video[src*="arch-waterfall"]{object-position:center}
  .hook .hook-extra video[src*="hf_dragon"]{object-position:50% 55%}
- .hook .hook-card figcaption{flex:none;min-height:40px;display:flex;align-items:center}
+ .hook .hook-card figcaption{flex:none;min-height:40px;height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  .hook .hook-extra .media-expand{min-height:36px;padding:6px 10px}
 }
 @media(max-width:1100px){
