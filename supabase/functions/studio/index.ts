@@ -1209,6 +1209,17 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    if (b.action === "profile-recover-legacy") {
+      // Pilot opt-in for one confirmed Rhemas account. No client-selected user ID.
+      const selectedId = env("STUDIO_LEGACY_REPAIR_USER_ID").trim();
+      if (!user.emailConfirmed || !UUID_RE.test(selectedId) || user.id !== selectedId) {
+        return json(origin, { error: "profile_unavailable" }, 403);
+      }
+      const available = await rpc("studio_recover_legacy_profile", { p_user: user.id });
+      return available === true
+        ? json(origin, { available: true })
+        : json(origin, { error: "profile_unavailable" }, 409);
+    }
     if (typeof b.action === "string" && b.action.startsWith("admin-")) {
       if (b.action === "admin-check") return json(origin, { admin: await isAdmin(user) });
       const [st, body] = await handleAdmin(user, b);

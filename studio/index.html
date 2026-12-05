@@ -1709,7 +1709,18 @@ $('#shareModal').addEventListener('click',function(e){if(e.target.id==='shareMod
 
 function loadCredits(){
   if(!session)return Promise.resolve();
-  return rest('studio_profiles?select=credits').then(function(r){setCredits(r&&r[0]?r[0].credits:0);}).catch(function(){}).then(loadSubStatus);
+  var userId=session.user&&session.user.id;
+  function stillOnUser(){return !!session&&!!userId&&session.user&&session.user.id===userId;}
+  function read(){return rest('studio_profiles?select=credits');}
+  return read().then(function(rows){
+    if(!stillOnUser()||!Array.isArray(rows))return;
+    if(rows[0]){setCredits(rows[0].credits);return;}
+    setCredits(0);
+    return fn('studio',{action:'profile-recover-legacy'}).then(function(r){
+      if(!stillOnUser()||!r||r.available!==true)return;
+      return read().then(function(reread){if(stillOnUser()&&reread&&reread[0])setCredits(reread[0].credits);});
+    });
+  }).catch(function(){}).then(loadSubStatus);
 }
 function loadJobs(){
   if(!session){jobs=[];return Promise.resolve();}
