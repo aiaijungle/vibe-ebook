@@ -228,7 +228,7 @@ function costOf(m: Model, v: Record<string, unknown>): number {
 
 // ── 공통
 const env = (k: string) => Deno.env.get(k) ?? "";
-const CORS_HEADERS = "authorization, apikey, content-type, x-client-info, mcp-session-id, mcp-protocol-version";
+const CORS_HEADERS = "authorization, apikey, content-type, x-client-info, x-api-key, mcp-session-id, mcp-protocol-version";
 
 function json(origin: string, data: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
@@ -709,10 +709,16 @@ async function userFromKey(key: string): Promise<User | null> {
   db("/rest/v1/studio_api_keys?id=eq." + rows[0].id, { method: "PATCH", body: { last_used_at: new Date().toISOString() } }).catch(() => {});
   return { id: rows[0].user_id, email: "" };
 }
-// 헤더(Authorization: Bearer / X-API-Key) 또는 MCP 주소 끝의 키
-function keyFrom(req: Request, pathKey = ""): string {
-  const m = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(vs_\S+)$/i);   // 앱이 자기 토큰을 보내도 주소의 키를 쓴다
-  return m?.[1] ?? req.headers.get("x-api-key") ?? pathKey;
+// Credentials belong only in headers, never URLs.
+function keyFrom(req: Request): string {
+  const auth = req.headers.get("authorization");
+  const alternate = req.headers.get("x-api-key");
+  if (auth !== null) {
+    const m = auth.match(/^Bearer (vs_[0-9a-f]{40})$/i);
+    if (!m || !KEY_RE.test(m[1]) || (alternate !== null && alternate !== m[1])) return "";
+    return m[1];
+  }
+  return alternate !== null && KEY_RE.test(alternate) ? alternate : "";
 }
 
 // 작업이 끝날 때까지 최대 maxSec초 기다린다 (fal 상태를 직접 다시 확인)
@@ -819,8 +825,8 @@ const MCP_SAFE_ERRORS = new Set([...Object.keys(API_ERRORS), "insufficient_credi
 export function mcpErrorText(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
   const code = (m.match(/^[a-z_]+/) ?? [""])[0];
-  if (MCP_SAFE_ERRORS.has(code) && (m.length === code.length || m[code.length] === ":")) return m;
-  console.error("mcp tool error", m);
+  if (MCP_SAFE_ERRORS.has(code) && (m.length === code.length || m[code.length] === ":")) return code;
+  console.error("mcp tool error");
   return "unavailable";
 }
 const apiErr = (code: string, status: number, extra: Row = {}) => apiJson({ error: code, message: API_ERRORS[code] ?? code, ...extra }, status);
@@ -1051,12 +1057,14 @@ async function mcpCall(user: string, name: string, a: Row): Promise<[string, Row
   }
   throw new Error("unknown_tool");
 }
-async function handleMcp(req: Request, pathKey: string): Promise<Response> {
+async function handleMcp(req: Request): Promise<Response> {
   const origin = req.headers.get("origin");
   const o = origin && SITE_ORIGINS.has(origin) ? origin : "*";
   if (req.method === "OPTIONS") return json(o, { ok: true });
   if (req.method !== "POST") return json(o, { error: "method_not_allowed" }, 405, { Allow: "POST" });
-  const user = await userFromKey(keyFrom(req, pathKey));
+  const user = await userFromKey(keyFrom(req));
+  if (!user) return json(o, { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Authorization: Bearer <Rhemas API key> is required." } }, 401, { "WWW-Authenticate": "Bearer" });
+  if (!underLimit(user.id)) return json(o, { jsonrpc: "2.0", id: null, error: { code: -32029, message: "Rate limited" } }, 429);
   // deno-lint-ignore no-explicit-any
   let msg: any;
   try { msg = JSON.parse(await req.text()); } catch {
@@ -1076,7 +1084,6 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
   }
   if (typeof msg?.method === "string" && msg.method.startsWith("notifications/")) return new Response(null, { status: 202, headers: { "Access-Control-Allow-Origin": o } });
   if (msg?.method === "ping") return reply({});
-  if (!user) return fail(-32001, "Unauthorized: use the connection URL with your key, or send Authorization: Bearer <Rhema API key>", 401);
   if (msg?.method === "tools/list") return reply({ tools: MCP_TOOLS });
   if (msg?.method === "tools/call") {
     try {
@@ -1179,11 +1186,12 @@ Deno.serve(async (req: Request) => {
   try {
     if (url.searchParams.get("webhook") === "fal") return await handleFalWebhook(req, url);
     const sub = (url.pathname.match(/\/studio(\/.*)?$/)?.[1] ?? "").replace(/\/+$/, "");
-    const mk = sub.match(/^\/mcp(?:\/(vs_[0-9a-f]{40}))?$/);
-    if (url.searchParams.has("mcp") || mk) return await handleMcp(req, mk?.[1] ?? "");
+    if ((sub === "/mcp" && url.search !== "") || sub.startsWith("/mcp/") || url.searchParams.has("mcp"))
+      return json("null", { error: "mcp_url_retired", message: "Use /studio/mcp with an Authorization header." }, 410);
+    if (sub === "/mcp") return await handleMcp(req);
     if (sub.startsWith("/api/") || sub === "/openapi.json") return await handleApi(req, sub);
   } catch (e) {
-    console.error("studio hook/mcp error", e instanceof Error ? e.message : e);
+    console.error("studio hook/mcp dispatch failed");
     return json("*", { error: "unavailable" }, 503);
   }
 
