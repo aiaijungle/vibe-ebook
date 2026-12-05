@@ -6,10 +6,10 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rhema</title>
+<title>레마AI · Rhema AI</title>
 <meta name="description" content="AI content studio for marketers: images, video, voice and music in one place. Seedance, Kling, Veo and Flux models plus background removal and upscaling. English · 한국어 · 日本語.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Rhema">
+<meta property="og:site_name" content="Rhema AI">
 <meta property="og:url" content="https://aiaijungle.github.io/vibe-ebook/studio/">
 <meta property="og:title" content="레마 | 한 문장이면 만화·쇼츠·강의 영상">
 <meta property="og:description" content="AI가 기획부터 그림, 목소리, 영상까지. 한글 말풍선·자막이 깨지지 않아요. 가입하면 20크레딧 무료.">
@@ -560,7 +560,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 <body>
 <div class="app">
   <aside id="side">
-    <a class="brand" href="#/"><span class="dot" aria-hidden="true"></span>Rhema</a>
+    <a class="brand" href="#/"><span class="dot" aria-hidden="true"></span><span id="brandName">Rhema AI</span></a>
     <nav class="nav" aria-label="Studio">
       <a href="#/"><span class="ico">✦</span><span data-i18n="nav.home"></span></a>
       <a href="#/make"><span class="ico">✚</span><span data-i18n="nav.make"></span></a>
@@ -719,7 +719,7 @@ ko:{
   'canvas.hint':'아래에서 결과를 눌러 올려놓고,<br>카드의 버튼으로 이어서 작업하세요.<br>(배치는 이 브라우저에 저장됩니다)','canvas.none':'완성된 결과가 아직 없습니다.','canvas.out':'로그인하면 결과를 올릴 수 있습니다.',
   'cr.out':'<b>로그인하면 크레딧을 충전하고 내역을 볼 수 있습니다.</b><br>첫 가입 시 20 크레딧을 드립니다.','cr.balance':'보유 크레딧','cr.rates':'이미지 1~6 · 영상 초당 8~91 · 음성 1,000자당 14 · 도구 1~6 크레딧. 실패한 작업은 자동 환불됩니다.','unit.kchar':'/1천자',
   'cr.topup':'충전','cr.history':'사용 내역','cr.date':'일시','cr.what':'내용','cr.delta':'변동','cr.bal':'잔액','cr.none':'내역이 없습니다.','cr.per':'크레딧당 {c}¢',
-  'sh.title':'공유하기','sh.titleJob':'만든 작품 공유','sh.sub':'친구에게 레마를 알려 주세요.','sh.subJob':'영상·이미지 파일을 그대로 올리거나 링크를 보낼 수 있어요.','sh.native':'카카오톡·인스타그램 등 앱으로 공유','sh.file':'파일로 공유 (인스타·틱톡 업로드)','sh.copy':'복사','sh.copied':'복사했습니다. 원하는 곳에 붙여넣으세요.','sh.copyFail':'자동 복사가 안 됩니다. 링크를 길게 눌러 복사하세요.','sh.close':'닫기','sh.text':'AI로 쇼츠·광고 컷을 한 문장으로 만드는 곳','sh.textJob':'AI로 만들었어요 — 레마','sh.ref':'내 초대 링크로 가입한 친구는 <b>{bonus} 크레딧</b>을 받고, 친구가 첫 결제를 하면 나는 그 결제 크레딧의 <b>{pct}%</b>를 받아요 (한 달 {cap}명까지).','sh.refOut':'로그인하면 내 초대 링크가 만들어지고, 친구가 첫 결제할 때 크레딧을 받아요.','sh.fileFail':'파일 공유를 지원하지 않는 기기예요. 링크로 공유해 주세요.','top.share':'공유','job.share':'공유','ref.title':'친구 초대','ref.joined':'가입 {n}명','ref.paid':'첫 결제 {n}명','ref.earned':'받은 크레딧 {n}','ref.open':'초대 링크 공유','ref.claimed':'초대 링크로 가입해 {n} 크레딧을 받았어요.','cr.r.ref_signup':'초대 가입 보너스','cr.r.ref_reward':'친구 초대 보상','cr.r.signup_bonus':'가입 보너스','cr.r.spend':'생성','cr.r.refund':'환불','cr.r.purchase':'충전','cr.r.first_bonus':'첫 결제 보너스','pr.first':'첫 결제는 크레딧 20% 추가','cr.r.admin':'조정',
+  'sh.title':'공유하기','sh.titleJob':'만든 작품 공유','sh.sub':'친구에게 레마를 알려 주세요.','sh.subJob':'영상·이미지 파일을 그대로 올리거나 링크를 보낼 수 있어요.','sh.native':'카카오톡·인스타그램 등 앱으로 공유','sh.file':'파일로 공유 (인스타·틱톡 업로드)','sh.copy':'복사','sh.copied':'복사했습니다. 원하는 곳에 붙여넣으세요.','sh.copyFail':'자동 복사가 안 됩니다. 링크를 길게 눌러 복사하세요.','sh.close':'닫기','sh.text':'AI로 쇼츠·광고 컷을 한 문장으로 만드는 곳','sh.textJob':'AI로 만들었어요 — 레마AI','sh.ref':'내 초대 링크로 가입한 친구는 <b>{bonus} 크레딧</b>을 받고, 친구가 첫 결제를 하면 나는 그 결제 크레딧의 <b>{pct}%</b>를 받아요 (한 달 {cap}명까지).','sh.refOut':'로그인하면 내 초대 링크가 만들어지고, 친구가 첫 결제할 때 크레딧을 받아요.','sh.fileFail':'파일 공유를 지원하지 않는 기기예요. 링크로 공유해 주세요.','top.share':'공유','job.share':'공유','ref.title':'친구 초대','ref.joined':'가입 {n}명','ref.paid':'첫 결제 {n}명','ref.earned':'받은 크레딧 {n}','ref.open':'초대 링크 공유','ref.claimed':'초대 링크로 가입해 {n} 크레딧을 받았어요.','cr.r.ref_signup':'초대 가입 보너스','cr.r.ref_reward':'친구 초대 보상','cr.r.signup_bonus':'가입 보너스','cr.r.spend':'생성','cr.r.refund':'환불','cr.r.purchase':'충전','cr.r.first_bonus':'첫 결제 보너스','pr.first':'첫 결제는 크레딧 20% 추가','cr.r.admin':'조정',
   'cr.loadFail':'결제 정보를 불러오지 못했습니다.','cr.checking':'결제 확인 중…','cr.done':'{n} 크레딧이 충전됐습니다.','cr.doneAny':'충전됐습니다.','cr.payErr':'결제 중 오류가 났습니다. 결제되지 않았다면 다시 시도해 주세요.','cr.ppFail':'PayPal을 불러오지 못했습니다.',
   'pack.starter':'스타터','pack.creator':'크리에이터','pack.studio':'스튜디오','badge.인기':'인기','badge.최저 단가':'최저 단가'
 },
@@ -759,7 +759,7 @@ en:{
   'canvas.hint':'Click a result below to place it,<br>then use the card buttons to keep going.<br>(Layout is saved in this browser)','canvas.none':'No finished results yet.','canvas.out':'Sign in to place your results.',
   'cr.out':'<b>Sign in to buy credits and see your history.</b><br>New accounts get 20 free credits.','cr.balance':'Credit balance','cr.rates':'Images 1–6 · video 8–91 per second · voice 14 per 1,000 characters · tools 1–6 credits. Failed jobs are refunded automatically.','unit.kchar':'/1k chars',
   'cr.topup':'Top up','cr.history':'History','cr.date':'Date','cr.what':'Type','cr.delta':'Change','cr.bal':'Balance','cr.none':'No history yet.','cr.per':'{c}¢ per credit',
-  'sh.title':'Share','sh.titleJob':'Share your creation','sh.sub':'Tell a friend about Rhema.','sh.subJob':'Post the file itself or send a link.','sh.native':'Share with an app (Instagram, WhatsApp…)','sh.file':'Share the file (Instagram, TikTok)','sh.copy':'Copy','sh.copied':'Copied. Paste it anywhere.','sh.copyFail':'Automatic copy is unavailable. Press and hold the link to copy it.','sh.close':'Close','sh.text':'Make shorts and ad shots with AI from one sentence','sh.textJob':'Made with AI — Rhema','sh.ref':'Friends who join with your invite link get <b>{bonus} credits</b>. When they make their first purchase, you get <b>{pct}%</b> of those credits (up to {cap} friends a month).','sh.refOut':'Sign in to get your invite link and earn credits when friends make their first purchase.','sh.fileFail':'This device cannot share files. Please share the link instead.','top.share':'Share','job.share':'Share','ref.title':'Invite friends','ref.joined':'{n} joined','ref.paid':'{n} purchased','ref.earned':'{n} credits earned','ref.open':'Share invite link','ref.claimed':'You joined with an invite link and got {n} credits.','cr.r.ref_signup':'Invite sign-up bonus','cr.r.ref_reward':'Invite reward','cr.r.signup_bonus':'Sign-up bonus','cr.r.spend':'Generation','cr.r.refund':'Refund','cr.r.purchase':'Top-up','cr.r.first_bonus':'First-purchase bonus','pr.first':'First purchase: +20% credits','cr.r.admin':'Adjustment',
+  'sh.title':'Share','sh.titleJob':'Share your creation','sh.sub':'Tell a friend about Rhema.','sh.subJob':'Post the file itself or send a link.','sh.native':'Share with an app (Instagram, WhatsApp…)','sh.file':'Share the file (Instagram, TikTok)','sh.copy':'Copy','sh.copied':'Copied. Paste it anywhere.','sh.copyFail':'Automatic copy is unavailable. Press and hold the link to copy it.','sh.close':'Close','sh.text':'Make shorts and ad shots with AI from one sentence','sh.textJob':'Made with AI — Rhema AI','sh.ref':'Friends who join with your invite link get <b>{bonus} credits</b>. When they make their first purchase, you get <b>{pct}%</b> of those credits (up to {cap} friends a month).','sh.refOut':'Sign in to get your invite link and earn credits when friends make their first purchase.','sh.fileFail':'This device cannot share files. Please share the link instead.','top.share':'Share','job.share':'Share','ref.title':'Invite friends','ref.joined':'{n} joined','ref.paid':'{n} purchased','ref.earned':'{n} credits earned','ref.open':'Share invite link','ref.claimed':'You joined with an invite link and got {n} credits.','cr.r.ref_signup':'Invite sign-up bonus','cr.r.ref_reward':'Invite reward','cr.r.signup_bonus':'Sign-up bonus','cr.r.spend':'Generation','cr.r.refund':'Refund','cr.r.purchase':'Top-up','cr.r.first_bonus':'First-purchase bonus','pr.first':'First purchase: +20% credits','cr.r.admin':'Adjustment',
   'cr.loadFail':'Could not load payment options.','cr.checking':'Confirming payment…','cr.done':'{n} credits added.','cr.doneAny':'Credits added.','cr.payErr':'Something went wrong with the payment. If you were not charged, please try again.','cr.ppFail':'Could not load PayPal.',
   'pack.starter':'Starter','pack.creator':'Creator','pack.studio':'Studio','badge.인기':'Popular','badge.최저 단가':'Best value'
 },
@@ -799,7 +799,7 @@ ja:{
   'canvas.hint':'下の結果をクリックして配置し、<br>カードのボタンで続けて作業できます。<br>（配置はこのブラウザに保存されます）','canvas.none':'完成した結果はまだありません。','canvas.out':'ログインすると結果を配置できます。',
   'cr.out':'<b>ログインするとクレジットのチャージと履歴の確認ができます。</b><br>新規登録で20クレジット。','cr.balance':'保有クレジット','cr.rates':'画像 1〜6 · 動画 1秒あたり 8〜91 · 音声 1,000文字あたり 14 · ツール 1〜6 クレジット。失敗したジョブは自動で返却されます。','unit.kchar':'/千文字',
   'cr.topup':'チャージ','cr.history':'利用履歴','cr.date':'日時','cr.what':'内容','cr.delta':'増減','cr.bal':'残高','cr.none':'履歴はありません。','cr.per':'1クレジットあたり {c}¢',
-  'sh.title':'シェア','sh.titleJob':'作品をシェア','sh.sub':'友だちにレマを紹介しましょう。','sh.subJob':'ファイルをそのまま投稿するか、リンクを送れます。','sh.native':'LINE・Instagramなどアプリでシェア','sh.file':'ファイルでシェア（Instagram・TikTok）','sh.copy':'コピー','sh.copied':'コピーしました。好きな場所に貼り付けてください。','sh.copyFail':'自動コピーできません。リンクを長押ししてコピーしてください。','sh.close':'閉じる','sh.text':'一文でショート動画や広告カットを作れるAIスタジオ','sh.textJob':'AIで作りました — レマ','sh.ref':'招待リンクから登録した友だちは<b>{bonus}クレジット</b>。友だちが初回購入すると、そのクレジットの<b>{pct}%</b>があなたに（月{cap}人まで）。','sh.refOut':'ログインすると招待リンクができ、友だちの初回購入時にクレジットがもらえます。','sh.fileFail':'この端末はファイル共有に対応していません。リンクでシェアしてください。','top.share':'シェア','job.share':'シェア','ref.title':'友だち招待','ref.joined':'登録 {n}人','ref.paid':'初回購入 {n}人','ref.earned':'獲得 {n}クレジット','ref.open':'招待リンクをシェア','ref.claimed':'招待リンクで登録し、{n}クレジットを受け取りました。','cr.r.ref_signup':'招待登録ボーナス','cr.r.ref_reward':'友だち招待特典','cr.r.signup_bonus':'登録ボーナス','cr.r.spend':'生成','cr.r.refund':'返却','cr.r.purchase':'チャージ','cr.r.first_bonus':'初回ボーナス','pr.first':'初回購入はクレジット20%増量','cr.r.admin':'調整',
+  'sh.title':'シェア','sh.titleJob':'作品をシェア','sh.sub':'友だちにレマを紹介しましょう。','sh.subJob':'ファイルをそのまま投稿するか、リンクを送れます。','sh.native':'LINE・Instagramなどアプリでシェア','sh.file':'ファイルでシェア（Instagram・TikTok）','sh.copy':'コピー','sh.copied':'コピーしました。好きな場所に貼り付けてください。','sh.copyFail':'自動コピーできません。リンクを長押ししてコピーしてください。','sh.close':'閉じる','sh.text':'一文でショート動画や広告カットを作れるAIスタジオ','sh.textJob':'AIで作りました — Rhema AI','sh.ref':'招待リンクから登録した友だちは<b>{bonus}クレジット</b>。友だちが初回購入すると、そのクレジットの<b>{pct}%</b>があなたに（月{cap}人まで）。','sh.refOut':'ログインすると招待リンクができ、友だちの初回購入時にクレジットがもらえます。','sh.fileFail':'この端末はファイル共有に対応していません。リンクでシェアしてください。','top.share':'シェア','job.share':'シェア','ref.title':'友だち招待','ref.joined':'登録 {n}人','ref.paid':'初回購入 {n}人','ref.earned':'獲得 {n}クレジット','ref.open':'招待リンクをシェア','ref.claimed':'招待リンクで登録し、{n}クレジットを受け取りました。','cr.r.ref_signup':'招待登録ボーナス','cr.r.ref_reward':'友だち招待特典','cr.r.signup_bonus':'登録ボーナス','cr.r.spend':'生成','cr.r.refund':'返却','cr.r.purchase':'チャージ','cr.r.first_bonus':'初回ボーナス','pr.first':'初回購入はクレジット20%増量','cr.r.admin':'調整',
   'cr.loadFail':'決済情報を読み込めませんでした。','cr.checking':'決済を確認中…','cr.done':'{n} クレジットをチャージしました。','cr.doneAny':'チャージしました。','cr.payErr':'決済中にエラーが発生しました。請求されていなければもう一度お試しください。','cr.ppFail':'PayPalを読み込めませんでした。',
   'pack.starter':'スターター','pack.creator':'クリエイター','pack.studio':'スタジオ','badge.인기':'人気','badge.최저 단가':'最安単価'
 }};
@@ -879,6 +879,8 @@ function pickLang(){
   return 'en';
 }
 var LANG=pickLang();
+var BRAND=LANG==='ko'?'레마AI':'Rhema AI';
+(function(){var b=document.getElementById('brandName');if(b)b.textContent=BRAND;})();
 function t(k,vars){var s=(I18N[LANG]&&I18N[LANG][k]);if(s==null)s=I18N.en[k];if(s==null)s=I18N.ko[k];if(s==null)s=k;
   if(vars)s=s.replace(/\{(\w+)\}/g,function(_,v){return vars[v]!=null?vars[v]:'';});return s;}
 // v3 문구: 비디오 탭·코드 로그인·가입 안내·새 모델
@@ -1482,9 +1484,9 @@ function openShare(opt){
     g.appendChild(h('<button type="button" data-s="copy">'+t('sh.copy')+'</button>'));
     g.onclick=function(ev){var b=ev.target.closest('[data-s]');if(!b)return;var k=b.dataset.s;
       if(k==='copy')return copyText(text+'\n'+cu('link'));
-      if(k==='native')return navigator.share({title:'Rhema',text:text,url:cu('native')}).catch(function(){});
+      if(k==='native')return navigator.share({title:BRAND,text:text,url:cu('native')}).catch(function(){});
       // 카카오톡: 휴대폰은 공유 창(카톡 선택), PC는 복사 후 대화창에 붙여넣기 안내
-      if(k==='kakao'){if(navigator.share)return navigator.share({title:'Rhema',text:text,url:cu('kakao')}).catch(function(){});
+      if(k==='kakao'){if(navigator.share)return navigator.share({title:BRAND,text:text,url:cu('kakao')}).catch(function(){});
         return copyText(text+'\n'+cu('kakao')).then(function(){toast(t('sh.kakaoPaste'));});}
       if(k==='save'){b.disabled=true;return saveFile(opt.fileUrl,opt.name).then(function(){b.disabled=false;});}
       // 인스타·틱톡·유튜브는 웹에서 영상을 바로 올리는 주소가 없다: 휴대폰은 파일 공유 창, PC는 저장 후 업로드 안내
@@ -1553,7 +1555,7 @@ function route(){
   if(!(r in ROUTES))r='';
   current=r;
   $('#title').textContent=t(ROUTES[r]);
-  document.title=t(ROUTES[r])+' · Rhema';
+  document.title=t(ROUTES[r])+' · '+BRAND;
   $$('.nav a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#/'+r?'page':'false');});
   navAdv(String(ls('vstudio.navAdv'))==='1'||!!$('#navAdv [aria-current="page"]'),false);
   $('#side').classList.remove('open');
@@ -2617,7 +2619,7 @@ function comicExport(p,urls){
       ims.forEach(function(im,i){var x=pad+(i%cols)*(P+gap),y=head+Math.floor(i/cols)*(P+gap);drawCover(g,im,x,y,P,P);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(x,y,P,P);bubble(g,p.scenes[i].l,x+20,y+20,400,26);});
     }
     if(title){g.fillStyle='#111';g.font='800 40px '+font;g.textBaseline='middle';g.fillText(title,pad,head/2+4);}
-    if(lg)drawLogo(g,c.width,c.height,lg);else{g.fillStyle='#999';g.font='500 16px '+font;g.textBaseline='bottom';g.fillText('Rhema',c.width-pad-100,c.height-6);}
+    if(lg)drawLogo(g,c.width,c.height,lg);else{g.fillStyle='#999';g.font='500 16px '+font;g.textBaseline='bottom';g.fillText('Rhema AI',c.width-pad-130,c.height-6);}
     return canvasBlob(c).then(function(b){files.push({blob:b,name:'comic.png'});return files;});
   });
 }
