@@ -555,6 +555,79 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .cx-reply textarea{width:100%}
 .cx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .nav a.has-new .ico{position:relative}.nav a.has-new .ico::after{content:'';position:absolute;top:-2px;right:0;width:7px;height:7px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 2px var(--bg)}
+
+/* Responsive media: one large mobile slide, two tablet / three desktop cards. */
+.view{margin-inline:auto}
+.hook{margin:0 0 20px;align-items:stretch;gap:12px}
+.hook-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.hook-rail:has(>.hook-card:only-child){grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}.hook-card{min-width:0;margin:0;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#000}
+.hook .hook-card video,.hook .hook-card img{width:100%;height:auto;max-width:none;aspect-ratio:9/16;object-fit:contain;border-radius:0;box-shadow:none;display:block}
+.hook-card figcaption{padding:10px 12px;color:var(--muted);font-size:13px;background:var(--panel)}
+.hook .hook-go{width:min(100%,480px);align-self:center;min-height:48px}
+.media-expand{position:absolute;right:10px;top:10px;z-index:2;min-height:44px;padding:8px 12px;border:1px solid #ffffff59;border-radius:10px;background:#000b;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.g-cta{padding:10px 14px;gap:8px 12px;margin-bottom:12px}
+.g-cta b{font-size:14px}.g-cta span,.g-cta .ways{display:none}.g-cta .go{padding:8px 14px;min-height:44px;font-size:13px}
+.gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gal-it.gal-hero{grid-column:auto}
+.gal-it img,.gal-it video,.gal-it.gal-hero video{aspect-ratio:9/12;max-height:none;object-fit:contain;background:#000}
+.sv video,.si img{object-fit:contain;background:#000}
+.grid>.job:only-child{grid-column:1/-1;width:min(100%,760px);justify-self:center}
+.job .screen:has(img),.job .screen:has(video){aspect-ratio:auto;min-height:180px}
+.job .screen img,.job .screen video{height:auto;max-height:70svh;object-fit:contain}
+.media-viewer{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:60px 12px 16px;border:0;background:#050609fa;color:var(--text);overflow:auto}
+.media-viewer::backdrop{background:#000e}
+.media-viewer img,.media-viewer video{display:block;width:100%;height:calc(100dvh - 90px);object-fit:contain}
+.media-viewer .viewer-close{position:fixed;right:16px;top:12px;min-height:44px;z-index:2}
+@media(min-width:641px) and (max-width:1100px){
+ .hook-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .view{padding:12px}.top{gap:6px}.top .btn{padding:8px 10px}
+ .hook-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:0;padding-bottom:8px;overscroll-behavior-x:contain}
+ .hook-card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+ .hook .hook-card video,.hook .hook-card img{width:100%;height:auto;aspect-ratio:9/16}
+ .hook-card figcaption{font-size:12px}.hook .hook-go{width:100%;font-size:15px}
+ .gal-grid,.sv-row,.si-row,.rv-grid,.grid{grid-template-columns:minmax(0,1fr)}
+ .gal-it img,.gal-it video,.gal-it.gal-hero video{aspect-ratio:auto;width:100%;height:auto;max-height:78svh;object-fit:contain}
+ .sv,.si{aspect-ratio:auto}.sv video,.sv img,.si img{width:100%;height:auto;max-height:78svh}
+ .gal-it .btn,.acts button{min-height:44px}.gal-acts{gap:8px}
+ .g-cta{flex-wrap:nowrap;padding:8px 10px}.g-cta b{font-size:12px}.g-cta .go{font-size:12px;padding:8px 10px;flex-shrink:0}
+}
+
+
+/* Desktop showcase: one portrait lead with four varied examples. */
+.hook .hook-extra{display:none}
+@media(min-width:1101px){
+ .hook .hook-rail{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:auto;width:min(100%,calc((100svh - 360px)*1.125 + 48px));align-self:center;align-items:stretch}
+ .hook .hook-card{display:flex;flex-direction:column;min-height:0}
+ .hook .hook-lead{grid-row:1 / span 2}
+ .hook .hook-card video{flex:none;min-height:0;height:auto;aspect-ratio:9/16;object-fit:contain}
+ .hook .hook-extra video{object-position:50% 10%}
+ .hook .hook-extra video[src*="hf_knit"]{object-position:50% 28%}
+ .hook .hook-extra video[src*="hf_holo"]{object-position:50% 55%}
+ .hook .hook-extra video[src*="hf_perfume"],.hook .hook-extra video[src*="arch-waterfall"]{object-position:center}
+ .hook .hook-extra video[src*="hf_dragon"]{object-position:50% 55%}
+ .hook .hook-card figcaption{flex:none;min-height:40px;height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .hook .hook-extra .media-expand{min-height:36px;padding:6px 10px}
+}
+@media(max-width:1100px){
+ .hook .hook-rail{grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}
+}
+
+
+.hook-lead-stack{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;min-width:0;min-height:0}
+@media(min-width:1101px){.hook .hook-lead-stack video{object-position:50% 30%}.hook .hook-lead-stack .hook-card:first-child video{object-position:50% 10%}.hook .hook-extra video[src*="hf_duo"]{object-position:50% 20%}}
+@media(max-width:1100px){.hook-lead-stack{grid-template-rows:auto auto;flex:0 0 100%}.hook-lead-stack .hook-card{min-width:0}}
+
+
+/* Four selected previews, matching the requested two-by-two layout. */
+.hook .hook-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));width:min(100%,900px);height:auto;gap:12px;align-self:center;align-items:stretch;overflow:visible;padding:0}
+.hook .hook-card{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hook .hook-card video{flex:none;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain}
+.hook .hook-card figcaption{flex:none;height:40px;min-height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;padding:10px}
+.hook .media-expand{min-height:36px;padding:6px 10px;font-size:12px;top:8px;right:8px}
+
 </style>
 <link rel="alternate" type="text/plain" title="llms.txt" href="https://rhemastudio.ai/llms.txt">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://rhemastudio.ai/#org", "name": "Rhema", "alternateName": ["레마", "JANDA"], "url": "https://rhemastudio.ai/", "logo": "https://rhemastudio.ai/og.jpg"}, {"@type": "WebSite", "@id": "https://rhemastudio.ai/#site", "name": "Rhema", "alternateName": "레마", "url": "https://rhemastudio.ai/", "inLanguage": ["en", "ko", "ja"], "publisher": {"@id": "https://rhemastudio.ai/#org"}}, {"@type": "SoftwareApplication", "name": "Rhema AI Studio", "alternateName": "레마", "url": "https://rhemastudio.ai/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "description": "AI content studio: images, video, voice and music from one sentence. AI drama, comics, Shorts and lecture videos. Seedance, Kling, Veo, MiniMax, Seedream and Flux in one account. Works with Claude and ChatGPT via MCP, REST API and a Claude Code plugin.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "20 free credits on sign-up; pay-as-you-go credits and subscriptions"}, "publisher": {"@id": "https://rhemastudio.ai/#org"}}]}</script>
@@ -1198,10 +1271,26 @@ function verifyCode(email,code){
       return Promise.resolve(claimRef()).then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){route();checkAdmin();resumePending();helpBadge();});},
       function(){$('#loginNote').textContent=t('login.badCode');});
 }
+var loginSending=false;
+function loginSendError(status,d){
+  var code=d.code||d.error_code||'',messages={
+    ko:['로그인 메일 발송 한도를 초과했습니다. 1분 재시도로 해결되지 않을 수 있습니다. 이미 받은 메일이 있으면 최신 로그인 링크를 열어 주세요. 계속되면 고객지원에 문의해 주세요.','요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.','이 이메일로 메일을 보낼 수 없습니다. 고객지원에 문의해 주세요.'],
+    en:['The login email sending limit has been reached. Retrying in one minute may not resolve it. Use the latest login link already in your inbox, or contact support.','Too many requests. Please try again later.','Email delivery is unavailable for this address. Please contact support.'],
+    ja:['ログインメールの送信上限に達しました。1分後でも解消しない場合があります。受信済みの最新リンクを使うか、サポートにお問い合わせください。','リクエストが多すぎます。しばらくしてから再試行してください。','このアドレスには送信できません。サポートにお問い合わせください。'],
+    zh:['登录邮件发送已达上限。一分钟后重试也可能无法解决。请使用邮箱中最新的登录链接，或联系客服。','请求过多，请稍后重试。','无法向此地址发送邮件，请联系客服。'],
+    es:['Se alcanzó el límite de correos de acceso. Reintentar en un minuto puede no resolverlo. Usa el último enlace recibido o contacta con soporte.','Demasiadas solicitudes. Inténtalo más tarde.','No se puede enviar a esta dirección. Contacta con soporte.']};
+  var m=messages[LANG]||messages.en;
+  if(code==='over_email_send_rate_limit')return m[0];
+  if(code==='email_address_not_authorized')return m[2];
+  if(/captcha/i.test(code))return t('login.captcha');
+  return status===429?m[1]:t('login.fail');
+}
 $('#loginForm').onsubmit=function(e){
-  e.preventDefault();var email=$('#loginEmail').value.trim();if(!email)return;
+  e.preventDefault();if(loginSending)return;var email=$('#loginEmail').value.trim();if(!email)return;
   var code=$('#loginCode').value.replace(/\D/g,'');
-  if(codeFor===email&&code.length>=6){verifyCode(email,code);return;}
+  var submit=$('#loginForm [type=submit]');loginSending=true;submit.disabled=true;
+  function release(){loginSending=false;submit.disabled=false;}
+  if(codeFor===email&&code.length>=6){verifyCode(email,code).finally(release);return;}
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
@@ -1211,10 +1300,13 @@ $('#loginForm').onsubmit=function(e){
     return fetch(SB_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(redirect),{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
   })
     .then(function(r){captchaUsed();
-      if(!r.ok&&r.status===400)return r.json().catch(function(){return {};}).then(function(d){$('#loginNote').textContent=t(/captcha/i.test(JSON.stringify(d))?'login.captcha':'login.fail');});
-      $('#loginNote').textContent=r.ok?t('login.sent',{email:email}):t(r.status===429?'login.wait':'login.fail');
-      if(r.ok){codeFor=email;$('#codeBox').hidden=false;$('#loginForm [type=submit]').textContent=t('login.verify');$('#loginCode').focus();}})
-    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');});
+      return r.json().catch(function(){return {};}).then(function(d){
+        if(!r.ok){$('#loginNote').textContent=loginSendError(r.status,d);return;}
+        $('#loginNote').textContent=t('login.sent',{email:email});
+        codeFor=email;$('#codeBox').hidden=false;submit.textContent=t('login.verify');$('#loginCode').focus();
+      });})
+    .catch(function(e){$('#loginNote').textContent=t(e&&e.captcha?'login.captcha':'login.net');})
+    .finally(release);
 };
 $('#logoutBtn').onclick=function(){
   var tk=session&&session.access_token;
@@ -2194,10 +2286,22 @@ function viewEvent(v){
   $('[data-a="share"]',root).onclick=function(){openShare({url:studioBase()+'?lang='+LANG+'#/event',text:t('ev.shareText')});};
   v.appendChild(root);
 }
+// Diverse fictional AI presenters in the desktop showcase.
+Object.assign(I18N.ko,{'home.cast.male':'남성 모델 · 패션 소개','home.cast.female':'여성 크리에이터 · 라이프스타일','home.cast.creator':'남성 크리에이터 · 테크 연출'});
+Object.assign(I18N.en,{'home.cast.male':'Male model · fashion','home.cast.female':'Female creator · lifestyle','home.cast.creator':'Male creator · tech effects'});
+Object.assign(I18N.ja,{'home.cast.male':'男性モデル · ファッション','home.cast.female':'女性クリエイター · ライフスタイル','home.cast.creator':'男性クリエイター · テック演出'});
+Object.assign(I18N.zh,{'home.cast.male':'男模特 · 时尚','home.cast.female':'女性创作者 · 生活方式','home.cast.creator':'男性创作者 · 科技特效'});
+Object.assign(I18N.es,{'home.cast.male':'Modelo masculino · moda','home.cast.female':'Creadora · estilo de vida','home.cast.creator':'Creador · efectos tecnológicos'});
+Object.assign(I18N.ko,{'home.cast.dragon':'용 · 판타지 시네마'});
+Object.assign(I18N.en,{'home.cast.dragon':'Dragon · fantasy cinema'});
+Object.assign(I18N.ja,{'home.cast.dragon':'ドラゴン · ファンタジー'});
+Object.assign(I18N.zh,{'home.cast.dragon':'巨龙 · 奇幻电影'});
+Object.assign(I18N.es,{'home.cast.dragon':'Dragón · cine fantástico'});
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
-  var root=h('<div>'+'<section class="hook"><video muted loop playsinline autoplay preload="auto" poster="showcase/hook-'+LANG+'.jpg?v=3" src="showcase/hook-'+LANG+'.mp4?v=3" aria-label="'+esc(t('hook.alt'))+'"></video>'+
+  var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
+    [['hf_suv','sv.car'],['hf_duo','home.cast.male'],['hf_navy','sv.portrait'],['hf_perfume','gal.a1']].map(function(x){return '<figure class="hook-card">'+vid(x[0])+'<figcaption title="'+esc(t(x[1]))+'">'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
@@ -2208,6 +2312,7 @@ function viewHome(v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
+  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook',root));
   var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
@@ -3483,6 +3588,30 @@ function viewAdmin(v){
 }
 
 // ── 시작 ──────────────────────────────────────────────
+
+function mediaLabel(close){var labels={ko:['크게 보기','닫기'],en:['Expand','Close'],ja:['拡大','閉じる'],zh:['放大','关闭'],es:['Ampliar','Cerrar']};return (labels[LANG]||labels.en)[close?1:0];}
+function addMediaExpand(scope){
+  scope.querySelectorAll('.hook-card,.gal-it,.sv,.si,.job .screen').forEach(function(box){
+    if(!box.querySelector('img,video')||box.querySelector('.media-expand'))return;
+    var b=document.createElement('button');b.type='button';b.className='media-expand';b.textContent=mediaLabel(false);box.appendChild(b);
+  });
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.media-expand');if(!b)return;
+  var media=b.parentElement.querySelector('img,video');if(!media)return;
+  var raw=media.currentSrc||media.getAttribute('src')||media.dataset.src;if(!raw)return;var source;try{source=safeUrl(new URL(raw,location.href).href);}catch(er){return;}if(!source)return;
+  var dlg=document.createElement('dialog');dlg.className='media-viewer';dlg.setAttribute('aria-label',mediaLabel(false));
+  var close=document.createElement('button');close.type='button';close.className='btn viewer-close';close.textContent=mediaLabel(true);
+  var copy=document.createElement(media.tagName.toLowerCase());copy.src=source;
+  if(media.tagName==='VIDEO'){copy.controls=true;copy.playsInline=true;copy.loop=true;copy.muted=media.muted;media.pause();}
+  else copy.alt=media.alt||'';
+  close.onclick=function(){dlg.close();};dlg.append(close,copy);document.body.appendChild(dlg);
+  dlg.addEventListener('close',function(){if(copy.pause)copy.pause();dlg.remove();if(b.isConnected)b.focus();});
+  dlg.showModal();close.focus();if(copy.play)copy.play().catch(function(){});
+});
+var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
+mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+
 applyStatic();renderAuth();
 consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
