@@ -720,6 +720,9 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .gal .gal-it.is-product-sample{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}
 .or-player.or-product{aspect-ratio:auto}
 </style>
+<style id="rhemas-wait-lesson">
+.r-wait-elapsed{white-space:nowrap;font-variant-numeric:tabular-nums}.r-wait-guide{margin:6px 8px;padding:7px 10px;border:1px solid #423b54;border-radius:9px;color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere;min-width:0;background:#181522}.r-wait-guide summary{cursor:pointer;min-height:36px;align-content:center;color:var(--text);font-weight:650}.r-wait-guide ol{margin:4px 0 8px;padding-inline-start:21px}.r-wait-guide li{padding-block:5px}.r-wait-guide li p{margin:3px 0 5px}.r-wait-guide a{color:#e2ccff}.r-wait-guide textarea{display:block;width:100%;min-height:6rem}.r-wait-status:empty{display:none}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -1846,6 +1849,41 @@ var refreshers=[];
 function refreshJobViews(){refreshers=refreshers.filter(function(f){return f();});}
 function modelName(id){return BY[id]?mLabel(BY[id]):id;}
 function jobPrompt(j){var i=j.input||{};return i.prompt||i.text||modelName(j.model);}
+var WAIT_COPY={
+ko:['경과','기다리는 동안 · 상품 광고 프롬프트 3개','복사','복사했습니다','아래 문장을 선택해서 복사하세요.','AI바이블 1권 실습 읽기'],
+en:['Elapsed','While you wait · 3 product ad prompts','Copy','Copied','Select and copy the prompt below.','Read AI Bible Vol. 1'],
+ja:['経過','待ち時間に · 商品広告プロンプト3選','コピー','コピーしました','下の文章を選択してコピーしてください。','AIバイブル第1巻を読む'],
+zh:['已用时','等待时试试 · 3 个商品广告提示词','复制','已复制','请选择并复制下面的提示词。','阅读 AI Bible 第 1 卷'],
+es:['Tiempo transcurrido','Mientras esperas · 3 prompts para anuncios','Copiar','Copiado','Selecciona y copia el texto de abajo.','Leer AI Bible, vol. 1']
+};
+var WAIT_KO=[
+['제품 단독 광고','제품 사진의 모양과 라벨을 그대로 유지하세요. 부드러운 측면광을 비추고 카메라가 천천히 제품에 다가옵니다. 배경은 단색으로, 새 문구나 로고는 넣지 마세요.'],
+['실제 사용 장면','성인 모델이 제품을 집어 사용합니다. 손과 제품을 한 컷에 선명하게 담고 원래 크기·색상·라벨을 유지하세요.'],
+['쇼츠 첫 장면','첫 1초는 제품의 특징을 클로즈업합니다. 카메라가 천천히 빠지며 제품 전체를 보여주고, 마지막에는 제품 옆에 자막 여백을 남겨주세요.']];
+var WAIT_EN=[
+['Product hero shot','Keep the shape and label from the reference photo. Use soft side light and a slow camera push towards the product against a solid background. Do not add text or logos.'],
+['Show the product in use','Show an adult picking up and using the product in one shot. Keep hands and product in focus without changing the product’s size, color or label.'],
+['Shorts opening shot','Open with a close-up of the product’s distinctive feature. Pull back to reveal the whole product, leaving clean space for a caption in the final frame.']];
+var waitOpenJob=null;
+function waitCopy(){return WAIT_COPY[LANG]||WAIT_COPY.en;}
+function waitElapsed(j){
+  var time='<b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b>';
+  return j.kind==='video'?'<span class="r-wait-elapsed">'+esc(waitCopy()[0])+' '+time+'</span>':time;
+}
+function isPendingVideo(j){return !!(j&&j.kind==='video'&&(j.status==='IN_QUEUE'||j.status==='IN_PROGRESS'));}
+function waitGuide(j){
+  var c=waitCopy(),examples=LANG==='ko'?WAIT_KO:WAIT_EN;
+  var box=h('<details class="r-wait-guide"><summary>'+esc(c[1])+'</summary><ol>'+examples.map(function(e,i){return '<li><b>'+esc(e[0])+'</b><p>'+esc(e[1])+'</p><button type="button" class="btn ghost" data-copy="'+i+'">'+esc(c[2])+'</button></li>';}).join('')+'</ol><a href="https://aiaijungle.github.io/vibe-ebook/book1.html#aib-update-20261025" target="_blank" rel="noopener noreferrer">'+esc(c[5])+' ↗</a><p class="r-wait-status" role="status"></p></details>');
+  box.open=waitOpenJob===j.id;
+  box.addEventListener('toggle',function(){if(!box.isConnected)return;if(box.open)waitOpenJob=j.id;else if(waitOpenJob===j.id)waitOpenJob=null;});
+  $('[data-copy]',box).forEach(function(btn){btn.onclick=function(){
+    var item=examples[Number(btn.dataset.copy)],status=$('.r-wait-status',box);
+    function manual(){status.textContent=c[4];var ta=$('textarea',box);if(!ta){ta=h('<textarea readonly rows="4"></textarea>');box.appendChild(ta);}ta.setAttribute('aria-label',item[0]);ta.value=item[1];ta.focus();ta.select();}
+    if(!navigator.clipboard||!navigator.clipboard.writeText)return manual();
+    navigator.clipboard.writeText(item[1]).then(function(){status.textContent=c[3];},manual);
+  };});
+  return box;
+}
 function screenHtml(j){
   if(j.status==='COMPLETED'&&j.output&&j.output.url){
     var u=esc(j.output.url);
@@ -1854,7 +1892,7 @@ function screenHtml(j){
     return '<div class="screen"><img src="'+u+'" alt="'+esc(jobPrompt(j).slice(0,120))+'" loading="lazy"></div>';
   }
   if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">'+t('job.failed')+' · '+esc(errText(j.error)||t('err.generic'))+'</div></div>';
-  return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
+  return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · '+waitElapsed(j)+'</span><div class="bar"><i></i></div></div></div>';
 }
 function elapsed(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
 function jobCard(j){
@@ -1889,7 +1927,8 @@ function renderJobGrid(box,list,emptyHtml){
   box.innerHTML='';
   if(!list.length){box.appendChild(h('<div class="empty">'+emptyHtml+'</div>'));box.style.display='block';return;}
   box.style.display='';
-  list.forEach(function(j){var c=jobCard(j),v=c.querySelector('video[data-id]');if(v&&keep[j.id]&&keep[j.id].src===v.src)v.replaceWith(keep[j.id]);box.appendChild(c);});
+  var guideAdded=false;
+  list.forEach(function(j){var c=jobCard(j),v=c.querySelector('video[data-id]');if(v&&keep[j.id]&&keep[j.id].src===v.src)v.replaceWith(keep[j.id]);if(!guideAdded&&isPendingVideo(j)){guideAdded=true;$('.screen',c).after(waitGuide(j));}box.appendChild(c);});
 }
 function deleteJob(j){
   var idx=jobs.indexOf(j);if(idx<0)return;
@@ -2884,6 +2923,7 @@ function makeEditor(v,kind,pid){
 
   // 장면 목록
   var box=$('.mk-scenes',root);
+  var mkGuideAnchor=h('<div class="mk-wait-anchor"></div>');box.before(mkGuideAnchor);
   function thumb(i){
     var keys=sceneTasks(p,i).map(function(tk){return tk[0];}),id=keys.length?p.jobs[keys[0]]:null;
     if(!keys.length)return kind==='lecture'?'<div class="mk-th mk-slide">'+t('mk.slideAuto')+'</div>':'';
@@ -2891,10 +2931,13 @@ function makeEditor(v,kind,pid){
     if(!j)return '<div class="mk-th">'+t('mk.notYet')+'</div>';
     if(j.status==='COMPLETED'&&j.output)return '<div class="mk-th">'+(j.output.type==='video'?'<video src="'+esc(j.output.url)+'" muted playsinline loop preload="metadata" controls></video>':'<img alt="" src="'+esc(j.output.url)+'">')+'</div>';
     if(j.status==='FAILED')return '<div class="mk-th st-err">'+t('job.failed')+'<br>'+esc(errText(j.error)||'')+'</div>';
-    return '<div class="mk-th"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+'</span><div class="bar"><i></i></div></div>';
+    return '<div class="mk-th"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+'</span>'+(isPendingVideo(j)?waitElapsed(j):'')+'<div class="bar"><i></i></div></div>';
   }
   function paintScenes(){
     box.innerHTML='';
+    mkGuideAnchor.textContent='';
+    var pendingVideo=Object.keys(p.jobs).map(function(k){return jobById(p.jobs[k]);}).find(isPendingVideo);
+    if(pendingVideo)mkGuideAnchor.appendChild(waitGuide(pendingVideo));
     if(!p.scenes.length){box.appendChild(h('<div class="empty">'+t('mk.noScenes')+'</div>'));}
     p.scenes.forEach(function(sc,i){
       var lineLbl=t('mk.line.'+kind);
