@@ -770,6 +770,9 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .voice-entry .micwrap{display:flex;gap:4px;flex-direction:column}.voice-entry-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;min-width:0}
 .voice-entry-controls .voice-type-direct{min-height:44px;max-width:100%;white-space:normal}
 .voice-entry .rcinema{margin:12px 0 10px}
+.q-first-image[hidden]{display:none!important}
+.q-first-image{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 10px}
+.q-first-image .btn{min-height:40px;white-space:normal;text-align:left}
 .pay-when-ready[hidden],#sidePromo[hidden],#promoBar[hidden],#upBtn[hidden],#lowBar[hidden]{display:none!important}
 .voice-entry .micwrap .mic{position:static;align-self:flex-start;min-height:46px;margin:0 0 2px;color:#171020;background:#e2c6ff;border:1px solid #f3e6ff;font-weight:800}
 .voice-entry .voice-launch{min-height:44px;margin:0 0 10px;max-width:100%;white-space:normal;border-color:#a783c9;color:#f7edff}
@@ -2610,7 +2613,7 @@ function viewHome(v){
     '<span class="sp"></span><div class="q-row-end"><a class="btn q-topup" href="#/credits" hidden>'+esc(qCopy[12])+'</a><button class="go" type="submit">'+t('home.make')+'</button></div></div>'+
     '<div class="q-model-tools"><div class="q-model"><label for="qSelectedModel">'+esc(qCopy[5])+'</label><select id="qSelectedModel"></select></div>'+
     '<div class="q-input q-for-image" hidden><span class="q-in-label" id="qInputMode">'+esc(qCopy[6])+'</span><div class="chips" role="group" aria-labelledby="qInputMode"><button type="button" class="chip" data-qmode="t2v">'+esc(qCopy[7])+'</button><button type="button" class="chip" data-qmode="i2v">'+esc(qCopy[8])+'</button></div></div></div>'+
-    '<div class="q-model-context q-model-caption" hidden><span class="q-model-desc"></span><span class="q-aspect" hidden>'+esc(qCopy[15])+'</span><span class="cost qc" role="status" style="margin:0"></span><a class="q-advanced" href="#/video">'+esc(qCopy[16])+' →</a></div><div class="q-image" hidden></div>'+
+    '<div class="q-model-context q-model-caption" hidden><span class="q-model-desc"></span><span class="q-aspect" hidden>'+esc(qCopy[15])+'</span><span class="cost qc" role="status" style="margin:0"></span><a class="q-advanced" href="#/video">'+esc(qCopy[16])+' →</a></div><div class="q-first-image" hidden></div><div class="q-image" hidden></div>'+
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
@@ -2818,6 +2821,18 @@ function viewHome(v){
     var w=mediaField(m,Object.assign({},field,{required:true}),qPhoto,note,function(){draft(false);});
     imageWrap.replaceChildren(w);imageWrap.dataset.model=m.id;qPaste=w._paste;
   }
+  var firstImage=$('.q-first-image',root);
+  function paintFirstImage(videoCost){
+    var show=kind==='video'&&catalogConfigured&&videoCost!==null&&(!session||credits<videoCost);
+    var choices=show?compatible('image','t2v').map(function(mm){return {model:mm,cost:qQuote(mm,defaults(mm,null,'t2v'))};}).filter(function(x){return Number.isFinite(x.cost)&&x.cost>0;}).sort(function(a,b){return a.cost-b.cost;}):[];
+    firstImage.hidden=!choices.length;firstImage.replaceChildren();
+    if(!choices.length)return;
+    var choice=choices[0],labels=({ko:['영상 전에, 한 장으로 시작해 보세요.','이미지 먼저 만들기'],en:['Start with one image before making a video.','Make an image first'],ja:['動画の前に、画像1枚から。','画像を先に作る'],zh:['先做一张图，再制作视频。','先制作图片'],es:['Empieza con una imagen antes del vídeo.','Crear una imagen primero']})[LANG];
+    var hint=h('<small>'+esc(labels[0])+'</small>');
+    var a=h('<button class="btn ghost" type="button">'+esc(labels[1])+' · '+esc(t('studio.creditsUnit',{n:num(choice.cost)}))+'</button>');
+    a.onclick=function(){kind='image';mids.image=choice.model.id;preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);ta.focus({preventScroll:true});};
+    firstImage.append(hint,a);
+  }
   function paintKind(){
     $$('[data-k]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});
     $$('.q-for-image',root).forEach(function(x){x.hidden=kind!=='video';});
@@ -2835,6 +2850,7 @@ function viewHome(v){
     goBtn.disabled=convWorking||!m||!catalogConfigured||qc===null;
     quote.innerHTML=qc===null?'':esc(qCopy[11])+': '+t('studio.creditsUnit',{n:num(qc)})+(kind==='video'&&inputMode==='t2v'&&vals.aspect?' · '+esc(vals.aspect):'')+(session?afterText(qc):'');
     topup.hidden=!session||qc===null||qc<=credits;
+    paintFirstImage(qc);
   }
   function quickValues(m,withPrompt){
     var vals=defaults(m,preset,inputMode),pr=ta.value.trim();
