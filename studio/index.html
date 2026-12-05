@@ -727,6 +727,18 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .gal .gal-it.is-product-sample{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}
 .or-player.or-product{aspect-ratio:auto}
 </style>
+<style id="rhemas-review-polish">
+.q-card[data-spot-model="hailuo"] .q-art{aspect-ratio:960/548;inline-size:100%}
+.app>.main,.app>.main>.top,.app>.main>.view{box-sizing:border-box;min-inline-size:0;max-inline-size:100%}
+.q-spot-grid,.packs.r-slide{box-sizing:border-box}
+@media(max-width:939px){.q-spot-grid,.view .packs.r-slide{--slide-size:100%}}
+.view :is(.pack,.pack.feat) .badge{color:#f4eaff!important;background:#413156;border-color:#9273bb;font-size:13px;font-weight:760;line-height:1.45;padding:4px 10px}
+.view .pack.plan b small,.view .pack .perks,.view .pack .perks li{color:#e1d8ed}
+.billsw button:not([aria-pressed=true]),.dfy-hd span{color:#ddd4e8}
+.r-enterprise{margin:24px 0;padding:clamp(14px,3vw,26px);border:1px solid #6e558c;border-radius:16px;background:linear-gradient(135deg,#30223e,#191622);color:#fff}
+.r-enterprise>*{min-inline-size:0;overflow-wrap:anywhere}.r-enterprise h2{margin:6px 0;font-size:clamp(20px,3vw,28px)}.r-enterprise p{margin:8px 0;line-height:1.55;color:#eee3f7}
+.r-enterprise .ent-k{font-size:13px;font-weight:750;letter-spacing:.08em;color:#efddff}.r-enterprise .ent-price{font:750 25px/1.25 system-ui;color:#fff}.r-enterprise .btn{min-height:44px;max-width:100%;white-space:normal;margin-top:8px}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -1757,7 +1769,9 @@ function poll(){
 
 // ── 라우팅 ────────────────────────────────────────────
 var current='';
+var stopComparePreview=null;
 function route(){
+  if(stopComparePreview){stopComparePreview();stopComparePreview=null;}
   setTimeout(paintNudges,0);
   (function(){var r=(location.hash.replace(/^#\/?/,'').split(/[?/]/)[0])||'';$$('#dock a').forEach(function(a){a.classList.toggle('on',a.dataset.r===r);});})();
   ['payModal','shareModal'].forEach(function(id){var m=document.getElementById(id);if(m)m.hidden=true;}); // 다른 화면으로 가면 결제·공유 창을 닫는다
@@ -2194,11 +2208,14 @@ function bigFooter(){
   var L=function(href,txt){return '<a href="'+href+'">'+esc(txt)+'</a>';};
   var related=({ko:['관련 링크','영상 보기','실습 읽기'],en:['Related links','Watch videos','Read the exercises'],ja:['関連リンク','動画を見る','実習を読む'],zh:['相关链接','观看视频','阅读练习'],es:['Enlaces relacionados','Ver vídeos','Leer los ejercicios']});
   related=related[LANG]||related.en;
+  var bibleSite='https://aiaijungle.github.io/vibe-ebook/';
+  var bible=({ko:['sales.html','AI바이블 · 한국어 공식 사이트'],en:['en/sales.html','AI Bible · English edition'],ja:['ja/index.html','AIバイブル · 日本語版を読む'],zh:['en/sales.html','AI Bible · 英文版'],es:['en/sales.html','AI Bible · Edición en inglés']})[LANG];
+  if(!bible)bible=['en/sales.html','AI Bible · English edition'];
   return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/connect',t('nav.connect'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
     '<div><h4>'+t('ft.models')+'</h4>'+['Seedance 2.0','Kling 3.0 Pro','Veo 3.1','MiniMax H3','Seedream 4','Flux'].map(function(m){return L(/Seedream|Flux/.test(m)?'#/image':'#/video',m);}).join('')+'</div>'+
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
-    '<div class="ft-related"><h4>'+esc(related[0])+'</h4>'+L('https://www.youtube.com/channel/UCCqi9m0XPHLPxvReWfJhJig','AI사냥꾼 · '+related[1])+L('https://aiaijungle.github.io/vibe-ebook/book1.html','AI바이블 · '+related[2])+'</div>'+
+    '<div class="ft-related"><h4>'+esc(related[0])+'</h4>'+L('https://www.youtube.com/channel/UCCqi9m0XPHLPxvReWfJhJig','AI사냥꾼 · '+related[1])+L(bibleSite+bible[0],bible[1])+'</div>'+
     '<div class="copy">'+L('legal.html?doc=refund&lang='+LANG,t('ft.refund'))+'<br>잔다 (JANDA) · 대표 김화현 · 사업자등록번호 592-55-00270 · 통신판매업 신고 2022-부산부산진-773호<br>부산광역시 부산진구 중앙대로 922, 부산콘텐츠비즈타운 407호 · 1833-4157<br>© 2026 RHEMAS AI · JANDA</div></footer>');
 }
 function showcase(){
@@ -2580,12 +2597,35 @@ function viewHome(v){
     form.scrollIntoView({block:'start',behavior:'auto'});
     modelSelect.focus({preventScroll:true});
   }
+  function watchComparePreview(video){
+    if(!('IntersectionObserver' in window))return null;
+    var motion=matchMedia('(prefers-reduced-motion: reduce)'),net=navigator.connection;
+    var onScreen=false,autoOwned=false,optedOut=false,pausedByUs=0,disposed=false;
+    function stop(){if(autoOwned&&!video.paused){pausedByUs++;video.pause();}autoOwned=false;}
+    function sync(){
+      if(disposed||!video.isConnected)return;
+      if(!onScreen||document.hidden||motion.matches||(net&&net.saveData)){stop();return;}
+      if(optedOut||!video.paused||video.ended)return;
+      video.defaultMuted=true;video.muted=true;autoOwned=true;
+      video.play().catch(function(){autoOwned=false;});
+    }
+    function paused(){if(pausedByUs){pausedByUs--;return;}if(autoOwned&&!video.ended)optedOut=true;autoOwned=false;}
+    function volume(){if(!video.muted){optedOut=true;autoOwned=false;}}
+    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.q-spot-grid video')){optedOut=true;stop();}}
+    var io=new IntersectionObserver(function(entries){onScreen=entries[0].isIntersecting&&entries[0].intersectionRatio>=.6;sync();},{threshold:[0,.6]});
+    io.observe(video);document.addEventListener('visibilitychange',sync);document.addEventListener('play',other,true);
+    if(motion.addEventListener)motion.addEventListener('change',sync);
+    video.addEventListener('pause',paused);video.addEventListener('volumechange',volume);
+    return function(){disposed=true;stop();io.disconnect();document.removeEventListener('visibilitychange',sync);document.removeEventListener('play',other,true);if(motion.removeEventListener)motion.removeEventListener('change',sync);video.removeEventListener('pause',paused);video.removeEventListener('volumechange',volume);};
+  }
   function paintCards(){
     var supported=compatible('video','t2v');
     var signature=supported.map(function(m){return m.id+':'+qQuote(m,defaults(m,null,'t2v'));}).join()+'|'+kind+'|'+inputMode+'|'+(modelChoice().model&&modelChoice().model.id);
     if(signature===cardSignature)return;
+    if(stopComparePreview){stopComparePreview();stopComparePreview=null;}
     cardSignature=signature;cardGrid.textContent='';
-    qInspiration.forEach(function(card,index){
+    [1,0,2,3,4].forEach(function(index){
+      var card=qInspiration[index];
       var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
       var refCopy={ko:['고객 영상 예시 · 모델 결과 아님','큰 집에서 베개가 사람으로 바뀌는 예시 영상'],en:['Customer video examples · not this model’s output','Creative example: a pillow becomes a person'],ja:['お客様の動画作例 · 選択モデルの出力ではありません','枕が人物に変わる作例'],zh:['客户视频示例 · 非所选模型生成','创意示例：枕头变为人物'],es:['Ejemplos de clientes · no generados por este modelo','Ejemplo creativo: una almohada se convierte en una persona']};
@@ -2595,7 +2635,7 @@ function viewHome(v){
       var clips=[[card[1],card[3]],['showcase/penthouse-pillow.jpg?v=morph-1205','showcase/penthouse-pillow.mp4?v=morph-1205']];
       var clipControls=sample?'<div class="duo-choices" role="group" aria-label="'+esc(labels[2])+'">'+labels.slice(0,2).map(function(n,i){return '<button type="button" class="btn ghost" data-clip="'+i+'" aria-pressed="'+(i===0)+'">'+esc(n)+'</button>';}).join('')+'</div>':'';
       var still='<img alt="" loading="lazy" decoding="async" src="'+card[1]+'">';
-      var media=card[3]?'<video '+(sample?'hidden data-duo-src="'+card[3]+'"':'src="'+card[3]+'"')+' controls playsinline preload="none" aria-label="'+esc(sample?labels[0]:useCopy[2])+'" poster="'+card[1]+'"></video>':still;
+      var media=card[3]?'<video '+(sample?'hidden data-duo-src="'+card[3]+'"':'src="'+card[3]+'"')+' controls playsinline '+(card[0]==='hailuo'?'muted ':'')+'preload="none" aria-label="'+esc(sample?labels[0]:useCopy[2])+'" poster="'+card[1]+'"></video>':still;
       if(sample)media=still+'<button type="button" class="duo-play" aria-label="'+esc(labels[0])+'"><span aria-hidden="true">▶</span></button>'+media;
       var fit=card[4]?' is-portrait':'';
       var tile=h('<article class="q-card'+fit+'"><div class="q-art'+fit+'"'+(card[3]&&!card[4]?' style="--r-media-ratio:960/548"':'')+'>'+media+'</div><small>'+esc(sample?ref[0]:qCopy[card[2]])+'</small>'+
@@ -2628,6 +2668,7 @@ function viewHome(v){
         kind='video';inputMode=inputMode==='i2v'&&m.acceptsImage?'i2v':'t2v';mids[inputMode]=m.id;
         preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();
       };cardGrid.appendChild(tile);
+      if(card[0]==='hailuo')stopComparePreview=watchComparePreview(tile.querySelector('video'));
     });
     spot.hidden=!cardGrid.children.length;slideRail(cardGrid,qCopy[0],-1);
   }
@@ -3495,13 +3536,25 @@ function solBlock(info,cur,onPick){
   return $('.sol-grid',box).children.length?box:document.createElement('span');
 }
 // 로그인 전: 요금제를 먼저 보여 주고 로그인으로 연결 (구매 버튼은 로그인 후)
+function enterprisePricing(){
+  var c=({
+    ko:['기업용 · 준비 중','Enterprise API','월 $299부터 · 견적 기준','사내 시스템에서 영상 제작을 요청하고 결과를 받는 기업용 연동입니다. 모델·해상도별 생성료는 별도이며, 사용 한도는 계약 전에 정합니다.','기업 API 도입 문의'],
+    en:['FOR BUSINESS · IN DEVELOPMENT','Enterprise API','From $299/mo · quote estimate','Connect your company’s workflow to request and receive video outputs. Generation is billed separately by model and resolution. Usage limits are agreed before activation.','Ask about Enterprise API'],
+    ja:['法人向け・準備中','Enterprise API','月額 $299 から・参考見積もり','社内システムから動画作成を依頼し、結果を受け取るための連携です。生成料金は別途。利用上限は契約前に決定します。','法人APIについて問い合わせる'],
+    zh:['企业版 · 准备中','Enterprise API','每月 $299 起 · 参考报价','与企业内部工作流程对接。生成费用按模型和分辨率另计，开通前确认使用上限。','咨询企业 API'],
+    es:['PARA EMPRESAS · EN DESARROLLO','Enterprise API','Desde $299/mes · precio orientativo','Integra la creación y entrega de vídeos con tus sistemas. La generación se cobra aparte y los límites se acuerdan antes de activar el acceso.','Consultar sobre la API empresarial']
+  })[LANG];
+  if(!c)return document.createDocumentFragment();
+  var box=h('<section class="r-enterprise"><span class="ent-k">'+esc(c[0])+'</span><h2>'+esc(c[1])+'</h2><strong class="ent-price">'+esc(c[2])+'</strong><p>'+esc(c[3])+'</p><a class="btn" href="mailto:'+DFY_MAIL+'?subject='+encodeURIComponent('RHEMAS AI Enterprise API')+'">'+esc(c[4])+'</a></section>');
+  return box;
+}
 function viewPricingPublic(v){
   var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' · '+t('pr.first')+'</span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
-  v.appendChild(root);$('#prLogin').onclick=function(){openLogin();};
+  v.appendChild(root);$('.onetime',root).after(enterprisePricing());$('#prLogin').onclick=function(){openLogin();};
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
@@ -3531,6 +3584,7 @@ function viewCredits(v){
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
     '<h2 class="hist-h" style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
   v.appendChild(root);
+  $('.hist-h',root).before(enterprisePricing());
   var note=$('.paynote',root),sel=null,method=null;
   loadMyRef().then(function(d){var box=$('.refbox',root);if(!d||!box){if(box)box.remove();return;}
     box.innerHTML='<h2 style="margin:0;font-size:15px">'+t('ref.title')+'</h2><div class="stats"><span>'+t('ref.joined',{n:num(d.joined)})+'</span><span>'+t('ref.paid',{n:num(d.paid)})+'</span><span>'+t('ref.earned',{n:num(d.earned)})+'</span></div>'+
