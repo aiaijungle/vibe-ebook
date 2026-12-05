@@ -12,16 +12,16 @@
 <meta property="og:site_name" content="레마스AI">
 <meta property="og:url" content="https://rhemastudio.ai/">
 <meta property="og:title" content="레마스AI">
-<meta property="og:description" content="같은 한 문장. 꽃이 피는 순간은 달랐습니다. Seedance 2.0 Fast와 2.5의 결과를 8초로 비교해 보세요.">
-<meta property="og:image" content="https://rhemastudio.ai/showcase/seedance-25-bloom-share.jpg">
+<meta property="og:description" content="한 문장으로 피운 꽃 한 송이. Seedance 2.5로 만든 8초. 숲에서 꽃잎이 열리는 순간을 레마스 AI에서 보세요.">
+<meta property="og:image" content="https://rhemastudio.ai/studio/showcase/seedance-25-bloom-share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image:alt" content="Seedance 2.5 영상의 하얀 꽃이 숲에서 피어나는 장면">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="레마스AI">
-<meta name="twitter:description" content="같은 한 문장. 꽃이 피는 순간은 달랐습니다. Seedance 2.0 Fast와 2.5의 결과를 8초로 비교해 보세요.">
-<meta name="twitter:image" content="https://rhemastudio.ai/showcase/seedance-25-bloom-share.jpg">
+<meta name="twitter:description" content="한 문장으로 피운 꽃 한 송이. Seedance 2.5로 만든 8초. 숲에서 꽃잎이 열리는 순간을 레마스 AI에서 보세요.">
+<meta name="twitter:image" content="https://rhemastudio.ai/studio/showcase/seedance-25-bloom-share.jpg">
 <link rel="canonical" href="https://rhemastudio.ai/">
 <link rel="alternate" hreflang="en" href="https://rhemastudio.ai/?lang=en">
 <link rel="alternate" hreflang="ko" href="https://rhemastudio.ai/?lang=ko">
@@ -1579,9 +1579,9 @@ function paintNudges(){
 // ── 공유 (퇴근극장·AI바이블 방식: 기기 공유 → SNS 링크 → 복사) + 친구 초대
 var REFK='vstudio.ref',myRef=null;
 (function(){try{var q=new URLSearchParams(location.search).get('ref');if(q&&/^[a-z0-9]{4,12}$/i.test(q))ls(REFK,q.toLowerCase());}catch(e){}})();
-var BLOOM_SHARE={"ko":"같은 한 문장. 꽃이 피는 순간은 달랐습니다. Seedance 2.0 Fast와 2.5의 결과를 8초로 비교해 보세요.","en":"Same prompt. Two ways a flower blooms. Compare Seedance 2.0 Fast and 2.5 in eight seconds on Rhemas AI.","ja":"同じ一文。花の咲き方は違った。 Seedance 2.0 Fastと2.5の映像を8秒で見比べてください。","zh":"同一句提示词，花开得不一样。 在 Rhemas AI 用 8 秒对比 Seedance 2.0 Fast 和 2.5 的生成效果。","es":"La misma indicación. Dos formas de florecer. Compara Seedance 2.0 Fast y 2.5 en ocho segundos en Rhemas AI."};
+var BLOOM_SHARE={"ko":"한 문장으로 피운 꽃 한 송이 Seedance 2.5로 만든 8초. 숲에서 꽃잎이 열리는 순간을 레마스 AI에서 보세요.","en":"One sentence. One flower in bloom. Watch eight seconds of a forest flower opening, made with Seedance 2.5.","ja":"ひと言で、花が咲く。 Seedance 2.5で制作した8秒。森の花が開く瞬間をRHEMAS AIで。","zh":"一句话，让花绽放。 由 Seedance 2.5 生成的 8 秒短片。在 RHEMAS AI 欣赏林中花瓣绽放。","es":"Una frase. Una flor que se abre. Ocho segundos de una flor abriéndose en el bosque, creados con Seedance 2.5."};
 function studioUrl(){
-  var u=ON_DOMAIN?SITE_URL+'share/'+(Object.prototype.hasOwnProperty.call(BLOOM_SHARE,LANG)?LANG:'en')+'.html':SITE_URL;
+  var u=ON_DOMAIN?SITE_URL+'studio/share/'+(Object.prototype.hasOwnProperty.call(BLOOM_SHARE,LANG)?LANG:'en')+'.html':SITE_URL;
   return myRef&&/^[a-z0-9]{4,12}$/i.test(myRef.code||'')?u+'?ref='+encodeURIComponent(myRef.code):u;
 }
 function loadMyRef(){if(!session)return Promise.resolve(null);
