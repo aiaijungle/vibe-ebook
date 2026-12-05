@@ -2111,7 +2111,7 @@ function showcase(){
 // 만화·강의 예시는 스튜디오의 실제 만화 저장·슬라이드 코드로 그린 결과물 (showcase/make/)
 var GAL=[
   {tab:'shorts',vid:'showcase/hf_duo',hero:1,pr:'hf_duo',photo:1,n:'gal.h1',d:'gal.h1d',href:'#/make/shorts'},
-  {tab:'shorts',vid:'originals/rhema-product-demo-5s',sample:1,n:{"ko":"레마 실생성 · 제품 광고 샘플","en":"Made in Rhema · Product ad sample","ja":"Rhemaで生成 · 商品広告サンプル","zh":"Rhema 实际生成 · 产品广告示例","es":"Hecho en Rhema · Anuncio de producto"},d:{"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."},href:'#/originals'},
+  {tab:'shorts',vid:'originals/rhema-product-demo-5s',sample:1,n:{"ko":"레마스 AI 실생성 · 제품 광고 샘플","en":"Made in Rhemas AI · Product ad sample","ja":"Rhemaで生成 · 商品広告サンプル","zh":"Rhemas AI 实际生成 · 产品广告示例","es":"Hecho en Rhemas AI · Anuncio de producto"},d:{"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."},href:'#/originals'},
   {tab:'shorts',vid:'originals/broll/product-perfume',pr:'hf_perfume',photo:1,n:'gal.a1',d:'gal.a1d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_selfie',pr:'hf_selfie',n:'gal.h3',d:'gal.h3d',href:'#/make/shorts'},
   {tab:'shorts',vid:'showcase/hf_cafe',pr:'hf_cafe',n:'gal.h2',d:'gal.h2d',href:'#/make/shorts'},
@@ -2314,8 +2314,8 @@ function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var lead={
-    ko:['레마스 AI','말 한마디면 영상이 생성','가상의 제품으로 레마에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','상품 사진으로 5초 영상: 기본 75크레딧. 가입 보너스 20크레딧은 이미지에 사용 가능.','간편 생성'],
-    en:['Rhemas AI','Turn a sentence into a video','Watch a real 5-second Rhema demo with a fictional product. No login required.','Make with my product','5s product-photo video: 75 credits by default. The 20 signup credits can be used for images.','Quick create'],
+    ko:['레마스 AI','말 한마디면 영상이 생성','가상의 제품으로 레마스 AI에서 실제 생성한 5초 영상입니다. 로그인 없이 재생할 수 있어요.','내 상품으로 만들기','상품 사진으로 5초 영상: 기본 75크레딧. 가입 보너스 20크레딧은 이미지에 사용 가능.','간편 생성'],
+    en:['Rhemas AI','Turn a sentence into a video','Watch a real 5-second Rhemas AI demo with a fictional product. No login required.','Make with my product','5s product-photo video: 75 credits by default. The 20 signup credits can be used for images.','Quick create'],
     ja:['Rhemas AI','ひと言から動画を生成','架空の商品を使った5秒の実演。ログインなしで再生できます。','自分の商品で作る','商品写真から5秒動画：標準75クレジット。登録特典20は画像に利用できます。','かんたん生成'],
     zh:['Rhemas AI','一句话生成视频','观看使用虚构商品生成的 5 秒样片，无需登录。','用我的商品制作','商品照片生成 5 秒视频：默认 75 积分。注册赠送的 20 积分可用于图片。','快速生成'],
     es:['Rhemas AI','Una frase se convierte en un vídeo','Mira una demo real de 5 segundos con un producto ficticio, sin iniciar sesión.','Crear con mi producto','Vídeo de 5 s desde una foto: 75 créditos por defecto. Los 20 de registro sirven para imágenes.','Creación rápida']
@@ -2930,7 +2930,7 @@ function viewOriginals(v){
   var root=h('<div class="orig">'+
     '<section class="hero or-hero"><h2>'+t('or.title')+'</h2><p>'+t('or.sub')+'</p>'+
       '<div class="or-jump"><a class="chip" href="#or-anime">'+t('or.s1')+'</a><a class="chip" href="#or-style">'+t('or.s2')+'</a><a class="chip" href="#or-broll">'+t('or.s3')+'</a></div></section>'+
-    '<section class="panel or-sec" id="or-product-demo"><h2>'+esc(rcText({"ko":"레마 실생성 · 제품 광고 샘플","en":"Made in Rhema · Product ad sample","ja":"Rhemaで生成 · 商品広告サンプル","zh":"Rhema 实际生成 · 产品广告示例","es":"Hecho en Rhema · Anuncio de producto"}))+'</h2><p class="mut">'+esc(rcText({"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."}))+'</p>'+
+    '<section class="panel or-sec" id="or-product-demo"><h2>'+esc(rcText({"ko":"레마스 AI 실생성 · 제품 광고 샘플","en":"Made in Rhemas AI · Product ad sample","ja":"Rhemaで生成 · 商品広告サンプル","zh":"Rhemas AI 实际生成 · 产品广告示例","es":"Hecho en Rhemas AI · Anuncio de producto"}))+'</h2><p class="mut">'+esc(rcText({"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."}))+'</p>'+
       '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'rhema-product-demo-5s.jpg" src="'+ORIG_DIR+'rhema-product-demo-5s.mp4"></video></div></section>'+
     '<section class="panel or-sec" id="or-anime"><div class="or-badge">'+t('or.badge1')+'</div><h2>'+t('or.animeT')+'</h2><p class="mut">'+t('or.animeD')+'</p>'+
       '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'anime-230am.jpg" src="'+ORIG_DIR+'anime-230am.mp4"></video><div class="or-cap" aria-live="polite"></div></div>'+
