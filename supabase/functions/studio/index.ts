@@ -1,3 +1,4 @@
+import { archivePrivateResult, privateResultPatch } from "./private-result-archive.mjs";
 import { privateMediaDownload } from "./private-media-download.mjs";
 // 레마 생성 함수 — 이미지·영상·오디오·도구를 fal.ai 큐로 보낸다.
 // 크레딧은 제출 전에 차감하고, 제출 실패·생성 실패 시 한 번만 환불한다.
@@ -519,9 +520,17 @@ async function refresh(job: Row): Promise<Row> {
     const r = await fetch(job.provider_response_url, { headers: h, signal: AbortSignal.timeout(12000) });
     const out = await r.json().catch(() => ({}));
     const media = r.ok ? pickOutput(out) : null;
+    if (job.private_result === true) {
+      const archived = media ? await archivePrivateResult({
+        userId: job.user_id, jobId: job.id, media, readCapped,
+        storageOrigin: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY"),
+      }) : null;
+      patch = privateResultPatch(archived);
+    } else {
     patch = media
       ? { status: "COMPLETED", output: await persist(job.user_id, job.id, media), provider_output_url: media.url }
       : { status: "FAILED", error: "generation_failed" };
+    }
   } else if (s.status >= 400 && s.status < 500 && s.status !== 429) {   // 5xx는 일시 장애: 다음 확인 때 다시 본다
     patch = { status: "FAILED", error: "provider_error" };
   } else if (st.status && st.status !== job.status) {
@@ -614,9 +623,14 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
 
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;
+  const privateResult = env("STUDIO_PRIVATE_RESULTS_WRITE_ENABLED") === "true";
+  if (privateResult && env("STUDIO_PRIVATE_MEDIA_READ_ENABLED") !== "true") {
+    return { status: 503, body: { error: "private_media_unavailable" } };
+  }
   const [job] = await db("/rest/v1/studio_jobs", {
     method: "POST", prefer: "return=representation",
-    body: { user_id: user, kind: m.kind, model: m.id, input: stored, cost, status: "IN_QUEUE" },
+    body: { user_id: user, kind: m.kind, model: m.id, input: stored, cost, status: "IN_QUEUE",
+      ...(privateResult ? { private_result: true } : {}) },
   });
   let balance: number;
   try { balance = await rpc("studio_spend", { p_user: user, p_amount: cost, p_ref: job.id }); } catch (e) {
