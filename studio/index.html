@@ -706,6 +706,20 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 @media(max-width:480px){.presets{grid-template-columns:repeat(2,minmax(0,1fr))}.preset,.ev-banner>*{min-width:0;overflow-wrap:anywhere}.top{min-width:0}.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-row .cost{white-space:normal}}
 @media(max-width:330px){.presets{grid-template-columns:minmax(0,1fr)}.top{gap:4px}.top .btn{padding-inline:8px}}
 </style>
+<style id="rhemas-media-fit">
+.q-card .q-art{position:relative;display:grid;place-items:center;block-size:auto;height:auto;min-width:0;max-width:100%;aspect-ratio:var(--r-media-ratio,16/9);background:#11101a}
+.q-card .q-art :is(img,video){position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;object-position:center}
+.q-card .q-art video{box-sizing:border-box;background:#11101a}
+.q-card .q-art.is-portrait{--r-media-ratio:9/16;inline-size:min(100%,290px);justify-self:center}
+@container (540px <= width < 720px){
+.q-spot-grid .q-card.is-portrait{grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:auto 1fr auto;column-gap:5px;align-items:start}
+.q-spot-grid .q-card.is-portrait .q-art{grid-row:1/4;grid-column:1;inline-size:100%;max-inline-size:290px;align-self:center;margin:8px 0;border-bottom:0;border-radius:10px}
+.q-card.is-portrait > :not(.q-art){grid-column:2}
+}
+.reba-demo,.gal .gal-it.is-product-sample>video,.or-player.or-product>video{display:block;box-sizing:border-box;inline-size:100%;max-inline-size:100%;height:auto;max-height:none;min-inline-size:0;aspect-ratio:960/548;object-fit:contain;object-position:center;background:#101017}
+.gal .gal-it.is-product-sample{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}
+.or-player.or-product{aspect-ratio:auto}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -2222,7 +2236,7 @@ function gallery(){
     c.setAttribute('aria-pressed',String(k==='all'));$('.gal-tabs',el).appendChild(c);});
   GAL.forEach(function(g){
     var media=g.sample?'<video controls playsinline preload="metadata" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video>':g.hero?'<video muted loop playsinline autoplay preload="auto" poster="'+g.vid+'.jpg" src="'+g.vid+'.mp4"></video><span class="gal-badge">'+esc(t('gal.real'))+'</span>':g.vid?'<video muted loop playsinline preload="none" poster="'+g.vid+'.jpg" data-src="'+g.vid+'.mp4"></video>':'<img loading="lazy" alt="" src="'+g.img+'">';
-    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+(g.hero?' gal-hero':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+(g.sample?esc(rcText(g.n)):t(g.n))+'</b><span>'+(g.sample?esc(rcText(g.d)):t(g.d))+'</span><div class="gal-acts"><button type="button" class="btn">'+t(g.rc?'gal.make':g.pr?'gal.like':'gal.try')+'</button>'+(g.photo?'<button type="button" class="btn ghost gal-photo">'+t('gal.photo')+'</button>':'')+'</div></figcaption></figure>');
+    var it=h('<figure class="gal-it'+(g.fit?' fit':'')+(g.hero?' gal-hero':'')+(g.sample?' is-product-sample':'')+'" data-tab="'+g.tab+'">'+media+'<figcaption><b>'+(g.sample?esc(rcText(g.n)):t(g.n))+'</b><span>'+(g.sample?esc(rcText(g.d)):t(g.d))+'</span><div class="gal-acts"><button type="button" class="btn">'+t(g.rc?'gal.make':g.pr?'gal.like':'gal.try')+'</button>'+(g.photo?'<button type="button" class="btn ghost gal-photo">'+t('gal.photo')+'</button>':'')+'</div></figcaption></figure>');
     var gp=$('.gal-photo',it);if(gp)gp.onclick=function(){ls('vstudio.vmode','i2v');go('video',{model:'seedance-fast',vmode:'i2v',values:{prompt:'Use the uploaded product photo as the product. '+(SHOW_PROMPTS[g.pr]||''),aspect:'9:16'}});};
     $('button',it).onclick=function(){if(g.pr&&SHOW_PROMPTS[g.pr]){ls('vstudio.vmode','t2v');go('video',{model:'seedance-fast',values:{prompt:SHOW_PROMPTS[g.pr],aspect:'9:16'}});return;}if(g.rc){var rc=RECIPES.find(function(r){return r.id===g.rc;});if(rc){var np=newProject(rc.kind,rc);saveProject(np);location.hash='#/make/'+rc.kind+'/'+np.id;return;}}location.hash=g.href||'#/make';};
     $('.gal-grid',el).appendChild(it);});
@@ -2507,9 +2521,9 @@ function viewHome(v){
   var modelSelect=$('#qSelectedModel',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
   var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
   var qInspiration=[
-    ['seedance-fast','showcase/hf_closet.jpg',3],
+    ['seedance-fast','showcase/hf_closet.jpg',3,null,true],
     ['hailuo','originals/rhema-product-demo-5s.jpg',4,'originals/rhema-product-demo-5s.mp4'],
-    ['kling','originals/broll/arch-waterfall.jpg',3],
+    ['kling','originals/broll/arch-waterfall.jpg',3,null,true],
     ['seedance-pro','originals/broll/mascot-hello.jpg',3],
     ['veo','originals/broll/tech-ai-burst.jpg',3]
   ];
@@ -2567,12 +2581,14 @@ function viewHome(v){
     qInspiration.forEach(function(card,index){
       var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
-      var tile=h('<article class="q-card"><span class="q-art"><img alt="" loading="lazy" decoding="async" src="'+card[1]+'"></span><small>'+esc(qCopy[card[2]])+'</small>'+
+      var media=card[3]?'<video controls playsinline preload="none" aria-label="'+esc(useCopy[2])+'" poster="'+card[1]+'" src="'+card[3]+'"></video>':'<img alt="" loading="lazy" decoding="async" src="'+card[1]+'">';
+      var fit=card[4]?' is-portrait':'';
+      var tile=h('<article class="q-card'+fit+'"><div class="q-art'+fit+'"'+(card[3]?' style="--r-media-ratio:960/548"':'')+'>'+media+'</div><small>'+esc(qCopy[card[2]])+'</small>'+
         '<div class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span>'+
         '<p class="q-use"><em>'+esc(useCopy[0])+'</em>'+esc(useCopy[index+3])+'</p><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
         '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></div>'+
         '<div class="q-card-actions"><button type="button" class="btn">'+esc(useCopy[1])+'</button>'+
-        (card[3]?'<a class="btn ghost" href="'+card[3]+'" target="_blank" rel="noopener">'+esc(useCopy[2])+'</a>':'')+'</div></article>');
+        '</div></article>');
       var pick=tile.querySelector('button');
       tile.dataset.spotModel=m.id;tile.dataset.picked=String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id);
       pick.setAttribute('aria-label',mLabel(m)+' · '+useCopy[1]);pick.setAttribute('aria-pressed',tile.dataset.picked);
@@ -3185,7 +3201,7 @@ function viewOriginals(v){
     '<section class="hero or-hero"><h2>'+t('or.title')+'</h2><p>'+t('or.sub')+'</p>'+
       '<div class="or-jump"><a class="chip" href="#or-anime">'+t('or.s1')+'</a><a class="chip" href="#or-style">'+t('or.s2')+'</a><a class="chip" href="#or-broll">'+t('or.s3')+'</a></div></section>'+
     '<section class="panel or-sec" id="or-product-demo"><h2>'+esc(rcText({"ko":"레마스AI 실생성 · 제품 광고 샘플","en":"Made in RHEMAS AI · Product ad sample","ja":"RHEMAS AIで生成 · 商品広告サンプル","zh":"RHEMAS AI 实际生成 · 产品广告示例","es":"Hecho en RHEMAS AI · Anuncio de producto"}))+'</h2><p class="mut">'+esc(rcText({"ko":"5초 · 가상의 제품을 사용한 테스트입니다.","en":"5 seconds · Test using a fictional product.","ja":"5秒 · 架空の商品を使用したテスト。","zh":"5 秒 · 使用虚构产品的测试。","es":"5 segundos · Prueba con un producto ficticio."}))+'</p>'+
-      '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'rhema-product-demo-5s.jpg" src="'+ORIG_DIR+'rhema-product-demo-5s.mp4"></video></div></section>'+
+      '<div class="or-player or-product"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'rhema-product-demo-5s.jpg" src="'+ORIG_DIR+'rhema-product-demo-5s.mp4"></video></div></section>'+
     '<section class="panel or-sec" id="or-anime"><div class="or-badge">'+t('or.badge1')+'</div><h2>'+t('or.animeT')+'</h2><p class="mut">'+t('or.animeD')+'</p>'+
       '<div class="or-player"><video controls playsinline preload="metadata" poster="'+ORIG_DIR+'anime-230am.jpg" src="'+ORIG_DIR+'anime-230am.mp4"></video><div class="or-cap" aria-live="polite"></div></div>'+
       '<div class="or-acts"><button type="button" class="go or-remake">'+t('or.animeRemake')+'</button><button type="button" class="btn ghost or-dl" data-p="anime-230am.mp4">'+t('or.dlFree')+'</button></div>'+
