@@ -714,6 +714,9 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .q-card .q-art .duo-play{position:absolute;inset:0;z-index:1;display:grid;place-items:center;inline-size:100%;block-size:100%;border:0;color:#fff;background:transparent;cursor:pointer}
 .q-card .q-art .duo-play span{display:grid;place-items:center;inline-size:52px;block-size:52px;border-radius:50%;background:#10101bdc;border:1px solid #ffffffa0;font-size:19px}
 .q-card .q-art .duo-play:focus-visible{outline:2px solid #dfc5ff;outline-offset:-3px}
+.q-card .duo-choices{display:flex;flex-wrap:wrap;gap:6px;margin-block:5px 2px;min-width:0}
+.q-card .duo-choices button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.q-card .duo-choices button[aria-pressed="true"]{background:#3b2b53;border-color:#c59cfa;color:#fff}
 .q-card .q-art.is-portrait{--r-media-ratio:9/16;inline-size:min(100%,290px);justify-self:center}
 @container (540px <= width < 720px){
 .q-spot-grid .q-card.is-portrait{grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:auto 1fr auto;column-gap:5px;align-items:start}
@@ -2525,7 +2528,7 @@ function viewHome(v){
   var modelSelect=$('#qSelectedModel',root),imageWrap=$('.q-image',root),modelCaption=$('.q-model-caption',root),quote=$('.qc',root),goBtn=form.querySelector('button[type="submit"]'),topup=$('.q-topup',root),advanced=$('.q-advanced',root);
   var cardGrid=$('.q-spot-grid',root),spot=$('.q-spot',root),cardSignature='';
   var qInspiration=[
-    ['seedance-fast','showcase/penthouse-pillow.jpg',5,'showcase/penthouse-pillow.mp4',true],
+    ['seedance-fast','showcase/hf_dragon.jpg',5,'showcase/hf_dragon.mp4',true],
     ['hailuo','originals/rhema-product-demo-5s.jpg',4,'originals/rhema-product-demo-5s.mp4'],
     ['kling','originals/broll/arch-waterfall.jpg',3,null,true],
     ['seedance-pro','originals/broll/mascot-hello.jpg',3],
@@ -2587,23 +2590,37 @@ function viewHome(v){
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
       var refCopy={ko:['작업 예시 · 선정 모델 결과 아님','큰 집에서 베개가 사람으로 바뀌는 예시 영상'],en:['Creative example · separate from this model','Creative example: a pillow becomes a person'],ja:['作例 · 選択モデルの出力ではありません','枕が人物に変わる作例'],zh:['创意示例 · 非所选模型生成','创意示例：枕头变为人物'],es:['Ejemplo creativo · no generado por este modelo','Ejemplo creativo: una almohada se convierte en una persona']};
       var sample=card[2]===5, ref=refCopy[LANG]||refCopy.en;
+      var choiceCopy={ko:['설산의 용','베개 변신','예시 영상 선택'],en:['Mountain dragon','Pillow transformation','Choose a sample'],ja:['雪山のドラゴン','枕の変身','作例を選ぶ'],zh:['雪山飞龙','枕头变身','选择示例'],es:['Dragón de montaña','Transformación de almohada','Elegir ejemplo']};
+      var labels=choiceCopy[LANG]||choiceCopy.en;
+      var clips=[[card[1],card[3]],['showcase/penthouse-pillow.jpg?v=morph-1205','showcase/penthouse-pillow.mp4?v=morph-1205']];
+      var clipControls=sample?'<div class="duo-choices" role="group" aria-label="'+esc(labels[2])+'">'+labels.slice(0,2).map(function(n,i){return '<button type="button" class="btn ghost" data-clip="'+i+'" aria-pressed="'+(i===0)+'">'+esc(n)+'</button>';}).join('')+'</div>':'';
       var still='<img alt="" loading="lazy" decoding="async" src="'+card[1]+'">';
-      var media=card[3]?'<video '+(sample?'hidden data-duo-src="'+card[3]+'"':'src="'+card[3]+'"')+' controls playsinline preload="none" aria-label="'+esc(sample?ref[1]:useCopy[2])+'" poster="'+card[1]+'"></video>':still;
-      if(sample)media=still+'<button type="button" class="duo-play" aria-label="'+esc(ref[1])+'"><span aria-hidden="true">▶</span></button>'+media;
+      var media=card[3]?'<video '+(sample?'hidden data-duo-src="'+card[3]+'"':'src="'+card[3]+'"')+' controls playsinline preload="none" aria-label="'+esc(sample?labels[0]:useCopy[2])+'" poster="'+card[1]+'"></video>':still;
+      if(sample)media=still+'<button type="button" class="duo-play" aria-label="'+esc(labels[0])+'"><span aria-hidden="true">▶</span></button>'+media;
       var fit=card[4]?' is-portrait':'';
       var tile=h('<article class="q-card'+fit+'"><div class="q-art'+fit+'"'+(card[3]&&!card[4]?' style="--r-media-ratio:960/548"':'')+'>'+media+'</div><small>'+esc(sample?ref[0]:qCopy[card[2]])+'</small>'+
         '<div class="q-card-body"><strong>'+esc(mLabel(m))+'</strong><span>'+esc(mDesc(m))+'</span>'+
         '<p class="q-use"><em>'+esc(useCopy[0])+'</em>'+esc(useCopy[index+3])+'</p><span>'+esc(m.acceptsImage?qCopy[9]:qCopy[10])+'</span>'+
-        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b></div>'+
+        '<b>'+(cost===null?'':esc(t('studio.creditsUnit',{n:num(cost)}))+(vals.duration?' · '+esc(String(vals.duration))+'s':'')+(vals.resolution?' · '+esc(vals.resolution):''))+'</b>'+clipControls+'</div>'+
         '<div class="q-card-actions"><button type="button" class="btn">'+esc(useCopy[1])+'</button>'+
         '</div></article>');
       var play=tile.querySelector('.duo-play');
-      if(play)play.onclick=function(){
-        var video=tile.querySelector('video'),poster=tile.querySelector('.q-art img');
-        video.onerror=function(){video.hidden=true;poster.hidden=false;play.hidden=false;};
-        video.src=video.dataset.duoSrc;video.hidden=false;poster.hidden=true;play.hidden=true;
-        video.play().catch(function(){if(video.error&&video.onerror)video.onerror();});
-      };
+      if(play){
+        var video=tile.querySelector('video'),poster=tile.querySelector('.q-art img'),pickedClip=0;
+        var toggles=tile.querySelectorAll('[data-clip]');
+        toggles.forEach(function(btn){btn.onclick=function(){
+          var idx=Number(btn.dataset.clip);if(idx===pickedClip)return;pickedClip=idx;
+          video.pause();video.onerror=null;video.removeAttribute('src');video.load();
+          video.hidden=true;poster.hidden=false;play.hidden=false;poster.src=clips[idx][0];video.poster=clips[idx][0];video.dataset.duoSrc=clips[idx][1];
+          play.setAttribute('aria-label',labels[idx]);video.setAttribute('aria-label',labels[idx]);
+          toggles.forEach(function(t){t.setAttribute('aria-pressed',String(t===btn));});
+        };});
+        play.onclick=function(){
+          var fallback=function(){video.hidden=true;poster.hidden=false;play.hidden=false;};
+          video.onerror=fallback;video.src=video.dataset.duoSrc;video.hidden=false;poster.hidden=true;play.hidden=true;
+          video.play().catch(function(){if(video.error)fallback();});
+        };
+      }
       var pick=tile.querySelector('.q-card-actions button');
       tile.dataset.spotModel=m.id;tile.dataset.picked=String(kind==='video'&&modelChoice().model&&modelChoice().model.id===m.id);
       pick.setAttribute('aria-label',mLabel(m)+' · '+useCopy[1]);pick.setAttribute('aria-pressed',tile.dataset.picked);
