@@ -1096,7 +1096,7 @@ Object.assign(I18N.ko,{
   'set.keyName':'키 이름','set.keyNamePh':'예: Claude Desktop','set.create':'새 키 만들기','set.copy':'복사','set.copied':'복사했습니다.','set.newKey':'지금 복사해 두세요. 다시 볼 수 없습니다.',
   'set.revoke':'폐기','set.revoked':'폐기됨','set.lastUsed':'마지막 사용 {t}','set.never':'사용 기록 없음','set.noKeys':'아직 키가 없습니다.','set.confirmRevoke':'이 키를 폐기할까요? 이 키를 쓰는 도구는 더 이상 작동하지 않습니다.',
   'set.mcp':'MCP 연결','set.mcpDesc':'MCP를 지원하는 AI 앱에 아래 주소와 키를 넣으면 대화로 이미지·영상을 만들 수 있습니다.','set.mcpUrl':'서버 주소','set.mcpConfig':'설정 예시','set.out':'<b>로그인하면 설정을 볼 수 있습니다.</b>',
-  'adm.stats':'현황','adm.users':'사용자','adm.jobs24':'24시간 생성','adm.failed24':'24시간 실패','adm.spent24':'24시간 사용 크레딧','adm.outstanding':'미사용 크레딧 합계','adm.subs':'활성 구독','adm.pay30':'30일 매출',
+  'adm.stats':'현황','adm.users':'사용자','adm.jobs24':'24시간 생성','adm.failed24':'24시간 실패','adm.spent24':'24시간 사용 크레딧','adm.outstanding':'미사용 크레딧 합계','adm.subs':'활성 구독','adm.pay30':'최근 30일 결제 합계','adm.signIn':'매출과 운영 통계를 보려면 관리자 계정으로 로그인하세요.',
   'adm.byModel':'모델별 생성 (7일)','adm.failedList':'최근 실패','adm.find':'사용자 찾기','adm.findPh':'이메일','adm.search':'찾기','adm.notFound':'사용자를 찾지 못했습니다.','adm.credits':'보유 {n} 크레딧',
   'adm.adjust':'크레딧 조정','adm.delta':'변동량 (예: 100, -50)','adm.note':'메모','adm.apply':'적용','adm.applied':'적용했습니다. 잔액 {n}','adm.forbidden':'관리자만 볼 수 있습니다.','adm.ledger':'원장','adm.payments':'결제','adm.jobs':'작업'
 });
@@ -1387,11 +1387,19 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
 function saveSession(s){session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();}
+function adminReturnPath(){return /^#\/admin(?:[?]|$)/.test(location.hash);}
+function authReturnURL(){
+  var u=new URL(location.origin+location.pathname);u.searchParams.set('lang',LANG);
+  if(adminReturnPath())u.searchParams.set('return','admin');
+  return u.href;
+}
 function consumeAuthHash(){
   var hs=location.hash;
   if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return Promise.resolve();
   var p=new URLSearchParams(hs.replace(/^#\/?/,''));
-  history.replaceState(null,'',location.pathname+location.search+'#/');
+  var authQuery=new URLSearchParams(location.search),returnTo=authQuery.get('return')==='admin'?'admin':'';
+  authQuery.delete('return');
+  history.replaceState(null,'',location.pathname+(authQuery.toString()?'?'+authQuery.toString():'')+'#/'+returnTo);
   if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
   var s={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600)};
   return fetch(SB_URL+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).then(function(r){return r.json();})
@@ -1438,7 +1446,7 @@ function maybeWelcome(){
 $('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Date().toISOString().slice(0,10));$('#loginModal').hidden=true;}};
 $('#loginBtn').onclick=function(){openLogin();};
 $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
-  var redirect=location.origin+location.pathname+'?lang='+LANG;
+  var redirect=authReturnURL();
   location.href=SB_URL+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(redirect);
 };});
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
@@ -1476,7 +1484,7 @@ $('#loginForm').onsubmit=function(e){
   function release(){loginSending=false;loginLinkPainting();}
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
-  var redirect=location.origin+location.pathname+'?lang='+LANG;
+  var redirect=authReturnURL();
   captchaGet().then(function(tk){
     if(captchaKey&&!tk)throw {captcha:true};
     var body={email:email,create_user:true,data:{locale:LANG}};if(tk)body.gotrue_meta_security={captcha_token:tk};
@@ -4150,7 +4158,8 @@ function adminInbox(root){
   $('.cx-f',sec).onchange=list;list();
 }
 function viewAdmin(v){
-  if(!session||!isAdminUser){v.appendChild(h('<div class="empty">'+t('adm.forbidden')+'</div>'));return;}
+  if(!session){needLogin(v,'adm.signIn');return;}
+  if(!isAdminUser){v.appendChild(h('<div class="empty">'+t('adm.forbidden')+'</div>'));return;}
   var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px">'+
     '<section><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.stats')+'</h2><div class="stats">'+t('loading')+'</div></section>'+
     '<div class="two"><section class="panel" style="padding:16px"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.byModel')+'</h2><div class="bymodel"></div></section>'+
@@ -4171,7 +4180,7 @@ function viewAdmin(v){
   adminInbox(root);
   fn('studio',{action:'admin-stats'}).then(function(d){
     var s=d.stats||{};var pay=Object.keys(s.payments_30d||{}).map(function(c){return CUR_FMT[c]?CUR_FMT[c](s.payments_30d[c]):c+' '+s.payments_30d[c];}).join(' · ')||'0';
-    var cards=[['adm.users',num(s.users||0)],['adm.jobs24',num(s.jobs_24h||0)],['adm.failed24',num(s.failed_24h||0)],['adm.spent24',num(s.credits_spent_24h||0)],['adm.outstanding',num(s.credits_outstanding||0)],['adm.subs',num(s.active_subscriptions||0)],['adm.pay30',pay]];
+    var cards=[['adm.pay30',pay],['adm.users',num(s.users||0)],['adm.jobs24',num(s.jobs_24h||0)],['adm.failed24',num(s.failed_24h||0)],['adm.spent24',num(s.credits_spent_24h||0)],['adm.outstanding',num(s.credits_outstanding||0)],['adm.subs',num(s.active_subscriptions||0)]];
     $('.stats',root).innerHTML='<div class="statgrid">'+cards.map(function(c){return '<div class="panel stat"><small>'+t(c[0])+'</small><b>'+esc(c[1])+'</b></div>';}).join('')+'</div>';
     var bm=s.by_model_7d||{},max=Math.max.apply(null,[1].concat(Object.values(bm)));
     $('.bymodel',root).innerHTML=Object.keys(bm).sort(function(a,b){return bm[b]-bm[a];}).map(function(k){return '<div class="barrow"><span>'+esc(modelName(k))+'</span><i style="width:'+(bm[k]/max*100)+'%"></i><b>'+bm[k]+'</b></div>';}).join('')||'<span style="color:var(--quiet)">–</span>';
@@ -4219,7 +4228,7 @@ var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
 mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 
 applyStatic();renderAuth();
-consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
+consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){return adminReturnPath()?checkAdmin():null;}).then(function(){route();poll();if(!adminReturnPath())checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 })();
