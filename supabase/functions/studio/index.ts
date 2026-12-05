@@ -1089,9 +1089,43 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
   return fail(-32601, "Method not found");
 }
 
-// ── 솔루션 메이커: AI 기획 (대본·장면 나누기). fal의 OpenRouter 라우터로 LLM을 부른다. 성공했을 때만 1크레딧
-const PLAN_COST = 1;
-const PLAN_MODEL = "google/gemini-2.5-flash";
+// ── Director planning models. Video/voice models and their credit prices are separate.
+const PLAN_MODELS = new Map([
+  ["gemini-flash", { name: "Gemini 2.5 Flash", route: "google/gemini-2.5-flash", cost: 1, premium: false }],
+  ["opus-55", { name: "Claude Opus 5.5", route: "anthropic/claude-opus-5.5", cost: 10, premium: true }],
+]);
+const DEFAULT_PLAN_MODEL = "gemini-flash";
+// One approved provider call globally per nonce. Never expose the nonce or remove its used marker.
+async function planPilotKey(u: User): Promise<string | null> {
+  const nonce = env("STUDIO_OPUS55_PILOT_NONCE");
+  if (!/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
+  return "plan-opus55-used-" + await sha256(nonce);
+}
+async function planCatalog(u?: User) {
+  let opusReady = false;
+  if (u && env("FAL_KEY")) {
+    try {
+      const key = await planPilotKey(u);
+      if (key) {
+        const used = await db("/rest/v1/studio_settings?key=eq." + key + "&select=key");
+        opusReady = Array.isArray(used) && used.length === 0;
+      }
+    } catch { /* Fail closed. */ }
+  }
+  return Array.from(PLAN_MODELS, ([id, m]) => ({
+    id, name: m.name, available: Boolean(env("FAL_KEY")) && (!m.premium || opusReady),
+    cost: !m.premium || opusReady ? m.cost : null,
+  }));
+}
+async function claimPlanPilot(key: string): Promise<boolean> {
+  try {
+    const rows = await db("/rest/v1/studio_settings?on_conflict=key", {
+      method: "POST", prefer: "resolution=ignore-duplicates,return=representation",
+      body: { key, value: "claimed" },
+    });
+    return Array.isArray(rows) && rows.length === 1 && rows[0]?.key === key;
+  } catch { return false; }
+}
 const PLAN_GUIDE: Record<string, string> = {
   drama: "A short live-action style AI drama episode with a clear beginning, twist and ending. 'line' is one short spoken line of dialogue (or narration) for that shot, max 80 characters. 'text' is empty.",
   comic: "A comic strip with a setup and a punchline in the last panel. 'line' is the speech-bubble text, max 40 characters. 'text' is empty. In 'visual', state the art style and the character's pose and expression.",
@@ -1110,15 +1144,24 @@ function parsePlan(out: string, n: number): Row | null {
     .filter((x: Row) => x.visual);
   return scenes.length ? { title: clip(d.title, 100), music: clip(d.music, 300), scenes } : null;
 }
-async function makePlan(user: string, b: Row): Promise<[number, Row]> {
+async function makePlan(u: User, b: Row): Promise<[number, Row]> {
+  const user = u.id;
   const kind = String(b.kind ?? "");
-  if (!PLAN_GUIDE[kind]) return [400, { error: "invalid_request" }];
+  if (!Object.hasOwn(PLAN_GUIDE, kind)) return [400, { error: "invalid_request" }];
+  const modelId = Object.hasOwn(b, "planModel") ? b.planModel : DEFAULT_PLAN_MODEL;
+  const model = typeof modelId === "string" ? PLAN_MODELS.get(modelId) : undefined;
+  if (!model) return [400, { error: "unknown_plan_model" }];
+  const pilotKey = model.premium ? await planPilotKey(u).catch(() => null) : null;
+  if (model.premium && !pilotKey) return [403, { error: "plan_model_unavailable" }];
+  // The server is the price source; changing or stale prices must be accepted before any use.
+  if (model.premium && b.quotedCredits !== model.cost) return [409, { error: "plan_price_changed", cost: model.cost }];
   const topic = clip(b.topic, 2000);
   if (!topic) return [400, { error: "missing_topic" }];
   if (blockedText({ topic, style: clip(b.style, 300), character: clip(b.character, 600) })) return [400, { error: "blocked_content" }];
   const n = Math.min(12, Math.max(2, Math.round(Number(b.scenes) || 4)));
   const lang = LANG_NAME[String(b.lang)] ?? "Korean";
-  if (await creditsOf(user) < PLAN_COST) return [402, { error: "insufficient_credits", cost: PLAN_COST }];
+  if (await creditsOf(user) < model.cost) return [402, { error: "insufficient_credits", cost: model.cost }];
+  if (pilotKey && !(await claimPlanPilot(pilotKey))) return [409, { error: "plan_model_unavailable" }];
   const system = "You are a storyboard writer for short AI-generated content. Reply with JSON only, no markdown, in this shape: " +
     '{"title":string,"music":string,"scenes":[{"visual":string,"text":string,"line":string}]}. ' +
     "Write exactly " + n + " scenes. 'visual' is a vivid English prompt for an image/video model: subject, action, setting, camera, lighting. " +
@@ -1130,7 +1173,9 @@ async function makePlan(user: string, b: Row): Promise<[number, Row]> {
   try {
     const res = await fetch("https://fal.run/openrouter/router", {
       method: "POST", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json" },
-      body: JSON.stringify({ model: PLAN_MODEL, system_prompt: system, prompt, temperature: 0.8, max_tokens: 3000 }), signal: AbortSignal.timeout(50000),
+      body: JSON.stringify({ model: model.route, system_prompt: system, prompt, temperature: 0.8, max_tokens: 3000,
+        ...(model.premium ? { enable_web_search: false, enable_safety_checker: true, reasoning: false } : {}) }),
+      signal: AbortSignal.timeout(50000),
     });
     const d = await res.json().catch(() => ({}));
     if (res.ok) out = String(d?.output ?? "");
@@ -1138,9 +1183,9 @@ async function makePlan(user: string, b: Row): Promise<[number, Row]> {
   } catch (e) { console.error("plan error", e instanceof Error ? e.message : e); }
   const plan = parsePlan(out, n);
   if (!plan) return [502, { error: "plan_failed" }];
-  const balance = await rpc("studio_spend", { p_user: user, p_amount: PLAN_COST, p_ref: "plan:" + crypto.randomUUID() });
-  if (balance < 0) return [402, { error: "insufficient_credits", cost: PLAN_COST }];
-  return [200, { plan, balance, cost: PLAN_COST }];
+  const balance = await rpc("studio_spend", { p_user: user, p_amount: model.cost, p_ref: "plan:" + crypto.randomUUID() });
+  if (balance < 0) return [402, { error: "insufficient_credits", cost: model.cost }];
+  return [200, { plan, balance, cost: model.cost, planModel: modelId }];
 }
 
 // ── 관리자
@@ -1239,8 +1284,9 @@ Deno.serve(async (req: Request) => {
       return json(origin, r, r.error ? (r.error === "rate_limited" ? 429 : 400) : 200);
     }
     if (!env("FAL_KEY") && (b.action === "generate" || b.action === "status" || b.action === "plan")) return json(origin, { error: "not_configured" }, 503);
+    if (b.action === "plan-models") return json(origin, { planModels: await planCatalog(user) });
     if (b.action === "plan") {
-      const [st, body] = await makePlan(user.id, b);
+      const [st, body] = await makePlan(user, b);
       return json(origin, body, st);
     }
     if (b.action === "generate") {
