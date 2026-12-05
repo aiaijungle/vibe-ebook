@@ -739,6 +739,24 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .r-enterprise>*{min-inline-size:0;overflow-wrap:anywhere}.r-enterprise h2{margin:6px 0;font-size:clamp(20px,3vw,28px)}.r-enterprise p{margin:8px 0;line-height:1.55;color:#eee3f7}
 .r-enterprise .ent-k{font-size:13px;font-weight:750;letter-spacing:.08em;color:#efddff}.r-enterprise .ent-price{font:750 25px/1.25 system-ui;color:#fff}.r-enterprise .btn{min-height:44px;max-width:100%;white-space:normal;margin-top:8px}
 </style>
+<style id="model-cinema">
+.rcinema{margin:0 0 16px;padding:clamp(14px,3vw,26px);border:1px solid #4f3f64;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#3b2a57,#16121e 68%);color:#faf5ff;min-width:0;max-width:100%;text-align:center}
+.rcinema-k{font:750 11px/1.4 system-ui;letter-spacing:.17em;color:#e4cbff}.rcinema h2{font-size:clamp(22px,3.5vw,36px);line-height:1.2;margin:5px 0}.rcinema p{color:#e5dcec;font-size:14px;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
+.rcinema-stage{position:relative;isolation:isolate;min-width:0;block-size:clamp(150px,29vw,328px);perspective:740px;overflow:hidden;margin:12px 0;touch-action:pan-y}
+.rcinema-frame{display:grid;place-items:center;position:absolute;inset-block:0;inset-inline-start:50%;inline-size:min(70%,600px);padding:0;overflow:hidden;border:1px solid #8567ab;border-radius:14px;background:#0e0c17;transition:transform .42s ease,opacity .35s ease;box-shadow:0 8px 28px #100918;touch-action:pan-y}
+.rcinema-frame[data-side=center]{z-index:3;transform:translateX(-50%);border-color:#d3b3ff}
+.rcinema-frame[data-side=left]{z-index:2;transform:translateX(-96%) scale(.78) rotateY(31deg);opacity:.65}
+.rcinema-frame[data-side=right]{z-index:2;transform:translateX(-4%) scale(.78) rotateY(-31deg);opacity:.65}
+.rcinema-frame[data-side=away]{transform:translateX(-50%) scale(.55);opacity:0;visibility:hidden;pointer-events:none}
+.rcinema-frame img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;pointer-events:none}
+.rcinema-frame .rcinema-atmosphere{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(18px);opacity:.46;z-index:-1}
+.rcinema-flow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:#e9daf5}
+.rcinema-flow li{white-space:normal}.rcinema-flow li:first-child{font-weight:800;color:#f8eaff}.rcinema-flow li+li::before{content:"→";margin-inline-end:9px;color:#c5a1e4}
+.rcinema-frame:focus-visible,.rcinema button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.rcinema-title{font-size:clamp(17px,3.2vw,25px);font-weight:800}.rcinema-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.rcinema .btn{min-height:44px;white-space:normal;max-width:100%}.rcinema-nav button{width:44px;font-size:19px;padding:0}.rcinema-status{min-width:6ch;color:#e5dcec}.rcinema .rcinema-note{font-size:12px;color:#e5dcec;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.rcinema-frame{transition:none}}
+</style>
 <style id="make-responsive">
 .mk,.mk-sec,.mk-sols,.mk-sol,.mk-recipes,.mk-rc,.mk-signup,.mk-side,.mk-fields,.mk .or-banner,.mk .or-banner>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
 .mk-hero{max-inline-size:100%;padding:clamp(20px,5vw,48px) clamp(14px,4vw,44px);margin:0 0 16px;background:radial-gradient(ellipse at 18% 0%,#31243b 0,#201b30 50%,#17141f 100%);border:1px solid #473b55;border-radius:18px}
@@ -2462,6 +2480,45 @@ function slideRail(track,label,selected){
 window.addEventListener('resize',function(){activeRails=activeRails.filter(function(el){if(!el.isConnected)return false;el._rail.sync();return true;});},{passive:true});
 var quickDraft=null;
 var QUICK_COPY={"ko":["영상 모델 비교","장면에 맞는 AI를 고르세요","추천 용도와 필요한 크레딧을 비교하세요.","참고 이미지 · 모델 결과 아님","H3 실생성","모델 선택","영상 입력 방식","문장만","상품 사진","문장 · 사진","문장","예상 비용","크레딧 보기","작성 중인 모델과 입력을 유지하고 있어요.","간편 생성으로 돌아가기","사진에서 영상 생성 시 선택 모델에 따라 원본 사진 비율을 따를 수 있어요.","모델 설정 자세히"],"en":["Video model lineup","Choose the AI for your shot","Compare strengths and credits, then pick a card to start.","Style reference · not a model result","Verified H3 sample","Choose a model","Video input","Text prompt","Product photo","Text · photo","Text","Estimated cost","View or top up credits","Your model and draft are kept in this tab.","Return to Quick Create","Photo-to-video output may follow the source image ratio, depending on the model.","Advanced model settings"],"ja":["動画モデル比較","シーンに合うAIを選択","モデルの特徴と必要クレジットを比較できます。","スタイル参考・モデル生成例ではありません","H3の実生成例","モデル選択","動画の入力","テキスト","商品写真","テキスト・写真","テキスト","見積もり","クレジットを確認・購入","このタブに下書きを保持しています。","かんたん生成に戻る","写真の縦横比に合わせて生成されることがあります。","詳細設定"],"zh":["视频模型对比","为场景选择模型","比较模型优势和所需积分，点选卡片即可开始。","风格参考，非模型结果","已验证的 H3 示例","选择模型","视频输入","文本描述","商品照片","文本 · 照片","文本","预计费用","查看或充值积分","草稿保留在当前标签页。","返回快速生成","图生视频可能跟随原始照片比例。","高级模型设置"],"es":["Modelos de vídeo","Elige la IA para tu escena","Compara las fortalezas y los créditos, y elige una tarjeta para empezar.","Referencia visual, no resultado del modelo","Muestra de H3 verificada","Elegir modelo","Entrada de vídeo","Texto","Foto de producto","Texto · foto","Texto","Coste estimado","Ver o recargar créditos","El borrador se mantiene en esta pestaña.","Volver a creación rápida","Según el modelo, la foto puede determinar la relación de aspecto.","Ajustes avanzados"]};
+function modelCinema(){
+  var labels={ko:['모델 시네마','장면을 고르고, 영화처럼','이 모델로 만들기','이전 모델','다음 모델','이미지는 연출 참고용이며, 각 모델의 생성 결과가 아닙니다.'],
+    en:['MODEL CINEMA','Pick your next scene','Create with this model','Previous model','Next model','Artwork is a style reference, not model output.'],
+    ja:['モデルシネマ','次のシーンを選ぶ','このモデルで作る','前のモデル','次のモデル','イメージは演出の参考で、モデルの生成結果ではありません。'],
+    zh:['模型影院','选择下一幕','使用此模型创作','上一个模型','下一个模型','图片仅为风格参考，并非模型生成结果。'],
+    es:['CINE DE MODELOS','Elige tu próxima escena','Crear con este modelo','Modelo anterior','Siguiente modelo','Las imágenes son referencias visuales, no resultados de los modelos.']}[LANG];
+  var rows=[
+    ['seedance-pro','showcase/hf_dragon.jpg',['시네마틱 액션과 여러 장면 구성','Cinematic action and multi-shot storytelling','映画風アクションと複数カット','电影动作与多镜头叙事','Acción cinematográfica y varias tomas']],
+    ['seedance-fast','originals/broll/arch-waterfall.jpg',['빠른 콘셉트 테스트와 모션 시안','Quick concept and motion studies','コンセプトと動きの試作','快速测试创意与动作','Pruebas rápidas de concepto y movimiento']],
+    ['kling','showcase/hf_suv.jpg',['자동차와 역동적인 상업 장면','Cars and dynamic commercial shots','車や動きのある広告シーン','汽车与动感商业镜头','Coches y escenas comerciales dinámicas']],
+    ['veo','originals/broll/tech-ai-burst.jpg',['브랜드 인트로와 신제품 티저','Brand intros and launch teasers','ブランド紹介と新商品ティザー','品牌片头与新品预告','Presentaciones de marca y avances']],
+    ['hailuo','originals/rhema-product-demo-5s.jpg',['상품 클로즈업과 뷰티 광고','Product close-ups and beauty ads','商品の接写と美容広告','产品特写与美妆广告','Primeros planos y anuncios de belleza']]
+  ].filter(function(x){var m=BY[x[0]];return m&&m.kind==='video'&&!m.hidden&&m.enabled!==false;});
+  if(!labels||!rows.length)return document.createDocumentFragment();
+  var langs={ko:0,en:1,ja:2,zh:3,es:4},stageIndex=0;
+  var section=h('<section class="rcinema" aria-labelledby="rcinema-h"><span class="rcinema-k">'+esc(labels[0])+'</span><h2 id="rcinema-h">'+esc(labels[1])+'</h2><div class="rcinema-stage"></div><div class="rcinema-title" role="status" aria-live="polite"></div><p class="rcinema-description"></p><div class="rcinema-nav"><button type="button" class="btn" aria-label="'+esc(labels[3])+'">‹</button><span class="rcinema-status"></span><button type="button" class="btn" aria-label="'+esc(labels[4])+'">›</button></div><a class="btn primary rcinema-create" href="#/video">'+esc(labels[2])+'</a><p class="rcinema-note">'+esc(labels[5])+'</p></section>');
+  var flow=({ko:['모델 선택','장면 설정','영상 제작'],en:['Pick model','Set the scene','Make a video'],ja:['モデル選択','シーン設定','動画制作'],zh:['选择模型','设置场景','制作视频'],es:['Elige modelo','Prepara la escena','Crea el vídeo']})[LANG];
+  $('.rcinema-stage',section).before(h('<ol class="rcinema-flow">'+flow.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>'));
+  var track=$('.rcinema-stage',section),nav=$('.rcinema-nav',section),link=$('.rcinema-create',section);
+  var cards=rows.map(function(x,i){
+    var b=h('<button type="button" class="rcinema-frame" aria-label="'+esc(mLabel(BY[x[0]]))+'"><img class="rcinema-atmosphere" alt="" aria-hidden="true" draggable="false" src="'+x[1]+'"><img alt="" draggable="false" decoding="async" src="'+x[1]+'"></button>');
+    b.onclick=function(){step(i);};track.appendChild(b);return b;
+  });
+  function step(i){
+    stageIndex=(i+rows.length)%rows.length;
+    cards.forEach(function(card,j){var d=(j-stageIndex+rows.length)%rows.length;var side=d===0?'center':d===1?'right':d===rows.length-1?'left':'away';card.dataset.side=side;card.disabled=side==='away';card.setAttribute('aria-hidden',String(side==='away'));card.setAttribute('aria-current',String(d===0));});
+    var row=rows[stageIndex];$('.rcinema-title',section).textContent=mLabel(BY[row[0]]);$('.rcinema-description',section).textContent=row[2][langs[LANG]];$('.rcinema-status',section).textContent=(stageIndex+1)+' / '+rows.length;
+  }
+  nav.firstElementChild.onclick=function(){step(stageIndex-1);};nav.lastElementChild.onclick=function(){step(stageIndex+1);};
+  nav.hidden=rows.length===1;
+  section.addEventListener('keydown',function(e){if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();step(stageIndex+(e.key==='ArrowLeft'?-1:1));if(e.target.classList.contains('rcinema-frame'))cards[stageIndex].focus({preventScroll:true});});
+  var touch=null,blockClick=false;
+  track.addEventListener('pointerdown',function(e){touch=e.pointerType!=='mouse'?[e.clientX,e.clientY]:null;blockClick=false;});
+  track.addEventListener('pointercancel',function(){touch=null;});
+  track.addEventListener('pointerup',function(e){if(!touch)return;var dx=e.clientX-touch[0],dy=e.clientY-touch[1];touch=null;if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.3){blockClick=true;setTimeout(function(){blockClick=false;},280);step(stageIndex+(dx<0?1:-1));}});
+  track.addEventListener('click',function(e){if(blockClick){e.preventDefault();e.stopImmediatePropagation();}},true);
+  link.onclick=function(e){e.preventDefault();var id=rows[stageIndex][0];go('video',{model:id,vmode:BY[id].mode||'t2v'});};
+  step(0);return section;
+}
 function viewHome(v){
   var qCopy=QUICK_COPY[LANG]||QUICK_COPY.en;
   var kind=quickDraft&&quickDraft.kind||ls('vstudio.quickKind')||'image';
@@ -2499,7 +2556,7 @@ function viewHome(v){
     var label=esc(t(x[1]));
     return '<figure><video controls playsinline preload="none" aria-label="'+label+'" poster="showcase/'+x[0]+'.jpg" src="showcase/'+x[0]+'.mp4"></video><figcaption>'+label+'</figcaption></figure>';
   }).join('')+'</div></section>');
-  $('.hero',root).before(rebaMore);
+  $('.hero',root).before(modelCinema(),rebaMore);
   v.appendChild(root);
   function $copyGuest(){$('.reba-lead',root).after(guestCta());}
   $('.reba-product',root).addEventListener('click',function(e){
