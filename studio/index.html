@@ -778,6 +778,16 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .voice-entry{background:radial-gradient(ellipse at 12% 3%,#38214a,#17131f 68%);padding:clamp(13px,2.8vw,28px);text-align:left;min-width:0}
 .voice-entry>h2{font-size:clamp(28px,4.6vw,58px);line-height:1.12;margin:2px 0 7px;color:#fff;overflow-wrap:anywhere}
 html[lang="ko"] .voice-entry>h2{word-break:keep-all}
+.seed25-home{display:grid;grid-template-columns:clamp(74px,15vw,144px) minmax(0,1fr) auto;gap:clamp(9px,2vw,15px);align-items:center;max-width:960px;min-width:0;margin:0 0 12px;padding:10px;color:#f6f2ea;background:#221b30;border:1px solid #604a70;border-radius:14px}
+.seed25-home img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.seed25-home-copy{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
+.seed25-home-copy strong{font-size:clamp(15px,2.7vw,20px);line-height:1.28;color:#f4c75a}
+.seed25-home-copy span{font-size:13px;line-height:1.45;color:#eee5f6}
+.seed25-home-copy small{font-size:11px;color:#cbbbd8}
+.seed25-home .seed25-watch{min-height:42px;max-width:100%;white-space:normal}
+.seed25-home .seed25-watch:focus-visible,.seed25-featured:focus-visible{outline:2px solid #f4c75a;outline-offset:3px}
+.seed25-featured{scroll-margin-top:100px}
+@media(max-width:460px){.seed25-home{grid-template-columns:clamp(66px,19vw,98px) minmax(0,1fr)}.seed25-home .seed25-watch{grid-column:1/-1;justify-self:stretch}}
 .voice-entry>p{font-size:14px;color:#eadff4;margin:0 0 12px;text-align:left}
 .voice-entry .quick{margin:0;max-width:none}.voice-entry .quick textarea{min-height:86px;padding:10px;color:#faf6ff;font-size:16px}
 .voice-entry .quick textarea::placeholder{color:#c9bed2;opacity:1}
@@ -2623,7 +2633,7 @@ function seedanceFilmGallery(){
   var section=h('<section class="rfilm" aria-labelledby="rfilm-h"><span class="rcinema-k">'+esc(copy[0])+'</span><h2 id="rfilm-h">'+esc(copy[1])+'</h2><p class="rfilm-intro">'+esc(copy[2])+'</p><div class="rfilm-grid"></div></section>');
   var grid=$('.rfilm-grid',section),players=[];
   var flowerTitle=({ko:'꽃이 피는 순간',en:'A Wildflower Blooms',ja:'花が咲く瞬間',zh:'野花绽放的瞬间',es:'Una flor silvestre florece'})[LANG]||'A Wildflower Blooms';
-  var grow=h('<article><video class="tree-loop" controls muted playsinline loop preload="metadata" width="854" height="480" aria-label="'+esc(flowerTitle)+' · Seedance 2.5" poster="showcase/seedance-25-bloom-share.jpg" src="https://v3b.fal.media/files/b/0ab5342c/BeRRltXHmtilNGxCZ5LR9_video.mp4"></video><div><h3>'+esc(flowerTitle)+'</h3><p>Seedance 2.5</p></div></article>');
+  var grow=h('<article class="seed25-featured" tabindex="-1"><video class="tree-loop" controls muted playsinline loop preload="metadata" width="854" height="480" aria-label="'+esc(flowerTitle)+' · Seedance 2.5" poster="showcase/seedance-25-bloom-share.jpg" src="https://v3b.fal.media/files/b/0ab5342c/BeRRltXHmtilNGxCZ5LR9_video.mp4"></video><div><h3>'+esc(flowerTitle)+'</h3><p>Seedance 2.5</p></div></article>');
   var treeVideo=$('video',grow);players.push(treeVideo);treeVideo.addEventListener('play',function(){players.forEach(function(v){if(v!==treeVideo&&!v.matches('.seawall-loop')&&!v.paused)v.pause();});});grid.append(grow);
   var clipSources={"seawall":"https://v3b.fal.media/files/b/0ab5367b/nM9Qb4ON9cuqvYuay6V9x_video.mp4","train":"https://v3b.fal.media/files/b/0ab53677/ta5ImekPE8swFDQi7UsqM_video.mp4","serum":"https://v3b.fal.media/files/b/0ab53671/sBrvtGADraVbfcU-an9T9_video.mp4"};
   ['seawall','train','serum','perfume'].forEach(function(key,i){
@@ -2686,7 +2696,9 @@ function viewHome(v){
   $('.hfeat',firstHero).remove();
   root.prepend(firstHero);
   var treeHero=$('.bloom-loop',demo),demoActions=$('.reba-actions',demo);
-  $('h2',firstHero).after(treeHero,demoActions);
+  var seed25Words=({ko:['한 문장으로 피운 꽃 한 송이','8초 영상 샘플 · 직접 생성 준비 중','영상 보기'],en:['A flower blooms from one sentence','8-second sample · Generation coming later','Watch sample'],ja:['ひと言から、花が咲く','8秒の作例・生成機能は準備中','動画を見る'],zh:['一句话，让花绽放','8 秒作品示例 · 生成功能准备中','观看示例'],es:['Una frase hace florecer una flor','Muestra de 8 segundos · Generación aún no disponible','Ver muestra']})[LANG]||['A flower blooms from one sentence','8-second sample · Generation coming later','Watch sample'];
+  var seed25Promo=h('<aside class="seed25-home" aria-labelledby="seed25-home-title"><img loading="lazy" src="showcase/seedance-25-bloom-share.jpg" width="1200" height="630" alt=""><div class="seed25-home-copy"><strong id="seed25-home-title">Seedance 2.5</strong><span>'+esc(seed25Words[0])+'</span><small>'+esc(seed25Words[1])+'</small></div><button type="button" class="btn ghost seed25-watch">'+esc(seed25Words[2])+'</button></aside>');
+  $('h2',firstHero).after(treeHero,seed25Promo,demoActions);
   demo.remove();
   if(!session)$copyGuest();
   var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
@@ -2721,6 +2733,10 @@ function viewHome(v){
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
   controls.appendChild(typeBtn);ta.before(controls);var filmGallery=seedanceFilmGallery();form.after(modelCinema(),filmGallery);
+  $('.seed25-watch',seed25Promo).onclick=function(){
+    var sample=$('.seed25-featured',filmGallery);if(!sample)return;
+    sample.scrollIntoView({block:'start',behavior:'auto'});sample.focus({preventScroll:true});
+  };
   var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery),$('.seawall-loop',filmGallery),$('.diamond-loop',root)].map(function(video){return video?watchComparePreview(video):null;});
   stopNaturePreview=function(){natureCleanup.forEach(function(stop){if(stop)stop();});};
   var examples=$('.ex-row',root),templateLabel=examples.nextElementSibling,templates=templateLabel.nextElementSibling,voiceHint=$('.voice-hint',form);
