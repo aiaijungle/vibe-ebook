@@ -123,9 +123,15 @@ textarea:focus,input:focus{border-color:var(--border-2);outline:none}
 .ctx img{width:28px;height:28px;border-radius:4px;object-fit:cover}
 .ctx button{margin-left:auto;border:0;background:transparent;color:var(--quiet)}
 
-.diamond-demo{min-width:0;max-width:960px;margin:16px auto 0;padding:clamp(12px,3vw,24px);border:1px solid var(--border);border-radius:18px;background:var(--panel)}
-.diamond-demo h2{margin:0 0 10px;font-size:clamp(15px,2.5vw,20px)}
-.diamond-demo video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#272332}
+.out.out-guest{min-height:0}
+.diamond-welcome{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;width:100%;min-height:clamp(230px,36vw,340px);overflow:hidden;border-radius:14px;background:#272332}
+.diamond-welcome .diamond-loop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;display:block;pointer-events:none;z-index:-2}
+.diamond-welcome::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,12,22,.56),rgba(15,12,22,.71));z-index:-1;pointer-events:none}
+.diamond-welcome-copy{padding:25px clamp(14px,4vw,36px) 58px;text-align:center;min-width:0;width:100%;color:#fff;line-height:1.6;overflow-wrap:anywhere}
+.diamond-welcome-copy p{margin:0 0 14px;text-shadow:0 1px 8px #100e17}
+.diamond-welcome-copy b{font-size:clamp(17px,3.8vw,25px)}
+.diamond-welcome .diamond-motion{position:absolute;right:10px;bottom:10px;background:#211c2c;border-color:#78657b;color:#fff;min-height:36px;font-size:12px}
+.diamond-welcome button:focus-visible{outline:2px solid #f4c75a;outline-offset:3px}
 
 /* 결과 */
 .out{padding:16px;min-height:360px}
@@ -2661,9 +2667,19 @@ function viewHome(v){
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
-  var diamondTitle=({ko:'다이아몬드 · 레마스 AI 생성 예시',en:'Diamond · Rhemas AI video example',ja:'ダイヤモンド · Rhemas AI 生成例',zh:'钻石 · Rhemas AI 生成示例',es:'Diamante · Ejemplo de Rhemas AI'})[LANG]||'Diamond · Rhemas AI video example';
-  var diamondDemo=h('<section class="diamond-demo" aria-labelledby="diamond-demo-title"><h2 id="diamond-demo-title">'+esc(diamondTitle)+'</h2><video class="diamond-loop" controls playsinline muted loop preload="none" width="1280" height="720" aria-labelledby="diamond-demo-title" poster="showcase/rhemas-diamond.jpg" src="showcase/rhemas-diamond.mp4"></video></section>');
-  $('.out',root).after(diamondDemo);
+  if(!session){
+    var guestOut=$('.out',root),emptyGrid=$('.grid',guestOut);
+    var motionLabels=({ko:['배경 영상 일시 정지','배경 영상 재생'],en:['Pause background video','Play background video'],ja:['背景動画を一時停止','背景動画を再生'],zh:['暂停背景视频','播放背景视频'],es:['Pausar vídeo de fondo','Reproducir vídeo de fondo']})[LANG]||['Pause background video','Play background video'];
+    guestOut.classList.add('out-guest');
+    var guestWelcome=h('<div class="diamond-welcome"><video class="diamond-loop" aria-hidden="true" tabindex="-1" playsinline muted loop preload="none" width="1280" height="720" poster="showcase/rhemas-diamond.jpg" src="showcase/rhemas-diamond.mp4"></video><div class="diamond-welcome-copy"><p>'+t('home.emptyOut')+'</p><button type="button" class="go diamond-login">'+esc(t('top.login'))+'</button></div><button type="button" class="btn diamond-motion">'+esc(motionLabels[1])+'</button></div>');
+    emptyGrid.replaceWith(guestWelcome);
+    var welcomeVideo=$('video',guestWelcome),motionButton=$('.diamond-motion',guestWelcome);
+    $('.diamond-login',guestWelcome).onclick=function(){openLogin();};
+    function syncWelcomeMotion(){motionButton.textContent=motionLabels[welcomeVideo.paused?1:0];}
+    welcomeVideo.addEventListener('play',syncWelcomeMotion);
+    welcomeVideo.addEventListener('pause',syncWelcomeMotion);
+    motionButton.onclick=function(){if(!welcomeVideo.paused){welcomeVideo.pause();return;}welcomeVideo.muted=true;welcomeVideo.play().catch(function(){});};
+  }
   var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
   var words=({ko:['말하면 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
   firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
@@ -2964,8 +2980,8 @@ function viewHome(v){
     if(qQuote(m,vals)===null){note.textContent=t('studio.noCatalog');return;}
     draft(false);generate(m,vals,note,goBtn);
   };
-  var grid=$('.grid',root);
-  function paint(){if(!root.isConnected)return false;renderJobGrid(grid,jobs.slice(0,8),session?t('home.empty'):t('home.emptyOut'));paintPresets();paintKind();return true;}
+  var grid=$('.out > .grid',root);
+  function paint(){if(!root.isConnected)return false;if(grid)renderJobGrid(grid,jobs.slice(0,8),t('home.empty'));paintPresets();paintKind();return true;}
   paint();refreshers.push(paint);
 }
 
