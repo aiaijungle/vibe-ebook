@@ -3181,6 +3181,7 @@ function makeEditor(v,kind,pid){
   var scriptEntitled=false,scriptEntChecking=!!session;
   var scriptModels=[
     {id:'gemini-flash',name:'Gemini 2.5 Flash',available:false,cost:null},
+    {id:'glm-53-flash',name:'GLM 5.3 Flash',available:false,cost:null},
     {id:'opus-55',name:'Claude Opus 5.5',available:false,cost:null}
   ];
   function chosenScript(){return scriptModels.find(function(m){return m.id===(p.planModel||'gemini-flash');});}
