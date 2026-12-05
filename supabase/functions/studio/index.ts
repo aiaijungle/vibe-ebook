@@ -1091,15 +1091,19 @@ async function handleMcp(req: Request, pathKey: string): Promise<Response> {
 
 // ── Director planning models. Video/voice models and their credit prices are separate.
 const PLAN_MODELS = new Map([
-  ["gemini-flash", { name: "Gemini 2.5 Flash", route: "google/gemini-2.5-flash", cost: 1, premium: false }],
-  ["opus-55", { name: "Claude Opus 5.5", route: "anthropic/claude-opus-5.5", cost: 10, premium: true }],
+  ["gemini-flash", { name: "Gemini 2.5 Flash", route: "google/gemini-2.5-flash", cost: 1, pilot: null }],
+  // OpenRouter ID verified. Exact availability, bill and quality through fal require a paid pilot.
+  ["glm-53-flash", { name: "GLM 5.3 Flash", route: "z-ai/glm-5.3-flash", cost: 1, pilot: "STUDIO_GLM53_FLASH_PILOT_NONCE" }],
+  ["opus-55", { name: "Claude Opus 5.5", route: "anthropic/claude-opus-5.5", cost: 10, pilot: "STUDIO_OPUS55_PILOT_NONCE" }],
 ]);
 const DEFAULT_PLAN_MODEL = "gemini-flash";
 // One approved provider call globally per nonce. Never expose the nonce or remove its used marker.
-async function planPilotKey(u: User): Promise<string | null> {
-  const nonce = env("STUDIO_OPUS55_PILOT_NONCE");
+async function planPilotKey(u: User, pilot: string): Promise<string | null> {
+  const nonce = env(pilot);
   if (!/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
-  return "plan-opus55-used-" + await sha256(nonce);
+  // Preserve the original Opus key namespace so an already-spent nonce is never reusable.
+  const name = pilot === "STUDIO_OPUS55_PILOT_NONCE" ? "opus55" : "glm53flash";
+  return "plan-" + name + "-used-" + await sha256(nonce);
 }
 async function hasPaidDirectorSubscription(user: string): Promise<boolean> {
   try {
@@ -1110,20 +1114,21 @@ async function hasPaidDirectorSubscription(user: string): Promise<boolean> {
 }
 async function planCatalog(u: User) {
   const entitled = await hasPaidDirectorSubscription(u.id);
-  let opusReady = false;
-  if (entitled && env("FAL_KEY")) {
-    try {
-      const key = await planPilotKey(u);
-      if (key) {
-        const used = await db("/rest/v1/studio_settings?key=eq." + key + "&select=key");
-        opusReady = Array.isArray(used) && used.length === 0;
-      }
-    } catch { /* Fail closed. */ }
-  }
-  return { entitled, planModels: Array.from(PLAN_MODELS, ([id, m]) => ({
-    id, name: m.name, available: entitled && Boolean(env("FAL_KEY")) && (!m.premium || opusReady),
-    cost: entitled && (!m.premium || opusReady) ? m.cost : null,
-  })) };
+  const configured = entitled && Boolean(env("FAL_KEY"));
+  const planModels = await Promise.all(Array.from(PLAN_MODELS, async ([id, m]) => {
+    let available = configured && !m.pilot;
+    if (configured && m.pilot) {
+      try {
+        const key = await planPilotKey(u, m.pilot);
+        if (key) {
+          const used = await db("/rest/v1/studio_settings?key=eq." + key + "&select=key");
+          available = Array.isArray(used) && used.length === 0;
+        }
+      } catch { /* Fail closed. */ }
+    }
+    return { id, name: m.name, available, cost: available ? m.cost : null };
+  }));
+  return { entitled, planModels };
 }
 async function claimPlanPilot(key: string): Promise<boolean> {
   try {
@@ -1160,10 +1165,10 @@ async function makePlan(u: User, b: Row): Promise<[number, Row]> {
   const model = typeof modelId === "string" ? PLAN_MODELS.get(modelId) : undefined;
   if (!model) return [400, { error: "unknown_plan_model" }];
   if (!(await hasPaidDirectorSubscription(user))) return [403, { error: "paid_subscription_required" }];
-  const pilotKey = model.premium ? await planPilotKey(u).catch(() => null) : null;
-  if (model.premium && !pilotKey) return [403, { error: "plan_model_unavailable" }];
+  const pilotKey = model.pilot ? await planPilotKey(u, model.pilot).catch(() => null) : null;
+  if (model.pilot && !pilotKey) return [403, { error: "plan_model_unavailable" }];
   // The server is the price source; changing or stale prices must be accepted before any use.
-  if (model.premium && b.quotedCredits !== model.cost) return [409, { error: "plan_price_changed", cost: model.cost }];
+  if (model.pilot && b.quotedCredits !== model.cost) return [409, { error: "plan_price_changed", cost: model.cost }];
   const topic = clip(b.topic, 2000);
   if (!topic) return [400, { error: "missing_topic" }];
   if (blockedText({ topic, style: clip(b.style, 300), character: clip(b.character, 600) })) return [400, { error: "blocked_content" }];
@@ -1183,7 +1188,7 @@ async function makePlan(u: User, b: Row): Promise<[number, Row]> {
     const res = await fetch("https://fal.run/openrouter/router", {
       method: "POST", headers: { Authorization: "Key " + env("FAL_KEY"), "Content-Type": "application/json" },
       body: JSON.stringify({ model: model.route, system_prompt: system, prompt, temperature: 0.8, max_tokens: 3000,
-        ...(model.premium ? { enable_web_search: false, enable_safety_checker: true, reasoning: false } : {}) }),
+        ...(model.pilot ? { enable_web_search: false, enable_safety_checker: true, reasoning: false } : {}) }),
       signal: AbortSignal.timeout(50000),
     });
     const d = await res.json().catch(() => ({}));
