@@ -742,8 +742,8 @@ var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6I
 var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
 // 검색용 첫 화면 제목·설명 (화면 언어에 맞춤. ko 외 언어는 영어)
 var SEO={ko:{t:document.title,d:(document.querySelector('meta[name=description]')||{}).content||''},
-  en:{t:'Rhema | Just Say It, Get a Finished Video · AI Shorts, Ad & Lecture Video Maker',
-      d:'Type one sentence. Rhema’s AI plans the scenes, makes each one, adds voice-over and music, and joins them into one finished video. Shorts, product ads, lecture videos and comics for your business, with no filming or editing. Failed generations are refunded automatically. 20 free credits on sign-up.'}};
+  en:{t:'Rhema: Just Say It, Get a Finished Video | AI Video Maker',
+      d:'Type one sentence. Rhema’s AI plans, produces, voices and edits a finished video: Shorts, product ads, explainers and comics. Failed runs refunded. 20 free credits.'}};
 function seoHome(){var v=SEO[LANG]||SEO.en,m=document.querySelector('meta[name=description]');if(m)m.setAttribute('content',v.d);
   ['og:title','og:description'].forEach(function(k,i){var e=document.querySelector('meta[property="'+k+'"]');if(e)e.setAttribute('content',i?v.d:v.t);});
   document.documentElement.lang=LANG;return v.t;}
