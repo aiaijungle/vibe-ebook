@@ -1876,7 +1876,7 @@ function waitGuide(j){
   var box=h('<details class="r-wait-guide"><summary>'+esc(c[1])+'</summary><ol>'+examples.map(function(e,i){return '<li><b>'+esc(e[0])+'</b><p>'+esc(e[1])+'</p><button type="button" class="btn ghost" data-copy="'+i+'">'+esc(c[2])+'</button></li>';}).join('')+'</ol><a href="https://aiaijungle.github.io/vibe-ebook/book1.html#aib-update-20261025" target="_blank" rel="noopener noreferrer">'+esc(c[5])+' ↗</a><p class="r-wait-status" role="status"></p></details>');
   box.open=waitOpenJob===j.id;
   box.addEventListener('toggle',function(){if(!box.isConnected)return;if(box.open)waitOpenJob=j.id;else if(waitOpenJob===j.id)waitOpenJob=null;});
-  $('[data-copy]',box).forEach(function(btn){btn.onclick=function(){
+  box.querySelectorAll('[data-copy]').forEach(function(btn){btn.onclick=function(){
     var item=examples[Number(btn.dataset.copy)],status=$('.r-wait-status',box);
     function manual(){status.textContent=c[4];var ta=$('textarea',box);if(!ta){ta=h('<textarea readonly rows="4"></textarea>');box.appendChild(ta);}ta.setAttribute('aria-label',item[0]);ta.value=item[1];ta.focus();ta.select();}
     if(!navigator.clipboard||!navigator.clipboard.writeText)return manual();
@@ -3965,9 +3965,10 @@ var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
 mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 
 applyStatic();renderAuth();
+setInterval(function(){document.querySelectorAll('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
-setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
+
 })();
 </script>
 </body>
