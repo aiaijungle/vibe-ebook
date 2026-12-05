@@ -48,7 +48,7 @@ AI 에이전트가 레마를 운영할 때 읽는 첫 문서. 사실은 `ops/ont
 **즉시 사람 호출.** 에이전트는 아무것도 고치지 않는다. 사용자 ID와 차이만 보고.
 
 ### 토스 환불
-토스 결제 취소·부분취소는 웹훅(`studio-pay?webhook=toss`, 토스 콘솔에 등록)이 토스 API로 다시 확인한 뒤 자동 회수한다 (결제 1건당 한 번, 잔액 안에서). 이미 써서 못 거둔 양은 `studio_payments.revoke_shortfall` 에 남는다 → 0보다 크면 finance_ops 가 보고만 한다. 웹훅이 안 왔으면(`status=COMPLETED` 인데 토스 콘솔은 취소) 예전처럼 `admin-adjust -credits (note=toss_refund:<orderId>)` 제안.
+토스 전체 취소는 웹훅(`studio-pay?webhook=toss`, 토스 콘솔에 등록)이 토스 API로 다시 확인한 뒤 자동 회수한다 (결제 1건당 한 번, 잔액 안에서). 부분 취소는 자동 회수하지 않는다 → 로그 `toss partial cancel needs manual review` 를 보고 취소 비율만큼 `admin-adjust` 제안. 이미 써서 못 거둔 양은 `studio_payments.revoke_shortfall` 에 남는다 → 0보다 크면 finance_ops 가 보고만 한다. 웹훅이 안 왔으면(`status=COMPLETED` 인데 토스 콘솔은 취소) 예전처럼 `admin-adjust -credits (note=toss_refund:<orderId>)` 제안.
 
 ### 이벤트 보상 (100크레딧)
 조건: 게시물에 AI 생성 표시 + `#협찬`(보상 받는 경우) + 실존 인물·타인 상표 없음. 확인 후 `note=event_gift_challenge` 로 제안.

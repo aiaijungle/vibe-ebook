@@ -626,13 +626,19 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await hook(); assert.equal(r.status, 200); assert.equal(state.credits, 50, 'duplicate webhook must not revoke twice');
     assert.equal(state.tossLookups, lookups, 'already refunded: no provider lookup');
     assert.equal(calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).length, 1);
-    // 이미 써 버린 경우: 0 아래로 내리지 않고 부족분 기록. 부분 취소도 회수 대상
+    // 부분 취소는 자동 회수하지 않는다 (운영자 검토)
     const c2 = await call('POST', { action: 'toss-create', packageId: 'starter' });
     await call('POST', { action: 'toss-confirm', orderId: c2.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
     state.credits = 100; state.tossLookup = 'PARTIAL_CANCELED';
-    await hook(c2.data.orderId, 'PARTIAL_CANCELED'); await hook(c2.data.orderId, 'PARTIAL_CANCELED');
+    const before = calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).length;
+    await hook(c2.data.orderId, 'PARTIAL_CANCELED');
+    assert.equal(state.credits, 100, 'partial cancel must not revoke'); assert.equal(state.payments[c2.data.orderId].status, 'COMPLETED');
+    assert.equal(calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).length, before);
+    // 이미 써 버린 경우: 전체 취소는 0 아래로 내리지 않고 부족분 기록
+    state.tossLookup = 'CANCELED';
+    await hook(c2.data.orderId); await hook(c2.data.orderId);
     assert.equal(state.credits, 0); assert.equal(state.payments[c2.data.orderId].revoke_shortfall, 200);
-    assert.equal(calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).pop().body.p_reason, 'toss_partial_canceled');
+    assert.equal(calls.filter((x) => x.url.endsWith('/rpc/studio_revoke_payment')).pop().body.p_reason, 'toss_canceled');
     // 모르는·형식이 틀린 주문은 무시
     r = await hook('vs' + '0'.repeat(32)); assert.equal(r.status, 200); r = await hook('../../x'); assert.equal(r.status, 200);
     assert.equal(state.credits, 0);

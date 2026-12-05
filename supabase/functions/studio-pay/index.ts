@@ -329,7 +329,8 @@ async function handlePayPalRefund(type: string, res: Row) {
 
 // ── 토스 결제 취소·환불 웹훅 (PAYMENT_STATUS_CHANGED). 토스 결제 웹훅은 서명이 없으므로
 // 본문에서는 주문 ID만 쓰고, 상태는 시크릿 키로 토스 API에 다시 조회해 확인한다.
-// 부분 취소(PARTIAL_CANCELED)도 그 결제의 크레딧 전체를 잔액 안에서 회수한다. 결제 1건당 한 번 (studio_revoke_payment 멱등).
+// 전체 취소(CANCELED)만 자동 회수한다(잔액 안에서, 결제 1건당 한 번: studio_revoke_payment 멱등).
+// 부분 취소(PARTIAL_CANCELED)는 크레딧 전체를 거두면 고객에게 불리하므로 자동 회수하지 않고 로그만 남긴다 → 운영자가 비율 조정.
 async function handleTossWebhook(req: Request): Promise<Response> {
   const ev = await req.json().catch(() => ({}));
   const orderId = String(ev?.data?.orderId ?? "");
@@ -341,9 +342,8 @@ async function handleTossWebhook(req: Request): Promise<Response> {
   });
   const d = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error("toss lookup " + res.status);
-  if (d.orderId === orderId && (d.status === "CANCELED" || d.status === "PARTIAL_CANCELED")) {
-    await revokePayment(orderId, d.status === "CANCELED" ? "toss_canceled" : "toss_partial_canceled");
-  }
+  if (d.orderId === orderId && d.status === "CANCELED") await revokePayment(orderId, "toss_canceled");
+  else if (d.orderId === orderId && d.status === "PARTIAL_CANCELED") console.warn("toss partial cancel needs manual review", orderId);
   return json("null", { received: true });
 }
 

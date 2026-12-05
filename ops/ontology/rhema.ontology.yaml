@@ -131,7 +131,7 @@ classes:
       - 결제 1건당 크레딧 지급은 한 번 (studio_complete_payment 멱등)
       - 금액은 서버가 기록한 주문 금액과 공급자 승인 금액이 같을 때만 지급
       - 환불·지불거절은 studio_revoke_payment 로 회수 (잔액 안에서, 결제 1건당 한 번, 부족분은 revoke_shortfall)
-      - 토스 취소·부분취소는 studio-pay?webhook=toss 가 토스 API 재조회 후 회수
+      - 토스 전체 취소는 studio-pay?webhook=toss 가 토스 API 재조회 후 회수 (부분 취소는 운영자 검토)
       - PayPal 웹훅은 verify-webhook-signature 로 서명 확인 (PAYPAL_WEBHOOK_ID 없으면 거부)
 
   Package:
