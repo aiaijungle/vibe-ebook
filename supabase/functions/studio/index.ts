@@ -1151,6 +1151,12 @@ async function isAdmin(u: User): Promise<boolean> {
 }
 async function handleAdmin(u: User, b: Row): Promise<[number, Row]> {
   if (!(await isAdmin(u))) return [403, { error: "forbidden" }];
+  if (b.action === "admin-owner-funnel") {
+    const ownerId = env("STUDIO_OWNER_USER_ID").trim();
+    if (!ownerId || u.id !== ownerId) return [403, { error: "forbidden" }];
+    const days = [1, 7, 30].includes(b.days) ? b.days : 7;
+    return [200, { funnel: await rpc("studio_owner_funnel", { p_days: days }) }];
+  }
   if (b.action === "admin-stats") {
     const failed = await db("/rest/v1/studio_jobs?status=eq.FAILED&order=created_at.desc&limit=20&select=id,user_id,model,error,created_at");
     return [200, { stats: await rpc("studio_admin_stats", {}), failed }];

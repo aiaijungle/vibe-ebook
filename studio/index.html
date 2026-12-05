@@ -3720,10 +3720,15 @@ function copy(text){
 }
 
 // ── 화면: 관리자 ──────────────────────────────────────
-var isAdminUser=false;
+var isAdminUser=false,adminState='pending',adminVersion=0;
 function checkAdmin(){
-  if(!session){isAdminUser=false;$('#adminLink').hidden=true;return Promise.resolve();}
-  return fn('studio',{action:'admin-check'}).then(function(d){isAdminUser=!!d.admin;$('#adminLink').hidden=!isAdminUser;}).catch(function(){});
+  var n=++adminVersion,u=session&&session.user&&session.user.id;
+  function paint(s){adminState=s;isAdminUser=s==='allowed';$('#adminLink').hidden=!isAdminUser;if(current==='admin')route();}
+  if(!session){paint('sign-in');return Promise.resolve();}
+  paint('pending');
+  return fn('studio',{action:'admin-check'}).then(function(d){
+    if(n===adminVersion&&session&&(session.user&&session.user.id)===u)paint(d.admin===true?'allowed':'denied');
+  }).catch(function(){if(n===adminVersion)paint(session?'error':'sign-in');});
 }
 // ── 도움말·고객 문의: 지식베이스 검색 → 안 풀리면 문의 → AI가 먼저 답하고, 돈·계정·안전은 사람이 답한다
 var HP_CATS=['generation','billing','refund','account','gift','share','api','bug','feedback','other'];
@@ -3836,29 +3841,59 @@ function adminInbox(root){
     }).catch(function(e){box.textContent=errText(e.code);});}
   $('.cx-f',sec).onchange=list;list();
 }
+function ownerFunnel(root){
+  var ko=LANG==='ko',section=h('<section class="panel" style="padding:clamp(14px,3vw,24px);min-width:0"><h2></h2><div class="funnel-filters" style="display:flex;gap:6px;flex-wrap:wrap"></div><div class="funnel-body" aria-live="polite"></div></section>');
+  var box=$('.funnel-body',section),filters=$('.funnel-filters',section),version=0;
+  $('h2',section).textContent=ko?'대표 콘솔 · 가입과 영상':'Owner console · signups and video';
+  function load(days){
+    var request=++version;box.textContent=t('loading');
+    $('button',filters).forEach(function(el){el.setAttribute('aria-pressed',String(Number(el.dataset.days)===days));});
+    fn('studio',{action:'admin-owner-funnel',days:days}).then(function(resp){
+      if(request!==version||!section.isConnected)return;
+      var d=resp.funnel;
+      if(!d||!Number.isFinite(d.signups)){box.textContent=ko?'아직 제공되지 않는 통계입니다.':'Metrics not yet available.';return;}
+      var n=function(v){return typeof v==='number'?num(v):(ko?'미수집 / 미검증':'Unavailable');};
+      var cards=[[ko?'신규 가입':'New signups',d.signups],[ko?'가입 보너스 수령자':'Signup bonus recipients',d.free_credit_recipients],[ko?'첫 영상 성공 가입자':'New users with first video',d.first_video_users],[ko?'영상 제출 건':'Video submissions',d.video_submissions],[ko?'제출 중 생성 성공 건':'Successful video submissions',d.video_successes],[ko?'홈페이지 방문자':'Site visitors',d.visits],[ko?'방문 → 결제 전환':'Visit → payment conversion',null],[ko?'운영 결제':'Live payments',d.live_payments],[ko?'확정 환불':'Verified refunds',d.refunds],[ko?'나라 / 연령':'Country / age',null],[ko?'실제 원가':'Actual cost',d.cost]];
+      box.innerHTML='<div class="statgrid" style="margin-top:12px">'+cards.map(function(c){return '<div class="panel stat" style="min-width:0;overflow-wrap:anywhere"><small>'+esc(c[0])+'</small><b>'+esc(n(c[1]))+'</b></div>';}).join('')+'</div>';
+      var detail=document.createElement('p');detail.className='small';
+      var source=(d.sources||[]).map(function(s){return s.source+' '+n(s.signups);}).join(' · ');
+      var peak=Math.max.apply(null,[0].concat(d.signup_hours_kst||[])), hours=(d.signup_hours_kst||[]).map(function(count,i){return peak>0&&count===peak?String(i).padStart(2,'0')+':00':null;}).filter(Boolean);
+      detail.textContent=(ko?'가입 유입: ':'Signup source: ')+(source||'—')+' | '+(ko?'최다 가입 시간(KST): ':'Peak signup hours (KST): ')+(hours.join(', ')||'—');box.appendChild(detail);
+      var note=document.createElement('p');note.className='small';
+      note.textContent=ko?'최근 '+d.days+'일. 가입은 회원 프로필 생성 기준입니다. 영상 성공은 해당 기간에 제출해 현재 완료된 건입니다. 운영과 테스트를 구분할 수 없는 결제·환불은 합산하지 않습니다.':'Rolling '+d.days+' days. Signups count created profiles. Success counts submissions now completed. Payments and refunds that cannot be separated from tests are not totaled.';box.appendChild(note);
+      var advice=document.createElement('p');advice.className='small';
+      advice.textContent=ko?'다음 검증: '+(d.signups<30?'가입 표본이 적습니다. UTM을 붙여 유입 데이터를 더 모으세요.':d.first_video_users/d.signups<0.2?'첫 영상 성공이 20% 미만입니다. 가격 안내와 첫 제작 흐름부터 점검하세요.':'방문·운영 결제 계측을 먼저 검증한 뒤 채널별 전환을 비교하세요.'):(d.signups<30?'Next: collect more tagged signup data.':d.first_video_users/d.signups<0.2?'Next: review pricing and first-generation onboarding.':'Next: verify visitor and live-payment data before comparing channel conversion.');box.appendChild(advice);
+    }).catch(function(e){if(request===version&&section.isConnected)box.textContent=(e&&e.code==='forbidden')?(ko?'대표 전용 통계입니다.':'Owner access required.'):(ko?'통계를 불러오지 못했습니다. 기간을 다시 선택해 주세요.':'Could not load metrics. Select a period to retry.');});
+  }
+  [1,7,30].forEach(function(days){var b=document.createElement('button');b.className='btn';b.type='button';b.dataset.days=days;b.textContent=ko?'최근 '+days+'일':days+' days';b.onclick=function(){load(days);};filters.appendChild(b);});
+  root.prepend(section);load(7);
+}
 function viewAdmin(v){
-  if(!session||!isAdminUser){v.appendChild(h('<div class="empty">'+t('adm.forbidden')+'</div>'));return;}
+  if(!session||!isAdminUser){
+    var msg=document.createElement('div');msg.className='empty';msg.setAttribute('role','status');
+    msg.textContent=adminState==='pending'?t('loading'):adminState==='error'?(LANG==='ko'?'권한 확인 실패.':'Could not verify access.'):!session?(LANG==='ko'?'운영 콘솔을 보려면 로그인하세요.':'Sign in to view the console.'):t('adm.forbidden');
+    if(adminState==='error'){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=LANG==='ko'?'다시 확인':'Retry';b.onclick=checkAdmin;msg.append(' ',b);}
+    v.appendChild(msg);return;
+  }
   var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px">'+
     '<section><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.stats')+'</h2><div class="stats">'+t('loading')+'</div></section>'+
     '<div class="two"><section class="panel" style="padding:16px"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.byModel')+'</h2><div class="bymodel"></div></section>'+
       '<section class="panel" style="padding:16px;overflow-x:auto"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.failedList')+'</h2><table class="failed"><tbody></tbody></table></section></div>'+
     '<section class="panel" style="padding:16px"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.find')+'</h2>'+
       '<form class="find" style="display:flex;gap:8px;flex-wrap:wrap"><input type="email" required style="flex:1;min-width:200px" placeholder="'+esc(t('adm.findPh'))+'" aria-label="'+esc(t('adm.findPh'))+'"><button class="btn primary" type="submit">'+t('adm.search')+'</button></form><div class="who" style="margin-top:12px"></div></section></div>');
-  root.appendChild(h('<section class="panel adm-mkt" style="padding:16px;overflow-x:auto"><h2 style="font-size:15px;margin:0 0 8px">'+t('adm.sources')+'</h2><table class="srcs"><tbody></tbody></table>'+
+  root.appendChild(h('<section class="panel adm-mkt" style="padding:16px;overflow-x:auto">'+
     '<h2 style="font-size:15px;margin:16px 0 8px">'+t('adm.mkt')+'</h2><p class="small" style="color:var(--muted)">'+t('adm.mktRule')+'</p><div class="mktline"></div></section>'));
-  rest('rpc/studio_admin_sources',{method:'POST',body:{}}).then(function(rows){var tb=$('.srcs tbody',root);
-    tb.innerHTML='<tr><th>'+t('adm.src')+'</th><th>'+t('adm.camp')+'</th><th style="text-align:right">'+t('adm.signups')+'</th><th style="text-align:right">'+t('adm.paying')+'</th></tr>'+
-      (rows||[]).map(function(r){return '<tr><td>'+esc(r.source)+'</td><td>'+esc(r.campaign)+'</td><td class="num">'+num(r.signups)+'</td><td class="num">'+num(r.paying)+'</td></tr>';}).join('');}).catch(function(){});
   rest('rpc/studio_admin_marketing',{method:'POST',body:{}}).then(function(rows){rows=rows||[];var box=$('.mktline',root);
     box.innerHTML='<span>'+t('adm.mktN',{n:num(rows.length)})+'</span> <button type="button" class="btn">'+t('adm.csv')+'</button>';
     $('button',box).onclick=function(){var q=function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';};
       var csv='email,opted_at,utm_source,utm_campaign\n'+rows.map(function(r){var s=r.source||{};return [r.email,r.opted_at,s.utm_source||s.ref_host,s.utm_campaign].map(q).join(',');}).join('\n');
       var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.href=u;a.download='rhema-subscribers.csv';document.body.appendChild(a);a.click();a.remove();};}).catch(function(){});
   v.appendChild(root);
+  ownerFunnel(root);
   adminInbox(root);
   fn('studio',{action:'admin-stats'}).then(function(d){
-    var s=d.stats||{};var pay=Object.keys(s.payments_30d||{}).map(function(c){return CUR_FMT[c]?CUR_FMT[c](s.payments_30d[c]):c+' '+s.payments_30d[c];}).join(' · ')||'0';
-    var cards=[['adm.users',num(s.users||0)],['adm.jobs24',num(s.jobs_24h||0)],['adm.failed24',num(s.failed_24h||0)],['adm.spent24',num(s.credits_spent_24h||0)],['adm.outstanding',num(s.credits_outstanding||0)],['adm.subs',num(s.active_subscriptions||0)],['adm.pay30',pay]];
+    var s=d.stats||{};
+    var cards=[['adm.users',num(s.users||0)],['adm.jobs24',num(s.jobs_24h||0)],['adm.failed24',num(s.failed_24h||0)],['adm.spent24',num(s.credits_spent_24h||0)],['adm.outstanding',num(s.credits_outstanding||0)],['adm.subs',num(s.active_subscriptions||0)]];
     $('.stats',root).innerHTML='<div class="statgrid">'+cards.map(function(c){return '<div class="panel stat"><small>'+t(c[0])+'</small><b>'+esc(c[1])+'</b></div>';}).join('')+'</div>';
     var bm=s.by_model_7d||{},max=Math.max.apply(null,[1].concat(Object.values(bm)));
     $('.bymodel',root).innerHTML=Object.keys(bm).sort(function(a,b){return bm[b]-bm[a];}).map(function(k){return '<div class="barrow"><span>'+esc(modelName(k))+'</span><i style="width:'+(bm[k]/max*100)+'%"></i><b>'+bm[k]+'</b></div>';}).join('')||'<span style="color:var(--quiet)">–</span>';
@@ -3906,7 +3941,7 @@ var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
 mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 
 applyStatic();renderAuth();
-consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){route();poll();checkAdmin();helpBadge();if(session)resumePending();else maybeWelcome();});
+consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){checkAdmin();if(current!=='admin')route();poll();helpBadge();if(session)resumePending();else maybeWelcome();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 })();
