@@ -615,6 +615,11 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
  .hook .hook-rail{grid-template-columns:minmax(0,1fr);width:min(100%,480px);align-self:center}
 }
 
+
+.hook-lead-stack{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;min-width:0;min-height:0}
+@media(min-width:1101px){.hook .hook-lead-stack video{object-position:50% 30%}}
+@media(max-width:1100px){.hook-lead-stack{grid-template-rows:auto auto;flex:0 0 100%}.hook-lead-stack .hook-card{min-width:0}}
+
 </style>
 </head>
 <body>
@@ -2284,7 +2289,7 @@ function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
-    '<figure class="hook-card hook-lead">'+vid('hf_suv')+'<figcaption>'+t('show.videos')+'</figcaption></figure>'+
+    '<div class="hook-lead hook-lead-stack"><figure class="hook-card">'+vid('hf_suv')+'<figcaption>'+t('sv.car')+'</figcaption></figure><figure class="hook-card">'+vid('hf_navy')+'<figcaption>'+t('sv.portrait')+'</figcaption></figure></div>'+
     [['showcase/hf_duo','home.cast.male'],['showcase/hf_knit','home.cast.female'],['showcase/hf_holo','home.cast.creator'],['showcase/hf_perfume','gal.a1'],['originals/broll/arch-waterfall','gal.a2'],['showcase/hf_dragon','home.cast.dragon']].map(function(x){return '<figure class="hook-card hook-extra"><video muted loop playsinline controls preload="none" poster="'+x[0]+'.jpg" src="'+x[0]+'.mp4" aria-label="'+esc(t(x[1]))+'"></video><figcaption>'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
@@ -3583,7 +3588,7 @@ function addMediaExpand(scope){
 document.addEventListener('click',function(e){
   var b=e.target.closest('.media-expand');if(!b)return;
   var media=b.parentElement.querySelector('img,video');if(!media)return;
-  var source=safeUrl(media.currentSrc||media.getAttribute('src')||media.dataset.src);if(!source)return;
+  var raw=media.currentSrc||media.getAttribute('src')||media.dataset.src;if(!raw)return;var source;try{source=safeUrl(new URL(raw,location.href).href);}catch(er){return;}if(!source)return;
   var dlg=document.createElement('dialog');dlg.className='media-viewer';dlg.setAttribute('aria-label',mediaLabel(false));
   var close=document.createElement('button');close.type='button';close.className='btn viewer-close';close.textContent=mediaLabel(true);
   var copy=document.createElement(media.tagName.toLowerCase());copy.src=source;
