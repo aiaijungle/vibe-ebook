@@ -760,7 +760,10 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .voice-entry>p{font-size:14px;color:#eadff4;margin:0 0 12px;text-align:left}
 .voice-entry .quick{margin:0;max-width:none}.voice-entry .quick textarea{min-height:86px;padding:10px;color:#faf6ff;font-size:16px}
 .voice-entry .quick textarea::placeholder{color:#c9bed2;opacity:1}
-.voice-entry .micwrap{display:flex;gap:4px;flex-direction:column}.voice-entry .micwrap .mic{position:static;align-self:flex-start;min-height:46px;margin:0 0 2px;color:#171020;background:#e2c6ff;border:1px solid #f3e6ff;font-weight:800}
+.voice-entry .micwrap{display:flex;gap:4px;flex-direction:column}.voice-entry-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;min-width:0}
+.voice-entry-controls .voice-type-direct{min-height:44px;max-width:100%;white-space:normal}
+.voice-entry .rcinema{margin:0 0 10px}
+.voice-entry .micwrap .mic{position:static;align-self:flex-start;min-height:46px;margin:0 0 2px;color:#171020;background:#e2c6ff;border:1px solid #f3e6ff;font-weight:800}
 .voice-entry .voice-launch{min-height:44px;margin:0 0 10px;max-width:100%;white-space:normal;border-color:#a783c9;color:#f7edff}
 .voice-dialog{margin:.5rem 0 .8rem;padding:12px;border-radius:12px;background:#251a34;border:1px solid #765895;color:#fff}
 .voice-dialog [role=status]{font-weight:730;line-height:1.45;overflow-wrap:anywhere}
@@ -2606,7 +2609,7 @@ function viewHome(v){
     return '<figure><video controls playsinline preload="none" aria-label="'+label+'" poster="showcase/'+x[0]+'.jpg" src="showcase/'+x[0]+'.mp4"></video><figcaption>'+label+'</figcaption></figure>';
   }).join('')+'</div></section>');
   var show=$('.showslot',root);
-  firstHero.after(modelCinema());
+
   show.before(rebaMore,compare);
   v.appendChild(root);
   function $copyGuest(){$('.reba-lead',root).after(guestCta());}
@@ -2625,6 +2628,13 @@ function viewHome(v){
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
   $('.quick-row',form).before($('.q-model-context',form));
+  attachMics(root);
+  var controls=h('<div class="voice-entry-controls"></div>'),keyMic=$('.mic',form);
+  if(keyMic)controls.appendChild(keyMic);
+  var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
+  var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
+  typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
+  controls.appendChild(typeBtn);ta.before(controls,modelCinema());
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
