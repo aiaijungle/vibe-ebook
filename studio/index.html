@@ -2576,7 +2576,7 @@ function modelCinema(){
 function seedanceComparison(){
   var title=({ko:'Seedance 2.0 Fast vs 2.5',en:'Seedance 2.0 Fast vs 2.5',ja:'Seedance 2.0 Fast と 2.5',zh:'Seedance 2.0 Fast 对比 2.5',es:'Seedance 2.0 Fast frente a 2.5'})[LANG]||'Seedance 2.0 Fast vs 2.5';
   return h('<section class="rcompare" aria-labelledby="rcompare-title"><h2 id="rcompare-title">'+esc(title)+'</h2>'+
-    '<figure><video controls muted playsinline preload="none" width="960" height="540" aria-labelledby="rcompare-title" '+
+    '<figure><video controls loop muted playsinline preload="none" width="960" height="540" aria-labelledby="rcompare-title" '+
     'poster="showcase/seedance-20-fast-vs-25.jpg" src="showcase/seedance-20-fast-vs-25.mp4"></video></figure></section>');
 }
 function viewHome(v){
