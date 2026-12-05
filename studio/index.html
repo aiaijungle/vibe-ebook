@@ -3267,14 +3267,41 @@ function viewCredits(v){
     zone.innerHTML=sum();
     setTimeout(function(){try{zone.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},50);
     if(method==='paypal'){
-      if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]);
-      paypalLoaded.then(function(){if(!root.isConnected)return;zone.innerHTML=sum();
-        window.paypal.Buttons({style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
+      var cardEnabled=payInfo.paypalCardFields===true;
+      if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]+(cardEnabled?'&components=buttons,card-fields':''));
+      var wallet=h('<div class="paypal-wallet"></div>');zone.appendChild(wallet);
+      var cap=function(data){
+        if(!wallet.isConnected)return Promise.resolve();
+        note.textContent=t('cr.checking');
+        return fn('studio-pay',{action:'paypal-capture',orderId:data.orderID}).then(function(d){
+          note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');
+          return loadCredits().then(route).then(resumePending);});};
+      paypalLoaded.then(function(){
+        if(!wallet.isConnected)return;
+        var sdk=window.paypal;
+        sdk.Buttons({style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
           createOrder:function(){return fn('studio-pay',{action:'paypal-create',packageId:p.id}).then(function(d){return d.orderId;});},
-          onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'paypal-capture',orderId:data.orderID}).then(function(d){
-            note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(route).then(resumePending);});},
-          onError:function(){note.textContent=t('cr.payErr');}}).render(zone);
-      }).catch(function(){note.textContent=t('cr.ppFail');});
+          onApprove:cap,onError:function(){note.textContent=t('cr.payErr');}}).render(wallet);
+        if(!cardEnabled||typeof sdk.CardFields!=='function')return;
+        var ko=LANG==='ko';
+        var frame=h('<section class="panel paypal-card" aria-label="PayPal card checkout" style="margin-top:12px;min-width:0;padding:14px"><h3 style="font-size:14px;margin:0 0 5px">'+(ko?'카드로 한 번 결제':'One-time card payment')+'</h3><p style="font-size:12px;line-height:1.5;color:var(--quiet);margin:0 0 12px">VISA · Mastercard · '+(ko?'PayPal 보안 입력창 · 카드 미저장':'Hosted by PayPal · No card storage')+'</p><div class="card-status" role="status"></div><div class="card-name"></div><div class="card-number"></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="card-expiry"></div><div class="card-cvv"></div></div><button type="button" class="go" style="width:100%;margin-top:10px" disabled>'+ (ko?'카드 결제':'Pay by card')+' · '+CUR_FMT[cur](p.price[cur])+'</button></section>');
+        frame.style.visibility='hidden';
+        var button=$('button',frame), statusBox=$('.card-status',frame), pending=false;
+        var card=sdk.CardFields({
+          createOrder:function(){return fn('studio-pay',{action:'paypal-card-create',packageId:p.id}).then(function(d){return d.orderId;});},
+          onApprove:function(data){return cap(data);},
+          onError:function(){statusBox.textContent=t('cr.payErr');}
+        });
+        if(!card.isEligible())return;
+        zone.insertBefore(frame,wallet);
+        Promise.all([card.NameField().render($('.card-name',frame)),card.NumberField().render($('.card-number',frame)),card.ExpiryField().render($('.card-expiry',frame)),card.CVVField().render($('.card-cvv',frame))]).then(function(){
+          if(!frame.isConnected)return;frame.style.visibility='';button.disabled=false;
+        }).catch(function(){frame.remove();});
+        button.onclick=function(){
+          if(pending)return;pending=true;button.disabled=true;statusBox.textContent='';
+          card.submit().catch(function(){statusBox.textContent=t('cr.payErr');}).finally(function(){pending=false;button.disabled=false;});
+        };
+      }).catch(function(){if(wallet.isConnected)note.textContent=t('cr.ppFail');});
       return;
     }
     var btn=h('<button class="go" type="button">'+t('pay.buy',{price:CUR_FMT[cur](p.price[cur])})+'</button>');zone.appendChild(btn);
