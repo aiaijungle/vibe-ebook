@@ -123,6 +123,15 @@ const CATALOG: Model[] = [
       sel("duration", "길이(초)", [4, 5, 6, 8, 10, 12, 15], 5), sel("resolution", "해상도", ["480p", "720p"], "480p")],
     build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? "auto" : v.aspect,
       duration: String(v.duration), resolution: v.resolution, generate_audio: true }) },
+  // Gate the expensive model in both the catalogue and the server dispatch table.
+  ...(Deno.env.get("STUDIO_SEEDANCE25_ENABLED") === "true" ? [{
+    id: "seedance-25", kind: "video", label: "Seedance 2.5", desc: "시네마틱 영상 · 가로 · 소리 포함",
+    endpoint: "bytedance/seedance-2.5/us/text-to-video",
+    price: { unit: "second", base: 40 },
+    fields: [prompt(2000), sel("aspect", "화면비", ["16:9"], "16:9"),
+      sel("duration", "길이(초)", [4, 8], 4), sel("resolution", "해상도", ["480p"], "480p")],
+    build: (v) => ({ prompt: v.prompt, aspect_ratio: "16:9", duration: String(v.duration), resolution: "480p", generate_audio: true, draft: false }),
+  } satisfies Model] : []),
   { id: "seedance-pro", kind: "video", label: "Seedance 2.0", desc: "최고 품질 · 1080p · 소리 포함",
     endpoint: "bytedance/seedance-2.0/text-to-video", endpointWithImage: "bytedance/seedance-2.0/image-to-video",
     price: { unit: "second", by: "resolution", table: { "480p": 18, "720p": 41, "1080p": 91 } },
