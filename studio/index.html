@@ -405,6 +405,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .mk-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}.mk-top h2{margin:0;font-size:18px}
 .mk-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--rec);color:#fff;font-size:13px;font-family:var(--mono)}
 .mk-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 18px}
+.mk-planning-model{min-width:0;max-width:540px}.mk-planning-model select{font:inherit;min-height:44px;width:100%;max-width:100%}.mk-planning-model small,.mk-planning-model strong{display:block;margin-top:6px;overflow-wrap:anywhere}.mk-planning-model strong{font-size:.83rem}
 .mk-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.mk-row .sp{flex:1}.mk-row .go{width:auto;padding-left:18px;padding-right:18px}
 .mk-row .cost{margin:0}
 .mk-scenes{display:grid;gap:10px}
@@ -3151,6 +3152,27 @@ function viewMake(v){
   root.appendChild(bigFooter());
 }
 
+Object.assign(I18N.ko,{"mk.llm":"대본 AI 모델","mk.llmPurpose":"대본과 장면을 짜는 모델입니다. 영상·보이스 모델은 별도입니다.","mk.llmCost":"기획안 생성 성공 시 {n} 크레딧","mk.llmFast":"빠른 초안","mk.llmVersions":"가볍게 여러 버전","mk.llmPremium":"프리미엄 연출","mk.llmLocked":"레마스에서 준비 중 · 선택 불가"});
+Object.assign(I18N.en,{"mk.llm":"Script AI model","mk.llmPurpose":"Writes the script and plans the scenes. Video and voice use separate models.","mk.llmCost":"{n} credit per successful plan","mk.llmFast":"Fast draft","mk.llmVersions":"Quick variations","mk.llmPremium":"Premium direction","mk.llmLocked":"Not yet available in Rhemas"});
+Object.assign(I18N.ja,{"mk.llm":"台本AIモデル","mk.llmPurpose":"台本とシーン構成を作ります。動画・音声のモデルは別です。","mk.llmCost":"企画案の生成成功1回につき {n} クレジット","mk.llmFast":"すばやく下書き","mk.llmVersions":"手軽に別案を作る","mk.llmPremium":"プレミアム演出","mk.llmLocked":"Rhemasでは準備中"});
+Object.assign(I18N.zh,{"mk.llm":"脚本 AI 模型","mk.llmPurpose":"负责脚本与场景规划。视频与配音使用独立模型。","mk.llmCost":"每次成功生成策划案扣除 {n} 积分","mk.llmFast":"快速初稿","mk.llmVersions":"轻松生成多个版本","mk.llmPremium":"高级导演风格","mk.llmLocked":"Rhemas 尚未开放"});
+Object.assign(I18N.es,{"mk.llm":"Modelo de IA para el guion","mk.llmPurpose":"Escribe el guion y organiza las escenas. El vídeo y la voz usan modelos distintos.","mk.llmCost":"{n} crédito por cada plan generado correctamente","mk.llmFast":"Borrador rápido","mk.llmVersions":"Variantes rápidas","mk.llmPremium":"Dirección prémium","mk.llmLocked":"Aún no disponible en Rhemas"});
+// The current plan API has one active model. Locked options never alter its request.
+function directorPlanningPicker(){
+  var row=h('<div class="sec mk-planning-model"><div class="lbl"><label for="mkPlanModel">'+t('mk.llm')+'</label></div><select id="mkPlanModel" aria-describedby="mkPlanModelPurpose mkPlanModelCost mkPlanModelStatus"></select><small id="mkPlanModelPurpose" class="mut"></small><strong id="mkPlanModelCost"></strong><small id="mkPlanModelStatus" class="mut"></small></div>');
+  var select=$('select',row);
+  [{id:'gemini',name:'Gemini 2.5 Flash',purpose:'mk.llmFast'},{id:'glm',name:'GLM',purpose:'mk.llmVersions',locked:true},{id:'opus',name:'Claude Opus',purpose:'mk.llmPremium',locked:true}].forEach(function(model){
+    var option=document.createElement('option');option.value=model.id;option.disabled=!!model.locked;
+    option.textContent=t(model.purpose)+' · '+model.name+(model.locked?' · '+t('mk.llmLocked'):'');
+    select.appendChild(option);
+  });
+  select.value='gemini';
+  $('#mkPlanModelPurpose',row).textContent=t('mk.llmPurpose');
+  $('#mkPlanModelCost',row).textContent=t('mk.llmCost',{n:num(1)});
+  $('#mkPlanModelStatus',row).textContent=t('mk.llmVersions')+' (GLM) · '+t('mk.llmPremium')+' (Claude Opus): '+t('mk.llmLocked');
+  return row;
+}
+
 function makeEditor(v,kind,pid){
   var S=SOLS[kind],p=null;
   if(pid)p=getProjects().filter(function(x){return x.id===pid&&x.kind===kind;})[0]||null;
@@ -3185,7 +3207,8 @@ function makeEditor(v,kind,pid){
       b.onclick=function(){p[key]=o;$$('.chip',s).forEach(function(c){c.setAttribute('aria-pressed',String(c===b));});save();if(after)after();paintScenes();paintFinal();};$('.chips',s).appendChild(b);});
     return s;
   }
-  var ob=$('.mk-opts',root);
+  var ob=$('.mk-opts',root),planButton=$('.mk-plan',root);
+  planButton.parentNode.before(directorPlanningPicker());
   if(p.series)ob.appendChild(h('<div class="mk-series"><b>'+t('mk.seriesBadge',{name:esc(p.series.name),ep:p.series.ep})+'</b>'+(p.prevSum?'<span>'+t('mk.prevSum')+': '+esc(p.prevSum.slice(0,160))+'</span>':'')+'</div>'));
   if(!p.tone)p.tone='general';
   ob.appendChild(chips(t('mk.tone'),'tone',TONES,function(o){return t('mk.tone.'+o);},function(){
