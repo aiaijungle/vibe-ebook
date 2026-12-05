@@ -1,0 +1,109 @@
+# 레마 조직 온톨로지 (Palantir Foundry Ontology 방식 적용, 2026-12-05, JANDA-20261205-RHEMA-023)
+#
+# 왜: 조직이 스스로 나아지려면 "무슨 일이 있었고(객체), 서로 어떻게 이어지며(링크),
+#     누가 무엇을 바꿀 수 있고(액션), 그 결과가 어땠는지(결과·교훈)"가 한 모델에 기록돼야 한다.
+# Palantir 대응:
+#   object_types  = 의미 계층(semantic): 실제 세계의 사물·사건
+#   link_types    = 객체 사이 관계
+#   action_types  = 동적 계층(kinetic): 객체를 바꾸는 유일한 길. 제출 조건(submission_criteria)으로 권한·규칙 강제
+#   functions     = 여러 객체를 읽어 값을 계산하는 로직
+#   writeback     = 원본은 그대로 두고 편집은 따로 기록 (우리: 시트 '작업기록'·커밋·DB 로그)
+#   loop          = 결정 기록(decision capture) → 결과 측정 → 교훈 → 규칙 변경 = 자가발전
+# 공개 저장소: 정의만 둔다. 실제 숫자·고객·원가는 비공개 시트/스크래치패드의 스냅샷에만.
+# 실행: python3 ops/tools/org_loop.py --check  /  --snapshot <비공개 json>
+
+meta:
+  version: 1
+  product_ontology: ops/ontology/rhema.ontology.yaml   # 제품(작업·결제·검수) 객체는 그쪽에 있다
+  records: "공용 시트(인계·승인대기·작업기록·성적표) + git 커밋 + Supabase"
+
+teams:
+  claude: [TEC, UX, FE, BE, DATA, AI, AIP, QA, SEC, OPS]
+  gpt: [GPT, MKT, SALES, CS, REV, BQA, MGMT]
+
+seats:   # 지금 살아 있는(가동/대기) 자리만. 500+500 설계는 시트 명부가 원본
+  TEC-001: {team: TEC, agent: main-session, status: live}
+  BE-1-01: {team: BE, agent: rhema-engineer, status: live}
+  SEC-1-01: {team: SEC, agent: rhema-security, status: live}
+  AIP-1-01: {team: AIP, agent: rhema-creative, status: live}
+  QA-1-01: {team: QA, agent: rhema-verifier, status: waiting}
+  DATA-1-01: {team: DATA, agent: rhema-quant, status: waiting}
+  AI-1-01: {team: AI, agent: weekly-task, status: waiting}
+  FE-1-01: {team: FE, agent: rhema-engineer, status: waiting}
+  LEAD: {team: TEC, agent: rhema-lead, status: waiting}
+  ASTRA: {team: GPT, agent: gpt, status: live}
+  CEO: {team: GPT, agent: human, status: live}
+
+object_types:
+  Seat: {key: id, props: [team, agent, status], states: [defined, waiting, live, paused]}
+  Task: {key: "JANDA-YYYYMMDD-RHEMA-NNN", props: [priority, risk, owner, reviewer, due, status], states: [open, doing, review, waiting_approval, done, blocked]}
+  Approval: {key: task_id, props: [grade, result, decided_at], note: "result 칸은 사람(대표)만 쓴다"}
+  Decision: {key: id, props: [task, choice, reason, expected_metric, expected_value, review_at]}
+  Outcome: {key: decision, props: [metric, actual, verdict], verdict: [better, same, worse, unknown]}
+  Lesson: {key: id, props: [from_outcome, rule, applies_to]}
+  Proposal: {key: id, props: [rule, action, owner, risk, evidence], states: [new, accepted, rejected, expired]}
+  Experiment: {key: id, props: [hypothesis, metric, stop_condition, n_required, result]}
+  Metric: {key: name, note: "이름·계산식은 queries.sql 또는 아래 snapshot_keys 하나뿐"}
+
+link_types:
+  - {from: Seat, to: Task, name: owns, card: "1:N"}
+  - {from: Seat, to: Task, name: reviews, card: "1:N", rule: "최종 독립 검수는 만든 쪽과 다른 모델"}
+  - {from: Task, to: Approval, name: needs, card: "1:0..1"}
+  - {from: Task, to: Decision, name: decided_by, card: "1:N"}
+  - {from: Decision, to: Outcome, name: measured_by, card: "1:0..1"}
+  - {from: Outcome, to: Lesson, name: teaches, card: "1:N"}
+  - {from: Lesson, to: Proposal, name: changes_rule, card: "1:N"}
+  - {from: Metric, to: Proposal, name: triggers, card: "1:N"}
+  - {from: Proposal, to: Task, name: becomes, card: "1:0..1"}
+  - {from: Experiment, to: Decision, name: informs, card: "1:N"}
+
+# 액션 = 객체를 바꾸는 유일한 길. actor 와 submission_criteria 를 통과해야 실행된다.
+action_types:
+  propose:          {actor: [any_seat, org_loop], criteria: ["근거(evidence)에 지표 값·출처", "owner 는 seats 에 있는 자리"], risk: R0}
+  create_task:      {actor: [TEC-001, ASTRA], criteria: ["TASK-ID 형식", "owner·reviewer 다름", "due 있음"], risk: R0}
+  record_decision:  {actor: [TEC-001, ASTRA, CEO], criteria: ["expected_metric·expected_value·review_at 필수 (나중에 맞았는지 잴 수 있어야 함)"], risk: R0}
+  record_outcome:   {actor: [DATA-1-01, TEC-001, ASTRA], criteria: ["review_at 이후", "actual 은 측정값. 추정이면 verdict=unknown"], risk: R0}
+  add_lesson:       {actor: [TEC-001, ASTRA, LEAD], criteria: ["Outcome 에 연결", "규칙 한 문장 + 적용 팀"], risk: R1}
+  start_experiment: {actor: [DATA-1-01, ASTRA], criteria: ["가설·지표 1개·중단 조건·필요 표본 사전 기록"], risk: R1}
+  activate_seat:    {actor: [CEO], criteria: ["stage_gate() 통과", "그 스쿠드가 병목이라는 지표 근거"], risk: R2}
+  approve:          {actor: [CEO], criteria: ["AI 는 이 액션을 실행하지 않는다"], risk: R2}
+  spend_or_deploy:  {actor: [CEO], criteria: ["approve 완료", "되돌리기 방법 기록"], risk: R3}
+  takeover:         {actor: [CEO], criteria: ["상대 24시간 무응답 + P0/P1 열림", "승인대기에 요청 후 대표 승인"], risk: R3}
+
+functions:
+  risk_to_approver: "R0·R1 → 자리 리드 / R2 이상 → 대표"
+  stage_gate: "5→15: 첫 샘플 납품+유료 파일럿 1 / 15→50: 유료 3 + 30일 재주문 1 / 50→500: 복수 시장 재현 + 수용량 초과"
+  decision_hit_rate: "verdict=better 인 Outcome / 측정된 Outcome (n 같이 표기)"
+
+# 자가발전 루프: 매주 월요일 점검 작업이 org_loop.py 로 돈다.
+loop:
+  steps:
+    - sense: "스냅샷 수집 (queries.sql 조회 + 시트 집계) → 비공개 json"
+    - propose: "아래 rules 로 Proposal 자동 생성 (R0, 실행 아님)"
+    - decide: "리드 또는 대표가 accept/reject → Task·Decision 기록"
+    - act: "Task 실행 (R2 이상은 approve 후)"
+    - measure: "review_at 에 Outcome 기록"
+    - learn: "Lesson → 규칙(rules·policies) 수정 커밋. 같은 실수 2번이면 반드시 규칙화"
+  snapshot_keys:   # 스냅샷 json 의 키. 숫자는 공개 저장소에 쓰지 않는다
+    - failure_rate_24h          # 실패 작업 / 전체 작업
+    - stuck_or_unrefunded       # 멈춤 + 환불 안 된 실패
+    - revise_rate_30d           # 검수 revise / 전체 판정 (studio_reviews)
+    - fee_missing_payments      # fee 가 비어 있는 완료 결제 수
+    - decisions_overdue         # review_at 지났는데 Outcome 없음
+    - tasks_overdue             # due 지난 열린 Task
+    - approvals_waiting_days    # 가장 오래된 승인대기 일수
+    - paying_customers
+    - reorders_30d
+    - live_seats
+    - repeated_mistakes         # 같은 사유 Lesson 2회 이상
+  rules:
+    - {id: R-FAIL, when: "failure_rate_24h > 0.2", action: "모델별 실패 원인 분석 + 대체 모델 평가", owner: AI-1-01, risk: R1}
+    - {id: R-STUCK, when: "stuck_or_unrefunded > 0", action: "멈춘 작업 정리·자동 환불 확인", owner: BE-1-01, risk: R1}
+    - {id: R-REVISE, when: "revise_rate_30d > 0.3", action: "사유 태그 상위 3개로 평가 세트 추가, 프롬프트 개선 실험", owner: DATA-1-01, risk: R1}
+    - {id: R-FEE, when: "fee_missing_payments > 0", action: "수수료·실입금 채우기 (RHEMA-021)", owner: BE-1-01, risk: R1}
+    - {id: R-DECIDE, when: "decisions_overdue > 0", action: "결과(Outcome) 기록 — 측정 없는 결정은 배움이 없다", owner: DATA-1-01, risk: R0}
+    - {id: R-OVERDUE, when: "tasks_overdue > 0", action: "막힌 Task 를 해결 리더에게 (우회로 3개)", owner: LEAD, risk: R0}
+    - {id: R-APPROVAL, when: "approvals_waiting_days > 3", action: "승인대기 요약 1장으로 대표 보고", owner: TEC-001, risk: R0}
+    - {id: R-REPEAT, when: "repeated_mistakes > 0", action: "Lesson 을 테스트·검사 규칙으로 승격", owner: QA-1-01, risk: R1}
+    - {id: R-GATE15, when: "paying_customers >= 1 and live_seats < 15", action: "5→15 단계 확대 제안 (병목 스쿠드만)", owner: TEC-001, risk: R2}
+    - {id: R-GATE50, when: "paying_customers >= 3 and reorders_30d >= 1", action: "15→50 단계 확대 제안", owner: TEC-001, risk: R2}
