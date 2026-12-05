@@ -2166,10 +2166,13 @@ function vid(name){return '<video muted loop playsinline preload="none" poster="
 var SHOW_POSTERS=['lasttrain.jpg','intern.jpg','gumiho.webp','mom.jpg','system.jpg','binson.jpg','glory.jpg','lift.jpg'];
 function bigFooter(){
   var L=function(href,txt){return '<a href="'+href+'">'+esc(txt)+'</a>';};
+  var related=({ko:['관련 링크','영상 보기','실습 읽기'],en:['Related links','Watch videos','Read the exercises'],ja:['関連リンク','動画を見る','実習を読む'],zh:['相关链接','观看视频','阅读练习'],es:['Enlaces relacionados','Ver vídeos','Leer los ejercicios']});
+  related=related[LANG]||related.en;
   return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/connect',t('nav.connect'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
     '<div><h4>'+t('ft.models')+'</h4>'+['Seedance 2.0','Kling 3.0 Pro','Veo 3.1','MiniMax H3','Seedream 4','Flux'].map(function(m){return L(/Seedream|Flux/.test(m)?'#/image':'#/video',m);}).join('')+'</div>'+
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
+    '<div class="ft-related"><h4>'+esc(related[0])+'</h4>'+L('https://www.youtube.com/channel/UCCqi9m0XPHLPxvReWfJhJig','AI사냥꾼 · '+related[1])+L('https://aiaijungle.github.io/vibe-ebook/book1.html','AI바이블 · '+related[2])+'</div>'+
     '<div class="copy">'+L('legal.html?doc=refund&lang='+LANG,t('ft.refund'))+'<br>잔다 (JANDA) · 대표 김화현 · 사업자등록번호 592-55-00270 · 통신판매업 신고 2022-부산부산진-773호<br>부산광역시 부산진구 중앙대로 922, 부산콘텐츠비즈타운 407호 · 1833-4157<br>© 2026 RHEMAS AI · JANDA</div></footer>');
 }
 function showcase(){
