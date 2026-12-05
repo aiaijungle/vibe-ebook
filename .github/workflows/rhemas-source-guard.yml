@@ -1,0 +1,75 @@
+name: Rhemas source guard
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, security/rhemas-source-guard]
+
+permissions:
+  contents: read
+
+jobs:
+  source-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source without persisting credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Review source and block obvious credential exposure
+        shell: bash
+        run: |
+          node <<'NODE'
+            const { execFileSync } = require('node:child_process');
+            const { basename } = require('node:path');
+            const files = execFileSync('git', ['ls-files', '-z', '--', 'studio/', 'supabase/'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+            const secretValue = /\b(?:FAL_KEY|PAYPAL_SECRET|PAYPAL_CLIENT_SECRET|TOSS_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY)\b['"]?\s*[:=]\s*(['"])([a-z0-9_:.|=+\/-]{24,})\1/i;
+            const placeholders = /^(?:your[_-]|replace[_-]|dummy[_-]|example[_-]|placeholder[_-])/i;
+            const format = /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----|\bsb_secret_[a-z0-9_-]{24,}\b/i;
+            const unsafeParsing = /\b(?:eval|new\s+Function)\s*\(|\.\s*innerHTML\s*=/;
+            const sensitiveEnv = /^\.env(?:\.|$)/i;
+            const allowedExample = /\.(?:example|sample|template)$/i;
+            function inspect(line) {
+              const match = line.match(secretValue);
+              return [format.test(line) || Boolean(match && !placeholders.test(match[2])), unsafeParsing.test(line)];
+            }
+            if (!inspect('const FAL_KEY = "synthetic-local-fixture-00000"')[0] ||
+                !inspect('node.innerHTML = html')[1] ||
+                inspect('const FAL_KEY = "your_fal_api_key_goes_here"')[0] ||
+                inspect('const k = Deno.env.get("FAL_KEY")')[0]) {
+              throw new Error('Source guard self-test failed');
+            }
+            let blocked = 0;
+            let review = 0;
+            let scanned = 0;
+            for (const file of files) {
+              const name = basename(file);
+              if (sensitiveEnv.test(name) && !allowedExample.test(name)) {
+                console.error(`Blocked sensitive env filename: ${JSON.stringify(file)}`);
+                blocked++;
+                continue;
+              }
+              if (!/\.(?:[cm]?[jt]s|[jt]sx|html?|ya?ml|json|toml|sql)$/i.test(file) && !sensitiveEnv.test(name)) continue;
+              if (/(?:^|\/)(?:node_modules|vendor)\/|\.min\.js$/i.test(file)) continue;
+              scanned++;
+              try {
+                // Read the tracked Git object, not a symlink or generated working-tree file.
+                const lines = execFileSync('git', ['show', `HEAD:${file}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).split(/\r?\n/);
+                for (const [i, line] of lines.entries()) {
+                  const [secret, script] = inspect(line);
+                  if (secret) {
+                    console.error(`Blocked possible credential in ${JSON.stringify(file)}:${i + 1}`);
+                    blocked++;
+                  }
+                  if (script && /\.(?:[cm]?[jt]s|[jt]sx|html?)$/i.test(file)) review++;
+                }
+              } catch {
+                console.error(`Unable to scan tracked source: ${JSON.stringify(file)}`);
+                blocked++;
+              }
+            }
+            console.log(`Scanned ${scanned} files. Advisory dynamic code/HTML findings: ${review}. Blocking findings: ${blocked}.`);
+            process.exitCode = blocked ? 1 : 0;
+          NODE
