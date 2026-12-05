@@ -123,6 +123,15 @@ const CATALOG: Model[] = [
       sel("duration", "길이(초)", [4, 5, 6, 8, 10, 12, 15], 5), sel("resolution", "해상도", ["480p", "720p"], "480p")],
     build: (v) => opt({ prompt: v.prompt, image_url: v.image, aspect_ratio: v.image ? "auto" : v.aspect,
       duration: String(v.duration), resolution: v.resolution, generate_audio: true }) },
+  // Gate the expensive model in both the catalogue and the server dispatch table.
+  ...(/^[a-f0-9]{32,64}$/.test(Deno.env.get("STUDIO_SEEDANCE25_PILOT_NONCE") ?? "") ? [{
+    id: "seedance-25", kind: "video", label: "Seedance 2.5", desc: "시네마틱 영상 · 가로 · 소리 포함",
+    endpoint: "bytedance/seedance-2.5/us/text-to-video",
+    price: { unit: "second", base: 40 },
+    fields: [prompt(2000), sel("aspect", "화면비", ["16:9"], "16:9"),
+      sel("duration", "길이(초)", [4], 4), sel("resolution", "해상도", ["480p"], "480p")],
+    build: (v) => ({ prompt: v.prompt, aspect_ratio: "16:9", duration: "4", resolution: "480p", generate_audio: true, draft: false, codec: "H264", output_format: "mp4" }),
+  } satisfies Model] : []),
   { id: "seedance-pro", kind: "video", label: "Seedance 2.0", desc: "최고 품질 · 1080p · 소리 포함",
     endpoint: "bytedance/seedance-2.0/text-to-video", endpointWithImage: "bytedance/seedance-2.0/image-to-video",
     price: { unit: "second", by: "resolution", table: { "480p": 18, "720p": 41, "1080p": 91 } },
@@ -592,9 +601,11 @@ const PUBLIC_JOB = "id,kind,model,input,status,cost,refunded,output,error,delete
 const publicJob = (j: Row) => Object.fromEntries(PUBLIC_JOB.split(",").map((k) => [k, j[k]]));
 
 // ── 생성 (브라우저·MCP 공용)
-async function createJob(user: string, modelId: string, params: Row): Promise<{ status: number; body: Row }> {
+async function createJob(user: string, modelId: string, params: Row, pilotIdentity?: User): Promise<{ status: number; body: Row }> {
   const m = BY_ID.get(modelId);
   if (!m) return { status: 400, body: { error: "unknown_model" } };
+  const seedancePilotKey = m.id === "seedance-25" ? await seedance25PilotKey(pilotIdentity) : null;
+  if (m.id === "seedance-25" && (!seedancePilotKey || pilotIdentity?.id !== user)) return { status: 403, body: { error: "model_unavailable" } };
   const [v, err] = m.parse ? m.parse(params ?? {}) : validate(m, params ?? {});
   if (err) return { status: 400, body: { error: err } };
   if (m.probe) {
@@ -611,6 +622,11 @@ async function createJob(user: string, modelId: string, params: Row): Promise<{ 
   const cap = await concurrencyCap(user);
   if (running >= cap) return { status: 429, body: { error: "too_many_running", running, cap } };
 
+  if (seedancePilotKey) {
+    const [profile] = await db("/rest/v1/studio_profiles?user_id=eq." + user + "&select=credits");
+    if (Number(profile?.credits ?? 0) < cost) return { status: 402, body: { error: "insufficient_credits", cost } };
+    if (!(await claimPlanPilot(seedancePilotKey))) return { status: 403, body: { error: "model_unavailable" } };
+  }
   const stored: Row = {};
   for (const [k, val] of Object.entries(v)) stored[k] = typeof val === "string" && val.startsWith("data:") ? "(업로드)" : val;
   const [job] = await db("/rest/v1/studio_jobs", {
@@ -676,8 +692,8 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
   return out;
 }
 
-function catalogPublic() {
-  return CATALOG.map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
+function catalogPublic(showSeedancePilot = false) {
+  return CATALOG.filter(m => m.id !== "seedance-25" || showSeedancePilot).map(({ id, kind, label, desc, price, fields, endpointWithImage, mode, probe, hidden }) => {
     const rates = price.by ? Object.values(price.table ?? {}) : [price.base ?? 0];
     return { id, kind, label, desc, price, fields, acceptsImage: !!endpointWithImage, mode, probe, hidden,
       credits: Math.min(...rates), perSecond: price.unit === "second" };   // credits/perSecond: 예전 화면 호환
@@ -744,7 +760,7 @@ function costLabel(m: Model): string {
   return p.by ? Object.entries(p.table ?? {}).map(([k, r]) => k + ": " + r + u).join(", ") : p.base + u;
 }
 function modelsForAgents(kind?: string) {
-  return CATALOG.filter((m) => !kind || m.kind === kind).map((m) => ({
+  return CATALOG.filter((m) => m.id !== "seedance-25" && (!kind || m.kind === kind)).map((m) => ({
     id: m.id, kind: m.kind, name: m.label, price: costLabel(m),
     description: m.desc + (m.id === "compose" ? " params: {\"tracks\":[{\"type\":\"video|image|audio\",\"keyframes\":[{\"url\":\"https://...\",\"timestamp\":0,\"duration\":5000}]}]} (exactly one video or image track, times in ms, URLs from your own results or upload_media)" : ""),
     tab: m.mode ?? (m.kind === "video" ? "text-or-image-to-video" : undefined),
@@ -873,7 +889,7 @@ async function handleApi(req: Request, sub: string): Promise<Response> {
 }
 
 function openApiSpec(): Row {
-  const ids = CATALOG.map((m) => m.id);
+  const ids = CATALOG.filter(m => m.id !== "seedance-25").map((m) => m.id);
   const job = { type: "object", properties: {
     id: { type: "string" }, model: { type: "string" }, kind: { type: "string" },
     status: { type: "string", enum: ["IN_QUEUE", "IN_PROGRESS", "COMPLETED", "FAILED"] }, cost: { type: "integer" },
@@ -1101,6 +1117,11 @@ async function planPilotKey(u: User): Promise<string | null> {
   if (!/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
   return "plan-opus55-used-" + await sha256(nonce);
 }
+async function seedance25PilotKey(u?: User): Promise<string | null> {
+  const nonce = env("STUDIO_SEEDANCE25_PILOT_NONCE");
+  if (!u || !/^[a-f0-9]{32,64}$/.test(nonce ?? "") || !(await isAdmin(u))) return null;
+  return "video-seedance25-used-" + await sha256(nonce);
+}
 async function planCatalog(u?: User) {
   let opusReady = false;
   if (u && env("FAL_KEY")) {
@@ -1236,7 +1257,7 @@ Deno.serve(async (req: Request) => {
   if (!SITE_ORIGINS.has(origin)) return json("null", { error: "origin_not_allowed" }, 403);
   if (req.method === "OPTIONS") return json(origin, { ok: true });
   // captchaSiteKey: Cloudflare Turnstile 사이트 키(공개값). 비밀 키는 Supabase Auth 설정에만 넣는다
-  if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), captchaSiteKey: env("TURNSTILE_SITE_KEY") || null, models: catalogPublic() });
+  if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), captchaSiteKey: env("TURNSTILE_SITE_KEY") || null, models: catalogPublic(), videoPilot: BY_ID.has("seedance-25") });
   if (req.method !== "POST") return json(origin, { error: "method_not_allowed" }, 405);
 
   const user = await userFromJwt(req);
@@ -1289,8 +1310,14 @@ Deno.serve(async (req: Request) => {
       const [st, body] = await makePlan(user, b);
       return json(origin, body, st);
     }
+    if (b.action === "video-pilot-catalog") {
+      const key = await seedance25PilotKey(user);
+      if (!key) return json(origin, { error: "model_unavailable" }, 403);
+      const used = await db("/rest/v1/studio_settings?key=eq." + key + "&select=key");
+      return json(origin, { models: catalogPublic(Array.isArray(used) && used.length === 0).filter(m => m.id === "seedance-25") });
+    }
     if (b.action === "generate") {
-      const r = await createJob(user.id, String(b.model), b.params ?? {});
+      const r = await createJob(user.id, String(b.model), b.params ?? {}, user);
       return json(origin, r.body, r.status);
     }
     if (b.action === "status") {
