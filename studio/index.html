@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run https://www.facebook.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -691,6 +691,8 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .paysum{flex-wrap:wrap}.paysum>span{font-size:15px;font-weight:750}.q-card-actions .btn,.packs.r-slide .pack .btn{font-size:13px;line-height:1.35}
 html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:keep-all;overflow-wrap:anywhere} 
 @media(max-width:480px){.top{gap:5px;padding-inline:8px}.top .btn{padding-inline:7px}.top .credit{padding-inline:6px}.view{padding-inline:10px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
+.cookie-notice{margin:12px clamp(10px,3vw,24px) 0;padding:12px;border:1px solid var(--line,#353746);border-radius:12px;background:var(--panel,#151721);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0;position:static}
+.cookie-notice[hidden]{display:none}.cookie-notice h2{margin:0 0 3px;font-size:14px}.cookie-notice p{margin:0;font-size:13px;line-height:1.4;color:var(--muted,#b8becb);overflow-wrap:anywhere}.cookie-notice>div:first-child{flex:1 1 235px;min-width:0}.cookie-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.cookie-actions .btn{white-space:normal;min-height:42px;flex:1 1 auto}.cookie-link{display:inline-block;margin-top:5px}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -772,6 +774,10 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
       <button class="btn ghost" id="logoutBtn" type="button" hidden data-i18n="top.logout"></button>
     </header>
     <div class="lowbar" id="lowBar" hidden></div>
+    <section class="cookie-notice" id="cookieNotice" aria-labelledby="cookieTitle" hidden>
+      <div><h2 id="cookieTitle" tabindex="-1"></h2><p id="cookieBody"></p></div>
+      <div class="cookie-actions"><button type="button" class="btn" id="cookieNo"></button><button type="button" class="btn" id="cookieYes"></button></div>
+    </section>
     <main class="view" id="view"></main>
   </div>
 </div>
@@ -1272,6 +1278,8 @@ function applyStatic(){
   $$('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.dataset.i18nAria));});
   $('#sideFoot').innerHTML=t('side.foot',{home:HOME_BY_LANG[LANG]});
   $('#legalLinks').innerHTML=['terms','privacy','refund'].map(function(d){return '<a href="legal.html?doc='+d+'&lang='+LANG+'">'+t('legal.'+d)+'</a>';}).join('');
+  $('#legalLinks').appendChild(h(cookieLink()));
+  renderCookies();
   $('#toastAct').textContent=t('job.undo');
   var sel=$('#langSel');sel.innerHTML='';
   Object.keys(LANGS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=LANGS[c];o.selected=c===LANG;sel.appendChild(o);});
@@ -1484,39 +1492,107 @@ var REFK='vstudio.ref',myRef=null;
 function studioUrl(){var u=SITE_URL;return myRef&&myRef.code?u+'?ref='+myRef.code:u;}
 function loadMyRef(){if(!session)return Promise.resolve(null);
   return rest('rpc/studio_my_ref',{method:'POST',body:{}}).then(function(d){myRef=d;return d;}).catch(function(){return null;});}
-// ── 광고 성과 추적 ─────────────────
-// 메타 픽셀·구글 애널리틱스(GA4) ID를 넣으면 켜진다. 비워 두면 외부 스크립트를 하나도 불러오지 않는다
-var TRACK={metaPixel:'',ga4:''};
-var SRCK='vstudio.src';
-// 첫 유입 경로: 광고 주소의 utm_* 와 들어온 사이트. 가입하면 프로필에 한 번 저장 (관리자 화면의 유입 경로 표)
-(function(){try{var q=new URLSearchParams(location.search),s={};
-  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var x=q.get(k);if(x)s[k]=x.slice(0,100);});
-  if(document.referrer){try{var rh=new URL(document.referrer).hostname;if(rh&&rh!==location.hostname)s.ref_host=rh.slice(0,100);}catch(e){}}
-  if(q.get('ref')&&!s.utm_source)s.utm_source='referral';
-  if(Object.keys(s).length&&!ls(SRCK)){s.landing=(location.hash||'#/').slice(0,60);ls(SRCK,s);}}catch(e){}})();
-(function(){
-  if(TRACK.metaPixel){(function(f,b,e,v,n,tt,sc){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];tt=b.createElement(e);tt.async=!0;tt.src=v;sc=b.getElementsByTagName(e)[0];sc.parentNode.insertBefore(tt,sc);})
-    (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.fbq('init',TRACK.metaPixel);window.fbq('track','PageView');}
-  if(TRACK.ga4){var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(TRACK.ga4);document.head.appendChild(gs);
-    window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',TRACK.ga4);}
-})();
+// ── 쿠키 및 선택 통계 (기본 거부; 이메일 마케팅 동의와 별도) ──
+var TRACK={ga4:''}; // 운영자 설정값. Meta Pixel은 사용하지 않는다.
+var PRIVKEY='rhemas.analytics.v1', SRCK='vstudio.src', choice=ls(PRIVKEY), gaLoaded=false;
+function analyticsAllowed(){return choice==='yes'&&navigator.globalPrivacyControl!==true;}
+function cookieText(){return ({
+  ko:['쿠키 설정','로그인과 결제에 필요한 저장소는 유지합니다. 원하실 때만 방문·이용 통계를 수집합니다.','필수만 사용','통계 허용','통계 허용됨','선택 통계 꺼짐'],
+  en:['Cookie settings','We keep storage needed for sign-in and checkout. Usage analytics are optional.','Essential only','Allow analytics','Analytics allowed','Optional analytics off'],
+  ja:['Cookie設定','ログイン・決済に必要な保存機能は維持し、利用状況の計測は同意した場合のみ行います。','必須のみ','計測を許可','計測を許可済み','任意の計測はオフ'],
+  zh:['Cookie 设置','登录和结账所需的存储会保留。仅在您同意时收集使用统计。','仅限必要','允许统计','已允许统计','可选统计已关闭'],
+  es:['Ajustes de cookies','Conservamos el almacenamiento necesario para iniciar sesión y pagar. Las estadísticas de uso son opcionales.','Solo esenciales','Permitir estadísticas','Estadísticas permitidas','Estadísticas opcionales desactivadas']
+})[LANG]||['Cookie settings','Usage analytics are optional.','Essential only','Allow analytics','Analytics allowed','Optional analytics off'];}
+function clearAnalytics(){
+  lsDel(SRCK);
+  try{
+    var host=location.hostname;
+    document.cookie.split(';').forEach(function(pair){
+      var name=pair.split('=')[0].trim();
+      if(!/^(_ga(?:_[A-Z0-9]+)?|_gid|_gat(?:_[A-Z0-9_]+)?|_gac_[A-Z0-9_-]+|_gcl_[A-Z0-9_]+|_fbp|_fbc)$/i.test(name))return;
+      var paths=['/'], sub='';
+      location.pathname.split('/').slice(1,-1).forEach(function(p){if(p){sub+='/'+p;paths.push(sub,sub+'/');}});
+      paths.forEach(function(p){
+        var gone=name+'=; Max-Age=0; Path='+p;
+        document.cookie=gone;
+        host.split('.').forEach(function(_,i,parts){if(i<parts.length-1)document.cookie=gone+'; Domain='+parts.slice(i).join('.');});
+      });
+    });
+  }catch(e){}
+}
+function captureAttribution(){
+  if(!analyticsAllowed()||ls(SRCK))return;
+  try{
+    var q=new URLSearchParams(location.search),s={};
+    ['utm_source','utm_medium','utm_campaign'].forEach(function(k){var x=q.get(k)||'';if(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(x))s[k]=x;});
+    if(document.referrer){try{var rh=new URL(document.referrer).hostname;if(rh&&rh!==location.hostname)s.ref_host=rh.slice(0,100);}catch(e){}}
+    if(q.get('ref')&&!s.utm_source)s.utm_source='referral';
+    if(Object.keys(s).length)ls(SRCK,s);
+  }catch(e){}
+}
+function applyAnalytics(){
+  var id=TRACK.ga4,yes=analyticsAllowed();
+  if(id)window['ga-disable-'+id]=!yes;
+  if(!yes){clearAnalytics();return;}
+  captureAttribution();
+  if(gaLoaded||!/^G-[A-Z0-9]+$/.test(id))return;
+  gaLoaded=true;
+  window.dataLayer=window.dataLayer||[];
+  window.gtag=function(){window.dataLayer.push(arguments);};
+  window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  window.gtag('js',new Date());
+  window.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:false,page_location:location.origin+location.pathname,page_referrer:''});
+  track('page_view');
+  var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);document.head.appendChild(gs);
+}
 function track(ev,data){try{
-  if(window.fbq){var m={signup:'CompleteRegistration',purchase:'Purchase',checkout:'InitiateCheckout'}[ev];if(m)window.fbq('track',m,data||{});}
-  if(window.gtag){window.gtag('event',{signup:'sign_up',purchase:'purchase',checkout:'begin_checkout'}[ev]||ev,data||{});}
+  if(analyticsAllowed()&&gaLoaded&&window.gtag){
+    var params=Object.assign({},data||{},{page_location:location.origin+location.pathname,page_referrer:''});
+    window.gtag('event',{signup:'sign_up',purchase:'purchase',checkout:'begin_checkout'}[ev]||ev,params);
+  }
 }catch(e){}}
+var cookieOpen=false,cookieReturn=null;
+function renderCookies(){
+  var el=$('#cookieNotice'),a=cookieText();
+  el.hidden=!cookieOpen&&(choice==='yes'||choice==='no'||navigator.globalPrivacyControl===true);
+  $('#cookieTitle').textContent=a[0];
+  $('#cookieBody').textContent=a[1]+(cookieOpen?' '+a[analyticsAllowed()?4:5]+'.':'');
+  $('#cookieNo').textContent=a[2];$('#cookieYes').textContent=a[3];
+  $('#cookieYes').disabled=navigator.globalPrivacyControl===true;
+}
+function setCookieChoice(next){
+  if(!['yes','no'].includes(next))return;
+  if(navigator.globalPrivacyControl===true)next='no';
+  choice=next;ls(PRIVKEY,next);applyAnalytics();cookieOpen=false;renderCookies();
+  if(cookieReturn&&cookieReturn.isConnected)cookieReturn.focus();cookieReturn=null;
+}
+$('#cookieNo').onclick=function(){setCookieChoice('no');};
+$('#cookieYes').onclick=function(){setCookieChoice('yes');};
+document.addEventListener('click',function(e){
+  var link=e.target.closest('[data-cookie-settings]');if(!link)return;
+  e.preventDefault();cookieReturn=link;cookieOpen=true;renderCookies();
+  $('#side').classList.remove('open');
+  $('#cookieTitle').focus();
+});
+window.addEventListener('storage',function(e){
+  if(e.key!==PRIVKEY&&e.key!==null)return;
+  choice=ls(PRIVKEY);applyAnalytics();renderCookies();
+});
+applyAnalytics();
+function cookieLink(){return '<a href="#cookieNotice" class="cookie-link" data-cookie-settings>'+esc(cookieText()[0])+'</a>';}
 // 로그인 직후: 새 가입이면 전환 기록, 가입 때 고른 수신 동의 저장, 유입 경로 저장
 var myProfile=null;
 function afterLogin(){
   if(!session||!session.user)return Promise.resolve();var uid=session.user.id;
   return rest('studio_profiles?select=created_at,marketing_opt_in,marketing_at').then(function(rows){myProfile=rows&&rows[0]||null;
     var nk='vstudio.seen.'+uid;
-    if(!ls(nk)){ls(nk,1);if(myProfile&&Date.now()-new Date(myProfile.created_at).getTime()<30*60000)track('signup');}
+    if(analyticsAllowed()&&!ls(nk)){ls(nk,1);if(myProfile&&Date.now()-new Date(myProfile.created_at).getTime()<30*60000)track('signup');}
     var want=ls('vstudio.mktWant');lsDel('vstudio.mktWant');
     var jobs=[];
     if(want===1&&!(myProfile&&myProfile.marketing_opt_in))jobs.push(rest('rpc/studio_set_marketing',{method:'POST',body:{p_on:true}}).then(function(d){if(myProfile){myProfile.marketing_opt_in=true;myProfile.marketing_at=d.at;}}));
-    var src=ls(SRCK),sk='vstudio.srcSent.'+uid;
-    if(src&&!ls(sk))jobs.push(rest('rpc/studio_set_source',{method:'POST',body:{p_src:src}}).then(function(){ls(sk,1);}));
+    var src=analyticsAllowed()?ls(SRCK):null,sk='vstudio.srcSent.'+uid;
+    if(src&&!ls(sk))jobs.push(rest('rpc/studio_set_source',{method:'POST',body:{p_src:src}}).then(function(){if(analyticsAllowed())ls(sk,1);}));
     return Promise.all(jobs);
   }).catch(function(){});
 }
@@ -2166,7 +2242,7 @@ function vid(name){return '<video muted loop playsinline preload="none" poster="
 var SHOW_POSTERS=['lasttrain.jpg','intern.jpg','gumiho.webp','mom.jpg','system.jpg','binson.jpg','glory.jpg','lift.jpg'];
 function bigFooter(){
   var L=function(href,txt){return '<a href="'+href+'">'+esc(txt)+'</a>';};
-  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/connect',t('nav.connect'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
+  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/connect',t('nav.connect'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+cookieLink()+'</div>'+
     '<div><h4>'+t('ft.models')+'</h4>'+['Seedance 2.0','Kling 3.0 Pro','Veo 3.1','MiniMax H3','Seedream 4','Flux'].map(function(m){return L(/Seedream|Flux/.test(m)?'#/image':'#/video',m);}).join('')+'</div>'+
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
@@ -3616,11 +3692,11 @@ function handlePaymentReturn(){
 var MCP_URL=SB_URL+'/functions/v1/studio/mcp',API_URL=SB_URL+'/functions/v1/studio/api/v1',OPENAPI_URL=SB_URL+'/functions/v1/studio/openapi.json';
 var LEGAL_URL=location.origin+location.pathname.replace(/[^/]*$/,'')+'legal.html';
 function viewSettings(v){
-  if(!session){needLogin(v,'set.out');return;}
+  if(!session){needLogin(v,'set.out');v.appendChild(h(cookieLink()));return;}
   var root=h('<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:820px">'+
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 12px;font-size:16px">'+t('set.account')+'</h2>'+
       '<div class="lbl">'+t('set.email')+'</div><div style="margin-bottom:12px">'+esc(session.user&&session.user.email||'')+'</div>'+
-      '<div class="lbl">'+t('set.lang')+'</div><div class="chips langs"></div></section>'+
+      '<div class="lbl">'+t('set.lang')+'</div><div class="chips langs"></div>'+cookieLink()+'</section>'+
     '<section class="panel brand" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('brand.title')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('brand.desc')+'</p><div class="brandbox"></div></section>'+
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('mkt.title')+'</h2><label class="today mktset"><input type="checkbox" id="mktSet"> <span>'+t('mkt.label')+'</span></label><div class="small mktwhen" style="margin-top:6px;color:var(--quiet)"></div></section>'+
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('nav.connect')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('cn.lead')+'</p>'+
