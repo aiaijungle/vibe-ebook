@@ -2588,7 +2588,7 @@ function viewHome(v){
     qInspiration.forEach(function(card,index){
       var m=supported.find(function(mm){return mm.id===card[0];});if(!m)return;
       var vals=defaults(m,null,'t2v'),cost=qQuote(m,vals);
-      var refCopy={ko:['작업 예시 · 선정 모델 결과 아님','큰 집에서 베개가 사람으로 바뀌는 예시 영상'],en:['Creative example · separate from this model','Creative example: a pillow becomes a person'],ja:['作例 · 選択モデルの出力ではありません','枕が人物に変わる作例'],zh:['创意示例 · 非所选模型生成','创意示例：枕头变为人物'],es:['Ejemplo creativo · no generado por este modelo','Ejemplo creativo: una almohada se convierte en una persona']};
+      var refCopy={ko:['고객 영상 예시 · 모델 결과 아님','큰 집에서 베개가 사람으로 바뀌는 예시 영상'],en:['Customer video examples · not this model’s output','Creative example: a pillow becomes a person'],ja:['お客様の動画作例 · 選択モデルの出力ではありません','枕が人物に変わる作例'],zh:['客户视频示例 · 非所选模型生成','创意示例：枕头变为人物'],es:['Ejemplos de clientes · no generados por este modelo','Ejemplo creativo: una almohada se convierte en una persona']};
       var sample=card[2]===5, ref=refCopy[LANG]||refCopy.en;
       var choiceCopy={ko:['설산의 용','베개 변신','예시 영상 선택'],en:['Mountain dragon','Pillow transformation','Choose a sample'],ja:['雪山のドラゴン','枕の変身','作例を選ぶ'],zh:['雪山飞龙','枕头变身','选择示例'],es:['Dragón de montaña','Transformación de almohada','Elegir ejemplo']};
       var labels=choiceCopy[LANG]||choiceCopy.en;
