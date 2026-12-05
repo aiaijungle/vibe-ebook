@@ -599,9 +599,9 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 /* Desktop showcase: one portrait lead with four varied examples. */
 .hook .hook-extra{display:none}
 @media(min-width:1101px){
- .hook .hook-rail{grid-template-columns:1.05fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));height:clamp(480px,44vw,640px);align-items:stretch}
+ .hook .hook-rail{grid-template-columns:1.05fr 1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));height:clamp(640px,52vw,780px);align-items:stretch}
  .hook .hook-card{display:flex;flex-direction:column;min-height:0}
- .hook .hook-lead{grid-row:1 / span 2}
+ .hook .hook-lead{grid-row:1 / span 3}
  .hook .hook-card video{flex:1;min-height:0;height:0;aspect-ratio:auto;object-fit:contain}
  .hook .hook-card figcaption{flex:none;min-height:40px;display:flex;align-items:center}
  .hook .hook-extra .media-expand{min-height:36px;padding:6px 10px}
@@ -2264,12 +2264,18 @@ function viewEvent(v){
   $('[data-a="share"]',root).onclick=function(){openShare({url:studioBase()+'?lang='+LANG+'#/event',text:t('ev.shareText')});};
   v.appendChild(root);
 }
+// Diverse fictional AI presenters in the desktop showcase.
+Object.assign(I18N.ko,{'home.cast.male':'남성 모델 · 패션 소개','home.cast.female':'여성 크리에이터 · 라이프스타일','home.cast.creator':'남성 크리에이터 · 테크 연출'});
+Object.assign(I18N.en,{'home.cast.male':'Male model · fashion','home.cast.female':'Female creator · lifestyle','home.cast.creator':'Male creator · tech effects'});
+Object.assign(I18N.ja,{'home.cast.male':'男性モデル · ファッション','home.cast.female':'女性クリエイター · ライフスタイル','home.cast.creator':'男性クリエイター · テック演出'});
+Object.assign(I18N.zh,{'home.cast.male':'男模特 · 时尚','home.cast.female':'女性创作者 · 生活方式','home.cast.creator':'男性创作者 · 科技特效'});
+Object.assign(I18N.es,{'home.cast.male':'Modelo masculino · moda','home.cast.female':'Creadora · estilo de vida','home.cast.creator':'Creador · efectos tecnológicos'});
 function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
     '<figure class="hook-card hook-lead">'+vid('hf_navy')+'<figcaption>'+t('show.videos')+'</figcaption></figure>'+
-    [['showcase/hf_perfume','gal.a1'],['showcase/hf_talk','gal.a6'],['originals/broll/arch-waterfall','gal.a2'],['originals/broll/mascot-hello','gal.a3']].map(function(x){return '<figure class="hook-card hook-extra"><video muted loop playsinline controls preload="none" poster="'+x[0]+'.jpg" src="'+x[0]+'.mp4" aria-label="'+esc(t(x[1]))+'"></video><figcaption>'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
+    [['showcase/hf_duo','home.cast.male'],['showcase/hf_tip','home.cast.female'],['showcase/hf_holo','home.cast.creator'],['showcase/hf_perfume','gal.a1'],['originals/broll/arch-waterfall','gal.a2'],['originals/broll/mascot-hello','gal.a3']].map(function(x){return '<figure class="hook-card hook-extra"><video muted loop playsinline controls preload="none" poster="'+x[0]+'.jpg" src="'+x[0]+'.mp4" aria-label="'+esc(t(x[1]))+'"></video><figcaption>'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
