@@ -620,6 +620,14 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 @media(min-width:1101px){.hook .hook-lead-stack video{object-position:50% 30%}.hook .hook-lead-stack .hook-card:first-child video{object-position:50% 10%}.hook .hook-extra video[src*="hf_duo"]{object-position:50% 20%}}
 @media(max-width:1100px){.hook-lead-stack{grid-template-rows:auto auto;flex:0 0 100%}.hook-lead-stack .hook-card{min-width:0}}
 
+
+/* Four selected previews, matching the requested two-by-two layout. */
+.hook .hook-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));width:min(100%,max(280px,calc((100svh - 360px)*.5625 + 12px)));height:auto;gap:12px;align-self:center;align-items:stretch;overflow:visible;padding:0}
+.hook .hook-card{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hook .hook-card video{flex:none;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain}
+.hook .hook-card figcaption{flex:none;height:40px;min-height:40px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;padding:10px}
+.hook .media-expand{min-height:36px;padding:6px 10px;font-size:12px;top:8px;right:8px}
+
 </style>
 </head>
 <body>
@@ -2289,8 +2297,7 @@ function viewHome(v){
   var kind=ls('vstudio.quickKind')||'image';
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var root=h('<div>'+'<section class="hook"><div class="hook-rail" aria-label="'+esc(t('gal.title'))+'">'+
-    '<div class="hook-lead hook-lead-stack"><figure class="hook-card">'+vid('hf_suv')+'<figcaption>'+t('sv.car')+'</figcaption></figure><figure class="hook-card">'+vid('hf_navy')+'<figcaption>'+t('sv.portrait')+'</figcaption></figure></div>'+
-    [['showcase/hf_duo','home.cast.male'],['showcase/hf_knit','home.cast.female'],['showcase/hf_holo','home.cast.creator'],['showcase/hf_perfume','gal.a1'],['originals/broll/arch-waterfall','gal.a2'],['showcase/hf_dragon','home.cast.dragon']].map(function(x){return '<figure class="hook-card hook-extra"><video muted loop playsinline controls preload="none" poster="'+x[0]+'.jpg" src="'+x[0]+'.mp4" aria-label="'+esc(t(x[1]))+'"></video><figcaption>'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
+    [['hf_suv','sv.car'],['hf_duo','home.cast.male'],['hf_navy','sv.portrait'],['hf_perfume','gal.a1']].map(function(x){return '<figure class="hook-card">'+vid(x[0])+'<figcaption title="'+esc(t(x[1]))+'">'+t(x[1])+'</figcaption></figure>';}).join('')+'</div>'+
     '<button type="button" class="go hook-go">'+t('hook.cta')+'</button></section>'+'<section class="hero"><h2>'+t('home.title')+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<form class="panel quick"><textarea aria-label="'+esc(t('home.what'))+'" maxlength="20000" placeholder="'+esc(t('home.ph'))+'"></textarea>'+
@@ -2301,7 +2308,7 @@ function viewHome(v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   if(!session)v.appendChild(guestCta());
   v.appendChild(root);
-  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook-lead',root));
+  $$('.hook video',root).forEach(function(x){x.controls=true;});autoplayIn($('.hook',root));
   var hk=$('.hook-go',root);if(hk)hk.onclick=function(){var x=$('.quick textarea',root);x.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){x.focus();},400);};
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
