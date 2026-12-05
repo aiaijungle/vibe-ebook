@@ -821,7 +821,7 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 .rfilm{margin:28px 0 22px;padding:clamp(13px,3vw,28px);min-width:0;border:1px solid #504064;border-radius:20px;background:radial-gradient(ellipse at top left,#271f39,#15131e 70%);color:#f9f5ff}.rfilm h2{margin:4px 0 3px;font-size:clamp(22px,4vw,35px);line-height:1.16;letter-spacing:-.03em}.rfilm-intro,.rfilm-grid p{color:#d3cde1;font-size:13px;line-height:1.5;margin:0}.rfilm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rfilm-grid article{border:1px solid #514462;background:#191623;border-radius:12px;overflow:hidden;min-width:0}.rfilm-feature{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}.rfilm-grid video,.rfilm-flower img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0d0b13}.rfilm-grid article>div:not(.rfilm-flower){padding:11px 13px}.rfilm-grid h3{margin:0 0 4px;color:#fff;font-size:16px;line-height:1.4}.rfilm-grid button{margin-top:9px;min-height:44px;max-width:100%;white-space:normal}.rfilm-grid button:focus-visible,.rfilm-grid video:focus-visible{outline:2px solid #dfc4ff;outline-offset:-3px}@media(max-width:580px){.rfilm-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>.quick-extra-help{margin:10px 0 0}.quick-extra-help summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--muted);font-weight:600}.quick-extra-help summary:focus-visible{outline:2px solid #dcbcff;outline-offset:2px}.quick-extra-help .voice-hint{margin-top:4px}</style>
-<style>.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions";max-width:100%;justify-items:start}.reba-lead .bloom-loop{width:100%;max-width:960px;aspect-ratio:16/9;height:auto;object-fit:contain}.reba-lead .reba-copy h2{margin-bottom:5px}</style>
+<style>.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions";max-width:100%;justify-items:start}.voice-entry .bloom-loop{display:block;min-width:0;width:100%;max-width:960px;aspect-ratio:16/9;height:auto;object-fit:contain;margin:10px 0 12px}.reba-lead .reba-copy h2{margin-bottom:5px}</style>
 </head>
 <body>
 <div class="app">
@@ -2651,10 +2651,13 @@ function viewHome(v){
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
-  var words=({ko:['말 한마디면, 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
+  var words=({ko:['말하면 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
   firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
   $('.hfeat',firstHero).remove();
-  root.prepend(firstHero);firstHero.after(demo);
+  root.prepend(firstHero);
+  var bloomHero=$('.bloom-loop',demo),demoActions=$('.reba-actions',demo);
+  $('h2',firstHero).after(bloomHero,demoActions);
+  demo.remove();
   if(!session)$copyGuest();
   var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
   var rebaMore=h('<section class="panel reba-more" aria-labelledby="reba-more-title"><h2 id="reba-more-title">'+esc(rebaMoreHeading)+'</h2><div class="reba-more-grid">'+[["hf_suv","sv.car"],["hf_duo","home.cast.male"],["hf_navy","sv.portrait"],["hf_perfume","gal.a1"]].map(function(x){
@@ -2665,7 +2668,7 @@ function viewHome(v){
 
   show.before(rebaMore,compare);
   v.appendChild(root);
-  function $copyGuest(){$('.reba-lead',root).after(guestCta());}
+  function $copyGuest(){firstHero.after(guestCta());}
   $('.reba-product',root).addEventListener('click',function(e){
     e.preventDefault();kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);
     if(!mids.i2v)mids.i2v='seedance-fast';
