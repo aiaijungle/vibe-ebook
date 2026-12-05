@@ -1561,7 +1561,7 @@ function captchaUsed(){captchaToken='';if(window.turnstile&&captchaId!==null)try
 var catalog=null, catalogConfigured=true, jobs=[], credits=0, characters=null;
 var BY={};
 function loadCatalog(){
-  return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
+  return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});if(d.videoPilot&&session)return fn('studio',{action:'video-pilot-catalog'}).then(function(p){(p.models||[]).filter(function(m){return m.id==='seedance-25';}).forEach(function(m){if(!BY[m.id]){catalog.push(m);BY[m.id]=m;}});}).catch(function(){});})
     .catch(function(){catalog=catalog||[];});
 }
 function setCredits(n){credits=n;$('#creditNum').textContent=num(credits);paintNudges();}
