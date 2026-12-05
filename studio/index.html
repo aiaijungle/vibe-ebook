@@ -769,7 +769,8 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .voice-entry .quick textarea::placeholder{color:#c9bed2;opacity:1}
 .voice-entry .micwrap{display:flex;gap:4px;flex-direction:column}.voice-entry-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px;min-width:0}
 .voice-entry-controls .voice-type-direct{min-height:44px;max-width:100%;white-space:normal}
-.voice-entry .rcinema{margin:0 0 10px}
+.voice-entry .rcinema{margin:12px 0 10px}
+.pay-when-ready[hidden],#sidePromo[hidden],#promoBar[hidden],#upBtn[hidden],#lowBar[hidden]{display:none!important}
 .voice-entry .micwrap .mic{position:static;align-self:flex-start;min-height:46px;margin:0 0 2px;color:#171020;background:#e2c6ff;border:1px solid #f3e6ff;font-weight:800}
 .voice-entry .voice-launch{min-height:44px;margin:0 0 10px;max-width:100%;white-space:normal;border-color:#a783c9;color:#f7edff}
 .voice-dialog{margin:.5rem 0 .8rem;padding:12px;border-radius:12px;background:#251a34;border:1px solid #765895;color:#fff}
@@ -828,7 +829,7 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
       <a href="#/help"><span class="ico">?</span><span data-i18n="nav.help"></span></a>
       <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
     </nav>
-    <a class="promo" href="#/credits" id="sidePromo"><b data-i18n="nudge.promoT"></b><span data-i18n="nudge.promoS"></span><i data-i18n="nudge.promoGo"></i></a>
+    <a class="promo" href="#/credits" id="sidePromo" hidden><b data-i18n="nudge.promoT"></b><span data-i18n="nudge.promoS"></span><i data-i18n="nudge.promoGo"></i></a>
     <label class="lang"><span class="sr" data-i18n="top.lang"></span><select id="langSel"></select></label>
     <div class="legal" id="legalLinks"></div>
     <div class="side-foot" id="sideFoot"></div>
@@ -1539,7 +1540,7 @@ function isCreativeLanding(){var r=location.hash.replace(/^#\/?/,'').split(/[?/]
 var PROMO_END=new Date('2026-12-31T23:59:59+09:00').getTime();   // 출시 기념 기간 (실제 혜택: 첫 결제 크레딧 +20%)
 function paintPromoBar(){
   var el=$('#promoBar');if(!el)return;var left=PROMO_END-Date.now();
-  if(isCreativeLanding()||left<=0||isSubscriber){el.hidden=true;return;}
+  if(isCreativeLanding()||left<=0||isSubscriber||!checkoutState(payInfo).bonus){el.hidden=true;return;}
   var d=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5),mm=Math.floor(left%36e5/6e4),ss=Math.floor(left%6e4/1e3),p=function(n){return (n<10?'0':'')+n;};
   el.innerHTML='<span>🎉 <b>'+t('promo.t')+'</b> '+t('promo.s')+'</span><span class="cd"><span>'+d+'d</span><span>'+p(hh)+'h</span><span>'+p(mm)+'m</span><span>'+p(ss)+'s</span></span><span class="go2">'+t('promo.go')+'</span>';
   el.hidden=false;
@@ -1548,9 +1549,9 @@ setInterval(paintPromoBar,1000);
 function paintNudges(){
   paintPromoBar();
   var up=$('#upBtn'),bar=$('#lowBar'),promo=$('#sidePromo');if(!up)return;
-  var creative=isCreativeLanding();
-  up.hidden=creative||!session||isSubscriber;promo.hidden=creative||isSubscriber;
-  var day=new Date().toISOString().slice(0,10),low=!creative&&session&&!isSubscriber&&credits<40&&ls('vstudio.lowHide')!==day&&location.hash!=='#/credits';
+  var creative=isCreativeLanding(), checkout=checkoutState(payInfo);
+  up.hidden=creative||!session||isSubscriber||!checkout.recurring;promo.hidden=creative||isSubscriber||!checkout.recurring;
+  var day=new Date().toISOString().slice(0,10),low=!creative&&session&&!isSubscriber&&checkout.oneTime&&credits<40&&ls('vstudio.lowHide')!==day&&location.hash!=='#/credits';
   bar.hidden=!low;
   if(low){bar.innerHTML='<span>⚡ '+t('nudge.low',{n:'<b>'+num(credits)+'</b>'})+'</span><span class="sp"></span><a class="btn primary" href="#/credits">'+t('nudge.lowGo')+'</a><button type="button" class="x" aria-label="'+esc(t('pw.later'))+'">×</button>';
     $('.x',bar).onclick=function(){ls('vstudio.lowHide',day);bar.hidden=true;};}
@@ -1996,20 +1997,23 @@ function openPaywall(m,values,need){
   if(isCreativeLanding())return;
   var have=credits,short=Math.max(0,need-have);
   $('#payTitle').textContent=t('pw.title',{n:num(short)});
-  $('#paySub').textContent=t('pw.sub')+' '+t('pr.first')+'.';
+  $('#paySub').textContent='';
   $('#payNums').innerHTML='<span>'+t('pw.nums',{have:num(have),need:num(need)})+'</span><b>-'+num(short)+'</b>';
   $('#payMeter').style.width=Math.min(100,Math.round(have/Math.max(1,need)*100))+'%';
   $('#payClose').textContent=t('pw.later');$('#payAll').textContent=t('pw.all');
   var box=$('#payPacks'),note=$('#payNote');box.innerHTML='';note.textContent='';
   $('#payModal').hidden=false;$('#payClose').focus();
-  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var ready=info.methods&&(info.methods.paypal||info.methods.stripe||info.methods.toss);
-    var packs=(info.packages||[]).slice().sort(function(a,b){return a.credits-b.credits;});
+  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;paintNudges();return d;})).then(function(info){
+    var checkout=checkoutState(info),ready=checkout.oneTime;
+    if(!ready){note.textContent=t('pay.none');return;}
+    $('#paySub').textContent=t('pw.sub')+(checkout.bonus?' '+t('pr.first')+'.':'');
+    var cur=currencyOf(checkout.methods[0]);
+    var packs=(info.packages||[]).filter(function(p){return p.price&&p.price[cur];}).slice().sort(function(a,b){return a.credits-b.credits;});
     var fit=packs.filter(function(p){return p.credits>=short;})[0];
     var pop=packs.filter(function(p){return p.badge==='popular';})[0];
     var show=[fit,pop].filter(function(p,i,a){return p&&a.indexOf(p)===i;});
     if(!show.length)show=packs.slice(-1);
-    show.forEach(function(p){var cur='USD';if(!p.price[cur])return;
+    show.forEach(function(p){if(!p.price[cur])return;
       var c=h('<div class="pack'+(p===pop?' feat':'')+'">'+(p===fit?'<span class="fit">'+t('pw.fit')+'</span>':(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':''))+
         '<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+
         '<span class="eq">'+t('pw.after',{n:num(have+p.credits-need)})+'</span><button class="'+(p===fit?'go':'btn')+'" type="button" style="width:100%;margin-top:6px">'+t('pw.go')+'</button></div>');
@@ -2647,7 +2651,7 @@ function viewHome(v){
   var directText=({ko:'텍스트로 입력',en:'Type instead',ja:'テキストで入力',zh:'使用文字输入',es:'Escribir texto'})[LANG];
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
-  controls.appendChild(typeBtn);ta.before(controls,seedanceComparison(),modelCinema());
+  controls.appendChild(typeBtn);ta.before(controls,seedanceComparison());form.after(modelCinema());
   typeExamples(ta,$('.ex-row',root));
   // 원클릭 템플릿: 주제만 넣으면 프롬프트·모델·화면비를 맞춰 준다
   var PRESETS=[
@@ -3630,7 +3634,12 @@ function loadScript(src){return new Promise(function(res,rej){var s=document.cre
 function methodsFor(info){
   var m=[];if(!info||!info.methods)return m;
   var order=LANG==='ko'?['toss','stripe','paypal']:['stripe','paypal','toss'];
-  order.forEach(function(k){if(info.methods[k])m.push(k);});return m;
+  order.forEach(function(k){if(info.methods[k]===true)m.push(k);});return m;
+}
+function checkoutState(info){
+  var methods=methodsFor(info), plans=Array.isArray(info&&info.plans)?info.plans:[], verified=info&&info.recurringMethods;
+  var recurring=!!(plans.length&&verified&&methods.some(function(k){return (k==='paypal'||k==='stripe')&&verified[k]===true;}));
+  return {methods:methods,oneTime:methods.length>0,recurring:recurring,bonus:methods.length>0&&info.firstPurchaseBonusPct===20};
 }
 function currencyOf(method){return method==='toss'?'KRW':method==='paypal'?'USD':(LANG==='ja'?'JPY':'USD');}
 // 크레딧으로 무엇을 만들 수 있는지 (카탈로그 단가 기준)
@@ -3668,10 +3677,11 @@ function planCard(p,info,cur,btn){
 // 자주 묻는 질문: 요금 화면 아래 아코디언 (답에 든 링크는 우리가 쓴 고정 문구)
 function faqBlock(){
   var n=Number(t('faq.n'))||0,out='';
-  for(var i=1;i<=n;i++)out+='<details class="faq-i"><summary>'+esc(t('faq.q'+i))+'</summary><div>'+t('faq.a'+i).replace(/legal\.html\?doc=refund(?!&)/,'legal.html?doc=refund&lang='+LANG)+'</div></details>';
+  var paymentFaq=({ko:'이 화면에 표시된 결제 수단만 사용할 수 있습니다. 표시되지 않으면 현재 결제할 수 없습니다.',en:'Only methods displayed here are available. If none are shown, payments are unavailable.',ja:'この画面に表示される方法のみ利用できます。表示がなければ現在は決済できません。',zh:'只能使用此处显示的付款方式。如果没有显示，则暂时无法付款。',es:'Solo se pueden usar los medios que aparecen aquí. Si no aparece ninguno, no hay pagos disponibles.'})[LANG]||'';
+  for(var i=1;i<=n;i++){if(i===5||i===6)continue;out+='<details class="faq-i"><summary>'+esc(t('faq.q'+i))+'</summary><div>'+(i===7?esc(paymentFaq):t('faq.a'+i)).replace(/legal\.html\?doc=refund(?!&)/,'legal.html?doc=refund&lang='+LANG)+'</div></details>';}
   return '<section class="faq"><h2>'+esc(t('faq.title'))+'</h2>'+out+'</section>';
 }
-function trustLine(){return '<div class="trust">🔒 '+t('pay.trust')+' <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
+function trustLine(){return '<div class="trust"><a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+esc(t('legal.refund'))+'</a></div>';}
 function perLine(price,cr,cur){var v=Number(price)/cr;return '<span class="per">'+t('eq.per',{p:cur==='USD'?'$'+v.toFixed(4):CUR_FMT[cur](Math.round(v*10)/10)})+'</span>';}
 // 솔루션 플랜: 크레딧 대신 "무엇을 몇 편" 만드는지로 보여 주는 구독 포장. 편수는 지금 단가로 계산한다
 var SOLN=[{id:'senior',icon:'👵',plan:'monthly-basic',rc:'water',o:{bg:'ai'},feats:3},
@@ -3740,22 +3750,28 @@ function enterprisePricing(){
   return box;
 }
 function viewPricingPublic(v){
-  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' · '+t('pr.first')+'</span></div>'+
+  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' <span class="pay-when-ready" data-promo-bonus hidden> · '+t('pr.first')+'</span>'+'</span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
-    '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
-    '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
+    '<section class="pay-when-ready" data-pay-recurring hidden><h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div></section>'+
+    '<section class="pay-when-ready" data-pay-onetime hidden><h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div></section>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
-  v.appendChild(root);$('.onetime',root).after(enterprisePricing());$('#prLogin').onclick=function(){openLogin();};
+  v.appendChild(root);$('[data-pay-onetime]',root).after(enterprisePricing());$('#prLogin').onclick=function(){openLogin();};
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
-  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var cur='USD';
-    $('.swbox',root).before(solBlock(info,cur,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
-    if(LANG==='ko')$('.onetime',root).after(dfyBlock());
+  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;paintNudges();return d;})).then(function(info){
+    var checkout=checkoutState(info);
+    $('[data-promo-bonus]',root).hidden=!checkout.bonus;
+    if(LANG==='ko')$('[data-pay-onetime]',root).after(dfyBlock());
+    if(!checkout.oneTime){$('.note',root).textContent=t('pay.none');return;}
+    $('[data-pay-onetime]',root).hidden=false;
+    $('[data-pay-recurring]',root).hidden=!checkout.recurring;
+    var cur=currencyOf(checkout.methods[0]);
+    var planCurrency=info.recurringMethods&&info.recurringMethods.paypal?'USD':(LANG==='ja'?'JPY':'USD');
+    if(checkout.recurring)$('.swbox',root).before(solBlock(info,planCurrency,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
     function draw(){var box=$('.plans',root);box.innerHTML='';
-      plansFor(info).forEach(function(p){if(!p.price[cur])return;
-        box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);}
-    $('.swbox',root).appendChild(billSwitch(info,draw));draw();
+      plansFor(info).forEach(function(p){if(!p.price[planCurrency])return;
+        box.appendChild(h(planCard(p,info,planCurrency,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);}
+    if(checkout.recurring){$('.swbox',root).appendChild(billSwitch(info,draw));draw();}
     (info.packages||[]).forEach(function(p){if(!p.price[cur])return;
       $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);
@@ -3771,7 +3787,7 @@ function viewCredits(v){
     '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
     '<section class="panel refbox"></section>'+
     '<div class="subsec"></div>'+
-    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
+    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small class="pay-when-ready" data-promo-bonus hidden style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
     '<h2 class="hist-h" style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
   v.appendChild(root);
@@ -3794,8 +3810,9 @@ function viewCredits(v){
       fn('studio-pay',{action:'stripe-portal',lang:LANG}).then(function(d){location.href=d.url;}).catch(function(e){note.textContent=errText(e.code);});};
     $('.subline',root).appendChild(line);
   }).catch(function(){});
-  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var ms=methodsFor(info);
+  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;paintNudges();return d;})).then(function(info){
+    var checkout=checkoutState(info),ms=checkout.methods;
+    $('[data-promo-bonus]',root).hidden=!checkout.bonus;
     if(!ms.length){note.textContent=t('pay.none');}
     method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
@@ -3850,8 +3867,8 @@ function viewCredits(v){
     };
   }
   function paintSubs(info){
-    if(!info.methods||!(info.methods.paypal||info.methods.stripe)||!info.plans||!info.plans.length)return;
-    var viaPayPal=!!info.methods.paypal,cur=viaPayPal?'USD':(LANG==='ja'?'JPY':'USD');
+    if(!checkoutState(info).recurring)return;
+    var viaPayPal=info.methods.paypal===true&&info.recurringMethods.paypal===true,cur=viaPayPal?'USD':(LANG==='ja'?'JPY':'USD');
     var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="swbox"></div><div class="packs r-slide"></div><div class="note subnote" role="status"></div></div>');
     function draw(){var box=$('.packs',sec);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
