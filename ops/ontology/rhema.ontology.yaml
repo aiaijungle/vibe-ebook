@@ -180,6 +180,14 @@ classes:
     table: public.studio_api_keys
     desc: "REST·MCP 용 키 (vs_ + 40자). 해시만 저장, 원문은 만들 때 한 번만 보여 줌. 사용자당 10개"
 
+  Review:
+    table: public.studio_reviews
+    desc: "광고(작업) 1편의 검수 판정. 데이터·통계 ↔ AI 연결의 원천 (ops/ORG.md 데이터 루프)"
+    attributes: {job_id: Job, stage: "qa|biz_qa|customer", verdict: "pass|revise|reject", reasons: "사유 태그 배열", reviewer: "자리 ID 또는 customer"}
+    invariants:
+      - 서버(service role)만 쓰고 읽는다 (RLS, 정책 없음)
+      - 모델·프롬프트 채택은 이 판정으로 만든 평가 점수로만 한다
+
   Ticket:
     table: public.studio_tickets
     key: id (사람이 부르는 번호 no)

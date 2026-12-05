@@ -40,13 +40,13 @@ def build(images, lines, out, label, total=15.0, music=None):
     concat = "".join(f"[v{i}]" for i in range(len(images))) + f"concat=n={len(images)}:v=1:a=0[base]"
     # 자막: 0-2초 후크, 2-10초 제품, 10-15초 CTA (한 줄 6단어 이하 권장)
     t = [(0, 2.5), (2.5, 10), (10, total)]
-    box = "box=1:boxcolor=black@0.45:boxborderw=24"
+    box = "box=1:boxcolor=0x00000073:boxborderw=24"
     draws = [
         f"drawtext=fontfile={FONT}:text='{esc(s)}':fontsize=64:fontcolor=white:{box}:"
         f"x=(w-text_w)/2:y=h*0.70:enable='between(t,{a},{b})'"
         for s, (a, b) in zip(lines, t)]
-    draws.append(f"drawtext=fontfile={FONT}:text='{esc(label)}':fontsize=34:fontcolor=white@0.9:"
-                 f"box=1:boxcolor=black@0.5:boxborderw=10:x=(w-text_w)/2:y=h-90")
+    draws.append(f"drawtext=fontfile={FONT}:text='{esc(label)}':fontsize=34:fontcolor=0xFFFFFFE6:"
+                 f"box=1:boxcolor=0x00000080:boxborderw=10:x=(w-text_w)/2:y=h-90")
     vf = ";".join(chains + [concat, "[base]" + ",".join(draws) + "[out]"])
     cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs]
     if music:

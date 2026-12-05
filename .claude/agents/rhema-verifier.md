@@ -16,3 +16,6 @@ tools: Read, Grep, Glob, WebFetch, Bash
 - 문제마다: 위치 · 무엇이 틀렸나 · 근거 · 고칠 방법.
 - 직접 고치지 않는다. 판정과 근거만 돌려준다.
 - 확인 못 한 것은 "미확인"으로 적는다. 추측으로 통과시키지 않는다.
+
+## 데이터 연결
+광고 검수 판정은 통과/수정/반려 + 사유 태그(예: claim, caption_typo, brand_color, pacing)로 남긴다(`studio_reviews`, stage=qa). 태그는 데이터·통계팀이 실패율을 세고 AI 연구팀이 평가 세트를 만드는 원천이다.

@@ -169,3 +169,21 @@ select
  (select count(*) from studio_jobs where status in ('IN_QUEUE','IN_PROGRESS') and created_at < now() - interval '2 hours') as stuck,
  (select count(*) from studio_jobs where status = 'FAILED' and not coalesce(refunded, false)) as failed_unrefunded,
  (select count(*) from studio_tickets where status = 'waiting_human' and created_at < now() - interval '24 hours') as tickets_overdue;
+
+-- name: payment_unit_economics
+-- 결제 1건별 입금·수수료·실입금·환불 여부·회수 부족분 (RHEMA-021/022 마이그레이션 적용 후). fee 가 null 이면 '증빙 없음'.
+select order_id, provider, currency, amount::numeric as amount, fee, net,
+       upper(status) = 'REFUNDED' as refunded, revoke_shortfall, coalesce(completed_at, created_at) as at
+from studio_payments order by at desc limit 50;
+
+-- name: job_cost_and_quality
+-- 광고(작업) 1편별 크레딧·실제 원가·검수 판정 → 데이터·통계(DATA)와 AI 연구(AI)가 같은 표를 본다.
+select j.id, j.model, j.cost as credits, j.provider_cost_usd, j.status,
+       count(r.*) filter (where r.verdict = 'pass') as passes,
+       count(r.*) filter (where r.verdict = 'revise') as revisions,
+       array_remove(array_agg(distinct u.reason), null) as reasons
+from studio_jobs j
+left join studio_reviews r on r.job_id = j.id
+left join lateral unnest(r.reasons) as u(reason) on true
+where j.created_at > now() - interval '30 days'
+group by j.id order by j.created_at desc limit 100;
