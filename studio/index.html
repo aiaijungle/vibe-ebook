@@ -2614,13 +2614,13 @@ function seedanceFilmGallery(){
   var grid=$('.rfilm-grid',section),players=[];
   var treeTitle=({ko:'나무가 자라는 순간',en:'A Tree Takes Root',ja:'木が育つ瞬間',zh:'树木生长的瞬间',es:'Un árbol echa raíces'})[LANG]||'A Tree Takes Root';
   var grow=h('<article><video class="tree-loop" controls muted playsinline loop preload="metadata" width="854" height="480" aria-label="'+esc(treeTitle)+' · Seedance 2.0 Fast" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video><div><h3>'+esc(treeTitle)+'</h3><p>Seedance 2.0 Fast</p></div></article>');
-  var treeVideo=$('video',grow);players.push(treeVideo);treeVideo.addEventListener('play',function(){players.forEach(function(v){if(v!==treeVideo&&!v.paused)v.pause();});});grid.append(grow);
+  var treeVideo=$('video',grow);players.push(treeVideo);treeVideo.addEventListener('play',function(){players.forEach(function(v){if(v!==treeVideo&&!v.matches('.seawall-loop')&&!v.paused)v.pause();});});grid.append(grow);
   var clipSources={"seawall":"https://v3b.fal.media/files/b/0ab5367b/nM9Qb4ON9cuqvYuay6V9x_video.mp4","train":"https://v3b.fal.media/files/b/0ab53677/ta5ImekPE8swFDQi7UsqM_video.mp4","serum":"https://v3b.fal.media/files/b/0ab53671/sBrvtGADraVbfcU-an9T9_video.mp4"};
   ['seawall','train','serum','perfume'].forEach(function(key,i){
     var isPerfume=key==='perfume',poster=isPerfume?'originals/broll/product-perfume.jpg':'showcase/seedance-25-'+key+'.jpg',source=isPerfume?'originals/broll/product-perfume.mp4':clipSources[key];
-    var item=h('<article><video controls muted playsinline preload="none" width="854" height="480" aria-label="'+esc(copy[3+i*2])+'" poster="'+poster+'" src="'+source+'"></video><div><h3>'+esc(copy[3+i*2])+'</h3><p>'+esc(copy[4+i*2])+'</p></div></article>');
+    var item=h('<article><video '+(key==='seawall'?'class="seawall-loop" loop ':'')+'controls muted playsinline preload="none" width="854" height="480" aria-label="'+esc(copy[3+i*2])+'" poster="'+poster+'" src="'+source+'"></video><div><h3>'+esc(copy[3+i*2])+'</h3><p>'+esc(copy[4+i*2])+'</p></div></article>');
     var player=$('video',item);players.push(player);
-    player.addEventListener('play',function(){players.forEach(function(v){if(v!==player&&!v.paused)v.pause();});});grid.append(item);
+    player.addEventListener('play',function(){players.forEach(function(v){if(v!==player&&!(player.matches('.seawall-loop')&&v.matches('.tree-loop'))&&!v.paused)v.pause();});});grid.append(item);
   });
   var product=h('<article><video controls playsinline preload="none" width="854" height="480" aria-label="Hailuo H3 · RHEMAS AI" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video><div><h3>Hailuo H3</h3><p>RHEMAS AI</p></div></article>');
   var productPlayer=$('video',product);players.push(productPlayer);productPlayer.addEventListener('play',function(){players.forEach(function(v){if(v!==productPlayer&&!v.paused)v.pause();});});grid.append(product);
@@ -2698,7 +2698,7 @@ function viewHome(v){
   var typeBtn=h('<button type="button" class="btn voice-type-direct">'+esc(directText)+'</button>');
   typeBtn.onclick=function(){ta.scrollIntoView({block:'center',behavior:'auto'});ta.focus({preventScroll:true});};
   controls.appendChild(typeBtn);ta.before(controls);var filmGallery=seedanceFilmGallery();form.after(modelCinema(),filmGallery);
-  var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery)].map(function(video){return video?watchComparePreview(video):null;});
+  var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery),$('.seawall-loop',filmGallery)].map(function(video){return video?watchComparePreview(video):null;});
   stopNaturePreview=function(){natureCleanup.forEach(function(stop){if(stop)stop();});};
   var examples=$('.ex-row',root),templateLabel=examples.nextElementSibling,templates=templateLabel.nextElementSibling,voiceHint=$('.voice-hint',form);
   var ideaTitle=({ko:'예시와 템플릿 보기',en:'Examples and templates',ja:'例とテンプレート',zh:'示例与模板',es:'Ejemplos y plantillas'})[LANG]||'Examples and templates';
@@ -2798,7 +2798,7 @@ function viewHome(v){
     }
     function paused(){if(pausedByUs){pausedByUs--;return;}if(autoOwned&&!video.ended)optedOut=true;autoOwned=false;}
     function volume(){if(!video.muted){optedOut=true;autoOwned=false;}}
-    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.bloom-loop,.q-spot-grid video,.rfilm-grid video')){if(!e.target.matches('.bloom-loop,.tree-loop'))optedOut=true;stop();}}
+    function other(e){if(e.target!==video&&e.target.matches&&e.target.matches('.bloom-loop,.q-spot-grid video,.rfilm-grid video')){if(e.target.matches('.tree-loop,.seawall-loop')&&video.matches('.tree-loop,.seawall-loop'))return;if(!e.target.matches('.bloom-loop,.tree-loop,.seawall-loop'))optedOut=true;stop();}}
     var io=new IntersectionObserver(function(entries){onScreen=entries[0].isIntersecting&&entries[0].intersectionRatio>=.6;sync();},{threshold:[0,.6]});
     io.observe(video);document.addEventListener('visibilitychange',sync);document.addEventListener('play',other,true);
     if(motion.addEventListener)motion.addEventListener('change',sync);
