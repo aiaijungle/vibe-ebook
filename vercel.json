@@ -1,0 +1,159 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/",
+      "permanent": false
+    },
+    {
+      "source": "/share/ko.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/ko.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/en.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/en.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/ja.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/ja.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/zh.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/zh.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/es.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/es.html",
+      "permanent": false
+    },
+    {
+      "source": "/showcase/seedance-25-bloom-share.jpg",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/showcase/seedance-25-bloom-share.jpg",
+      "permanent": false
+    },
+    {
+      "source": "/share/ko.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/ko.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/en.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/en.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/ja.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/ja.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/zh.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/zh.html",
+      "permanent": false
+    },
+    {
+      "source": "/share/es.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/share/es.html",
+      "permanent": false
+    },
+    {
+      "source": "/showcase/seedance-25-bloom-share.jpg",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/showcase/seedance-25-bloom-share.jpg",
+      "permanent": false
+    }
+  ]
+}

@@ -37,7 +37,5 @@ Disallow: /
 
 User-agent: *
 Allow: /
-Disallow: /showcase/
-Disallow: /originals/
 
 Sitemap: https://rhemastudio.ai/sitemap.xml
