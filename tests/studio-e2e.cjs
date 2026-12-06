@@ -79,6 +79,17 @@ async function catalog() {
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
+        if (body.action === 'direct-preview') {
+          st.dirBodies = (st.dirBodies || []).concat([body]);
+          const ds = opts.dirState || 'review';
+          if (ds === 'error') return J({ error: 'server_error', code: 'server_error' }, 500);
+          if (ds === 'slow') await new Promise((r) => setTimeout(r, 600));
+          if (ds === 'manual') return J({ state: 'manual', original: body.idea });
+          if (ds === 'unavailable') return J({ state: 'unavailable' });
+          if (ds === 'invalid-input') return J({ state: 'invalid-input' });
+          const n = body.shots || 1;
+          return J({ state: 'review', original: body.idea, mode: body.mode, locked: ['병 모양', '라벨 문구'], shots: Array.from({ length: n }, (_, i) => ({ action: '장면 ' + (i + 1) + ' 아주 긴 설명이 모바일에서도 잘리지 않는지 확인합니다', camera: '천천히 돌리 인', light: '측면 역광' })), prompt: body.idea + '\nShot: 장면 1' });
+        }
         if (body.action === 'admin-owner-funnel') {
           st.ownerCalls = (st.ownerCalls || []).concat([body.days]);
           if (!opts.owner) return J({ error: 'forbidden' }, 403);
@@ -436,6 +447,83 @@ async function catalog() {
       if (SHOTS) await ap.screenshot({ path: path.join(SHOTS, 'admin.png') });
     });
     await ap.close();
+  }
+  // 홈: 한 줄을 영화 장면으로 (디렉터 미리보기 direct-preview)
+  {
+    const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ds = mock(dp, { credits: 100, dirState: 'slow' });
+    const gens = []; dp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData()); if (b.action === 'generate') gens.push(b); } });
+    await dp.goto(URL0); await dp.waitForSelector('#director .dir-card');
+    await step('director: 4 example tabs, one suggestion (no credit), edit, apply fills the box without generating', async () => {
+      assert.equal(await dp.locator('#director .dir-tab').count(), 4);
+      assert.match(await dp.textContent('form.quick .dir-head h2'), /한 줄을 영화 장면으로/);
+      assert.equal(await dp.evaluate(() => { const f = document.querySelector('form.quick'), t = f.querySelector('textarea'), d = f.querySelector('#director'); return !!(f.contains(d) && t.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING && f.querySelector('.dir-head').compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING); }), true, 'input lives inside the director block');
+      await dp.click('#director .dir-tab[data-m="portrait"]');
+      assert.equal(await dp.getAttribute('#director .dir-tab[data-m="portrait"]', 'aria-selected'), 'true');
+      assert.match(await dp.textContent('#director .dir-card'), /창가에서 책을 읽는 노인/);
+      await dp.focus('#director .dir-tab[data-m="portrait"]'); await dp.keyboard.press('ArrowLeft');
+      assert.equal(await dp.getAttribute('#director .dir-tab[data-m="landscape"]', 'aria-selected'), 'true');
+      await dp.click('#director .dir-use');
+      assert.equal(await dp.inputValue('form.quick textarea[maxlength="20000"]'), '구름 위에 떠 있는 성');
+      const before = ds.credits;
+      await dp.click('#director .dir-go'); await dp.click('#director .dir-go', { force: true }).catch(() => {});
+      assert.equal(await dp.isDisabled('#director .dir-go'), true);
+      await dp.waitForSelector('#director .dir-shot');
+      assert.equal(ds.dirBodies.length, 1, 'double click sends one request');
+      assert.equal(ds.dirBodies[0].mode, 'landscape'); assert.equal(ds.dirBodies[0].shots, 1); assert.equal(ds.dirBodies[0].idea, '구름 위에 떠 있는 성');
+      assert.equal(ds.credits, before, 'suggestion spends no credit');
+      assert.match(await dp.textContent('#director .dir-orig'), /구름 위에 떠 있는 성/);
+      assert.equal(await dp.locator('#director .dir-lock .dir-chip').count(), 2);
+      await dp.fill('#director .dir-shot [data-f="camera"]', '드론 상승');
+      assert.match(await dp.inputValue('#director .dir-prompt'), /Camera: 드론 상승/);
+      await dp.click('#director .dir-more'); await dp.waitForSelector('#director .dir-shot >> nth=1');
+      assert.equal(ds.dirBodies[1].shots, 2);
+      await dp.fill('#director .dir-prompt', '내가 고친 프롬프트');
+      await dp.click('#director .dir-apply');
+      assert.equal(await dp.inputValue('form.quick textarea[maxlength="20000"]'), '내가 고친 프롬프트');
+      assert.equal(await dp.getAttribute('form.quick .chip[data-k="video"]', 'aria-pressed'), 'true');
+      assert.equal(gens.length, 0, 'apply never generates');
+    });
+    for (const w of [280, 360, 390, 1280]) {
+      await step('director: no clipping or sideways scroll at ' + w + 'px', async () => {
+        await dp.setViewportSize({ width: w, height: 844 });
+        const r = await dp.evaluate(() => {
+          const bad = [];
+          document.querySelectorAll('#director button, #director .dir-tab, #director textarea, #director p, #director legend').forEach((e) => {
+            const b = e.getBoundingClientRect(), s = document.querySelector('#director').getBoundingClientRect();
+            if (b.width && (b.right > s.right + 1 || b.left < s.left - 1 || e.scrollWidth > e.clientWidth + 1 && e.tagName === 'BUTTON')) bad.push(e.className || e.tagName);
+          });
+          document.querySelectorAll('#director .dir-shot textarea').forEach((t) => { if (t.scrollHeight > t.clientHeight + 2) bad.push('clipped:' + t.dataset.f); });
+          return { ov: document.documentElement.scrollWidth - innerWidth, bad };
+        });
+        assert.equal(r.ov, 0); assert.deepEqual(r.bad, []);
+      });
+    }
+    await dp.setViewportSize({ width: 390, height: 844 });
+    await step('director: "Generate video" is a separate button that submits the form', async () => {
+      await dp.click('#director .dir-make');
+      await dp.waitForTimeout(300);
+      assert.equal(gens.length, 1); assert.match(JSON.stringify(gens[0]), /내가 고친 프롬프트/);
+    });
+    await dp.close();
+    for (const [st, re, orig] of [['manual', /원문을 그대로/, true], ['unavailable', /준비 중/, true], ['invalid-input', /구체적으로/, false], ['error', /다시 시도/, false]]) {
+      const pg = await browser.newPage({ viewport: { width: 360, height: 800 } }); mock(pg, { credits: 100, dirState: st });
+      await pg.goto(URL0); await pg.waitForSelector('#director .dir-card');
+      await step('director: ' + st + ' state shows a clear message', async () => {
+        await pg.fill('form.quick textarea[maxlength="20000"]', '비 오는 밤, 빈 골목'); await pg.click('#director .dir-go');
+        await pg.waitForSelector('#director .dir-msg');
+        assert.match(await pg.textContent('#director .dir-msg'), re);
+        assert.equal(await pg.locator('#director .dir-orig-go').count(), orig ? 1 : 0);
+        if (st === 'error') { assert.equal(await pg.locator('#director .dir-retry').count(), 1); assert.equal(await pg.isDisabled('#director .dir-go'), false); }
+      });
+      await pg.close();
+    }
+    const gp2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp2, { login: false });
+    await gp2.goto(URL0); await gp2.waitForSelector('#director .dir-card');
+    await step('director: empty input asks for a line, guests are asked to sign in', async () => {
+      await gp2.click('#director .dir-go'); assert.match(await gp2.textContent('#director .dir-note'), /먼저/);
+      await gp2.click('#director .dir-use'); await gp2.click('#director .dir-go'); await gp2.waitForSelector('#loginModal', { state: 'visible' });
+    });
+    await gp2.close();
   }
   // 약관 페이지
   {
