@@ -3784,7 +3784,11 @@ function billSwitch(info,onChange){
 }
 // 구독 할인 표시: 실제로 파는 가격끼리만 비교한다 (가짜 정가 금지 — 표시광고법·FTC 16 CFR 233)
 //  월 구독 = 같은 크레딧을 가장 싼 1회 충전으로 샀을 때 / 연 구독 = 같은 등급 월 구독 12개월
-var SUB_REF={ko:'1회 충전으로 사면',en:'With one-time packs',ja:'都度購入なら',zh:'单次充值需',es:'Con paquetes únicos'};
+var PP_CANCEL={ko:'결제를 취소했어요. 다시 고를 수 있어요.',en:'Payment canceled. You can choose again.',ja:'お支払いをキャンセルしました。もう一度選べます。',zh:'已取消付款，可以重新选择。',es:'Pago cancelado. Puedes elegir de nuevo.'};
+var SUB_PENDING={ko:'승인 완료 · 결제 확인 중이에요. 정산되면 크레딧이 잔액에 들어옵니다.',en:'Approved · confirming payment. Credits appear once it settles.',ja:'承認済み・お支払いを確認中です。確定するとクレジットが反映されます。',zh:'已批准 · 正在确认付款。结算后积分将到账。',es:'Aprobado · confirmando el pago. Los créditos aparecerán al liquidarse.'};
+var RECHECK={ko:'다시 확인',en:'Check again',ja:'再確認',zh:'重新确认',es:'Comprobar de nuevo'};
+function lpick(d){return d[LANG]||d.en;}
+var SUB_REF={ko:'1회 충전 단가로 환산',en:'At one-time pack rate',ja:'都度購入の単価で換算',zh:'按单次充值单价折算',es:'Al precio por crédito de los paquetes'};
 var YR_REF={ko:'월 결제 12개월',en:'Monthly × 12',ja:'月払い12か月',zh:'按月付12个月',es:'Mensual × 12'};
 function subRef(p,info,cur){
   var pv=Number(p.price[cur]);if(!(pv>0))return '';
@@ -3969,6 +3973,7 @@ function viewCredits(v){
           createOrder:function(){return fn('studio-pay',{action:'paypal-create',packageId:p.id}).then(function(d){return d.orderId;});},
           onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'paypal-capture',orderId:data.orderID}).then(function(d){
             note.textContent=d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny');loadCredits().then(route).then(resumePending);});},
+          onCancel:function(){note.textContent=lpick(PP_CANCEL);},
           onError:function(){note.textContent=t('cr.payErr');}}).render(zone);
       }).catch(function(){note.textContent=t('cr.ppFail');});
       return;
@@ -4034,8 +4039,13 @@ function mountPayPalSub(card,plan,noteEl){
       onApprove:function(data){noteEl.textContent=t('cr.checking');
         // 첫 결제가 PayPal에 기록될 때까지 잠깐 걸릴 수 있어 두 번 확인한다
         var confirm=function(){return fn('studio-pay',{action:'paypal-sub-confirm',subscriptionId:data.subscriptionID});};
-        return confirm().then(function(){return new Promise(function(r){setTimeout(r,4000);});}).then(confirm)
-          .then(function(){toast(t('sub.started'));return loadCredits();}).then(route).then(resumePending).catch(function(e){noteEl.textContent=errText(e.code);});},
+        var settled=function(r){return !!r&&(r.settled===true||String(r.status||'').toLowerCase()==='active');};
+        var pending=function(){noteEl.textContent=lpick(SUB_PENDING)+' ';var rb=document.createElement('button');rb.type='button';rb.className='btn';rb.textContent=lpick(RECHECK);
+          rb.onclick=function(){rb.disabled=true;noteEl.textContent=t('cr.checking');confirm().then(done).catch(function(e){noteEl.textContent=errText(e.code);});};noteEl.appendChild(rb);};
+        var done=function(r){if(!settled(r)){pending();return;}toast(t('sub.started'));return loadCredits().then(route).then(resumePending);};
+        return confirm().then(function(r){return settled(r)?r:new Promise(function(res){setTimeout(res,4000);}).then(confirm);})
+          .then(done).catch(function(e){noteEl.textContent=errText(e.code);});},
+      onCancel:function(){noteEl.textContent=lpick(PP_CANCEL);},
       onError:function(){noteEl.textContent=t('cr.payErr');}}).render(box);
   }).catch(function(e){noteEl.textContent=e&&e.code?errText(e.code):t('cr.ppFail');});
 }

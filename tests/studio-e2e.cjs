@@ -61,6 +61,7 @@ async function catalog() {
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
+        if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', balance: st.credits });
       }
       if (p === '/functions/v1/studio') {
         if (body.action === 'generate') {
@@ -383,8 +384,19 @@ async function catalog() {
       assert.equal(await pp.locator('.subsec .pack').count(), 2);
       await pp.click('.subsec .pack:has-text("$9.00") button'); await pp.waitForSelector('.subsec .fake-pp');
       assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'monthly-basic'));
+      // 취소하면 안내가 돌아오고, 승인만 되고 정산 전이면 '결제 확인 중' + 다시 확인 (완료 토스트 없음)
+      await pp.evaluate(() => window.__ppOpts.onCancel());
+      assert.match(await pp.textContent('.subsec'), /결제를 취소했어요/);
+      pst.subStatus = 'APPROVED';
+      await pp.evaluate(() => window.__ppOpts.onApprove({ subscriptionID: 'I-TEST123456' }));
+      await pp.waitForFunction(() => /승인 완료 · 결제 확인 중/.test(document.querySelector('.subsec').textContent), null, { timeout: 9000 });
+      assert.equal(pst.payCalls.filter((c) => c.action === 'paypal-sub-confirm').length, 2, 'checks twice before saying pending');
+      assert.ok(!(await pp.isVisible('#toast')) || !/구독이 시작/.test(await pp.textContent('#toastText')), 'no "subscription started" toast before settlement');
+      pst.subStatus = 'ACTIVE';
+      await pp.click('.subsec button:has-text("다시 확인")');
+      await pp.waitForFunction(() => !/결제 확인 중/.test(document.querySelector('.subsec') ? document.querySelector('.subsec').textContent : ''), null, { timeout: 5000 });
       // 구독 카드: 1회 충전보다 싸다는 표시와 혜택, 결제 안심 문구
-      assert.match(await pp.textContent('.subsec .pack:has-text("$25.00") .subref'), /1회 충전으로 사면 \$30\.00 -17%/); assert.equal(await pp.locator('.subsec .pack:has-text("$25.00") .save').count(), 0, 'one discount number per card');
+      assert.match(await pp.textContent('.subsec .pack:has-text("$25.00") .subref'), /1회 충전 단가로 환산 \$30\.00 -17%/); assert.equal(await pp.locator('.subsec .pack:has-text("$25.00") .save').count(), 0, 'one discount number per card');
       assert.equal(await pp.locator('.subsec .pack').first().locator('.perks li').count(), 3);
       assert(await pp.isVisible('.trust a[href*="doc=refund"]'));
       // 팩을 고르면 결제 버튼 위에 무엇을 사는지 요약
