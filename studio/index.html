@@ -2607,6 +2607,18 @@ var DIR={ko:{h:'한 줄을 영화 장면으로.',p:'어떤 장면을 만들고 �
  ja:{h:'一行を映画のワンシーンに。',p:'作りたい場面を書いてください。レマスAIディレクターがカメラの動き、光の向き、シーンのタイミングまで提案します。気に入った演出だけ選んで直し、動画を作りましょう。',
   ex:[['映画','雨の夜、誰もいない路地','カメラが低く前進し、水たまりに映るネオンが雨粒で揺れます。'],['商品広告','香水瓶を高級感たっぷりに','カメラが瓶の周りをゆっくり回り、ガラスの縁に光が流れます。最後はラベル正面。'],['風景・ファンタジー','雲の上に浮かぶ城','霧の中から城が現れ、カメラが上昇して橋の向こうの全景が広がります。']],
   go:'AIに演出を提案してもらう',need:'まず上の入力欄に場面を一行書いてください。',busy:'ディレクターが演出を考えています…',fill:'選んだ演出をプロンプトに入れる',pick:'使う演出だけ残して直してください。',none:'演出を1つ以上選んでください。',done:'プロンプトに入れました。確認して「作る」を押してください。',sec:'秒',fail:'提案を受け取れませんでした。少し後でもう一度。クレジットは使われていません。'}};
+function directionModels(entries,seed){
+  if(!Array.isArray(entries))return seed;
+  var seen=new Set(),models=[];
+  entries.slice(0,350).forEach(function(q){
+    if(!q||typeof q.id!=='string'||!/^[a-z0-9][a-z0-9._:/-]{0,119}$/i.test(q.id)||seen.has(q.id)||typeof q.name!=='string'||!q.name.trim())return;
+    seen.add(q.id);
+    var available=q.available===true&&Number.isSafeInteger(q.cost)&&q.cost>0;
+    models.push({id:q.id,name:q.name.trim().slice(0,90),available:available,cost:available?q.cost:null});
+  });
+  return models.concat(seed.filter(function(m){return !seen.has(m.id);}).map(function(m){return Object.assign({},m,{available:false,cost:null});}))
+    .sort(function(a,b){return Number(b.available)-Number(a.available);});
+}
 function directorPanel(ta,form,onUse){
   var D=DIR[LANG]||DIR.en;
   var el=function(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -2630,7 +2642,7 @@ function directorPanel(ta,form,onUse){
   }
   function refreshModels(){if(!session)return;return fn('studio',{action:'plan-models'}).then(function(d){
     if(!Array.isArray(d.planModels))return;
-    models=seed.map(function(m){var v=d.planModels.find(function(q){return q&&q.id===m.id;});return v?{id:m.id,name:m.name,available:v.available===true&&Number.isSafeInteger(v.cost)&&v.cost>0,cost:v.cost}:Object.assign({},m,{available:false});});
+    models=directionModels(d.planModels,seed);
     paintModels();
   }).catch(function(){});}
   modelPicker.onchange=quote;row.append(modelLabel,modelPicker,btn,note);paintModels();refreshModels();
