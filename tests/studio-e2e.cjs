@@ -131,6 +131,7 @@ async function catalog() {
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
       if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
       if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
+      if (p === '/auth/v1/user') { const a = (r.request().headers()['authorization'] || ''); return a === 'Bearer tok' ? J({ id: 'u9', email: 'a@b.c' }) : J({ error: 'bad' }, 401); }
       if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
     });
@@ -151,17 +152,13 @@ async function catalog() {
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /6자리/.test(document.querySelector('#loginNote').textContent));
+      await page.waitForFunction(() => /로그인 링크/.test(document.querySelector('#loginNote').textContent));
       assert.equal(st.otp.email, 'a@b.c'); assert(!st.otp.gotrue_meta_security, 'no captcha token without a site key');
     });
-    await step('email code signs in without leaving the page', async () => {
-      assert(await page.isVisible('#loginCode'));
-      await page.fill('#loginCode', '000000'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /맞지 않/.test(document.querySelector('#loginNote').textContent));
-      await page.fill('#loginCode', '123456'); await page.click('#loginForm button[type=submit]');
-      await page.waitForSelector('#loginModal', { state: 'hidden' });
-      assert.deepEqual(st.verify, { type: 'email', email: 'a@b.c', token: '123456' });
-      assert(await page.isVisible('#logoutBtn'));
+    await step('email link returns with a session and signs in', async () => {
+      await page.goto('about:blank'); await page.goto(URL0 + '#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await page.waitForSelector('#logoutBtn', { state: 'visible' });
+      assert(!/access_token/.test(await page.evaluate(() => location.hash)), 'token removed from the address bar');
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('vstudio.session'))).access_token, 'tok');
     });
     await page.close();
@@ -172,7 +169,7 @@ async function catalog() {
     await step('CAPTCHA: Turnstile token rides along with the email code request, fresh token per send', async () => {
       await cp.click('#loginBtn'); await cp.waitForFunction(() => window.__ts && window.__ts.renders === 1);
       await cp.fill('#loginEmail', 'c@d.e'); await cp.click('#loginForm button[type=submit]');
-      await cp.waitForFunction(() => /6자리/.test(document.querySelector('#loginNote').textContent));
+      await cp.waitForFunction(() => /로그인 링크/.test(document.querySelector('#loginNote').textContent));
       assert.deepEqual(cst.otp.gotrue_meta_security, { captcha_token: 'tok-1' });
       await cp.waitForFunction(() => window.__ts.n >= 2);
     });
@@ -214,8 +211,9 @@ async function catalog() {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home.png') });
   await step('credit badge shows balance', async () => { assert.equal(await page.textContent('#creditNum'), '600'); });
   await step('quick create image → completes', async () => {
-    await page.fill('.quick textarea', '수박 에이드 광고'); await page.click('.quick .go');
+    await page.click('.quick .chip[data-k=image]'); await page.fill('.quick textarea', '수박 에이드 광고'); await page.click('.quick .go');
     await page.waitForSelector('.grid .job'); assert.equal(st.lastGenerate.model, 'flux-dev');
+    await page.waitForSelector('.grid .job img', { state: 'attached', timeout: 12000 }); await page.locator('.grid .job img').first().scrollIntoViewIfNeeded();
     await page.waitForSelector('.grid .job img', { timeout: 12000 });
     assert.equal(await page.textContent('#creditNum'), '596');
   });
