@@ -722,6 +722,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .paysum{flex-wrap:wrap}.paysum>span{font-size:15px;font-weight:750}.q-card-actions .btn,.packs.r-slide .pack .btn{font-size:13px;line-height:1.35}
 html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:keep-all;overflow-wrap:anywhere} 
 @media(max-width:480px){.top{gap:5px;padding-inline:8px}.top .btn{padding-inline:7px}.top .credit{padding-inline:6px}.view{padding-inline:10px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
+.pack .subsave{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--rec) 14%,transparent);color:var(--rec);font-size:12px;font-weight:600}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -3781,12 +3782,20 @@ function billSwitch(info,onChange){
   function paint(){$$('button',el).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.b===billing()));});}
   $$('button',el).forEach(function(b){b.onclick=function(){ls(BILL,b.dataset.b);paint();onChange();};});paint();return el;
 }
+// 구독 혜택: 같은 통화의 가장 싼 1회 충전보다 크레딧을 몇 % 더 주는지 (구독이 더 쌀 때만 표시)
+var SUB_SAVE={ko:'1회 충전보다 크레딧 {n}% 더',en:'{n}% more credits than one-time packs',ja:'都度購入よりクレジット{n}%お得',zh:'比单次充值多{n}%积分',es:'{n}% más créditos que los paquetes únicos'};
+function subSave(p,info,cur){
+  var best=0;(info&&info.packages||[]).forEach(function(k){var v=k.price&&Number(k.price[cur]);if(v>0){var cpu=k.credits/v;if(cpu>best)best=cpu;}});
+  var pv=Number(p.price[cur]);if(!best||!(pv>0))return '';
+  var n=Math.floor(Math.round((p.credits/pv/best-1)*1e4)/100);if(n<5)return '';   // 부동소수 오차 보정, 5% 미만은 표시 안 함
+  return '<span class="subsave">'+(SUB_SAVE[LANG]||SUB_SAVE.en).replace('{n}',n)+'</span>';
+}
 function planCard(p,info,cur,btn){
   var yr=p.interval==='year';
   return '<div class="pack plan'+(p.badge?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('plan.'+p.id))+'</small>'+
     '<b>'+CUR_FMT[cur](p.price[cur])+'<small>'+t(yr?'sub.year':'sub.month')+'</small></b>'+
     (yr?'<span class="meq">'+t('sub.mEq',{p:CUR_FMT[cur]((Number(p.price[cur])/12).toFixed(cur==='USD'?2:0))})+'</span>':'')+
-    '<span>'+t(yr?'sub.perYear':'sub.perMonth',{n:num(p.credits)})+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+planExtras(p,info,cur)+btn+'</div>';
+    '<span>'+t(yr?'sub.perYear':'sub.perMonth',{n:num(p.credits)})+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+subSave(p,info,cur)+planExtras(p,info,cur)+btn+'</div>';
 }
 // 자주 묻는 질문: 요금 화면 아래 아코디언 (답에 든 링크는 우리가 쓴 고정 문구)
 function faqBlock(){
