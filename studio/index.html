@@ -2607,7 +2607,7 @@ var DIR={ko:{h:'한 줄을 영화 장면으로.',p:'어떤 장면을 만들고 �
  ja:{h:'一行を映画のワンシーンに。',p:'作りたい場面を書いてください。レマスAIディレクターがカメラの動き、光の向き、シーンのタイミングまで提案します。気に入った演出だけ選んで直し、動画を作りましょう。',
   ex:[['映画','雨の夜、誰もいない路地','カメラが低く前進し、水たまりに映るネオンが雨粒で揺れます。'],['商品広告','香水瓶を高級感たっぷりに','カメラが瓶の周りをゆっくり回り、ガラスの縁に光が流れます。最後はラベル正面。'],['風景・ファンタジー','雲の上に浮かぶ城','霧の中から城が現れ、カメラが上昇して橋の向こうの全景が広がります。']],
   go:'AIに演出を提案してもらう',need:'まず上の入力欄に場面を一行書いてください。',busy:'ディレクターが演出を考えています…',fill:'選んだ演出をプロンプトに入れる',pick:'使う演出だけ残して直してください。',none:'演出を1つ以上選んでください。',done:'プロンプトに入れました。確認して「作る」を押してください。',sec:'秒',fail:'提案を受け取れませんでした。少し後でもう一度。クレジットは使われていません。'}};
-function directorPanel(ta,form){
+function directorPanel(ta,form,onUse){
   var D=DIR[LANG]||DIR.en;
   var el=function(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
   var sec=el('section','panel dir');sec.id='director';sec.setAttribute('aria-labelledby','dirH');
@@ -2615,9 +2615,30 @@ function directorPanel(ta,form){
   var exs=el('div','dir-ex');
   D.ex.forEach(function(x){var b=el('button','dir-card');b.type='button';var k=el('span','dir-k',x[0]),q=el('b',null,'“'+x[1]+'”'),a=el('span','dir-a','→ '+x[2]);b.append(k,q,a);
     b.onclick=function(){ta.value=x[1];ta.dispatchEvent(new Event('input',{bubbles:true}));btn.focus();};exs.append(b);});
-  var row=el('div','dir-row'),btn=el('button','go dir-go',D.go+' · ✦1');btn.type='button';var note=el('p','dir-note');note.setAttribute('role','status');row.append(btn,note);
+  var words=({ko:['연출 AI','검증 중','영상 생성 화면으로','장면 설명'],ja:['演出AI','確認中','動画作成へ','シーンの説明'],zh:['导演 AI','验证中','前往视频生成','场景描述'],es:['IA de dirección','En verificación','Continuar al vídeo','Describe la escena']})[LANG]||['Direction AI','Not available yet','Continue to video','Describe the scene'];
+  var row=el('div','dir-row'),btn=el('button','go dir-go');btn.type='button';var note=el('p','dir-note');note.setAttribute('role','status');
+  var modelLabel=el('label',null,words[0]),modelPicker=el('select','pick');modelPicker.id='dir-plan-model';modelLabel.htmlFor=modelPicker.id;
+  var seed=[{id:'gemini-flash',name:'Gemini 2.5 Flash',available:true,cost:1},{id:'opus-55',name:'Claude Opus 5.5',available:false,cost:null}];
+  var models=seed,busy=false;
+  function selected(){return models.find(function(m){return m.id===modelPicker.value;});}
+  function quote(){var m=selected();btn.disabled=busy||!m||!m.available;btn.textContent=D.go+(m&&m.available?' · ✦'+m.cost:'');}
+  function paintModels(){
+    var prev=modelPicker.value;modelPicker.replaceChildren();
+    models.forEach(function(m){var opt=el('option',null,m.name+(m.available?'':' · '+words[1]));opt.value=m.id;opt.disabled=!m.available;modelPicker.append(opt);});
+    var match=models.find(function(m){return m.id===prev&&m.available;});
+    modelPicker.value=(match||models.find(function(m){return m.available;})||{}).id||'';quote();
+  }
+  function refreshModels(){if(!session)return;return fn('studio',{action:'plan-models'}).then(function(d){
+    if(!Array.isArray(d.planModels))return;
+    models=seed.map(function(m){var v=d.planModels.find(function(q){return q&&q.id===m.id;});return v?{id:m.id,name:m.name,available:v.available===true&&Number.isSafeInteger(v.cost)&&v.cost>0,cost:v.cost}:Object.assign({},m,{available:false});});
+    paintModels();
+  }).catch(function(){});}
+  modelPicker.onchange=quote;row.append(modelLabel,modelPicker,btn,note);paintModels();refreshModels();
+  ta.id='dir-topic';ta.setAttribute('aria-label',words[3]);ta.placeholder=words[3];ta.required=false;
+  var next=el('button','btn dir-next',words[2]);next.type='button';next.hidden=true;next.onclick=function(){onUse(ta.value);};
+  sec.append(ta);
   var out=el('div','dir-out');out.hidden=true;
-  sec.append(exs,row,out);
+  sec.append(exs,row,out,next);
   function beats(plan,topic){
     var sc=plan.scenes||[],n=sc.length,dur=5;out.replaceChildren(el('p','dir-pick',D.pick));
     var list=el('ol','dir-list');
@@ -2631,7 +2652,7 @@ function directorPanel(ta,form){
       if(!pick.length){note.textContent=D.none;return;}
       ta.value=(topic+'\n\n'+pick.join('\n')).slice(0,20000);
       var vc=form.querySelector('.chip[data-k="video"]');if(vc&&vc.getAttribute('aria-pressed')!=='true'&&!vc.classList.contains('on'))vc.click();
-      ta.dispatchEvent(new Event('input',{bubbles:true}));note.textContent=D.done;
+      ta.dispatchEvent(new Event('input',{bubbles:true}));note.textContent=D.done;next.hidden=false;
       try{form.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}ta.focus();};
     out.append(list,fill);out.hidden=false;
   }
@@ -2639,14 +2660,17 @@ function directorPanel(ta,form){
     var topic=ta.value.trim();
     if(!topic){note.textContent=D.need;ta.focus();return;}
     if(!session){openLogin();return;}
-    btn.disabled=true;note.textContent=D.busy;
-    var ask=function(kind){return fn('studio',{action:'plan',kind:kind,topic:topic.slice(0,2000),scenes:3,lang:LANG});};
-    // 서버에 전용 'direct'(연출) 모드가 없으면 기존 숏폼 기획으로 대신한다
-    ask('direct').catch(function(e){if(e&&e.code==='invalid_request')return ask('shorts');throw e;})
-      .then(function(d){btn.disabled=false;note.textContent='';beats(d.plan||{},topic);loadCredits();})
-      .catch(function(e){btn.disabled=false;note.textContent=e&&e.code==='insufficient_credits'?errText(e.code):e&&e.code==='plan_failed'?D.fail:errText(e&&e.code);if(e&&e.code==='login_required')saveSession(null);});
+    var m=selected();if(busy||!m||!m.available)return;
+    busy=true;quote();note.textContent=D.busy;
+    out.hidden=true;next.hidden=true;
+    var ask=function(kind){var payload={action:'plan',kind:kind,topic:topic.slice(0,2000),scenes:3,lang:LANG};
+      if(m.id!=='gemini-flash'||m.cost!==1){payload.planModel=m.id;payload.quotedCredits=m.cost;}return fn('studio',payload);};
+    ask('direct').catch(function(e){if(m.id==='gemini-flash'&&e&&e.code==='invalid_request')return ask('shorts');throw e;})
+      .then(function(d){note.textContent='';beats(d.plan||{},topic);loadCredits();})
+      .catch(function(e){note.textContent=e&&e.code==='insufficient_credits'?errText(e.code):e&&e.code==='plan_failed'?D.fail:errText(e&&e.code);if(e&&e.code==='login_required')saveSession(null);if(e&&e.code==='plan_price_changed')refreshModels();})
+      .finally(function(){busy=false;quote();});
   };
-  form.after(sec);
+  form.append(sec);
   return sec;
 }
 var quickDraft=null;
@@ -2828,7 +2852,7 @@ function viewHome(v){
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
   $('.quick-row',form).before($('.q-model-context',form));
-  directorPanel(ta,form);
+  var directorJump=h('<a class="btn" href="#/make">'+esc(t('mk.title'))+' →</a>');form.after(directorJump);
   attachMics(root);
   var controls=h('<div class="voice-entry-controls"></div>'),keyMic=$('.mic',form);
   if(keyMic)controls.appendChild(keyMic);
@@ -3227,6 +3251,9 @@ function viewMake(v){
     '<section class="panel mk-sec mk-mine" hidden><h2>'+t('mk.mine')+'</h2><div class="mk-list"></div></section></div>');
   if(!session){var signup=guestCta();signup.classList.add('mk-signup');v.appendChild(signup);}
   v.appendChild(root);
+  var directionMount=h('<div class="dir-home"></div>'),directionTopic=document.createElement('textarea');directionTopic.rows=3;directionTopic.maxLength=2000;
+  $('.mk-hero',root).after(directionMount);
+  directorPanel(directionTopic,directionMount,function(prompt){quickDraft={prompt:prompt,kind:'video',mode:'t2v'};location.hash='#/';});
   SOL_ORDER.forEach(function(k){var s=SOLS[k],ex=newProject(k,RECIPES.filter(function(r){return r.kind===k&&r.sc;})[0]);
     var c=h('<a class="panel mk-sol" href="#/make/'+k+'"><span class="mk-ico" aria-hidden="true">'+s.icon+'</span><b>'+t('mk.k.'+k)+'</b><span>'+t('mk.d.'+k)+'</span>'+
       '<em>'+t('mk.est',{n:num(projCost(ex))})+'</em><i>'+t('mk.start')+' →</i></a>');
