@@ -723,6 +723,13 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:keep-all;overflow-wrap:anywhere} 
 @media(max-width:480px){.top{gap:5px;padding-inline:8px}.top .btn{padding-inline:7px}.top .credit{padding-inline:6px}.view{padding-inline:10px}.q-model-tools{grid-template-columns:minmax(0,1fr)}}
 .pack .subref{display:block;font-size:12px;color:var(--muted);margin-top:4px}.pack .subref s{opacity:.8}.pack .subref b{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--rec);color:var(--rec-ink,#fff);font-size:12px;font-weight:700}
+.dir{padding:clamp(16px,3vw,28px);margin-top:14px}.dir h2{font-size:clamp(20px,3.2vw,28px);margin:0 0 6px}.dir-p{color:var(--muted);margin:0 0 14px;max-width:60ch}
+.dir-ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.dir-card{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.12));background:transparent;color:var(--text);cursor:pointer;font:inherit}
+.dir-card:hover,.dir-card:focus-visible{border-color:var(--rec)}.dir-k{font-size:12px;color:var(--rec);font-weight:600}.dir-card b{font-size:15px}.dir-a{font-size:13px;color:var(--muted);line-height:1.5}
+.dir-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.dir-go{width:auto;padding-inline:20px}.dir-note{margin:0;font-size:13px;color:var(--muted)}
+.dir-out{margin-top:14px}.dir-pick{font-size:13px;color:var(--muted);margin:0 0 8px}.dir-list{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}
+.dir-beat{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;padding:10px 12px}.dir-beat label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-height:32px}.dir-beat input[type=checkbox]{width:20px;height:20px}
+.dir-beat textarea{width:100%;margin-top:6px;font-size:14px;min-height:64px}.dir-chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.15));margin:4px 6px 0 0;color:var(--muted)}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -2590,6 +2597,58 @@ function slideRail(track,label,selected){
   requestAnimationFrame(function(){if(track.isConnected){if(selected>=0)ctr.jump(selected,false);ctr.sync();}});
 }
 window.addEventListener('resize',function(){activeRails=activeRails.filter(function(el){if(!el.isConnected)return false;el._rail.sync();return true;});},{passive:true});
+// 홈: '한 줄을 영화 장면으로' — AI 디렉터가 카메라·빛·타이밍을 제안하고, 고른 연출만 프롬프트에 채운다 (생성은 '만들기'를 눌러야)
+var DIR={ko:{h:'한 줄을 영화 장면으로.',p:'어떤 장면을 만들고 싶은지 적어보세요. 레마스 AI 디렉터가 카메라의 움직임, 빛의 방향, 장면의 타이밍까지 제안합니다. 마음에 드는 연출만 골라 고친 뒤 영상을 만드세요.',
+  ex:[['영화','비 오는 밤, 빈 골목','카메라가 낮게 전진하고, 물웅덩이에 비친 네온이 빗방울에 흔들립니다.'],['제품 광고','향수병을 고급스럽게','카메라가 병을 천천히 돌아가고, 유리 가장자리에 빛이 흐릅니다. 마지막은 라벨 정면입니다.'],['풍경·판타지','구름 위에 떠 있는 성','안개 사이로 성이 드러나고, 카메라가 올라가며 다리 너머의 전경이 펼쳐집니다.']],
+  go:'AI로 연출 제안 받기',need:'먼저 위 입력창에 장면을 한 줄 적어 주세요.',busy:'디렉터가 연출을 짜는 중…',fill:'고른 연출로 프롬프트 채우기',pick:'쓸 연출만 남기고 고쳐 쓰세요.',none:'연출을 하나 이상 골라 주세요.',done:'프롬프트에 넣었어요. 확인하고 만들기를 누르세요.',sec:'초',fail:'연출 제안을 받지 못했어요. 잠시 뒤 다시 눌러 주세요. 크레딧은 차감되지 않았습니다.'},
+ en:{h:'Turn one line into a film scene.',p:'Describe the scene you want. The RHEMAS AI director suggests camera moves, lighting and timing. Keep the direction you like, edit it, then make the video.',
+  ex:[['Film','A rainy night, an empty alley','The camera pushes in low; neon reflected in puddles ripples with the raindrops.'],['Product ad','A perfume bottle, made luxurious','The camera slowly orbits the bottle as light runs along the glass edge, ending on the label.'],['Landscape · fantasy','A castle floating above the clouds','The castle emerges from the mist; the camera rises to reveal the view beyond the bridge.']],
+  go:'Get AI direction',need:'First describe your scene in the box above.',busy:'The director is planning your shots…',fill:'Use selected direction',pick:'Keep the shots you like and edit them.',none:'Select at least one shot.',done:'Added to your prompt. Check it, then press Create.',sec:'s',fail:'Could not get a suggestion. Try again shortly — no credits were used.'},
+ ja:{h:'一行を映画のワンシーンに。',p:'作りたい場面を書いてください。レマスAIディレクターがカメラの動き、光の向き、シーンのタイミングまで提案します。気に入った演出だけ選んで直し、動画を作りましょう。',
+  ex:[['映画','雨の夜、誰もいない路地','カメラが低く前進し、水たまりに映るネオンが雨粒で揺れます。'],['商品広告','香水瓶を高級感たっぷりに','カメラが瓶の周りをゆっくり回り、ガラスの縁に光が流れます。最後はラベル正面。'],['風景・ファンタジー','雲の上に浮かぶ城','霧の中から城が現れ、カメラが上昇して橋の向こうの全景が広がります。']],
+  go:'AIに演出を提案してもらう',need:'まず上の入力欄に場面を一行書いてください。',busy:'ディレクターが演出を考えています…',fill:'選んだ演出をプロンプトに入れる',pick:'使う演出だけ残して直してください。',none:'演出を1つ以上選んでください。',done:'プロンプトに入れました。確認して「作る」を押してください。',sec:'秒',fail:'提案を受け取れませんでした。少し後でもう一度。クレジットは使われていません。'}};
+function directorPanel(ta,form){
+  var D=DIR[LANG]||DIR.en;
+  var el=function(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+  var sec=el('section','panel dir');sec.id='director';sec.setAttribute('aria-labelledby','dirH');
+  var hh=el('h2',null,D.h);hh.id='dirH';sec.append(hh,el('p','dir-p',D.p));
+  var exs=el('div','dir-ex');
+  D.ex.forEach(function(x){var b=el('button','dir-card');b.type='button';var k=el('span','dir-k',x[0]),q=el('b',null,'“'+x[1]+'”'),a=el('span','dir-a','→ '+x[2]);b.append(k,q,a);
+    b.onclick=function(){ta.value=x[1];ta.dispatchEvent(new Event('input',{bubbles:true}));btn.focus();};exs.append(b);});
+  var row=el('div','dir-row'),btn=el('button','go dir-go',D.go+' · ✦1');btn.type='button';var note=el('p','dir-note');note.setAttribute('role','status');row.append(btn,note);
+  var out=el('div','dir-out');out.hidden=true;
+  sec.append(exs,row,out);
+  function beats(plan,topic){
+    var sc=plan.scenes||[],n=sc.length,dur=5;out.replaceChildren(el('p','dir-pick',D.pick));
+    var list=el('ol','dir-list');
+    sc.forEach(function(s,i){var li=el('li','dir-beat'),lab=el('label'),cb=el('input');cb.type='checkbox';cb.checked=true;
+      var a=Math.round(i*dur/n*10)/10,b2=Math.round((i+1)*dur/n*10)/10;lab.append(cb,el('span','dir-t',a+'–'+b2+D.sec));
+      var tx=el('textarea');tx.rows=3;tx.value=s.visual;tx.setAttribute('aria-label',a+'–'+b2+D.sec);
+      li.append(lab);[s.camera,s.light].forEach(function(v){if(v)li.append(el('span','dir-chip',String(v)));});li.append(tx);list.append(li);});
+    var fill=el('button','btn primary dir-fill',D.fill);fill.type='button';
+    fill.onclick=function(){
+      var pick=[];list.querySelectorAll('.dir-beat').forEach(function(li){if(li.querySelector('input').checked){var v=li.querySelector('textarea').value.trim();if(v)pick.push('['+li.querySelector('.dir-t').textContent+'] '+v);}});
+      if(!pick.length){note.textContent=D.none;return;}
+      ta.value=(topic+'\n\n'+pick.join('\n')).slice(0,20000);
+      var vc=form.querySelector('.chip[data-k="video"]');if(vc&&vc.getAttribute('aria-pressed')!=='true'&&!vc.classList.contains('on'))vc.click();
+      ta.dispatchEvent(new Event('input',{bubbles:true}));note.textContent=D.done;
+      try{form.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}ta.focus();};
+    out.append(list,fill);out.hidden=false;
+  }
+  btn.onclick=function(){
+    var topic=ta.value.trim();
+    if(!topic){note.textContent=D.need;ta.focus();return;}
+    if(!session){openLogin();return;}
+    btn.disabled=true;note.textContent=D.busy;
+    var ask=function(kind){return fn('studio',{action:'plan',kind:kind,topic:topic.slice(0,2000),scenes:3,lang:LANG});};
+    // 서버에 전용 'direct'(연출) 모드가 없으면 기존 숏폼 기획으로 대신한다
+    ask('direct').catch(function(e){if(e&&e.code==='invalid_request')return ask('shorts');throw e;})
+      .then(function(d){btn.disabled=false;note.textContent='';beats(d.plan||{},topic);loadCredits();})
+      .catch(function(e){btn.disabled=false;note.textContent=e&&e.code==='insufficient_credits'?errText(e.code):e&&e.code==='plan_failed'?D.fail:errText(e&&e.code);if(e&&e.code==='login_required')saveSession(null);});
+  };
+  form.after(sec);
+  return sec;
+}
 var quickDraft=null;
 var QUICK_COPY={"ko":["영상 모델 비교","장면에 맞는 AI를 고르세요","추천 용도와 필요한 크레딧을 비교하세요.","참고 이미지 · 모델 결과 아님","H3 실생성","모델 선택","영상 입력 방식","문장만","상품 사진","문장 · 사진","문장","예상 비용","크레딧 보기","작성 중인 모델과 입력을 유지하고 있어요.","간편 생성으로 돌아가기","사진에서 영상 생성 시 선택 모델에 따라 원본 사진 비율을 따를 수 있어요.","모델 설정 자세히"],"en":["Video model lineup","Choose the AI for your shot","Compare strengths and credits, then pick a card to start.","Style reference · not a model result","Verified H3 sample","Choose a model","Video input","Text prompt","Product photo","Text · photo","Text","Estimated cost","View or top up credits","Your model and draft are kept in this tab.","Return to Quick Create","Photo-to-video output may follow the source image ratio, depending on the model.","Advanced model settings"],"ja":["動画モデル比較","シーンに合うAIを選択","モデルの特徴と必要クレジットを比較できます。","スタイル参考・モデル生成例ではありません","H3の実生成例","モデル選択","動画の入力","テキスト","商品写真","テキスト・写真","テキスト","見積もり","クレジットを確認・購入","このタブに下書きを保持しています。","かんたん生成に戻る","写真の縦横比に合わせて生成されることがあります。","詳細設定"],"zh":["视频模型对比","为场景选择模型","比较模型优势和所需积分，点选卡片即可开始。","风格参考，非模型结果","已验证的 H3 示例","选择模型","视频输入","文本描述","商品照片","文本 · 照片","文本","预计费用","查看或充值积分","草稿保留在当前标签页。","返回快速生成","图生视频可能跟随原始照片比例。","高级模型设置"],"es":["Modelos de vídeo","Elige la IA para tu escena","Compara las fortalezas y los créditos, y elige una tarjeta para empezar.","Referencia visual, no resultado del modelo","Muestra de H3 verificada","Elegir modelo","Entrada de vídeo","Texto","Foto de producto","Texto · foto","Texto","Coste estimado","Ver o recargar créditos","El borrador se mantiene en esta pestaña.","Volver a creación rápida","Según el modelo, la foto puede determinar la relación de aspecto.","Ajustes avanzados"]};
 function modelCinema(){
@@ -2769,6 +2828,7 @@ function viewHome(v){
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
   $('.quick-row',form).before($('.q-model-context',form));
+  directorPanel(ta,form);
   attachMics(root);
   var controls=h('<div class="voice-entry-controls"></div>'),keyMic=$('.mic',form);
   if(keyMic)controls.appendChild(keyMic);

@@ -427,6 +427,36 @@ async function catalog() {
     });
     await ap.close();
   }
+  // 홈: 한 줄을 영화 장면으로 (AI 디렉터 연출 제안)
+  {
+    const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ds = mock(dp, { credits: 100 });
+    const gens = []; dp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData()); if (b.action === 'generate') gens.push(b); } });
+    await dp.goto(URL0); await dp.waitForSelector('#director .dir-card');
+    await step('director: example fills the box, AI suggests timed shots, picked shots fill the prompt without generating', async () => {
+      assert.equal(await dp.locator('#director .dir-card').count(), 3);
+      assert.match(await dp.textContent('#director h2'), /한 줄을 영화 장면으로/);
+      await dp.click('#director .dir-card:has-text("구름 위에 떠 있는 성")');
+      assert.equal(await dp.inputValue('form.quick textarea'), '구름 위에 떠 있는 성');
+      await dp.click('#director .dir-go'); await dp.waitForSelector('#director .dir-beat');
+      assert.equal(ds.planBody.scenes, 3); assert.equal(ds.planBody.topic, '구름 위에 떠 있는 성'); assert(['direct', 'shorts'].includes(ds.planBody.kind));
+      assert.equal(await dp.locator('#director .dir-beat').count(), 3);
+      await dp.locator('#director .dir-beat input[type=checkbox]').nth(1).uncheck();
+      await dp.click('#director .dir-fill');
+      const v = await dp.inputValue('form.quick textarea');
+      assert(/구름 위에 떠 있는 성/.test(v) && /\[0–1\.7초\] shot 1/.test(v) && /\[3\.3–5초\] shot 3/.test(v) && !/shot 2/.test(v), v);
+      assert.equal(await dp.getAttribute('form.quick .chip[data-k="video"]', 'aria-pressed'), 'true');
+      assert.equal(gens.length, 0, 'nothing is generated until Create is pressed');
+      const ov = await dp.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.equal(ov, 0);
+    });
+    await dp.close();
+    const gp2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp2, { login: false });
+    await gp2.goto(URL0); await gp2.waitForSelector('#director .dir-card');
+    await step('director: guests are asked to sign in before using credits', async () => {
+      await gp2.click('#director .dir-go'); assert.match(await gp2.textContent('#director .dir-note'), /먼저/);
+      await gp2.click('#director .dir-card >> nth=0'); await gp2.click('#director .dir-go'); await gp2.waitForSelector('#loginModal', { state: 'visible' });
+    });
+    await gp2.close();
+  }
   // 약관 페이지
   {
     const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); lp.on('pageerror', (e) => errors.push(e.message));
