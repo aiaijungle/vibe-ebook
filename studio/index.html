@@ -33,6 +33,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
+/* 휴대폰·태블릿: 프롬프트(입력)가 먼저, 모델 목록은 그 아래 (Runway·Higgsfield 순서). 생성 버튼은 맨 아래 고정 */
+@media(max-width:1100px){.studio .form{display:flex;flex-direction:column;gap:0}.studio .form>.vtabs{order:-3}.studio .form>.ctxbox{order:-2}.studio .form>.fields{order:-1;margin-bottom:12px}}
+
+.reba-tail{display:grid;gap:14px;padding:clamp(14px,3vw,24px);margin:0 0 16px}
+
+/* 휴대폰·태블릿: 긴 설정 폼에서도 '만들기 ✦ 비용' 버튼이 화면 아래에 붙어 있게 (Higgsfield·Runway의 하단 고정 생성 바) */
+@media(max-width:1100px){.studio .form .go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 10px 28px rgba(0,0,0,.5)}}
+
 /* 좁은 폰(갤럭시 접힘·아이폰 SE): 로그인 후 상단 바가 두 줄로 넘치지 않게. 로그아웃은 메뉴(☰) 안으로 */
 .side-logout{margin:6px 10px 0;width:calc(100% - 20px)}
 @media(min-width:421px){.side-logout{display:none!important}}
@@ -2708,7 +2716,6 @@ function viewHome(v){
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
   // 로그인한 사람: 방금 만든 결과가 입력창 바로 아래에 보이도록 최근 결과를 쇼케이스 위로
-  if(session){var outP=$('.out',root),slot=$('.showslot',root);if(outP&&slot)slot.before(outP);}
   if(!session){
     var guestOut=$('.out',root),emptyGrid=$('.grid',guestOut);
     var motionLabels=({ko:['배경 영상 일시 정지','배경 영상 재생'],en:['Pause background video','Play background video'],ja:['背景動画を一時停止','背景動画を再生'],zh:['暂停背景视频','播放背景视频'],es:['Pausar vídeo de fondo','Reproducir vídeo de fondo']})[LANG]||['Pause background video','Play background video'];
@@ -2732,6 +2739,9 @@ function viewHome(v){
   var seed25Promo=h('<aside class="seed25-home" aria-labelledby="seed25-home-title"><img loading="lazy" src="showcase/seedance-25-bloom-share.jpg" width="1200" height="630" alt=""><div class="seed25-home-copy"><strong id="seed25-home-title">Seedance 2.5</strong><span>'+esc(seed25Words[0])+'</span><small>'+esc(seed25Words[1])+'</small></div><button type="button" class="btn ghost seed25-watch">'+esc(seed25Words[2])+'</button></aside>');
   $('h2',firstHero).after(treeHero,seed25Promo,demoActions);
   demo.remove();
+  // 로그인한 사람(만들러 온 사람): Higgsfield·Runway처럼 제목 바로 아래 입력창, 그 아래 최근 결과, 소개 영상·샘플은 그 뒤
+  if(session){var outP=$('.out',root),reTail=h('<section class="panel reba-tail"></section>');
+    reTail.append(treeHero,seed25Promo,demoActions);if(outP){firstHero.after(outP);outP.after(reTail);}else firstHero.after(reTail);}
   if(!session)$copyGuest();
   var rebaMoreHeading=rcText({ko:'이전 영상 샘플 4편',en:'Four more video samples',ja:'動画サンプル4本',zh:'另外四部视频示例',es:'Cuatro vídeos de muestra más'});
   var rebaMore=h('<section class="panel reba-more" aria-labelledby="reba-more-title"><h2 id="reba-more-title">'+esc(rebaMoreHeading)+'</h2><div class="reba-more-grid">'+[["hf_suv","sv.car"],["hf_duo","home.cast.male"],["hf_navy","sv.portrait"],["hf_perfume","gal.a1"]].map(function(x){
@@ -2941,6 +2951,7 @@ function viewHome(v){
     goBtn.disabled=convWorking||!m||!catalogConfigured||qc===null;
     quote.innerHTML=qc===null?'':esc(qCopy[11])+': '+t('studio.creditsUnit',{n:num(qc)})+(kind==='video'&&inputMode==='t2v'&&vals.aspect?' · '+esc(vals.aspect):'')+(session?afterText(qc):'');
     topup.hidden=!session||qc===null||qc<=credits;
+    if(!convWorking)goBtn.textContent=t('home.make')+(qc!==null?' ✦ '+num(qc):'');   // 버튼에 비용 (Higgsfield·Runway 방식)
   }
   function quickValues(m,withPrompt){
     var vals=defaults(m,preset,inputMode),pr=ta.value.trim();
