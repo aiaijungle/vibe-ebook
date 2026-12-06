@@ -30,27 +30,11 @@ select jsonb_build_object(
   'video_submissions', (select count(*) from public.studio_jobs j, cutoff c where j.kind='video' and j.created_at>=c.start_at and j.created_at<=now()),
   'video_successes', (select count(*) from public.studio_jobs j, cutoff c where j.kind='video' and j.status='COMPLETED' and j.created_at>=c.start_at and j.created_at<=now()),
   'signup_hours_kst', (select jsonb_agg(n order by hour) from (select h.hour,count(c.user_id) n from generate_series(0,23) as h(hour) left join cohort c on extract(hour from c.created_at at time zone 'Asia/Seoul')=h.hour group by h.hour) t),
-  'sources', (select coalesce(jsonb_agg(to_jsonb(a) order by a.signups desc,a.source),'[]'::jsonb) from attributed),
+  'sources', (select coalesce(jsonb_agg(to_jsonb(a) order by a.signups desc,a.source),'[]'::jsonb) from attributed a),
   'visits', null, 'country', null, 'age', null, 'live_payments', null, 'refunds', null, 'cost', null
 );
 $$;
 revoke execute on function public.studio_owner_funnel(integer) from public, anon, authenticated;
 grant execute on function public.studio_owner_funnel(integer) to service_role;
 
--- Old attribution counts recorded statuses only; do not present this as live revenue.
-create or replace function public.studio_admin_sources()
-returns table(source text, campaign text, signups bigint, paying bigint)
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not public.studio_is_admin_me() then raise exception 'forbidden'; end if;
-  return query select coalesce(p.signup_source->>'utm_source',p.signup_source->>'ref_host','(direct)'),
-      coalesce(p.signup_source->>'utm_campaign',''),count(*),
-      count(*) filter (where exists (
-        select 1 from public.studio_payments s where s.user_id=p.user_id and s.status='COMPLETED' and s.completed_at is not null
-      ))
-    from public.studio_profiles p group by 1,2 order by 3 desc limit 200;
-end;
-$$;
-revoke execute on function public.studio_admin_sources() from public, anon;
-grant execute on function public.studio_admin_sources() to authenticated;
 commit;
