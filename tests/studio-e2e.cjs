@@ -79,6 +79,15 @@ async function catalog() {
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
+        if (body.action === 'admin-owner-funnel') {
+          st.ownerCalls = (st.ownerCalls || []).concat([body.days]);
+          if (!opts.owner) return J({ error: 'forbidden' }, 403);
+          const hrs = Array(24).fill(0); hrs[10] = 3; hrs[21] = 1;
+          if (opts.xss) return J({ funnel: { days: 7, as_of: X, signups: 2, sources: [{ source: X, signups: 1 }], signup_hours_kst: hrs } });
+          const k = body.days, z = k === 1;
+          return J({ funnel: { days: k, as_of: '2026-12-06T05:00:00Z', signups: z ? 0 : 4, free_credit_recipients: z ? 0 : 4, first_video_users: z ? 0 : 1, video_submissions: z ? 0 : 2, video_successes: z ? 0 : 1,
+            signup_hours_kst: z ? Array(24).fill(0) : hrs, sources: z ? [] : [{ source: '(direct/unknown)', signups: 3 }, { source: 'instagram', signups: 1 }], visits: null, country: null, age: null, live_payments: null, refunds: null, cost: null } });
+        }
         if (body.action === 'admin-stats' && opts.xss) return J({ stats: { users: X, jobs_24h: X, by_model_7d: { [X]: 4 }, payments_30d: { [X]: X } }, failed: [{ id: X, user_id: X, model: X, error: X, created_at: X }] });
         if (body.action === 'admin-stats') return J({ stats: { users: 3, jobs_24h: 5, by_model_7d: { 'flux-dev': 4, kling: 1 }, payments_30d: { KRW: 19900 } }, failed: [] });
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
@@ -422,7 +431,8 @@ async function catalog() {
     await ap.goto(URL0); await ap.waitForSelector('#adminLink:not([hidden])');
     await step('admin sees dashboard', async () => {
       await ap.click('#adminLink'); await ap.waitForSelector('.statgrid');
-      assert(await ap.isVisible('.stat:has-text("₩19,900")')); assert.equal(await ap.locator('.barrow').count(), 2);
+      assert.equal(await ap.locator('.barrow').count(), 2);
+      await ap.waitForSelector('#owner .own-body:has-text("대표 전용 통계입니다")');   // 관리자여도 대표가 아니면 서버가 거부
       if (SHOTS) await ap.screenshot({ path: path.join(SHOTS, 'admin.png') });
     });
     await ap.close();
@@ -663,7 +673,7 @@ async function catalog() {
       await gp.goto(URL0 + '#/'); await gp.waitForTimeout(300); assert.equal(await gp.locator('.g-cta').count(), 0, 'no banner once signed in');
     });
     await gp.close();
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st = mock(page, { admin: true, celebrate: true });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); const st = mock(page, { admin: true, owner: true, celebrate: true });
     await step('ads: settings can turn email news on, recording the time', async () => {
       await page.goto(URL0 + '#/settings'); await page.waitForSelector('#mktSet');
       await page.check('#mktSet'); await page.waitForFunction(() => /2026/.test(document.querySelector('.mktwhen').textContent));
@@ -714,9 +724,16 @@ async function catalog() {
       assert.equal(await page.locator('.dfy-card').count(), 4);
       const href = await page.getAttribute('.dfy-card a', 'href'); assert(/^mailto:[^?]+\?subject=/.test(href) && /%EA%B0%80%EA%B2%8C/.test(href));
     });
-    await step('ads: admin sees traffic sources and the opt-in count', async () => {
-      await page.goto(URL0 + '#/admin'); await page.waitForSelector('.srcs td');
-      assert(/instagram/.test(await page.textContent('.srcs'))); assert(/1/.test(await page.textContent('.mktline')));
+    await step('owner console: server-checked aggregates, 1/7/30 days, uncollected items say so instead of 0', async () => {
+      await page.goto(URL0 + '#/admin'); await page.waitForSelector('#owner .own-tbl td');
+      const own = await page.textContent('#owner');
+      assert(/instagram/.test(own) && /신규 가입\s*4/.test(own) && /첫 영상 성공\s*1\s*25%/.test(own) && /성공률 50%/.test(own), own.slice(0, 300));
+      assert.equal(await page.locator('#owner .own-chip').count(), 6, 'visits, country, age, revenue, refunds, cost are "not collected"');
+      assert(/기준 12월 6일/.test(await page.textContent('#owner .own-meta')) && /KST/.test(await page.textContent('#owner .own-meta')));
+      assert.equal(await page.locator('#owner .own-h i').count(), 24);
+      await page.click('#owner .own-days button[data-days="1"]'); await page.waitForSelector('#owner .own-body:has-text("이 기간에 가입이 없습니다")');
+      assert.deepEqual(st.ownerCalls.slice(-2), [7, 1]); assert.equal(await page.getAttribute('#owner .own-days button[data-days="1"]', 'aria-pressed'), 'true');
+      assert(/1/.test(await page.textContent('.mktline')));
     });
     await page.close();
   }
@@ -922,7 +939,7 @@ async function catalog() {
     await bp.close();
   });
   await step('no script injection from job, character, key, gift, admin or typed text', async () => {
-    const xp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const xs = mock(xp, { xss: true, admin: true, credits: 500 });
+    const xp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const xs = mock(xp, { xss: true, admin: true, owner: true, credits: 500 });
     for (const r of ['', 'jobs', 'image', 'video', 'characters', 'canvas', 'connect', 'settings', 'credits', 'admin', 'gift/g1a2b3c4d5', 'gift', 'help']) {
       await xp.goto(URL0 + '#/' + r); await xp.waitForTimeout(700);
       assert.equal(await xp.evaluate(() => window.__xss || 0), 0, 'script ran on #/' + r);
