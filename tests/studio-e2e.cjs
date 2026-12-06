@@ -616,6 +616,7 @@ async function catalog() {
       await op.waitForFunction(() => document.querySelectorAll('[data-start]').length === 0);
       const btn = op.locator('.sol-go').first(); assert.equal(await btn.isDisabled(), true); assert.match(await btn.textContent(), /결제 준비 중/);
       assert.match(await op.textContent('.note'), /결제 수단/);
+      await op.waitForTimeout(1200); assert.equal(await op.locator('#promoBar').isVisible(), false, 'no first-purchase promo while payments are off');
     });
     await op.close();
   }
