@@ -3770,7 +3770,7 @@ function planExtras(p,info,cur){
   var packs=(info&&info.packages||[]).filter(function(x){return x.price[cur];});
   var worst=packs.reduce(function(a,x){var r=Number(x.price[cur])/x.credits;return r>a?r:a;},0);
   var mine=Number(p.price[cur])/p.credits,pct=worst?Math.round((1-mine/worst)*100):0;
-  return (pct>0?'<span class="save">'+t('sub.save',{n:pct})+'</span>':'')+'<ul class="perks"><li>'+t(p.interval==='year'?'sub.p1y':'sub.p1')+'</li><li>'+t('sub.p2')+'</li><li>'+t('sub.p3')+'</li></ul>';
+  return (pct>0&&!subRef(p,info,cur)?'<span class="save">'+t('sub.save',{n:pct})+'</span>':'')+'<ul class="perks"><li>'+t(p.interval==='year'?'sub.p1y':'sub.p1')+'</li><li>'+t('sub.p2')+'</li><li>'+t('sub.p3')+'</li></ul>';
 }
 var BILL='vstudio.bill';
 function billing(){var b=ls(BILL);return b==='year'?'year':'month';}

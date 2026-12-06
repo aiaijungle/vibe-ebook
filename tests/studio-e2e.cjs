@@ -384,7 +384,7 @@ async function catalog() {
       await pp.click('.subsec .pack:has-text("$9.00") button'); await pp.waitForSelector('.subsec .fake-pp');
       assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'monthly-basic'));
       // 구독 카드: 1회 충전보다 싸다는 표시와 혜택, 결제 안심 문구
-      assert.match(await pp.textContent('.subsec .pack:has-text("$25.00") .save'), /최대 \d+% 저렴/);
+      assert.match(await pp.textContent('.subsec .pack:has-text("$25.00") .subref'), /1회 충전으로 사면 \$30\.00 -17%/); assert.equal(await pp.locator('.subsec .pack:has-text("$25.00") .save').count(), 0, 'one discount number per card');
       assert.equal(await pp.locator('.subsec .pack').first().locator('.perks li').count(), 3);
       assert(await pp.isVisible('.trust a[href*="doc=refund"]'));
       // 팩을 고르면 결제 버튼 위에 무엇을 사는지 요약
@@ -395,7 +395,7 @@ async function catalog() {
       await pp.click('.subsec .billsw button[data-b="year"]');
       assert.equal(await pp.locator('.subsec .pack').count(), 2);
       const yt = await pp.textContent('.subsec .pack:has-text("$240.00")');
-      assert.match(yt, /\/년/); assert.match(yt, /월 \$20\.00 꼴/); assert.match(yt, /1회 충전보다 최대 \d+% 저렴/); assert.match(yt, /1년치 21,000 크레딧/);
+      assert.match(yt, /\/년/); assert.match(yt, /월 \$20\.00 꼴/); assert.match(yt, /월 결제 12개월 \$\d+\.\d\d -\d+%/); assert.match(yt, /1년치 21,000 크레딧/);
       await pp.click('.subsec .pack:has-text("$240.00") button'); await pp.waitForSelector('.subsec .fake-pp');
       assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'yearly-pro'));
       await pp.click('.subsec .billsw button[data-b="month"]'); assert.equal(await pp.locator('.subsec .pack:has-text("/월")').count(), 2);
