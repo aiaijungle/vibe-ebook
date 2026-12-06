@@ -1422,6 +1422,10 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
 function saveSession(s){session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();}
+// 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
+var BACK='vstudio.back';
+function rememberBack(){var hh=location.hash;if(/^#\/[\w\/.-]+$/.test(hh))ls(BACK,{h:hh,at:Date.now()});else lsDel(BACK);}
+function restoreBack(){var b=ls(BACK);lsDel(BACK);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&/^#\/[\w\/.-]+$/.test(b.h))history.replaceState(null,'',location.pathname+location.search+b.h);}
 function consumeAuthHash(){
   var hs=location.hash;
   if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return Promise.resolve();
@@ -1430,7 +1434,7 @@ function consumeAuthHash(){
   if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
   var s={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600)};
   return fetch(SB_URL+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).then(function(r){return r.json();})
-    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);toast(t('login.done'));}});
+    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);restoreBack();toast(t('login.done'));}});
 }
 var refreshing=null;
 function token(){
@@ -1474,6 +1478,7 @@ $('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Dat
 $('#loginBtn').onclick=function(){openLogin();};
 $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
   var redirect=location.origin+location.pathname+'?lang='+LANG;
+  rememberBack();
   location.href=SB_URL+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(redirect);
 };});
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
@@ -1512,6 +1517,7 @@ $('#loginForm').onsubmit=function(e){
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로
   var redirect=location.origin+location.pathname+'?lang='+LANG;
+  rememberBack();
   captchaGet().then(function(tk){
     if(captchaKey&&!tk)throw {captcha:true};
     var body={email:email,create_user:true,data:{locale:LANG}};if(tk)body.gotrue_meta_security={captcha_token:tk};
@@ -2044,6 +2050,7 @@ function generate(m,values,noteEl,btn){
   fn('studio',{action:'generate',model:m.id,params:values}).then(function(d){
     jobs.unshift(cleanJob(d.job));setCredits(d.balance);if(d.job&&d.job.kind==='video')wantSheet[d.job.id]=1;
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();
+    setTimeout(function(){var o=document.querySelector('#view .out .job');if(o)try{o.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}},80);
   }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
 }
@@ -2684,6 +2691,8 @@ function viewHome(v){
     (micSupported()?'<p class="voice-hint">'+t('home.voice')+'</p>':'')+'<div class="ex-row"><span>'+t('ex.lbl')+'</span></div>'+'<div class="lbl" style="margin-top:12px">'+t('tpl.title')+' <small>'+t('tpl.hint')+'</small></div><div class="presets"></div><div class="note" role="status"></div></form></section>'+
     '<div class="showslot"></div><details class="tools-more"><summary>'+t('home.moreTools')+'</summary><div class="tiles">'+tiles.map(function(x){return '<a class="tile" href="#/'+x[0]+'"><b>'+t(x[1])+'</b><span>'+t('tile.'+x[0])+'</span></a>';}).join('')+'</div></details>'+
     '<section class="panel out"><div class="out-hd"><h2>'+t('home.recent')+'</h2><span class="sp"></span><a class="btn ghost" href="#/jobs">'+t('home.all')+'</a></div><div class="grid"></div></section></div>');
+  // 로그인한 사람: 방금 만든 결과가 입력창 바로 아래에 보이도록 최근 결과를 쇼케이스 위로
+  if(session){var outP=$('.out',root),slot=$('.showslot',root);if(outP&&slot)slot.before(outP);}
   if(!session){
     var guestOut=$('.out',root),emptyGrid=$('.grid',guestOut);
     var motionLabels=({ko:['배경 영상 일시 정지','배경 영상 재생'],en:['Pause background video','Play background video'],ja:['背景動画を一時停止','背景動画を再生'],zh:['暂停背景视频','播放背景视频'],es:['Pausar vídeo de fondo','Reproducir vídeo de fondo']})[LANG]||['Pause background video','Play background video'];
@@ -3713,6 +3722,7 @@ var PP_LOCALE={ko:'ko_KR',en:'en_US',ja:'ja_JP',zh:'zh_CN',es:'es_ES'};
 var CUR_FMT={USD:function(v){return '$'+Number(v).toFixed(2);},KRW:function(v){return '₩'+Number(v).toLocaleString('ko-KR');},JPY:function(v){return '¥'+Number(v).toLocaleString('ja-JP');}};
 function studioBase(){return location.origin+location.pathname;}
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+var PAY_SOON={ko:'결제 준비 중',en:'Payments coming soon',ja:'決済準備中',zh:'支付即将开放',es:'Pagos próximamente'};
 function methodsFor(info){
   var m=[];if(!info||!info.methods)return m;
   var order=LANG==='ko'?['toss','stripe','paypal']:['stripe','paypal','toss'];
@@ -3845,6 +3855,10 @@ function viewPricingPublic(v){
     (info.packages||[]).forEach(function(p){if(!p.price[cur])return;
       $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);
+    // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
+    if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;
+      var gate=function(){root.querySelectorAll('[data-start],.sol-go').forEach(function(b){b.disabled=true;b.removeAttribute('data-start');b.classList.remove('primary');b.textContent=soon;});};
+      gate();new MutationObserver(gate).observe($('.plans',root),{childList:true});$('.note',root).textContent=t('pay.none');}
   }).catch(function(){$('.note',root).textContent=t('cr.loadFail');});
 }
 function viewCredits(v){
@@ -3896,7 +3910,7 @@ function viewCredits(v){
     var cur=currencyOf(method);
     payInfo.packages.forEach(function(p){var price=p.price[cur];if(!price)return;
       var b=h('<button type="button" class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span>'+eqLine(p.credits)+perLine(price,p.credits,cur)+'</button>');
-      b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;$('.pack',box).forEach(function(el){el.setAttribute('aria-pressed',String(el===b));});mountPay(p,cur);};box.appendChild(b);});
+      b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;box.querySelectorAll('.pack').forEach(function(el){el.setAttribute('aria-pressed',String(el===b));});mountPay(p,cur);};box.appendChild(b);});
     slideRail(box,t('cr.topup'),Array.from(box.children).findIndex(function(x){return x.getAttribute('aria-pressed')==='true';}));
   }
   function mountPay(p,cur){
