@@ -607,11 +607,15 @@ async function catalog() {
       await gp.click('.sol-card[data-sol="comic"] .sol-go'); await gp.waitForSelector('#loginModal', { state: 'visible' });
       assert.equal(await gp.evaluate(() => localStorage.getItem('vstudio.wantSol')), JSON.stringify('monthly-basic'));
     });
-    await step('subscription perk: plans cheaper per credit than every one-time pack say how many % more credits', async () => {
+    await step('subscription discount: struck-through reference is a real price we sell (one-time packs / monthly × 12)', async () => {
       await gp.goto(URL0 + '#/credits'); await gp.reload(); await gp.waitForSelector('.plan');
-      const saves = await gp.$$eval('.plan .subsave', (els) => els.map((e) => e.textContent));
-      assert.ok(saves.some((x) => /20% 더/.test(x)), 'monthly-pro (1.25¢) vs best pack (1.5¢) → 20% more: ' + saves.join(' | '));
-      assert.ok(saves.every((x) => !/크레딧 [0-4]% 더/.test(x)), saves.join(' | '));
+      const refs = await gp.$$eval('.plan .subref', (els) => els.map((e) => e.textContent));
+      assert.ok(refs.some((x) => /\$30\.00/.test(x) && /-17%/.test(x)), 'monthly-pro 2000cr vs best pack $15/1000 → $30.00, -17%: ' + refs.join(' | '));
+      await gp.click('.billsw [data-b="year"]'); await gp.waitForTimeout(200);
+      const yrefs = await gp.$$eval('.plan .subref', (els) => els.map((e) => e.textContent));
+      assert.ok(yrefs.some((x) => /\$300\.00/.test(x) && /-20%/.test(x)), 'yearly-pro $240 vs monthly-pro $25×12: ' + yrefs.join(' | '));
+      await gp.click('.billsw [data-b="month"]');
+      assert.ok(refs.every((x) => !/-[0-4]%/.test(x)));
     });
     await gp.close();
   }
