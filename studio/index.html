@@ -1454,7 +1454,7 @@ function consumeAuthHash(){
   if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
   var s={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600)};
   return fetch(SB_URL+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+s.access_token}}).then(function(r){return r.json();})
-    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);restoreBack();toast(t('login.done'));}});
+    .then(function(u){if(u&&u.id){s.user={id:u.id,email:u.email};saveSession(s);restoreBack();toast(t('login.done'));}else lsDel(BACK);});
 }
 var refreshing=null;
 function token(){
@@ -1622,7 +1622,7 @@ function paintPromoBar(){
   var el=$('#promoBar');if(!el)return;var left=PROMO_END-Date.now();
   if(isCreativeLanding()||left<=0||isSubscriber){el.hidden=true;return;}
   // 결제 수단이 하나도 켜져 있지 않으면 '첫 결제 혜택' 띠를 숨긴다 (살 수 없는 혜택을 광고하지 않게)
-  if(!payInfo){if(!payPeek){payPeek=true;fn('studio-pay').then(function(d){payInfo=payInfo||d;}).catch(function(){});}el.hidden=true;return;}
+  if(!payInfo){if(!payPeek){payPeek=true;fn('studio-pay').then(function(d){payInfo=payInfo||d;paintPromoBar();}).catch(function(){});}el.hidden=true;return;}
   if(!methodsFor(payInfo).length){el.hidden=true;return;}
   var d=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5),mm=Math.floor(left%36e5/6e4),ss=Math.floor(left%6e4/1e3),p=function(n){return (n<10?'0':'')+n;};
   el.innerHTML='<span>🎉 <b>'+t('promo.t')+'</b> '+t('promo.s')+'</span><span class="cd"><span>'+d+'d</span><span>'+p(hh)+'h</span><span>'+p(mm)+'m</span><span>'+p(ss)+'s</span></span><span class="go2">'+t('promo.go')+'</span>';
@@ -2085,7 +2085,7 @@ function openPaywall(m,values,need){
   if(isCreativeLanding())return;
   var have=credits,short=Math.max(0,need-have);
   $('#payTitle').textContent=t('pw.title',{n:num(short)});
-  $('#paySub').textContent=t('pw.sub')+' '+t('pr.first')+'.';
+  $('#paySub').textContent=t('pw.sub')+(payInfo&&methodsFor(payInfo).length?' '+t('pr.first')+'.':'');   // 결제 꺼짐·미확인이면 첫 결제 혜택 문구 없음
   $('#payNums').innerHTML='<span>'+t('pw.nums',{have:num(have),need:num(need)})+'</span><b>-'+num(short)+'</b>';
   $('#payMeter').style.width=Math.min(100,Math.round(have/Math.max(1,need)*100))+'%';
   $('#payClose').textContent=t('pw.later');$('#payAll').textContent=t('pw.all');
@@ -2951,7 +2951,7 @@ function viewHome(v){
     goBtn.disabled=convWorking||!m||!catalogConfigured||qc===null;
     quote.innerHTML=qc===null?'':esc(qCopy[11])+': '+t('studio.creditsUnit',{n:num(qc)})+(kind==='video'&&inputMode==='t2v'&&vals.aspect?' · '+esc(vals.aspect):'')+(session?afterText(qc):'');
     topup.hidden=!session||qc===null||qc<=credits;
-    if(!convWorking)goBtn.textContent=t('home.make')+(qc!==null?' ✦ '+num(qc):'');   // 버튼에 비용 (Higgsfield·Runway 방식)
+    if(!convWorking){goBtn.textContent=t('home.make')+(qc!==null?' ✦ '+num(qc):'');if(qc!==null)goBtn.setAttribute('aria-label',t('home.make')+', '+num(qc)+' '+t('nav.credits'));else goBtn.removeAttribute('aria-label');}   // 버튼에 비용 (Higgsfield·Runway 방식)
   }
   function quickValues(m,withPrompt){
     var vals=defaults(m,preset,inputMode),pr=ta.value.trim();
@@ -3863,7 +3863,7 @@ function enterprisePricing(){
   return box;
 }
 function viewPricingPublic(v){
-  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+' · '+t('pr.first')+'</span></div>'+
+  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+'<span class="prfirst"> · '+t('pr.first')+'</span></span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
@@ -3885,7 +3885,7 @@ function viewPricingPublic(v){
     // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
     if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;
       var gate=function(){root.querySelectorAll('[data-start],.sol-go').forEach(function(b){b.disabled=true;b.removeAttribute('data-start');b.classList.remove('primary');b.textContent=soon;});};
-      gate();new MutationObserver(gate).observe($('.plans',root),{childList:true});$('.note',root).textContent=t('pay.none');}
+      gate();new MutationObserver(gate).observe($('.plans',root),{childList:true});$('.note',root).textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
   }).catch(function(){$('.note',root).textContent=t('cr.loadFail');});
 }
 function viewCredits(v){
@@ -3898,7 +3898,7 @@ function viewCredits(v){
     '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
     '<section class="panel refbox"></section>'+
     '<div class="subsec"></div>'+
-    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
+    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small class="prfirst" style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
     '<h2 class="hist-h" style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
   v.appendChild(root);
@@ -3923,7 +3923,7 @@ function viewCredits(v){
   }).catch(function(){});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
     var ms=methodsFor(info);
-    if(!ms.length){note.textContent=t('pay.none');}
+    if(!ms.length){note.textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
     method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
   }).catch(function(){note.textContent=t('cr.loadFail');});
