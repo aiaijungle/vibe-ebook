@@ -795,6 +795,17 @@ section.hero.voice-entry{background:var(--panel);border:1px solid var(--border)}
 html:lang(ko) body{word-break:keep-all}
 h1,h2,h3{text-wrap:balance}
 .dfy-card .mk-ico{display:none}
+.mp{min-width:0;max-width:100%;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}.mp h3{margin:0 0 10px;font-size:15px}
+.mp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.mp-tabs button{min-height:40px;padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg-2);color:var(--muted);font-size:13px}
+.mp-tabs button[aria-selected=true]{background:var(--panel-2);color:var(--text);border-color:var(--g1)}
+.mp-bar{display:flex;gap:8px;flex-wrap:wrap}.mp-bar input,.mp-bar select{box-sizing:border-box;min-height:40px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:14px}.mp-bar input::placeholder{color:var(--quiet)}.mp-bar input{flex:1 1 180px;min-width:0}.mp-bar select{flex:0 1 160px;min-width:0;max-width:100%}
+.mp-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px;max-height:360px;overflow:auto}
+.mp-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg-2);color:var(--text);min-height:44px}
+.mp-row b{font-weight:600;font-size:14px;overflow-wrap:anywhere;min-width:0}.mp-pub{color:var(--muted);grid-column:1}.mp-st{grid-column:2;grid-row:1/3;align-self:center;color:var(--quiet);text-align:right;max-width:140px}.mp-st.ok{color:#34d399}
+.mp-row[aria-pressed=true]{border-color:var(--g1);background:var(--panel-2)}.mp-row:focus-visible,.mp-tabs button:focus-visible{outline:2px solid var(--g1);outline-offset:2px}
+.mp-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.mp-count{margin:0;color:var(--muted);text-align:center}.mp-sum{margin:10px 0 4px;color:var(--text)}.mp-off{margin:0;color:var(--quiet)}
+@media(max-width:360px){.mp-row{grid-template-columns:1fr}.mp-st{grid-column:1;grid-row:auto;text-align:left;max-width:none}}
+.vid-fail{display:grid;place-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:180px;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);color:var(--muted);font-size:14px;padding:16px;text-align:center}
 .rg-k{background:var(--g1);letter-spacing:0;font-weight:700}
 </style>
 <style id="reba-launch-qa">
@@ -976,7 +987,6 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
     <label class="lang"><span class="sr" data-i18n="top.lang"></span><select id="langSel"></select></label>
     <button class="btn ghost side-logout" id="sideLogout" type="button" hidden data-i18n="top.logout"></button>
     <div class="legal" id="legalLinks"></div>
-    <div class="side-foot" id="sideFoot"></div>
   </aside>
 
   <div class="main">
@@ -1111,7 +1121,7 @@ ko:{
   'cr.out':'<b>로그인하면 크레딧을 충전하고 내역을 볼 수 있습니다.</b><br>첫 가입 시 20 크레딧을 드립니다.','cr.balance':'보유 크레딧','cr.rates':'이미지 1~6 · 영상 초당 8~91 · 음성 1,000자당 14 · 도구 1~6 크레딧. 실패한 작업은 자동 환불됩니다.','unit.kchar':'/1천자',
   'cr.topup':'충전','cr.history':'사용 내역','cr.date':'일시','cr.what':'내용','cr.delta':'변동','cr.bal':'잔액','cr.none':'내역이 없습니다.','cr.per':'크레딧당 {c}¢',
   'sh.title':'공유하기','sh.titleJob':'만든 작품 공유','sh.sub':'친구에게 레마스AI를 알려 주세요.','sh.subJob':'영상·이미지 파일을 그대로 올리거나 링크를 보낼 수 있어요.','sh.native':'카카오톡·인스타그램 등 앱으로 공유','sh.file':'파일로 공유 (인스타·틱톡 업로드)','sh.copy':'복사','sh.copied':'복사했습니다. 원하는 곳에 붙여넣으세요.','sh.copyFail':'자동 복사가 안 됩니다. 링크를 길게 눌러 복사하세요.','sh.close':'닫기','sh.text':'AI로 쇼츠·광고 컷을 한 문장으로 만드는 곳','sh.textJob':'AI로 만들었어요 — 레마스AI','sh.ref':'내 초대 링크로 가입한 친구는 <b>{bonus} 크레딧</b>을 받고, 친구가 첫 결제를 하면 나는 그 결제 크레딧의 <b>{pct}%</b>를 받아요 (한 달 {cap}명까지).','sh.refOut':'로그인하면 내 초대 링크가 만들어지고, 친구가 첫 결제할 때 크레딧을 받아요.','sh.fileFail':'파일 공유를 지원하지 않는 기기예요. 링크로 공유해 주세요.','top.share':'공유','job.share':'공유','ref.title':'친구 초대','ref.joined':'가입 {n}명','ref.paid':'첫 결제 {n}명','ref.earned':'받은 크레딧 {n}','ref.open':'초대 링크 공유','ref.claimed':'초대 링크로 가입해 {n} 크레딧을 받았어요.','cr.r.ref_signup':'초대 가입 보너스','cr.r.ref_reward':'친구 초대 보상','cr.r.signup_bonus':'가입 보너스','cr.r.spend':'생성','cr.r.refund':'환불','cr.r.purchase':'충전','cr.r.first_bonus':'첫 결제 보너스','pr.first':'첫 결제는 크레딧 20% 추가','cr.r.admin':'조정',
-  'cr.loadFail':'결제 정보를 불러오지 못했습니다.','cr.checking':'결제 확인 중…','cr.done':'{n} 크레딧이 충전됐습니다.','cr.doneAny':'충전됐습니다.','cr.payErr':'결제 중 오류가 났습니다. 결제되지 않았다면 다시 시도해 주세요.','cr.ppFail':'PayPal을 불러오지 못했습니다.',
+  'cr.loadFail':'결제 정보를 불러오지 못했습니다.','cr.checking':'결제 확인 중…','cr.done':'적립 확인 완료 · {n} 크레딧이 들어왔어요.','cr.doneAny':'충전됐습니다.','cr.payErr':'결제 중 오류가 났습니다. 결제되지 않았다면 다시 시도해 주세요.','cr.ppFail':'PayPal을 불러오지 못했습니다.',
   'pack.starter':'스타터','pack.creator':'크리에이터','pack.studio':'스튜디오','badge.인기':'인기','badge.최저 단가':'최저 단가'
 },
 en:{
@@ -1151,7 +1161,7 @@ en:{
   'cr.out':'<b>Sign in to buy credits and see your history.</b><br>New accounts get 20 free credits.','cr.balance':'Credit balance','cr.rates':'Images 1–6 · video 8–91 per second · voice 14 per 1,000 characters · tools 1–6 credits. Failed jobs are refunded automatically.','unit.kchar':'/1k chars',
   'cr.topup':'Top up','cr.history':'History','cr.date':'Date','cr.what':'Type','cr.delta':'Change','cr.bal':'Balance','cr.none':'No history yet.','cr.per':'{c}¢ per credit',
   'sh.title':'Share','sh.titleJob':'Share your creation','sh.sub':'Tell a friend about RHEMAS AI.','sh.subJob':'Post the file itself or send a link.','sh.native':'Share with an app (Instagram, WhatsApp…)','sh.file':'Share the file (Instagram, TikTok)','sh.copy':'Copy','sh.copied':'Copied. Paste it anywhere.','sh.copyFail':'Automatic copy is unavailable. Press and hold the link to copy it.','sh.close':'Close','sh.text':'Make shorts and ad shots with AI from one sentence','sh.textJob':'Made with AI — RHEMAS AI','sh.ref':'Friends who join with your invite link get <b>{bonus} credits</b>. When they make their first purchase, you get <b>{pct}%</b> of those credits (up to {cap} friends a month).','sh.refOut':'Sign in to get your invite link and earn credits when friends make their first purchase.','sh.fileFail':'This device cannot share files. Please share the link instead.','top.share':'Share','job.share':'Share','ref.title':'Invite friends','ref.joined':'{n} joined','ref.paid':'{n} purchased','ref.earned':'{n} credits earned','ref.open':'Share invite link','ref.claimed':'You joined with an invite link and got {n} credits.','cr.r.ref_signup':'Invite sign-up bonus','cr.r.ref_reward':'Invite reward','cr.r.signup_bonus':'Sign-up bonus','cr.r.spend':'Generation','cr.r.refund':'Refund','cr.r.purchase':'Top-up','cr.r.first_bonus':'First-purchase bonus','pr.first':'First purchase: +20% credits','cr.r.admin':'Adjustment',
-  'cr.loadFail':'Could not load payment options.','cr.checking':'Confirming payment…','cr.done':'{n} credits added.','cr.doneAny':'Credits added.','cr.payErr':'Something went wrong with the payment. If you were not charged, please try again.','cr.ppFail':'Could not load PayPal.',
+  'cr.loadFail':'Could not load payment options.','cr.checking':'Confirming payment…','cr.done':'Credits confirmed · {n} credits added.','cr.doneAny':'Credits added.','cr.payErr':'Something went wrong with the payment. If you were not charged, please try again.','cr.ppFail':'Could not load PayPal.',
   'pack.starter':'Starter','pack.creator':'Creator','pack.studio':'Studio','badge.인기':'Popular','badge.최저 단가':'Best value'
 },
 ja:{
@@ -1191,7 +1201,7 @@ ja:{
   'cr.out':'<b>ログインするとクレジットのチャージと履歴の確認ができます。</b><br>新規登録で20クレジット。','cr.balance':'保有クレジット','cr.rates':'画像 1〜6 · 動画 1秒あたり 8〜91 · 音声 1,000文字あたり 14 · ツール 1〜6 クレジット。失敗したジョブは自動で返却されます。','unit.kchar':'/千文字',
   'cr.topup':'チャージ','cr.history':'利用履歴','cr.date':'日時','cr.what':'内容','cr.delta':'増減','cr.bal':'残高','cr.none':'履歴はありません。','cr.per':'1クレジットあたり {c}¢',
   'sh.title':'シェア','sh.titleJob':'作品をシェア','sh.sub':'友だちにレマを紹介しましょう。','sh.subJob':'ファイルをそのまま投稿するか、リンクを送れます。','sh.native':'LINE・Instagramなどアプリでシェア','sh.file':'ファイルでシェア（Instagram・TikTok）','sh.copy':'コピー','sh.copied':'コピーしました。好きな場所に貼り付けてください。','sh.copyFail':'自動コピーできません。リンクを長押ししてコピーしてください。','sh.close':'閉じる','sh.text':'一文でショート動画や広告カットを作れるAIスタジオ','sh.textJob':'AIで作りました — レマ','sh.ref':'招待リンクから登録した友だちは<b>{bonus}クレジット</b>。友だちが初回購入すると、そのクレジットの<b>{pct}%</b>があなたに（月{cap}人まで）。','sh.refOut':'ログインすると招待リンクができ、友だちの初回購入時にクレジットがもらえます。','sh.fileFail':'この端末はファイル共有に対応していません。リンクでシェアしてください。','top.share':'シェア','job.share':'シェア','ref.title':'友だち招待','ref.joined':'登録 {n}人','ref.paid':'初回購入 {n}人','ref.earned':'獲得 {n}クレジット','ref.open':'招待リンクをシェア','ref.claimed':'招待リンクで登録し、{n}クレジットを受け取りました。','cr.r.ref_signup':'招待登録ボーナス','cr.r.ref_reward':'友だち招待特典','cr.r.signup_bonus':'登録ボーナス','cr.r.spend':'生成','cr.r.refund':'返却','cr.r.purchase':'チャージ','cr.r.first_bonus':'初回ボーナス','pr.first':'初回購入はクレジット20%増量','cr.r.admin':'調整',
-  'cr.loadFail':'決済情報を読み込めませんでした。','cr.checking':'決済を確認中…','cr.done':'{n} クレジットをチャージしました。','cr.doneAny':'チャージしました。','cr.payErr':'決済中にエラーが発生しました。請求されていなければもう一度お試しください。','cr.ppFail':'PayPalを読み込めませんでした。',
+  'cr.loadFail':'決済情報を読み込めませんでした。','cr.checking':'決済を確認中…','cr.done':'付与確認完了・{n} クレジットが追加されました。','cr.doneAny':'チャージしました。','cr.payErr':'決済中にエラーが発生しました。請求されていなければもう一度お試しください。','cr.ppFail':'PayPalを読み込めませんでした。',
   'pack.starter':'スターター','pack.creator':'クリエイター','pack.studio':'スタジオ','badge.인기':'人気','badge.최저 단가':'最安単価'
 }};
 // 모델·필드 번역 (서버 카탈로그는 한국어)
@@ -1495,7 +1505,6 @@ function applyStatic(){
   $$('[data-i18n]').forEach(function(el){el.textContent=t(el.dataset.i18n);});
   $$('[data-i18n-html]').forEach(function(el){el.innerHTML=t(el.dataset.i18nHtml);});
   $$('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.dataset.i18nAria));});
-  $('#sideFoot').innerHTML=t('side.foot',{home:HOME_BY_LANG[LANG]});
   $('#legalLinks').innerHTML=['terms','privacy','refund'].map(function(d){return '<a href="legal.html?doc='+d+'&lang='+LANG+'">'+t('legal.'+d)+'</a>';}).join('');
   $('#toastAct').textContent=t('job.undo');
   var sel=$('#langSel');sel.innerHTML='';
@@ -2795,6 +2804,40 @@ function refsPanel(S,getBoard){
   box.reset=function(b){urls.forEach(function(u){URL.revokeObjectURL(u);});urls=[];ul.replaceChildren();note.textContent='';file.value='';rights.checked=false;box.hidden=!b;};
   return box;
 }
+// 디렉터 모델 고르기 (LLM·보이스). 목록은 director-models.json(시황 카탈로그 내보내기). 실행·과금은 꺼 둔 상태라 고르기만 저장한다
+var MP_TXT={ko:{h:'모델 고르기',tab:{llm:'LLM · 대본과 연출',voice:'보이스 · 내레이션'},q:'모델 검색',all:'모든 공급사',pub:'공급사',count:'{n}개 · {p}/{m}쪽',prev:'이전',next:'다음',none:'찾는 모델이 없어요.',sum:'선택',unset:'고르지 않음',st:{verified:'사용 가능',fal_documented:'fal 문서 확인 · 실행 미검증',openrouter_candidate:'후보 · 실행 미검증'},off:'지금은 고르기만 저장돼요. 모델 실행과 과금은 계정별 확인이 끝나면 켜집니다.',load:'모델 목록을 불러오는 중…',fail:'모델 목록을 불러오지 못했어요.'},
+ en:{h:'Choose models',tab:{llm:'LLM · Script and direction',voice:'Voice · Narration'},q:'Search models',all:'All providers',pub:'Provider',count:'{n} · page {p}/{m}',prev:'Previous',next:'Next',none:'No matching models.',sum:'Selected',unset:'Not chosen',st:{verified:'Available',fal_documented:'fal documented · not run yet',openrouter_candidate:'Candidate · not run yet'},off:'Only your choice is saved for now. Running and billing turn on after per-account checks.',load:'Loading models…',fail:'Could not load the model list.'}};
+function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};var M=MP_TXT[LANG]||MP_TXT.en,K='rh.dirModels',rows=[],kind='llm',page=0,SIZE=24,sel={};
+  try{sel=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){sel={};}
+  var box=el('section','mp');box.setAttribute('aria-labelledby','mpH');var hh=el('h3',null,M.h);hh.id='mpH';
+  var tl=el('div','mp-tabs');tl.setAttribute('role','tablist');var tabs={};
+  ['llm','voice'].forEach(function(k){var b=el('button',null,M.tab[k]);b.type='button';b.id='mpT-'+k;b.setAttribute('role','tab');b.setAttribute('aria-controls','mpP');
+    b.onclick=function(){kind=k;page=0;q.value='';pub.value='all';fillPub();draw();};
+    b.onkeydown=function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var o=tabs[k==='llm'?'voice':'llm'];o.focus();o.click();e.preventDefault();}};tabs[k]=b;tl.append(b);});
+  var panel=el('div','mp-p');panel.id='mpP';panel.setAttribute('role','tabpanel');
+  var bar=el('div','mp-bar'),q=document.createElement('input');q.type='search';q.placeholder=M.q;q.setAttribute('aria-label',M.q);
+  var pub=document.createElement('select');pub.setAttribute('aria-label',M.pub);bar.append(q,pub);
+  var cnt=el('p','mp-count small'),list=el('ul','mp-list'),nav=el('div','mp-nav'),pv=el('button','btn ghost',M.prev),nx=el('button','btn ghost',M.next);pv.type=nx.type='button';nav.append(pv,cnt,nx);
+  var sum=el('p','mp-sum small'),off=el('p','mp-off small',M.off);sum.setAttribute('aria-live','polite');
+  panel.append(bar,list,nav);box.append(hh,tl,panel,sum,off);
+  function fillPub(){pub.replaceChildren(new Option(M.all,'all'));rows.filter(function(r){return r.kind===kind;}).map(function(r){return r.publisher;}).filter(function(v,i,a){return v&&a.indexOf(v)===i;}).sort().forEach(function(v){pub.add(new Option(v,v));});}
+  function name(id){var r=rows.find(function(x){return x.id===id;});return r?r.name:M.unset;}
+  function paintSum(){sum.textContent=M.sum+' · '+M.tab.llm.split(' · ')[0]+': '+name(sel.llm)+' · '+M.tab.voice.split(' · ')[0]+': '+name(sel.voice);}
+  function draw(){Object.keys(tabs).forEach(function(k){tabs[k].setAttribute('aria-selected',String(k===kind));tabs[k].tabIndex=k===kind?0:-1;});panel.setAttribute('aria-labelledby','mpT-'+kind);
+    var terms=q.value.toLocaleLowerCase().split(/\s+/).filter(Boolean),p=pub.value;
+    var res=rows.filter(function(r){return r.kind===kind&&(p==='all'||r.publisher===p)&&terms.every(function(t){return [r.name,r.publisher,r.id].some(function(v){return String(v||'').toLocaleLowerCase().indexOf(t)>=0;});});});
+    var max=Math.max(0,Math.ceil(res.length/SIZE)-1);page=Math.min(page,max);
+    cnt.textContent=M.count.replace('{n}',num(res.length)).replace('{p}',page+1).replace('{m}',max+1);pv.disabled=page===0;nx.disabled=page>=max;
+    list.replaceChildren();if(!res.length)list.append(el('li','mp-none small',M.none));
+    res.slice(page*SIZE,(page+1)*SIZE).forEach(function(r){var li=el('li'),b=el('button','mp-row');b.type='button';b.setAttribute('aria-pressed',String(sel[kind]===r.id));
+      b.append(el('b',null,r.name),el('span','mp-pub small',r.publisher||''),el('span','mp-st small'+(r.status==='verified'?' ok':''),M.st[r.status]||M.st.openrouter_candidate));
+      b.onclick=function(){sel[kind]=r.id;try{localStorage.setItem(K,JSON.stringify(sel));}catch(e){}draw();};li.append(b);list.append(li);});paintSum();}
+  pv.onclick=function(){page--;draw();};nx.onclick=function(){page++;draw();};q.oninput=function(){page=0;draw();};pub.onchange=function(){page=0;draw();};
+  cnt.textContent=M.load;
+  fetch('director-models.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+    rows=(d&&Array.isArray(d.rows)?d.rows:[]).filter(function(r){return r&&typeof r.id==='string'&&(r.kind==='llm'||r.kind==='voice');}).map(function(r){return {id:r.id,name:String(r.name||r.id).slice(0,120),kind:r.kind,publisher:String(r.publisher||'').slice(0,40),status:r.status};});
+    fillPub();draw();}).catch(function(){cnt.textContent=M.fail;pv.disabled=nx.disabled=true;});
+  return box;}
 function storyboard(sec,ta){
   var S=SB_TXT[LANG]||SB_TXT.en,preset='ad',board=null,busy=false,reqId=null,prevs={};
   function load(id){return dirRpc(DIRV1.get,{p_project:id}).then(dirBoard);}
@@ -2828,7 +2871,7 @@ function storyboard(sec,ta){
     reqId=reqId||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
     dirRpc(DIRV1.create,{p_request:reqId,p_preset:preset,p_brief:brief}).then(load).then(function(b){busy=false;reqId=null;paint(b);note.textContent=S.saved.split('.')[0]+'.';}).catch(fail);};
   ta.addEventListener('input',function(){reqId=null;});
-  var refs=refsPanel(S,function(){return board;});box.appendChild(refs);
+  var refs=refsPanel(S,function(){return board;});box.appendChild(refs);box.appendChild(modelPicker());
   paintP();sec.appendChild(box);
   var id=null;try{id=localStorage.getItem(DIRV1.key);}catch(e){}
   if(id&&session)load(id).then(function(b){paint(b);}).catch(fail);
@@ -3016,7 +3059,7 @@ function viewHome(v){
   }[LANG]||[];
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
-    '<video class="reba-demo bloom-loop" controls muted playsinline loop preload="metadata" width="864" height="496" aria-label="'+esc(lead[2])+'" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video>'+
+    '<video onerror="vidFail(this)" class="reba-demo bloom-loop" controls muted playsinline loop preload="metadata" width="864" height="496" aria-label="'+esc(lead[2])+'" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video>'+
     '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
@@ -4230,7 +4273,7 @@ function viewPricingPublic(v){
 // ── 결제 내역: 주문마다 '결제사 상태'와 '크레딧 반영 상태'를 따로 보여 준다. 회수 확인이 남으면 완료로 표시하지 않는다
 var PAYH={title:{ko:'결제 내역',en:'Payments',ja:'お支払い履歴'},
   pay:{ko:'결제',en:'Payment',ja:'決済'},cr:{ko:'크레딧',en:'Credits',ja:'クレジット'},
-  checking:{ko:'승인 확인 중',en:'Confirming',ja:'承認確認中'},open:{ko:'카드 인증 대기',en:'Awaiting card authentication',ja:'カード認証待ち'},
+  checking:{ko:'레마스 승인 확인 중',en:'Rhemas is confirming',ja:'レマス承認確認中'},open:{ko:'결제사 인증 대기',en:'Waiting for the payment provider',ja:'決済会社の認証待ち'},
   unpaid:{ko:'만료 · 결제 안 됨',en:'Expired · not charged',ja:'期限切れ・未決済'},done:{ko:'승인 완료',en:'Approved',ja:'承認済み'},
   canceled:{ko:'환불(취소) 완료',en:'Refunded (canceled)',ja:'返金（取消）済み'},
   crWait:{ko:'지급 전',en:'Not added yet',ja:'付与前'},crNone:{ko:'지급 없음',en:'None added',ja:'付与なし'},
@@ -4411,6 +4454,7 @@ function mountPayPalSub(card,plan,noteEl){
 // 결제 후 돌아왔을 때 처리
 // 토스: 사용자가 결제창을 닫거나 취소한 코드(실패가 아님)
 var TOSS_CANCEL={USER_CANCEL:1,PAY_PROCESS_CANCELED:1};
+window.vidFail=function(v){var d=document.createElement('div');d.className='vid-fail';d.setAttribute('role','status');d.textContent=({ko:'샘플 영상을 불러오지 못했어요. 새로고침하면 다시 시도해요.',en:'The sample video did not load. Refresh to try again.',ja:'サンプル動画を読み込めませんでした。再読み込みしてください。'})[LANG]||'The sample video did not load. Refresh to try again.';v.replaceWith(d);};
 var TOSS_TXT={checking:{ko:'결제를 확인하고 있어요. 잠시만요…',en:'Confirming your payment…',ja:'お支払いを確認しています…'},
   login:{ko:'결제를 확인하려면 다시 로그인해 주세요. 결제는 한 번만 처리됩니다.',en:'Please sign in again to confirm your payment. It will be processed only once.',ja:'お支払いを確認するため、もう一度ログインしてください。処理は一度だけです。'}};
 TOSS_TXT.retry={ko:'결제 확인이 아직 끝나지 않았어요. 크레딧은 확인이 끝나야 들어오고, 결제는 한 번만 처리됩니다.',en:'Your payment is not confirmed yet. Credits arrive once it is confirmed, and you are charged only once.',ja:'お支払いの確認がまだ終わっていません。確認後にクレジットが入り、処理は一度だけです。'};
@@ -4418,9 +4462,9 @@ TOSS_TXT.busy={ko:'확인 중인 결제가 있어요. 먼저 그 결제를 확�
 TOSS_TXT.again={ko:'다시 확인',en:'Check again',ja:'もう一度確認'};
 TOSS_TXT.relogin={ko:'로그인이 풀렸어요. 다시 로그인하면 이 결제를 이어서 확인합니다.',en:'You were signed out. Sign in again and we will finish confirming this payment.',ja:'ログインが切れました。再ログインするとこのお支払いの確認を続けます。'};
 TOSS_TXT.signin={ko:'로그인',en:'Sign in',ja:'ログイン'};
-TOSS_TXT.box={ko:'결제 확인 중',en:'Confirming payment',ja:'お支払い確認中'};
+TOSS_TXT.box={ko:'레마스 승인 확인 중',en:'Rhemas is confirming',ja:'レマス承認確認中'};
 TOSS_TXT.pre={ko:'{price} 결제 → {n} 크레딧. 크레딧은 결제 승인이 확인된 뒤에 들어와요.',en:'Pay {price} → {n} credits. Credits are added after the payment is confirmed.',ja:'{price}のお支払い → {n}クレジット。承認確認後に付与されます。'};
-TOSS_TXT.t={wait:{ko:'카드 인증 대기',en:'Waiting for card authentication',ja:'カード認証待ち'},cancel:{ko:'결제 취소',en:'Payment canceled',ja:'お支払いキャンセル'},fail:{ko:'결제 실패',en:'Payment failed',ja:'お支払い失敗'},expired:{ko:'결제 만료',en:'Payment expired',ja:'お支払い期限切れ'}};
+TOSS_TXT.t={wait:{ko:'결제사 인증 대기',en:'Waiting for the payment provider',ja:'決済会社の認証待ち'},cancel:{ko:'결제 취소',en:'Payment canceled',ja:'お支払いキャンセル'},fail:{ko:'결제 실패',en:'Payment failed',ja:'お支払い失敗'},expired:{ko:'결제 만료',en:'Payment expired',ja:'お支払い期限切れ'}};
 TOSS_TXT.wait={ko:'결제창에서 카드 인증이 아직 끝나지 않았어요. 인증을 마쳤다면 상태를 확인해 주세요. 이 주문이 확인되거나 10분이 지나 만료되기 전에는 새 결제를 열지 않아요(이중 결제 방지).',en:'Card authentication has not finished. If you completed it, check the status. A new payment opens only after this order is confirmed or expires in 10 minutes (prevents double charges).',ja:'カード認証がまだ終わっていません。完了した場合は状態を確認してください。この注文が確認されるか10分で期限切れになるまで新しい決済は開きません（二重決済防止）。'};
 TOSS_TXT.cancel={ko:'결제를 취소했어요. 돈은 나가지 않았고 다시 결제할 수 있어요.',en:'You canceled the payment. You were not charged and can try again.',ja:'お支払いをキャンセルしました。請求されていません。'};
 TOSS_TXT.fail={ko:'결제가 승인되지 않았어요. 크레딧은 들어오지 않았어요. 다시 결제할 수 있어요.',en:'The payment was not approved. No credits were added. You can try again.',ja:'お支払いが承認されませんでした。クレジットは付与されていません。'};

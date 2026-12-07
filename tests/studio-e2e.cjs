@@ -641,7 +641,7 @@ async function catalog() {
       const start = JSON.parse(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart'))); assert.equal(start.orderId, ks.tossOrder);
       // 앱 복귀(새로고침)했는데 아직 인증 전 → 서버 상태 확인 후 '카드 인증 대기' + 상태 확인/새로 결제
       await kp.reload(); await kp.waitForSelector('#tossBox.wait'); assert(ks.statusChecks >= 1, 'asks the server first');
-      assert.match(await kp.textContent('#tossBox'), /카드 인증 대기/);
+      assert.match(await kp.textContent('#tossBox'), /결제사 인증 대기/);
       const bx = await kp.$eval('#tossBox', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }); assert(bx[0] >= 0 && bx[1] <= vw);
       const c1 = ks.payCalls.filter((c) => c.action === 'toss-create').length;
       await kp.click('.topup .pack >> nth=0'); await kp.click('button.go'); await kp.waitForTimeout(300);
@@ -687,7 +687,7 @@ async function catalog() {
     await step('toss: a failed confirm keeps the order and shows "check again"; a retry confirms once', async () => {
       const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const rs = mock(rp, { tossFail: [[503, 'unavailable'], [503, 'unavailable']] });
       await rp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_2&orderId=o_2&amount=8900');
-      await rp.waitForSelector('#tossBox.retry'); assert.match(await rp.textContent('#tossBox'), /결제 확인 중.*아직 끝나지 않았어요/);
+      await rp.waitForSelector('#tossBox.retry'); assert.match(await rp.textContent('#tossBox'), /승인 확인 중.*아직 끝나지 않았어요/);
       assert.equal(rs.tossConfirms, 1); assert.doesNotMatch(rp.url(), /paymentKey/);
       assert.equal(JSON.parse(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).paymentKey, 'pk_2', 'order kept on this device');
       await rp.reload(); await rp.waitForSelector('#tossBox.retry'); await rp.waitForFunction(() => !document.querySelector('#tossBox.checking')); assert.equal(rs.tossConfirms, 2, 'reload resumes the check');
@@ -1385,6 +1385,31 @@ async function catalog() {
     assert.equal(await op.locator('.sb-shot').count(), 0); assert.equal(await op.evaluate(() => localStorage.getItem('rh.dirBoard')), null);
     await op.close();
     pass++; console.log('ok - director step 1: preset storyboard saves, one-shot edit keeps others, survives reload, stale tab and other account handled');
+  }
+  { // 디렉터 모델 고르기: LLM·보이스 탭, 검색·공급사, 쪽 넘김, 선택 저장, 실행 미검증 표시, 280px, 목록 실패
+    const rows = Array.from({ length: 30 }, (_, i) => ({ id: 'test/llm-' + i, name: 'Test LLM ' + i, kind: 'llm', publisher: i % 2 ? 'alpha' : 'beta', status: 'openrouter_candidate' }))
+      .concat([{ id: 'fal/voice-a', name: 'Test Voice A', kind: 'voice', publisher: 'gamma', status: 'fal_documented' }, { id: 'fal/voice-b', name: 'Test Voice B', kind: 'voice', publisher: 'delta', status: 'verified' }]);
+    const mp = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(mp, { dirStore: { boards: {} } });
+    await mp.route('**/director-models.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ rows }) }));
+    await mp.goto(URL0 + '?dirv1=1'); await mp.waitForSelector('.mp .mp-row');
+    assert.equal(await mp.getAttribute('#mpT-llm', 'aria-selected'), 'true');
+    assert.equal(await mp.locator('.mp-row').count(), 24); assert.match(await mp.textContent('.mp-count'), /30개 · 1\/2쪽/);
+    assert.match(await mp.textContent('.mp-row >> nth=0'), /실행 미검증/); assert.match(await mp.textContent('.mp-off'), /과금/);
+    await mp.click('.mp-nav button >> nth=1'); assert.equal(await mp.locator('.mp-row').count(), 6);
+    await mp.fill('.mp-bar input', 'llm 27'); assert.equal(await mp.locator('.mp-row').count(), 1);
+    await mp.click('.mp-row'); assert.equal(await mp.getAttribute('.mp-row', 'aria-pressed'), 'true'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27/);
+    await mp.fill('.mp-bar input', ''); await mp.selectOption('.mp-bar select', 'beta'); assert.equal(await mp.locator('.mp-row').count(), 15);
+    await mp.focus('#mpT-llm'); await mp.keyboard.press('ArrowRight'); assert.equal(await mp.getAttribute('#mpT-voice', 'aria-selected'), 'true');
+    assert.equal(await mp.locator('.mp-row').count(), 2); assert.match(await mp.textContent('.mp-list'), /사용 가능/);
+    await mp.click('.mp-row >> nth=1'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27.*Test Voice B/);
+    await mp.reload(); await mp.waitForSelector('.mp .mp-row'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27.*Test Voice B/, 'choice survives reload');
+    await mp.setViewportSize({ width: 280, height: 900 }); assert(await mp.evaluate(() => document.documentElement.scrollWidth <= 281), 'no overflow at 280px');
+    await mp.close();
+    const fp = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(fp, { dirStore: { boards: {} } });
+    await fp.route('**/director-models.json', (r) => r.fulfill({ status: 404, body: '' }));
+    await fp.goto(URL0 + '?dirv1=1'); await fp.waitForFunction(() => /불러오지 못했어요/.test((document.querySelector('.mp-count') || {}).textContent || ''));
+    await fp.close();
+    pass++; console.log('ok - director model picker: LLM/voice tabs, search, provider, paging, saved choice, unverified label, 280px, load failure');
   }
   await browser.close(); srv.kill();
   const real = errors.filter((e) => !/paypal/i.test(e));
