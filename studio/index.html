@@ -743,6 +743,24 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .dir-f{display:grid;gap:4px;min-width:0}.dir-f span{font-size:12px;color:var(--muted)}.quick .dir-f textarea{width:100%;box-sizing:border-box;font-size:14px;min-height:40px;resize:vertical;border:1px solid var(--line,rgba(255,255,255,.15));border-radius:10px;background:rgba(127,127,127,.08);padding:8px 10px;color:inherit}.dir-prompt{min-height:110px}
 .dir-acts{display:flex;flex-wrap:wrap;gap:8px}.dir-acts .btn{min-height:44px;white-space:normal;flex:1 1 140px}
 .rday{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 14px;margin:0 0 12px;border-radius:12px;border:1px solid var(--rec);background:rgba(255,170,80,.08);font-size:14px;min-width:0}.rday[hidden]{display:none}.rday b{color:var(--rec);font-weight:750}.rday span{overflow-wrap:anywhere;min-width:0}.rday em{font-style:normal;font-weight:700;margin-left:auto;font-variant-numeric:tabular-nums}.rday.closed{border-color:var(--line,rgba(255,255,255,.15));background:transparent}.rday.closed b{color:var(--muted)}
+.rgame{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:16px 18px;margin:0 0 16px;border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,rgba(255,196,90,.22),transparent 55%),linear-gradient(135deg,#1c1430,#2a1640 55%,#3a1a2c);border:1px solid rgba(255,190,110,.55);box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 10px 40px rgba(255,140,60,.18);min-width:0;color:#fff}
+.rgame[hidden]{display:none}.rg-shine{position:absolute;top:-40%;bottom:-40%;left:-40%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg);animation:rgShine 3.6s ease-in-out infinite;pointer-events:none}
+@keyframes rgShine{0%,55%{left:-40%}100%{left:130%}}
+.rg-ico{font-size:40px;line-height:1;filter:drop-shadow(0 4px 12px rgba(255,170,60,.6));animation:rgBob 2.4s ease-in-out infinite}@keyframes rgBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.rg-body{min-width:0}.rg-k{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;color:#1b1020;background:linear-gradient(90deg,#ffd36b,#ff9a5a);padding:2px 8px;border-radius:999px}
+.rg-t{margin:6px 0 2px;font-size:clamp(20px,4vw,28px);font-weight:900;background:linear-gradient(90deg,#ffe29a,#ffb46b,#ff7ab8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rg-s{margin:0;font-size:14px;font-weight:650;overflow-wrap:anywhere}.rg-n{margin:2px 0 0;font-size:13px;color:#d9cfe6}.rg-n:empty{display:none}
+.rg-bar{margin-top:10px;display:grid;gap:4px}.rg-bar[hidden]{display:none}.rg-bar>span{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}.rg-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd36b,#ff7a59,#ff5fa8);transition:width .8s ease}.rg-bar small{font-size:12px;font-weight:700;color:#ffd9a0;font-variant-numeric:tabular-nums}
+.rg-side{display:grid;gap:8px;justify-items:end}.rg-amt{display:flex;align-items:baseline;gap:3px;font-variant-numeric:tabular-nums}.rg-amt b{font-size:34px;font-weight:900;color:#ffd36b;text-shadow:0 0 18px rgba(255,190,80,.55)}.rg-amt span{color:#ffd36b;font-size:18px}
+.rg-go{min-height:44px;padding-inline:16px;white-space:normal;animation:rgPulse 2s ease-in-out infinite}.rg-go[hidden]{display:none}.rg-go:disabled{animation:none;opacity:.85}@keyframes rgPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,170,80,.5)}50%{box-shadow:0 0 0 8px rgba(255,170,80,0)}}
+.rgame.closed{filter:grayscale(.7);border-color:rgba(255,255,255,.15)}.rgame.closed .rg-ico,.rgame.closed .rg-shine{animation:none}
+@media(max-width:520px){.rgame{grid-template-columns:auto 1fr;padding:14px}.rg-ico{font-size:32px}.rg-side{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;justify-items:stretch}.rg-amt b{font-size:28px}}
+.rg-pop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:rgba(8,6,14,.72);backdrop-filter:blur(4px);padding:16px}.rg-pop-box{position:relative;text-align:center;padding:28px 24px 22px;border-radius:22px;background:linear-gradient(160deg,#2a1640,#1a1226);border:1px solid rgba(255,190,110,.6);box-shadow:0 20px 80px rgba(255,140,60,.35);max-width:360px;width:100%;color:#fff;animation:rgIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rgIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}.rg-chest{font-size:64px;animation:rgOpen .8s ease .1s both}@keyframes rgOpen{0%{transform:scale(.4) rotate(-20deg)}60%{transform:scale(1.25) rotate(8deg)}100%{transform:none}}
+.rg-pop-k{margin:6px 0 0;font-size:12px;font-weight:800;letter-spacing:.06em;color:#ffd36b}.rg-pop h2{margin:4px 0 6px;font-size:24px}.rg-pop-amt{margin:0 0 16px;font-size:20px;color:#ffd36b}.rg-pop-amt b{font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(255,190,80,.6)}.rg-pop-go{width:100%;min-height:46px}
+.rg-burst{position:absolute;left:50%;top:70px;width:0;height:0}.rg-burst i{position:absolute;width:8px;height:14px;border-radius:2px;background:hsl(calc(var(--a)*1.3),95%,65%);transform:rotate(var(--a)) translateY(0);animation:rgConf 1.1s ease-out forwards;opacity:0}
+@keyframes rgConf{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1.6))}}
+@media(prefers-reduced-motion:reduce){.rg-shine,.rg-ico,.rg-go,.rg-pop-box,.rg-chest,.rg-burst i{animation:none!important}.rg-burst{display:none}}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -2565,18 +2583,43 @@ function shopWizard(){
 // ── 이벤트: 사장님께 영상 선물 챌린지 ─────────
 // 레마스 데이: 선착순 무료 크레딧. GET studio 응답의 rhemasDay {active,cap,credits,remaining}. 서버가 active=true(선착순 상한을 서버가 지킴)라고 할 때만 보인다. 남은 자리는 서버 숫자만, 없으면 숫자 없이
 var RDAY=null,rdayPeek=false;
-var RDAY_T={ko:['레마스 데이','선착순 {cap}명 · 가입 인증하면 {cr}크레딧 무료','남은 자리 {n}명','마감되었습니다. 다음 레마스 데이를 기다려 주세요.'],
-  en:['RHEMAS Day','First {cap} sign-ups · verify your email for {cr} free credits','{n} spots left','All spots are taken. Watch for the next RHEMAS Day.'],
-  ja:['レマスデー','先着{cap}名 · 登録認証で{cr}クレジット無料','残り{n}名','締め切りました。次回のレマスデーをお待ちください。']};
+var RDAY_T={ko:{t:'레마스 데이',s:'선착순 {cap}명 · 가입 인증하면 {cr}크레딧 무료',left:'남은 자리 {n}명',closed:'마감되었습니다. 다음 레마스 데이를 기다려 주세요.',go:'{cr}크레딧 받기',got:'받았어요',k:'오늘의 보상',claimed:'보상 도착!',use:'바로 써 보기',note:'AI 연출과 이미지를 무료로 체험해 보세요.'},
+  en:{t:'RHEMAS DAY',s:'First {cap} sign-ups · verify your email for {cr} free credits',left:'{n} spots left',closed:'All spots are taken. Watch for the next RHEMAS DAY.',go:'Claim {cr} credits',got:'Claimed',k:"Today's reward",claimed:'Reward unlocked!',use:'Try it now',note:'Try AI direction and images for free.'},
+  ja:{t:'レマスデー',s:'先着{cap}名 · 登録認証で{cr}クレジット無料',left:'残り{n}名',closed:'締め切りました。次回のレマスデーをお待ちください。',go:'{cr}クレジットを受け取る',got:'受け取り済み',k:'今日の報酬',claimed:'報酬ゲット！',use:'さっそく使う',note:'AI演出と画像を無料で体験できます。'}};
 function rdayInt(n){return Number.isSafeInteger(n)&&n>=0;}
 function rdayText(d){var T=RDAY_T[LANG]||RDAY_T.en;if(!d||d.active!==true||!rdayInt(d.cap)||!rdayInt(d.credits)||!d.cap||!d.credits)return null;
-  var sub=T[1].replace('{cap}',num(d.cap)).replace('{cr}',num(d.credits));
-  if(rdayInt(d.remaining)){if(d.remaining===0)return {t:T[0],s:T[3],left:'',closed:true};return {t:T[0],s:sub,left:T[2].replace('{n}',num(Math.min(d.remaining,d.cap)))};}
-  return {t:T[0],s:sub,left:''};}
+  var f=function(x){return x.replace('{cap}',num(d.cap)).replace(/\{cr\}/g,num(d.credits));};
+  var x={T:T,t:T.t,s:f(T.s),go:f(T.go),left:'',pct:null,closed:false,claimed:d.claimed===true,credits:d.credits};
+  if(rdayInt(d.remaining)){var r=Math.min(d.remaining,d.cap);if(r===0){x.closed=true;x.s=T.closed;}else x.left=T.left.replace('{n}',num(r));x.pct=Math.round((d.cap-r)/d.cap*100);}
+  return x;}
 function paintRday(){var x=rdayText(RDAY);
-  $$('.rday').forEach(function(el){el.hidden=!x;if(!x)return;$('b',el).textContent=x.t;$('span',el).textContent=x.s;var l=$('em',el);l.textContent=x.left;l.hidden=!x.left;el.classList.toggle('closed',!!x.closed);});}
+  $$('.rday').forEach(function(el){el.hidden=!x;if(!x)return;$('b',el).textContent=x.t;$('span',el).textContent=x.s;var l=$('em',el);l.textContent=x.left;l.hidden=!x.left;el.classList.toggle('closed',x.closed);});
+  $$('.rgame').forEach(function(el){el.hidden=!x;if(!x)return;var T=x.T;
+    $('.rg-k',el).textContent=T.k;$('.rg-t',el).textContent=x.t;$('.rg-s',el).textContent=x.s;$('.rg-n',el).textContent=x.closed?'':T.note;
+    $('.rg-amt b',el).textContent='+'+num(x.credits);
+    var bar=$('.rg-bar',el);bar.hidden=x.pct==null;if(x.pct!=null){$('i',bar).style.width=x.pct+'%';$('small',bar).textContent=x.left;bar.setAttribute('aria-valuenow',String(x.pct));}
+    var go=$('.rg-go',el);go.hidden=x.closed;go.disabled=x.claimed;go.textContent=x.claimed?'✓ '+T.got:x.go;
+    el.classList.toggle('closed',x.closed);el.classList.toggle('claimed',x.claimed);});
+  if(x&&x.claimed&&session)rdayReveal(x);}
+// 서버가 claimed=true 라고 확인한 뒤에만 '보상 도착' 연출(계정당 한 번, 이 기기 기준)
+function rdayReveal(x){var k='vstudio.rdaySeen.'+(session&&session.user&&session.user.id||'');if(ls(k))return;ls(k,'1');
+  var T=x.T,m=h('<div class="rg-pop" role="dialog" aria-modal="true" aria-labelledby="rgPopT"><div class="rg-pop-box"><div class="rg-burst" aria-hidden="true"></div><div class="rg-chest" aria-hidden="true">🎁</div><p class="rg-pop-k"></p><h2 id="rgPopT"></h2><p class="rg-pop-amt"><b>+0</b> ✦</p><button type="button" class="go rg-pop-go"></button></div></div>');
+  $('.rg-pop-k',m).textContent=x.t;$('h2',m).textContent=T.claimed;$('.rg-pop-go',m).textContent=T.use;
+  var conf=$('.rg-burst',m);for(var i=0;i<18;i++){var c=document.createElement('i');c.style.setProperty('--a',(i*20)+'deg');c.style.setProperty('--d',(60+(i%3)*28)+'px');conf.appendChild(c);}
+  var shut=function(){if(m.parentNode)m.parentNode.removeChild(m);};
+  $('.rg-pop-go',m).onclick=function(){shut();location.hash='#/make';};m.onclick=function(e){if(e.target===m)shut();};
+  m.addEventListener('keydown',function(e){if(e.key==='Escape')shut();});
+  document.body.appendChild(m);$('.rg-pop-go',m).focus();
+  var amt=$('.rg-pop-amt b',m),n=x.credits,reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,t0=null;
+  if(reduce){amt.textContent='+'+num(n);return;}
+  requestAnimationFrame(function step(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/900);amt.textContent='+'+num(Math.round(n*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(step);});}
 function loadRday(){paintRday();}   // 값은 공개 카탈로그(GET studio)의 rhemasDay 에서 온다
-function rdayStrip(){var el=h('<div class="rday" hidden role="note"><b></b><span></span><em hidden></em></div>');setTimeout(loadRday,0);return el;}
+function rdayStrip(){var el=h('<section class="rgame" hidden aria-labelledby="rgT"><div class="rg-shine" aria-hidden="true"></div><div class="rg-ico" aria-hidden="true">🎁</div>'+
+  '<div class="rg-body"><span class="rg-k"></span><h2 class="rg-t" id="rgT"></h2><p class="rg-s"></p><p class="rg-n"></p>'+
+  '<div class="rg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><span><i></i></span><small></small></div></div>'+
+  '<div class="rg-side"><div class="rg-amt"><b></b><span>✦</span></div><button type="button" class="go rg-go"></button></div></section>');
+  $('.rg-go',el).onclick=function(){if(!session){openLogin(null,true);return;}location.hash='#/make';};
+  setTimeout(paintRday,0);return el;}
 function eventBanner(){var b=h('<a class="ev-banner" href="#/event"><b>🏪 '+t('ev.bannerT')+'</b><span>'+t('ev.bannerS')+'</span><i>'+t('ev.go')+' →</i></a>');return b;}
 function viewEvent(v){
   var root=h('<div class="evv"><section class="hero ev-hero"><span class="rv-badge">'+t('ev.badge')+'</span><h2>'+t('ev.title')+'</h2><p>'+t('ev.sub')+'</p></section>'+

@@ -526,14 +526,16 @@ async function catalog() {
     await gp2.close();
   }
   // 레마스 데이: 서버가 active 라고 할 때만, 남은 자리는 서버 숫자만
-  for (const [name, rday, expect] of [['hidden without server', undefined, null], ['open with spots left', { active: true, cap: 1000, credits: 20, remaining: 37 }, /선착순 1,000명.*20크레딧.*남은 자리 37명/s], ['closed at zero', { active: true, cap: 1000, credits: 20, remaining: 0 }, /마감되었습니다/], ['hidden on bad data', { active: true, cap: '1000', credits: 20 }, null], ['hidden when inactive', { active: false, cap: 1000, credits: 20, remaining: 5 }, null]]) {
-    const rp = await browser.newPage({ viewport: { width: 360, height: 800 } }); mock(rp, { login: false, rday });
+  for (const [name, rday, expect] of [['hidden without server', undefined, null], ['open with spots left', { active: true, cap: 1000, credits: 20, remaining: 37 }, /선착순 1,000명.*20크레딧.*남은 자리 37명/s], ['closed at zero', { active: true, cap: 1000, credits: 20, remaining: 0 }, /마감되었습니다/], ['hidden on bad data', { active: true, cap: '1000', credits: 20 }, null], ['hidden when inactive', { active: false, cap: 1000, credits: 20, remaining: 5 }, null], ['reward pops once when the server confirms the claim', { active: true, cap: 1000, credits: 20, remaining: 900, claimed: true }, /받았어요/]]) {
+    const rp = await browser.newPage({ viewport: { width: 360, height: 800 } }); mock(rp, { login: !!(rday && rday.claimed), rday });
     await rp.goto(URL0); await rp.waitForSelector('form.quick');
     await step('rhemas day: ' + name, async () => {
       await rp.waitForTimeout(300);
-      const vis = await rp.locator('.view .rday').isVisible();
+      const vis = await rp.locator('.view .rgame').isVisible();
       if (!expect) assert.equal(vis, false);
-      else { assert.equal(vis, true); assert.match(await rp.textContent('.view .rday'), expect); assert.equal(await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); }
+      else { assert.equal(vis, true); assert.match(await rp.textContent('.view .rgame'), expect); assert.equal(await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); }
+      if (rday && rday.claimed) { await rp.waitForSelector('.rg-pop'); await rp.waitForFunction(() => document.querySelector('.rg-pop-amt b').textContent === '+20'); await rp.keyboard.press('Escape'); assert.equal(await rp.locator('.rg-pop').count(), 0); }
+      else assert.equal(await rp.locator('.rg-pop').count(), 0, 'no reward popup without server confirmation');
     });
     await rp.close();
   }
