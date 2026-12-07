@@ -1,8 +1,25 @@
-# 검색엔진은 허용, AI 학습·대량 수집 봇은 차단
-User-agent: GPTBot
-Disallow: /
+# 검색엔진과 AI 검색·답변 봇은 허용(AEO), AI 학습·대량 수집 봇은 차단
+# 허용: 사람이 ChatGPT·Claude·Perplexity에서 질문했을 때 답변·출처로 읽어 가는 봇
+User-agent: OAI-SearchBot
+Allow: /
 
 User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+# 차단: 모델 학습·대량 수집
+User-agent: GPTBot
 Disallow: /
 
 User-agent: CCBot
@@ -18,9 +35,6 @@ User-agent: Google-Extended
 Disallow: /
 
 User-agent: Applebot-Extended
-Disallow: /
-
-User-agent: PerplexityBot
 Disallow: /
 
 User-agent: Bytespider

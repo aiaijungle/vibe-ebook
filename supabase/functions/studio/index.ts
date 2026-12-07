@@ -49,9 +49,13 @@ function okMediaUrl(u: unknown): boolean {
     const x = new URL(u);
     if (x.protocol !== "https:" || x.username || x.port) return false;
     const sb = new URL(Deno.env.get("SUPABASE_URL") || "https://invalid.local").hostname;
-    return (x.hostname === sb && x.pathname.startsWith("/storage/v1/object/public/studio-outputs/")) ||
+    return (x.hostname === sb && (x.pathname.startsWith("/storage/v1/object/public/studio-outputs/") || x.pathname.startsWith("/storage/v1/object/sign/" + PRIV_BUCKET + "/"))) ||
       x.hostname === "fal.media" || x.hostname.endsWith(".fal.media");
   } catch { return false; }
+}
+// 공급사 결과물 호스트(fal.media)만 재저장 대상으로 허용
+function isFalMedia(u: unknown): u is string {
+  try { const x = new URL(String(u)); return x.protocol === "https:" && !x.port && (x.hostname === "fal.media" || x.hostname.endsWith(".fal.media")); } catch { return false; }
 }
 function parseCompose(raw: Record<string, unknown>): [Record<string, unknown>, string | null] {
   const tracks = raw.tracks;
@@ -481,7 +485,63 @@ const EXT: Record<string, string> = {
   "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/mp4": "m4a",
 };
 const STORE_LIMIT = 50 * 1024 * 1024;
+// ── 고객 결과물 비공개 보관 (STUDIO_PRIVATE_MEDIA=1 일 때). 끄면 예전 공개 버킷 동작 그대로 → 되돌리기 = 설정 끄기
+const PRIV_BUCKET = "studio-private";
+const privateMedia = () => env("STUDIO_PRIVATE_MEDIA") === "1";
+const SIGN_SEC = 3600, SHARE_SIGN_SEC = 600;
+async function signPath(path: string, sec = SIGN_SEC): Promise<string | null> {
+  if (!/^[A-Za-z0-9/_.-]{1,300}$/.test(path) || path.includes("..")) return null;
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  try {
+    const r = await fetch(env("SUPABASE_URL") + "/storage/v1/object/sign/" + PRIV_BUCKET + "/" + path, {
+      method: "POST", headers: { Authorization: "Bearer " + key, apikey: key, "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: sec }), signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return null;
+    const d = await r.json().catch(() => ({}));
+    const u = String(d.signedURL ?? d.signedUrl ?? "");
+    return u.startsWith("/") ? env("SUPABASE_URL") + "/storage/v1" + u : null;
+  } catch { return null; }
+}
+// 응답용 작업: 비공개 경로가 있으면 주인에게만 짧게 쓰는 서명 주소를 붙인다. 공급사 원본 주소는 절대 내보내지 않음
+async function signedJob(j: Row): Promise<Row> {
+  const pj = publicJob(j);
+  const o = pj.output;
+  if (o && typeof o === "object") {
+    const out: Row = { ...o };
+    delete out.source;
+    if (out.path && !out.url) { const u = await signPath(String(out.path)); if (u) out.url = u; }
+    pj.output = out;
+  }
+  return pj;
+}
+async function persistPrivate(userId: string, jobId: string, media: { url: string; type: string }): Promise<Row> {
+  const fail = { type: media.type, error: "storage_failed" };   // 저장 실패 → 공개 링크 없음, 원본 주소는 서버 칸(provider_output_url)에만
+  try {
+    const src = await fetch(media.url, { signal: AbortSignal.timeout(60000) });
+    if (!src.ok) { await src.body?.cancel().catch(() => {}); return fail; }
+    const len = Number(src.headers.get("content-length") ?? "0");
+    if (len > STORE_LIMIT) { await src.body?.cancel().catch(() => {}); return fail; }
+    const ctype = (src.headers.get("content-type") ?? "").split(";")[0].trim();
+    const ext = EXT[ctype] ?? (media.type === "video" ? "mp4" : media.type === "audio" ? "mp3" : "png");
+    const body = await src.arrayBuffer();
+    if (body.byteLength > STORE_LIMIT) return fail;
+    const path = `${userId}/${jobId}.${ext}`;
+    const key = env("SUPABASE_SERVICE_ROLE_KEY");
+    const up = await fetch(env("SUPABASE_URL") + "/storage/v1/object/" + PRIV_BUCKET + "/" + path, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + key, apikey: key, "Content-Type": ctype || "application/octet-stream", "x-upsert": "true" },
+      body, signal: AbortSignal.timeout(60000),
+    });
+    if (!up.ok) { console.error("private upload failed", up.status); return fail; }
+    return { type: media.type, path };
+  } catch (e) {
+    console.error("persist private failed", e instanceof Error ? e.message : e);
+    return fail;
+  }
+}
 async function persist(userId: string, jobId: string, media: { url: string; type: string }) {
+  if (privateMedia()) return await persistPrivate(userId, jobId, media);
   try {
     const src = await fetch(media.url, { signal: AbortSignal.timeout(60000) });
     if (!src.ok) return media;
@@ -664,7 +724,7 @@ async function submitToFal(m: Model, v: Row, job: Row, balance: number): Promise
     method: "PATCH", prefer: "return=representation",
     body: { provider_status_url: data.status_url, provider_response_url: data.response_url, provider_request_id: data.request_id },
   });
-  return { status: 200, body: { job: publicJob(row), balance } };
+  return { status: 200, body: { job: await signedJob(row), balance } };
 }
 
 async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
@@ -672,7 +732,7 @@ async function jobsStatus(user: string, ids: string[]): Promise<Row[]> {
   if (!ids.length) return [];
   const rows = await db("/rest/v1/studio_jobs?user_id=eq." + user + "&id=in.(" + ids.join(",") + ")&select=*");
   const out = [];
-  for (const j of rows) out.push(publicJob(j.status === "IN_QUEUE" || j.status === "IN_PROGRESS" ? await refresh(j) : j));
+  for (const j of rows) out.push(await signedJob(j.status === "IN_QUEUE" || j.status === "IN_PROGRESS" ? await refresh(j) : j));
   return out;
 }
 
@@ -789,6 +849,15 @@ async function uploadMedia(user: string, src: string): Promise<Row> {
   if (bytes.length > UPLOAD_MAX) return { error: "too_large" };
   const path = "uploads/" + user + "/" + crypto.randomUUID() + "." + ext;
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (privateMedia()) {
+    const pu = await fetch(env("SUPABASE_URL") + "/storage/v1/object/" + PRIV_BUCKET + "/" + path, {
+      method: "POST", headers: { Authorization: "Bearer " + key, apikey: key, "Content-Type": ctype }, body: bytes, signal: AbortSignal.timeout(60000),
+    });
+    if (!pu.ok) return { error: "storage_failed" };
+    const su = await signPath(path, 6 * 3600);   // 모델 입력·화면 미리보기용, 6시간 뒤 만료
+    if (!su) return { error: "storage_failed" };
+    return { url: su, path, type: ctype, bytes: bytes.length };
+  }
   const up = await fetch(env("SUPABASE_URL") + "/storage/v1/object/studio-outputs/" + path, {
     method: "POST", headers: { Authorization: "Bearer " + key, apikey: key, "Content-Type": ctype }, body: bytes, signal: AbortSignal.timeout(60000),
   });
@@ -1191,6 +1260,14 @@ Deno.serve(async (req: Request) => {
   if (!SITE_ORIGINS.has(origin)) return json("null", { error: "origin_not_allowed" }, 403);
   if (req.method === "OPTIONS") return json(origin, { ok: true });
   // captchaSiteKey: Cloudflare Turnstile 사이트 키(공개값). 비밀 키는 Supabase Auth 설정에만 넣는다
+  if (req.method === "GET" && url.searchParams.has("share")) {
+    const sid = url.searchParams.get("share") ?? "";
+    if (!/^[A-Za-z0-9]{10}$/.test(sid)) return json(origin, { ok: false }, 404);
+    const rows = await db("/rest/v1/studio_jobs?share_id=eq." + sid + "&shared_at=not.is.null&deleted_at=is.null&status=eq.COMPLETED&select=output&limit=1").catch(() => []);
+    const o = rows[0]?.output;
+    const u = o?.path ? await signPath(String(o.path), SHARE_SIGN_SEC) : null;
+    return u ? json(origin, { ok: true, url: u }) : json(origin, { ok: false }, 404);
+  }
   if (req.method === "GET") return json(origin, { configured: Boolean(env("FAL_KEY")), captchaSiteKey: env("TURNSTILE_SITE_KEY") || null, models: catalogPublic() });
   if (req.method !== "POST") return json(origin, { error: "method_not_allowed" }, 405);
 
@@ -1250,6 +1327,21 @@ Deno.serve(async (req: Request) => {
     if (b.action === "status") {
       return json(origin, { jobs: await jobsStatus(user.id, Array.isArray(b.ids) ? b.ids.map(String) : []) });
     }
+    if (b.action === "media") {
+      const ids = (Array.isArray(b.ids) ? b.ids.map(String) : []).filter((x: string) => UUID_RE.test(x)).slice(0, 50);
+      if (!ids.length) return json(origin, { urls: {} });
+      const rows = await db("/rest/v1/studio_jobs?user_id=eq." + user.id + "&id=in.(" + ids.join(",") + ")&status=eq.COMPLETED&select=id,user_id,output,provider_output_url");
+      const urls: Record<string, string> = {};
+      for (const j of rows) {
+        let o = j.output;
+        if (privateMedia() && o?.error === "storage_failed" && isFalMedia(j.provider_output_url)) {
+          const again = await persistPrivate(user.id, j.id, { url: j.provider_output_url, type: String(o.type ?? "video") });
+          if (again.path) { await db("/rest/v1/studio_jobs?id=eq." + j.id + "&user_id=eq." + user.id, { method: "PATCH", body: { output: again } }); o = again; }
+        }
+        if (o?.path) { const u = await signPath(String(o.path)); if (u) urls[j.id] = u; }
+      }
+      return json(origin, { urls });
+    }
     if (b.action === "delete" || b.action === "restore") {
       if (!UUID_RE.test(String(b.id))) return json(origin, { error: "invalid_request" }, 400);
       const rows = await db("/rest/v1/studio_jobs?id=eq." + b.id + "&user_id=eq." + user.id, {
@@ -1257,7 +1349,7 @@ Deno.serve(async (req: Request) => {
         body: { deleted_at: b.action === "delete" ? new Date().toISOString() : null },
       });
       if (!rows.length) return json(origin, { error: "not_found" }, 404);
-      return json(origin, { job: publicJob(rows[0]) });
+      return json(origin, { job: await signedJob(rows[0]) });
     }
     return json(origin, { error: "invalid_request" }, 400);
   } catch (e) {

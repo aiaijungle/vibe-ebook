@@ -6,29 +6,29 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RHEMAS AI</title>
-<meta name="description" content="AI content studio for marketers: images, video, voice and music in one place. Seedance, Kling, Veo and Flux models plus background removal and upscaling. English · 한국어 · 日本語.">
+<title>레마스 AI | 말하면 영상이 되는 AI 쇼츠·릴스 제작</title>
+<meta name="description" content="말하거나 한 줄을 입력해 영상 아이디어를 시작하세요. 레마스 AI 디렉터로 장면을 구성하고, 쇼츠·릴스와 제품 영상 샘플을 살펴보세요.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="레마스AI">
-<meta property="og:url" content="https://rhemastudio.ai/">
-<meta property="og:title" content="레마스AI">
-<meta property="og:description" content="한 문장으로 피운 꽃 한 송이. Seedance 2.5로 만든 8초. 숲에서 꽃잎이 열리는 순간을 레마스 AI에서 보세요.">
+<meta property="og:url" content="https://rhemastudio.ai/studio/">
+<meta property="og:title" content="레마스 AI | 말하면 영상이 되는 AI 쇼츠·릴스 제작">
+<meta property="og:description" content="말하면, 영상이 됩니다. 말하거나 한 줄을 입력해 영상 아이디어를 시작하세요. 레마스 AI 디렉터로 장면을 구성하고, 쇼츠·릴스와 제품 영상 샘플을 살펴보세요.">
 <meta property="og:image" content="https://rhemastudio.ai/studio/showcase/seedance-25-bloom-share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:image:alt" content="Seedance 2.5 영상의 하얀 꽃이 숲에서 피어나는 장면">
+<meta property="og:image:alt" content="숲에서 하얀 꽃이 피어나는 AI 영상 장면">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="레마스AI">
-<meta name="twitter:description" content="한 문장으로 피운 꽃 한 송이. Seedance 2.5로 만든 8초. 숲에서 꽃잎이 열리는 순간을 레마스 AI에서 보세요.">
+<meta name="twitter:title" content="레마스 AI | 말하면 영상이 되는 AI 쇼츠·릴스 제작">
+<meta name="twitter:description" content="말하면, 영상이 됩니다. 말하거나 한 줄을 입력해 영상 아이디어를 시작하세요. 레마스 AI 디렉터로 장면을 구성하고, 쇼츠·릴스와 제품 영상 샘플을 살펴보세요.">
 <meta name="twitter:image" content="https://rhemastudio.ai/studio/showcase/seedance-25-bloom-share.jpg">
-<link rel="canonical" href="https://rhemastudio.ai/">
-<link rel="alternate" hreflang="en" href="https://rhemastudio.ai/?lang=en">
-<link rel="alternate" hreflang="ko" href="https://rhemastudio.ai/?lang=ko">
-<link rel="alternate" hreflang="ja" href="https://rhemastudio.ai/?lang=ja">
-<link rel="alternate" hreflang="zh-Hans" href="https://rhemastudio.ai/?lang=zh">
-<link rel="alternate" hreflang="es" href="https://rhemastudio.ai/?lang=es">
-<link rel="alternate" hreflang="x-default" href="https://rhemastudio.ai/">
+<link rel="canonical" href="https://rhemastudio.ai/studio/">
+<link rel="alternate" hreflang="en" href="https://rhemastudio.ai/studio/?lang=en">
+<link rel="alternate" hreflang="ko" href="https://rhemastudio.ai/studio/?lang=ko">
+<link rel="alternate" hreflang="ja" href="https://rhemastudio.ai/studio/?lang=ja">
+<link rel="alternate" hreflang="zh-Hans" href="https://rhemastudio.ai/studio/?lang=zh">
+<link rel="alternate" hreflang="es" href="https://rhemastudio.ai/studio/?lang=es">
+<link rel="alternate" hreflang="x-default" href="https://rhemastudio.ai/studio/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -1028,7 +1028,8 @@ var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 // 밖에서 받은 주소는 https(로컬 개발은 127.0.0.1·localhost)·data:미디어·blob:만 쓴다 (javascript: 등 차단)
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/]|data:(image|video|audio)\/|blob:)/i.test(u)?u:'';}
-function cleanJob(j){if(j&&j.output&&!safeUrl(j.output.url))j.output=null;return j;}
+// 비공개 보관 결과물은 주소 없이 path만 온다 → 서버에서 주인용 서명 주소를 받아 채운다(signJobs)
+function cleanJob(j){if(j&&j.output&&!safeUrl(j.output.url)){var o=j.output;if(o.path||o.error==='storage_failed')j._sign=o.type||j.kind;j.output=null;}else if(j)delete j._sign;return j;}
 function cleanChar(c){if(c&&c.image_url&&!safeUrl(c.image_url))c.image_url='';return c;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null;}localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
@@ -1834,6 +1835,10 @@ function viewShare(v){
   var gone=function(){el.innerHTML='<div class="empty">'+t('sv.gone')+'<br><a class="btn primary" href="#/" style="margin-top:12px">'+t('sv.ctaGo')+'</a></div>';};
   if(!id)return gone();
   rest('rpc/studio_share_get',{method:'POST',anon:true,body:{p_id:id}}).then(function(g){
+    if(!g||!g.ok||safeUrl(g.url))return g;
+    // 비공개 보관 결과물: 공유가 켜져 있을 때만 서버가 10분짜리 주소를 준다
+    return fetch(SB_URL+'/functions/v1/studio?share='+id,{headers:{apikey:ANON,Authorization:'Bearer '+ANON}}).then(function(r){return r.ok?r.json():{};}).then(function(s){g.url=s&&s.ok?s.url:'';return g;},function(){g.url='';return g;});
+  }).then(function(g){
     var u=g&&g.ok?safeUrl(g.url):'';
     if(!u)return gone();
     if(g.ref&&/^[a-z0-9]{4,12}$/i.test(g.ref)&&!session&&!ls(REFK))ls(REFK,String(g.ref).toLowerCase());   // 이 링크로 가입하면 공유한 사람의 초대로 연결
@@ -1916,7 +1921,16 @@ function loadCredits(){
 function loadJobs(){
   if(!session){jobs=[];return Promise.resolve();}
   return rest('studio_jobs?select=id,kind,model,input,status,cost,refunded,output,error,deleted_at,created_at&deleted_at=is.null&order=created_at.desc&limit=200')
-    .then(function(r){jobs=(r||[]).map(cleanJob);}).catch(function(){});
+    .then(function(r){jobs=(r||[]).map(cleanJob);return signJobs();}).catch(function(){});
+}
+function signJobs(){
+  var ids=jobs.filter(function(j){return j._sign&&j.status==='COMPLETED';}).map(function(j){return j.id;}).slice(0,50);
+  if(!ids.length||!session)return Promise.resolve();
+  return fn('studio',{action:'media',ids:ids}).then(function(d){
+    var urls=d&&d.urls||{},n=0;
+    jobs.forEach(function(j){var u=safeUrl(urls[j.id]);if(j._sign&&u){j.output={type:j._sign,url:u};delete j._sign;n++;}});
+    if(n&&typeof refreshJobViews==='function')refreshJobViews();
+  }).catch(function(){});
 }
 function pending(){return jobs.filter(function(j){return j.status==='IN_QUEUE'||j.status==='IN_PROGRESS';});}
 var polling=false;

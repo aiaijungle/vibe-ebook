@@ -30,6 +30,11 @@ async function catalog() {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
     // 스크립트 주입 시험: 사용자·외부가 넣을 수 있는 모든 글자 자리에 공격 문구를 넣는다
     const X = '"><img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=9</script>';
+    if (opts.priv) {   // 비공개 보관: 결과물은 path만, 주소는 media 액션이 주인에게만 준다
+      const at = new Date().toISOString();
+      st.jobs = [{ id: 'a1111111-1111-4111-8111-111111111111', kind: 'image', model: 'flux-dev', input: { prompt: '비공개 그림' }, status: 'COMPLETED', output: { type: 'image', path: 'u/a.png' }, cost: 4, created_at: at },
+        { id: 'b2222222-2222-4222-8222-222222222222', kind: 'image', model: 'flux-dev', input: { prompt: '저장 실패' }, status: 'COMPLETED', output: { type: 'image', error: 'storage_failed' }, cost: 4, created_at: at }];
+    }
     if (opts.xss) {
       const at = new Date().toISOString();
       st.jobs = [{ id: crypto.randomUUID(), kind: 'image', model: X, input: { prompt: X, aspect: X }, status: 'FAILED', error: X, cost: 1, refunded: true, created_at: at },
@@ -50,6 +55,7 @@ async function catalog() {
       const u = new URL(r.request().url()), m = r.request().method(), body = r.request().postData() ? JSON.parse(r.request().postData()) : null;
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
+      if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
       if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
@@ -65,6 +71,7 @@ async function catalog() {
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', balance: st.credits });
       }
       if (p === '/functions/v1/studio') {
+        if (body.action === 'media') { st.media = (st.media || []).concat([body.ids]); return J({ urls: Object.fromEntries(body.ids.filter((i) => i.startsWith('a1')).map((i) => [i, 'http://127.0.0.1:8000/tests/priv.png?token=t3600'])) }); }
         if (body.action === 'generate') {
           const mdl = CAT.models.find((x) => x.id === body.model);
           const cost = mdl.perSecond ? mdl.credits * Number(body.params.duration) : mdl.credits;
@@ -105,7 +112,7 @@ async function catalog() {
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
       if (p === '/rest/v1/rpc/studio_share_job') { st.shareCalls = (st.shareCalls || []).concat([body]); return J(body.p_on ? { ok: true, on: true, share_id: 'abc1234567', prompt: !!body.p_prompt } : { ok: true, on: false, share_id: 'abc1234567' }); }
-      if (p === '/rest/v1/rpc/studio_share_get') { st.shareGet = (st.shareGet || 0) + 1; return J(body.p_id === 'abc1234567' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: '노을 지는 바다 위 고래', aspect: '9:16', views: 12, ref: 'friend01', mine: !!opts.shareMine } : { ok: false }); }
+      if (p === '/rest/v1/rpc/studio_share_get') { st.shareGet = (st.shareGet || 0) + 1; return J(body.p_id === 'priv123456' ? { ok: true, kind: 'image', url: null, model: 'flux-dev', prompt: '비공개 공유', views: 1 } : body.p_id === 'abc1234567' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: '노을 지는 바다 위 고래', aspect: '9:16', views: 12, ref: 'friend01', mine: !!opts.shareMine } : { ok: false }); }
       // 고객 문의
       if (p === '/rest/v1/rpc/studio_kb_search') { st.kbq = (st.kbq || []).concat([body]); const T = opts.xss ? X : null;
         return J(body.p_q && /zzz/.test(body.p_q) ? [] : [{ slug: 'failed-refund', lang: 'ko', category: 'generation', question: T || '만들기가 실패했는데 크레딧은요?', answer: T || '실패한 작업의 크레딧은 자동으로 돌려드려요.', escalate: false, score: 9 },
@@ -1015,6 +1022,23 @@ async function catalog() {
     const op = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(op, { shareMine: true });
     await op.goto(URL0 + '#/s/abc1234567'); await op.waitForSelector('.shv-own');
     assert(await op.isVisible('.shv-own [data-a="off"]'));
+    await op.close();
+  });
+  await step('private storage: my results get signed links, a failed save shows no link, shared links fetch a short link and stop after sharing is off', async () => {
+    const pp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ps = mock(pp, { priv: true });
+    await pp.goto(URL0 + '#/jobs'); await pp.waitForSelector('.grid .job img');
+    const srcs = await pp.$$eval('.grid .job img', (a) => a.map((x) => x.getAttribute('src')));
+    assert.deepEqual(srcs.filter((s) => /priv\.png/.test(s)), ['http://127.0.0.1:8000/tests/priv.png?token=t3600'], JSON.stringify(srcs));
+    assert.equal(ps.media.length, 1); assert.deepEqual(ps.media[0].sort(), ['a1111111-1111-4111-8111-111111111111', 'b2222222-2222-4222-8222-222222222222']);
+    assert(!(await pp.$$eval('.grid .job', (a) => a.map((x) => x.outerHTML).join(''))).includes('fal.media'));
+    await pp.close();
+    const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const vs = mock(vp, { login: false });
+    await vp.goto(URL0 + '#/s/priv123456'); await vp.waitForSelector('.shv-card img');
+    assert.equal(await vp.getAttribute('.shv-card img', 'src'), 'http://127.0.0.1:8000/tests/priv.png?token=t600'); assert.equal(vs.privShare, 1);
+    await vp.close();
+    const op = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(op, { login: false, shareOff: true });
+    await op.goto(URL0 + '#/s/priv123456'); await op.waitForSelector('.shv .empty');
+    assert.equal(await op.locator('.shv-card').count(), 0);
     await op.close();
   });
   await step('help center: search the knowledge base, ask, AI answers from my records, rate, hand over to a person, admin inbox', async () => {

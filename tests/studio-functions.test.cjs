@@ -44,6 +44,7 @@ globalThis.fetch = async (url, init = {}) => {
   const auth = init.headers && (init.headers.Authorization || init.headers.authorization);
   if (url === 'https://sb.test/auth/v1/user') {
     if (auth === 'Bearer unconfirmed') return J({ id: 'user-1', email: 'boss@x.test', email_confirmed_at: null });
+    if (auth === 'Bearer other') return J({ id: 'user-2', email: 'other@x.test', email_confirmed_at: '2026-12-01T00:00:00Z' });
     return auth === 'Bearer good' ? J({ id: 'user-1', email: 'boss@x.test', email_confirmed_at: '2026-12-01T00:00:00Z' }) : J({}, 401);
   }
   if (url.startsWith('https://sb.test/rest/v1/rpc/')) {
@@ -77,8 +78,12 @@ globalThis.fetch = async (url, init = {}) => {
     const rid = (url.match(/provider_request_id=eq\.([^&]+)/) || [])[1];
     if (rid) return J(Object.values(state.jobs).filter((j) => j.provider_request_id === rid));
     if (id) return J(state.jobs[id] ? [state.jobs[id]] : []);
+    const uid = (url.match(/[?&]user_id=eq\.([^&]+)/) || [])[1];
+    const own = (j) => !uid || j.user_id === uid;
+    const shid = (url.match(/share_id=eq\.([^&]+)/) || [])[1];
+    if (shid) return J(Object.values(state.jobs).filter((j) => j.share_id === shid && j.shared_at && !j.deleted_at && j.status === 'COMPLETED'));
     const m = url.match(/id=in\.\(([^)]*)\)/);
-    if (m) return J(m[1].split(',').map((i) => state.jobs[i]).filter(Boolean));
+    if (m) return J(m[1].split(',').map((i) => state.jobs[i]).filter(Boolean).filter(own).filter((j) => !url.includes('status=eq.COMPLETED') || j.status === 'COMPLETED'));
     return J(Object.values(state.jobs));
   }
   if (url.startsWith('https://sb.test/rest/v1/studio_profiles')) return J([{ credits: state.credits }]);
@@ -105,6 +110,14 @@ globalThis.fetch = async (url, init = {}) => {
     if (method === 'PATCH') { if (state.subs[sid]) Object.assign(state.subs[sid], body); return J([]); }
     if (!sid) return J(Object.values(state.subs).filter((x) => ['active', 'approved', 'suspended'].includes(x.status)));
     return J(state.subs[sid] ? [state.subs[sid]] : []);
+  }
+  if (url.startsWith('https://sb.test/storage/v1/object/studio-private/')) {
+    if (state.privFail) return J({ message: 'down' }, 500);
+    state.privUploads = (state.privUploads || []).concat([{ path: url.split('/studio-private/')[1], type: init.headers['Content-Type'] }]); return J({ Key: 'ok' });
+  }
+  if (url.startsWith('https://sb.test/storage/v1/object/sign/studio-private/')) {
+    const path = url.split('/sign/studio-private/')[1]; state.signs = (state.signs || []).concat([{ path, sec: body.expiresIn }]);
+    return J({ signedURL: '/object/sign/studio-private/' + path + '?token=t' + body.expiresIn });
   }
   if (url.startsWith('https://sb.test/storage/v1/object/studio-outputs/')) { state.uploads.push({ url, type: init.headers['Content-Type'], size: body.byteLength }); return J({ Key: 'ok' }); }
   if (url === 'https://v.fal.media/out.mp4') return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'video/mp4', 'content-length': '4' } });
@@ -705,5 +718,60 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     await call('POST', s.payload, null, null, '?webhook=stripe', { 'stripe-signature': s.header });
     assert.equal(state.subs.sub_1.status, 'canceled');
   });
+  await import(bundle('studio') + '?priv');   // 새 모듈 = 분당 호출 한도 초기화
+  // ── 고객 결과물 비공개 보관 (STUDIO_PRIVATE_MEDIA=1)
+  await t('private media: result goes to the private bucket, owner gets a 1h signed URL, no provider URL in the response', async () => {
+    ENV.STUDIO_PRIVATE_MEDIA = '1'; state.credits = 500;
+    const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
+    const r = await call('POST', { action: 'status', ids: [g.data.job.id] });
+    const j = r.data.jobs[0], id = g.data.job.id;
+    assert.equal(j.status, 'COMPLETED');
+    assert.equal(state.jobs[id].output.path, 'user-1/' + id + '.mp4'); assert.equal(state.jobs[id].output.url, undefined);
+    assert.equal(j.output.url, 'https://sb.test/storage/v1/object/sign/studio-private/user-1/' + id + '.mp4?token=t3600');
+    assert(!JSON.stringify(r.data).includes('fal.media'), 'provider URL never returned');
+    assert.equal(state.uploads.length, 0, 'nothing written to the public bucket');
+    const m = await call('POST', { action: 'media', ids: [id] });
+    assert.match(m.data.urls[id], /sign\/studio-private\/user-1\//);
+  });
+  await t('private media: another user cannot get a signed URL for my job', async () => {
+    ENV.STUDIO_PRIVATE_MEDIA = '1'; state.credits = 500;
+    const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
+    await call('POST', { action: 'status', ids: [g.data.job.id] });
+    const n = (state.signs || []).length;
+    const m = await call('POST', { action: 'media', ids: [g.data.job.id] }, 'other');
+    assert.deepEqual(m.data.urls, {}); assert.equal((state.signs || []).length, n);
+    const s = await call('POST', { action: 'status', ids: [g.data.job.id] }, 'other'); assert.deepEqual(s.data.jobs, []);
+  });
+  await t('private media: storage failure leaves no public link, a later media call retries and recovers', async () => {
+    ENV.STUDIO_PRIVATE_MEDIA = '1'; state.credits = 500; state.privFail = true;
+    const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
+    const r = await call('POST', { action: 'status', ids: [g.data.job.id] });
+    const j = r.data.jobs[0];
+    assert.equal(j.status, 'COMPLETED'); assert.equal(j.output.url, undefined); assert.equal(j.output.error, 'storage_failed');
+    assert(!JSON.stringify(r.data).includes('fal.media'));
+    state.privFail = false;
+    const m = await call('POST', { action: 'media', ids: [g.data.job.id] });
+    assert.match(m.data.urls[g.data.job.id], /sign\/studio-private\//); assert.equal(state.jobs[g.data.job.id].output.path, 'user-1/' + g.data.job.id + '.mp4');
+  });
+  await t('private media: share link gives a 10-minute URL, turning sharing off stops new URLs', async () => {
+    ENV.STUDIO_PRIVATE_MEDIA = '1'; state.credits = 500;
+    const g = await call('POST', { action: 'generate', model: 'kling', params: { prompt: 'x', aspect: '1:1', duration: 5 } });
+    await call('POST', { action: 'status', ids: [g.data.job.id] });
+    Object.assign(state.jobs[g.data.job.id], { share_id: 'abcDEF1234', shared_at: new Date().toISOString() });
+    let r = await call('GET', null, null, ORIGIN, '?share=abcDEF1234');
+    assert.equal(r.status, 200); assert.match(r.data.url, /token=t600$/);
+    state.jobs[g.data.job.id].shared_at = null;
+    r = await call('GET', null, null, ORIGIN, '?share=abcDEF1234'); assert.equal(r.status, 404); assert.equal(r.data.url, undefined);
+    r = await call('GET', null, null, ORIGIN, '?share=../../x'); assert.equal(r.status, 404);
+  });
+  await t('private media: uploads are private with a 6h signed URL; flag off keeps the old public bucket', async () => {
+    ENV.STUDIO_PRIVATE_MEDIA = '1';
+    let r = await call('POST', { action: 'upload', data: 'data:image/png;base64,iVBORw0KGgo=' });
+    assert.equal(r.status, 200); assert.match(r.data.path, /^uploads\/user-1\//); assert.match(r.data.url, /studio-private.*token=t21600$/);
+    delete ENV.STUDIO_PRIVATE_MEDIA;
+    r = await call('POST', { action: 'upload', data: 'data:image/png;base64,iVBORw0KGgo=' });
+    assert.match(r.data.url, /\/object\/public\/studio-outputs\/uploads\/user-1\//);
+  });
+  delete ENV.STUDIO_PRIVATE_MEDIA;
   console.log(pass + ' passed');
 })().catch((e) => { console.error(e); process.exit(1); });
