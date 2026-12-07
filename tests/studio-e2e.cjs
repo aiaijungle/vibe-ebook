@@ -107,8 +107,11 @@ async function catalog() {
         }
         if (body.action === 'admin-owner-settlement') { st.settleCalls = (st.settleCalls || []).concat([body.days]);
           if (!opts.owner) return J({ error: 'forbidden' }, 403); if (!opts.settle) return J({ error: 'invalid_request' }, 400);
-          return J({ settlement: { as_of: '2026-12-07T03:00:00Z', days: body.days, providers: [
-            { provider: 'paypal', currency: 'USD', gross: 120, refunds: 15, fees: 6.18, net: 98.82, payouts: { transferred: 80, pending: 18.82, last: [{ date: '2026-12-05', amount: 80, status: 'COMPLETED' }] }, orders: { completed: 12, refunded: 1 }, unmatched: 0 },
+          if (opts.settle === 'empty') return J({ settlement: { as_of: '2026-12-07T03:00:00Z', days: body.days, env: 'sandbox', providers: [] } });
+          return J({ settlement: { as_of: '2026-12-07T03:00:00Z', days: body.days, env: 'sandbox', providers: [
+            { provider: 'paypal', currency: 'USD', gross: 120, refunds: 15, fees: 6.18, net: 98.82, payouts: { transferred: 80, pending: 18.82, last: [{ date: '2026-12-05', amount: 80, status: 'COMPLETED' }] }, orders: { completed: 12, refunded: 1 }, unmatched: 0, rows: [
+              { order_id: 'pp:8DE73622N1745201Y', txn_id: '8DE73622N1745201Y', kind: 'subscription', status: 'approved', paid_at: '2026-12-01T01:00:00Z', settled_at: '2026-12-02T01:00:00Z', deposited_at: null, amount: 12, fee: 0.77, net: 11.23, credits_applied: true, mismatch: null },
+              { order_id: 'pp:5TY05013RG002845M', txn_id: '5TY05013RG002845M', kind: 'topup', status: 'disputed', paid_at: '2026-12-03T01:00:00Z', settled_at: null, deposited_at: null, amount: 15, fee: null, net: null, credits_applied: false, mismatch: 'credits not granted for a completed capture' }] },
             { provider: 'toss', currency: 'KRW', gross: 89000, refunds: 8900, fees: null, net: 75000, payouts: null, orders: { completed: 10, refunded: 1 }, unmatched: 2 }] } }); }
         if (body.action === 'admin-owner-funnel') {
           st.ownerCalls = (st.ownerCalls || []).concat([body.days]);
@@ -655,10 +658,10 @@ async function catalog() {
       await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '9'.repeat(32), amount: 6900, credits: 300, at: Date.now() - 11 * 60000 })));
       await kp.reload(); await kp.waitForSelector('#tossBox.expired'); assert.match(await kp.textContent('#tossBox'), /결제 만료.*크레딧은 들어오지 않았/);
       assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null);
-      // '새로 결제'는 대기 주문을 버리고 바로 새 주문을 열 수 있다
+      // 상태를 모르는 동안(10분 이내)은 새 결제를 열지 않는다 — 상태 확인만 (PAY-04)
       await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '8'.repeat(32), amount: 6900, credits: 300, at: Date.now() })));
-      await kp.reload(); await kp.waitForSelector('#tossBox.wait'); await kp.click('#tossBox [data-t="fresh"]');
-      assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null); assert.equal(await kp.locator('#tossBox').count(), 0);
+      await kp.reload(); await kp.waitForSelector('#tossBox.wait'); assert.equal(await kp.locator('#tossBox [data-t="fresh"]').count(), 0, 'no new-payment button while unknown');
+      assert.match(await kp.textContent('#tossBox'), /이중 결제 방지/);
       await kp.close();
     });
     const ts = await browser.newPage({ viewport: { width: 390, height: 844 } }); const tst = mock(ts, { credits: 5 });
@@ -1056,10 +1059,16 @@ async function catalog() {
       await sp.goto(URL0 + '#/admin'); await sp.waitForSelector('#settle .settle-card');
       const cards = await sp.$$eval('#settle .settle-card', (a) => a.map((x) => x.textContent.replace(/\s+/g, ' ')));
       assert(/PAYPAL · USD/.test(cards[0]) && /결제액\s*\$120/.test(cards[0]) && /수수료\s*\$6\.18/.test(cards[0]) && /순액\s*\$98\.82/.test(cards[0]) && /은행 입금 완료\s*\$80/.test(cards[0]) && /대조 이상 없음/.test(cards[0]), cards[0]);
-      assert(/TOSS · KRW/.test(cards[1]) && /수수료\s*미수집/.test(cards[1]) && /은행 입금 완료\s*미수집/.test(cards[1]) && /대조 불일치\s*2/.test(cards[1]), cards[1]);
+      assert(/TOSS · KRW/.test(cards[1]) && /수수료\s*미확인/.test(cards[1]) && /은행 입금 완료\s*미확인/.test(cards[1]) && /대조 불일치\s*2/.test(cards[1]), cards[1]);
+      assert.match(await sp.textContent('#settle .settle-env'), /테스트 데이터/);
+      assert(/거래 2건.*대조 불일치 1/.test(cards[0]) && /구독 · 승인/.test(cards[0]) && /\$12\.00 − \$0\.77 = \$11\.23/.test(cards[0]) && /입금 미확인/.test(cards[0]), 'rows: kind, status, amount − fee = net, unconfirmed deposit');
+      assert(/1회 충전 · 분쟁·차지백/.test(cards[0]) && /수수료|−\s*미확인/.test(cards[0]) && /크레딧 미반영/.test(cards[0]) && /credits not granted/.test(cards[0]));
+      assert.equal(await sp.locator('#settle .settle-list li.bad').count(), 1); assert.equal(await sp.locator('#settle .settle-rows[open]').count(), 1, 'opens when a row is unmatched');
       assert.deepEqual(ss.settleCalls, [30]); await sp.click('#settle .own-days button[data-days="7"]'); await sp.waitForFunction(() => document.querySelector('#settle .own-days button[data-days="7"]').getAttribute('aria-pressed') === 'true');
       assert.equal(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'fits at 390');
       await sp.close();
+      const ep = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(ep, { admin: true, owner: true, settle: 'empty' });
+      await ep.goto(URL0 + '#/admin'); await ep.waitForSelector('#settle .own-meta'); assert.match(await ep.textContent('#settle'), /이 기간에 결제가 없습니다/); await ep.close();
       const np = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(np, { admin: true, owner: false, settle: true });
       await np.goto(URL0 + '#/admin'); await np.waitForFunction(() => document.querySelector('#settle') && !/불러오는/.test(document.querySelector('#settle').textContent));
       assert.equal(await np.locator('#settle .settle-card').count(), 0, 'non-owner admin sees no money');
