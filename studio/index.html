@@ -4109,7 +4109,9 @@ function faqBlock(){
   for(var i=1;i<=n;i++)out+='<details class="faq-i"><summary>'+esc(t('faq.q'+i))+'</summary><div>'+t('faq.a'+i).replace(/legal\.html\?doc=refund(?!&)/,'legal.html?doc=refund&lang='+LANG)+'</div></details>';
   return '<section class="faq"><h2>'+esc(t('faq.title'))+'</h2>'+out+'</section>';
 }
-function trustLine(){return '<div class="trust">🔒 '+t('pay.trust')+' <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
+var TRUST_TOSS={ko:'국내 카드 결제 · 크레딧은 결제 승인이 확인된 뒤 지급 · 실패한 생성은 자동 환불 ·',en:'Korean card payment · credits are added after the payment is confirmed · failed generations are refunded ·',ja:'国内カード決済 · 承認確認後にクレジット付与 · 失敗した生成は自動返却 ·'};
+function setTrust(root,method){var e=root&&root.querySelector('.trust-t');if(e)e.textContent=method==='toss'?lpick(TRUST_TOSS):t('pay.trust');}
+function trustLine(){return '<div class="trust">🔒 <span class="trust-t">'+t('pay.trust')+'</span> <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
 function perLine(price,cr,cur){var v=Number(price)/cr;return '<span class="per">'+t('eq.per',{p:cur==='USD'?'$'+v.toFixed(4):CUR_FMT[cur](Math.round(v*10)/10)})+'</span>';}
 // 솔루션 플랜: 크레딧 대신 "무엇을 몇 편" 만드는지로 보여 주는 구독 포장. 편수는 지금 단가로 계산한다
 var SOLN=[{id:'senior',icon:'👵',plan:'monthly-basic',rc:'water',o:{bg:'ai'},feats:3},
@@ -4254,7 +4256,7 @@ function viewCredits(v){
   v.appendChild(root);
   $('.hist-h',root).before(enterprisePricing());
   var note=$('.paynote',root),sel=null,method=null;
-  loadMyRef().then(function(d){var box=$('.refbox',root);if(!d||!box){if(box)box.remove();return;}
+  loadMyRef().then(function(d){var box=$('.refbox',root);if(!d||!box||!Number.isFinite(Number(d.joined))||d.joined==null){if(box)box.remove();return;}
     box.innerHTML='<h2 style="margin:0;font-size:15px">'+t('ref.title')+'</h2><div class="stats"><span>'+t('ref.joined',{n:num(d.joined)})+'</span><span>'+t('ref.paid',{n:num(d.paid)})+'</span><span>'+t('ref.earned',{n:num(d.earned)})+'</span></div>'+
       '<p style="margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.6">'+t('sh.ref',{bonus:d.bonus,pct:d.pct,cap:d.cap})+'</p><button class="btn primary" type="button">'+t('ref.open')+'</button>';
     $('button',box).onclick=function(){openShare();};});
@@ -4279,7 +4281,7 @@ function viewCredits(v){
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
   }).catch(function(){note.textContent=t('cr.loadFail');});
   function paintMethods(ms){
-    var box=$('.methods',root);box.innerHTML='';
+    var box=$('.methods',root);box.innerHTML='';setTrust(root,method);
     ms.forEach(function(m){var b=h('<button type="button" class="chip">'+t('pay.'+m)+'</button>');b.setAttribute('aria-pressed',String(m===method));
       b.onclick=function(){method=m;sel=null;$('.payzone',root).innerHTML='';paintMethods(ms);paintPacks();};box.appendChild(b);});
   }
