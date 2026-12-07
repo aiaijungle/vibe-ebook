@@ -65,7 +65,9 @@ async function catalog() {
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
-        if (body.action === 'toss-confirm') { st.tossConfirms = (st.tossConfirms || 0) + 1; st.credits += 300; return J({ ok: true, credits: 300, balance: st.credits }); }
+        if (body.action === 'toss-confirm') { st.tossConfirms = (st.tossConfirms || 0) + 1;
+          const f = (opts.tossFail || [])[st.tossConfirms - 1]; if (f) return J({ error: f[1] }, f[0]);
+          st.credits += 300; return J({ ok: true, credits: 300, balance: st.credits }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', balance: st.credits });
@@ -581,6 +583,34 @@ async function catalog() {
       await tg.reload(); await tg.waitForTimeout(500); assert.equal(tgs.tossConfirms, 1, 'not confirmed twice');
     });
     await tg.close();
+    await step('toss: a failed confirm keeps the order and shows "check again"; a retry confirms once', async () => {
+      const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const rs = mock(rp, { tossFail: [[503, 'unavailable']] });
+      await rp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_2&orderId=o_2&amount=8900');
+      await rp.waitForSelector('#tossBox.retry'); assert.match(await rp.textContent('#tossBox'), /결제 확인 중.*아직 끝나지 않았어요/);
+      assert.equal(rs.tossConfirms, 1); assert.doesNotMatch(rp.url(), /paymentKey/);
+      assert.equal(JSON.parse(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).paymentKey, 'pk_2', 'order kept on this device');
+      const bx = await rp.$eval('#tossBox', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }); assert(bx[0] >= 0 && bx[1] <= 390, 'fits on phone');
+      await rp.click('#tossBox [data-t="again"]');
+      await rp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
+      assert.equal(rs.tossConfirms, 2); assert.equal(await rp.locator('#tossBox').count(), 0);
+      assert.equal(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null);
+      await rp.reload(); await rp.waitForTimeout(500); assert.equal(rs.tossConfirms, 2, 'not confirmed again after reload');
+      await rp.close();
+    });
+    await step('toss: session expired during confirm keeps the order and asks to sign in; wrong amount clears it', async () => {
+      const lp2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ls2 = mock(lp2, { tossFail: [[401, 'login_required']] });
+      await lp2.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_3&orderId=o_3&amount=8900');
+      await lp2.waitForSelector('#tossBox.login'); assert.match(await lp2.textContent('#tossBox'), /다시 로그인/);
+      assert.equal(JSON.parse(await lp2.evaluate(() => localStorage.getItem('vstudio.tossPending'))).paymentKey, 'pk_3');
+      await lp2.click('#tossBox [data-t="login"]'); await lp2.waitForSelector('#loginModal', { state: 'visible' });
+      await lp2.close();
+      const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ms = mock(mp, { tossFail: [[400, 'amount_mismatch']] });
+      await mp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_4&orderId=o_4&amount=100');
+      await mp.waitForFunction(() => document.querySelector('#toastText') && document.querySelector('#toastText').textContent.length > 0);
+      assert.equal(await mp.locator('#tossBox').count(), 0); assert.equal(await mp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null);
+      assert.equal(ms.tossConfirms, 1);
+      await mp.close();
+    });
   }
   // 약관 페이지
   {

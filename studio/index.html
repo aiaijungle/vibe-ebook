@@ -295,6 +295,10 @@ td.num{font-family:var(--mono);text-align:right}
 .modal h2{margin:0 0 6px;font-size:18px}
 .modal p{color:var(--muted);font-size:14px;margin:0 0 14px}
 .modal .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.toss-box{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:75;width:min(520px,calc(100% - 32px));background:var(--panel-2);border:1px solid var(--border-2);border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:13px;line-height:1.5}
+.toss-box b{flex:none}.toss-box span{flex:1 1 200px;min-width:0;color:var(--muted)}.toss-box .btn{flex:none;min-height:40px}
+.toss-box.checking b::after{content:'';display:inline-block;width:10px;height:10px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@media (prefers-reduced-motion:reduce){.toss-box.checking b::after{animation:none}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--border-2);border-radius:999px;padding:10px 16px;font-size:13px;display:flex;gap:12px;align-items:center;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
 .toast button{border:0;background:transparent;color:var(--rec);font-weight:700}
 html:lang(ko) body{word-break:keep-all}
@@ -4243,19 +4247,45 @@ function mountPayPalSub(card,plan,noteEl){
 var TOSS_CANCEL={USER_CANCEL:1,PAY_PROCESS_CANCELED:1};
 var TOSS_TXT={checking:{ko:'결제를 확인하고 있어요. 잠시만요…',en:'Confirming your payment…',ja:'お支払いを確認しています…'},
   login:{ko:'결제를 확인하려면 다시 로그인해 주세요. 결제는 한 번만 처리됩니다.',en:'Please sign in again to confirm your payment. It will be processed only once.',ja:'お支払いを確認するため、もう一度ログインしてください。処理は一度だけです。'}};
+TOSS_TXT.retry={ko:'결제 확인이 아직 끝나지 않았어요. 크레딧은 확인이 끝나야 들어오고, 결제는 한 번만 처리됩니다.',en:'Your payment is not confirmed yet. Credits arrive once it is confirmed, and you are charged only once.',ja:'お支払いの確認がまだ終わっていません。確認後にクレジットが入り、処理は一度だけです。'};
+TOSS_TXT.again={ko:'다시 확인',en:'Check again',ja:'もう一度確認'};
+TOSS_TXT.relogin={ko:'로그인이 풀렸어요. 다시 로그인하면 이 결제를 이어서 확인합니다.',en:'You were signed out. Sign in again and we will finish confirming this payment.',ja:'ログインが切れました。再ログインするとこのお支払いの確認を続けます。'};
+TOSS_TXT.signin={ko:'로그인',en:'Sign in',ja:'ログイン'};
+TOSS_TXT.box={ko:'결제 확인 중',en:'Confirming payment',ja:'お支払い確認中'};
 var TOSS_PEND='vstudio.tossPending',tossBusy=false;
-function tossConfirm(p){if(tossBusy)return Promise.resolve();tossBusy=true;lsDel(TOSS_PEND);
-  var body={action:'toss-confirm',paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount};toast(lpick(TOSS_TXT.checking));
-  return fn('studio-pay',body).then(function(d){track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));})
-    .catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(function(){tossBusy=false;}).then(loadCredits).then(resumePending);}
+// 확정된 실패(주문 없음·금액 불일치·미완료 결제)만 보관을 지운다. 네트워크·서버 오류·로그인 만료는 보관 → '다시 확인'
+var TOSS_FINAL={invalid_request:1,not_found:1,amount_mismatch:1,payment_not_completed:1};
+function tossBox(state,msg){
+  var b=document.getElementById('tossBox');
+  if(!state){if(b)b.parentNode.removeChild(b);return;}
+  if(!b){b=document.createElement('div');b.id='tossBox';b.setAttribute('role','status');b.setAttribute('aria-live','polite');document.body.appendChild(b);}
+  b.className='toss-box '+state;
+  b.innerHTML='<b>'+esc(lpick(TOSS_TXT.box))+'</b><span>'+esc(msg)+'</span>'+
+    (state==='retry'?'<button type="button" class="btn primary" data-t="again">'+esc(lpick(TOSS_TXT.again))+'</button>':'')+
+    (state==='login'?'<button type="button" class="btn primary" data-t="login">'+esc(lpick(TOSS_TXT.signin))+'</button>':'');
+  b.onclick=function(e){var x=e.target.closest('[data-t]');if(!x)return;
+    if(x.dataset.t==='again'){var p=ls(TOSS_PEND);if(p&&p.paymentKey)tossConfirm(p);else tossBox(null);}
+    else openLogin(lpick(TOSS_TXT.login));};
+}
+function tossConfirm(p){if(tossBusy)return Promise.resolve();tossBusy=true;
+  ls(TOSS_PEND,{paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount,at:p.at||Date.now()});   // 확인이 끝날 때까지 보관
+  var body={action:'toss-confirm',paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount};tossBox('checking',lpick(TOSS_TXT.checking));
+  return fn('studio-pay',body).then(function(d){lsDel(TOSS_PEND);tossBox(null);track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));})
+    .catch(function(e){var c=e&&e.code;
+      if(TOSS_FINAL[c]){lsDel(TOSS_PEND);tossBox(null);toast(errText(c)||t('pay.failed'));}
+      else if(c==='login_required'||c==='unauthorized'){tossBox('login',lpick(TOSS_TXT.relogin));}
+      else tossBox('retry',lpick(TOSS_TXT.retry));})
+    .then(function(){tossBusy=false;}).then(loadCredits).then(resumePending);}
 function handlePaymentReturn(){
   var q=new URLSearchParams(location.search),hq=new URLSearchParams((location.hash.split('?')[1])||'');
   var clean=function(){var u=new URL(location.href);['toss','paymentKey','orderId','amount','code','message','paymentType'].forEach(function(k){u.searchParams.delete(k);});
     history.replaceState(null,'',u.pathname+u.search+'#/credits');};
   // 로그인이 풀린 채 돌아오면: 결제 정보를 이 기기에 30분 보관 → 로그인(메일 링크·코드) 직후 한 번만 확정
-  if(q.get('toss')==='success'&&!session){ls(TOSS_PEND,{paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount'),at:Date.now()});clean();openLogin(lpick(TOSS_TXT.login));return Promise.resolve();}
+  if(q.get('toss')==='success'&&!session){ls(TOSS_PEND,{paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount'),at:Date.now()});clean();tossBox('login',lpick(TOSS_TXT.relogin));openLogin(lpick(TOSS_TXT.login));return Promise.resolve();}
   var pend=ls(TOSS_PEND);
-  if(session&&q.get('toss')!=='success'&&pend&&pend.paymentKey&&Date.now()-(pend.at||0)<1800000)return tossConfirm(pend);
+  if(pend&&pend.paymentKey&&Date.now()-(pend.at||0)>=1800000){lsDel(TOSS_PEND);pend=null;}
+  if(session&&q.get('toss')!=='success'&&pend&&pend.paymentKey)return tossConfirm(pend);
+  if(!session&&q.get('toss')!=='success'&&pend&&pend.paymentKey)tossBox('login',lpick(TOSS_TXT.relogin));
   if(q.get('toss')==='success'&&session){
     var body0={paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount')};clean();return tossConfirm(body0);
   }
