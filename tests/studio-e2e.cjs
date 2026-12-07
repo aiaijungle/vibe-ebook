@@ -154,6 +154,13 @@ async function catalog() {
       if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
       if (p === '/rest/v1/studio_subscriptions') return J(opts.subscribed ? [{ plan_id: 'monthly-pro', status: 'active', provider: 'paypal' }] : []);
       if (p === '/rest/v1/studio_boards') { if (m === 'POST') { st.board = body; return r.fulfill({ status: 201, body: '' }); } return J([]); }
+      if (p === '/rest/v1/studio_payments') { const now = Date.now(), at = (m) => new Date(now - m * 60000).toISOString();
+        return J(opts.payHist ? [
+          { order_id: 'vs' + 'a'.repeat(32), provider: 'toss', amount: '8900', currency: 'KRW', credits: 300, status: 'PENDING', created_at: at(2) },
+          { order_id: 'vs' + 'b'.repeat(32), provider: 'toss', amount: '8900', currency: 'KRW', credits: 300, status: 'COMPLETED', created_at: at(60) },
+          { order_id: 'vs' + 'c'.repeat(32), provider: 'toss', amount: '8900', currency: 'KRW', credits: 300, status: 'REFUNDED', revoke_shortfall: 0, created_at: at(120) },
+          { order_id: 'vs' + 'd'.repeat(32), provider: 'toss', amount: '19900', currency: 'KRW', credits: 1000, status: 'REFUNDED', revoke_shortfall: 200, created_at: at(180) },
+          { order_id: 'vs' + 'e'.repeat(32), provider: 'toss', amount: '8900', currency: 'KRW', credits: 300, status: 'PENDING', created_at: at(240) }] : []); }
       if (p === '/rest/v1/studio_ledger') return J([{ delta: 50, balance: 50, reason: 'signup_bonus', created_at: new Date().toISOString() }]);
       if (p === '/rest/v1/studio_characters') {
         if (m === 'POST') { const c = { id: crypto.randomUUID(), ...body }; st.chars.unshift(c); return J([c], 201); }
@@ -162,6 +169,12 @@ async function catalog() {
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
       if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
       if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
+      if (p === '/auth/v1/token') { st.refreshes = (st.refreshes || 0) + 1;
+        if (opts.refresh === 'down') return r.abort('internetdisconnected');
+        if (opts.refresh === '503') return J({ error: 'busy' }, 503);
+        if (opts.refresh === 'invalid') return J({ error: 'invalid_grant' }, 400);
+        return J({ access_token: 't2', refresh_token: 'r2', expires_in: 3600 }); }
+      if (p === '/auth/v1/user' && opts.userDown) return r.abort('internetdisconnected');
       if (p === '/auth/v1/user') { const a = (r.request().headers()['authorization'] || ''); return a === 'Bearer tok' ? J({ id: 'u9', email: 'a@b.c' }) : J({ error: 'bad' }, 401); }
       if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
@@ -169,7 +182,7 @@ async function catalog() {
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
     if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
     if (!opts.doneSheet) page.addInitScript(() => localStorage.setItem('vstudio.noDoneSheet', '1'));
-    if (opts.login !== false) page.addInitScript(() => localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.c' } })));
+    if (opts.login !== false) page.addInitScript((exp) => { localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + exp, user: { id: 'u1', email: 'a@b.c' } })); }, opts.expired ? -10 : 3600);
     return st;
   }
   const URL0 = 'http://127.0.0.1:8000/studio/';
@@ -352,7 +365,8 @@ async function catalog() {
   });
   await step('credits page: Toss KRW first in Korean, ledger, plans', async () => {
     await page.goto(URL0 + '#/credits'); await page.waitForSelector('.methods .chip');
-    assert.equal(await page.textContent('.methods .chip[aria-pressed="true"]'), '카드·간편결제 (원화)');
+    assert.equal(await page.textContent('.methods .chip[aria-pressed="true"]'), '카드 (원화)');
+    assert(!(await page.textContent('.methods')).includes('간편결제'), 'unapproved wallets are not offered');
     assert.equal(await page.locator('.topup .pack').count(), 2);
     assert(await page.isVisible('.pack:has-text("₩19,900")')); assert(await page.isVisible('td:has-text("가입 보너스")'));
     assert.equal(await page.locator('.subsec .pack').count(), 2);
@@ -616,6 +630,44 @@ async function catalog() {
       await mp.close();
     });
   }
+  await step('payments list: each order shows payment status and credit status separately; unfinished refunds are not shown as done', async () => {
+    for (const w of [390, 280, 1280]) {
+      const hp = await browser.newPage({ viewport: { width: w, height: 900 } }); mock(hp, { payHist: true, tossFail: [[503, 'unavailable'], [503, 'unavailable']] });
+      await hp.addInitScript(() => localStorage.setItem('vstudio.tossPending', JSON.stringify({ paymentKey: 'pk_x', orderId: 'vs' + 'a'.repeat(32), amount: '8900', at: Date.now() })));
+      await hp.goto(URL0 + '?lang=ko#/credits'); await hp.waitForSelector('#tossBox.retry'); await hp.waitForSelector('.payh .payh-i');
+      const items = await hp.$$eval('.payh .payh-i', (a) => a.map((x) => x.textContent.replace(/\s+/g, ' ')));
+      assert.equal(items.length, 5);
+      assert.match(items[0], /승인 확인 중.*지급 전.*다시 확인/);
+      assert.match(items[1], /승인 완료.*\+300 지급 완료/);
+      assert.match(items[2], /취소 완료.*회수 반영 완료/);
+      assert.match(items[3], /취소 완료.*반영 확인 중/); assert.doesNotMatch(items[3], /200|반영 완료/, 'shortfall detail stays internal, not shown as done');
+      assert.match(items[4], /결제 미완료.*지급 없음/);
+      assert(await hp.evaluate(() => document.documentElement.scrollWidth) <= w, 'no sideways scroll at ' + w);
+      const bb = await hp.$eval('.payh [data-a="recheck"]', (e) => { const r = e.getBoundingClientRect(); return [r.right, r.height]; }); assert(bb[0] <= w && bb[1] >= 40, 'recheck fits and is tappable');
+      await hp.close();
+    }
+  });
+  await step('login stays on a dropped connection or server error during refresh; only an invalid refresh token signs out', async () => {
+    for (const [mode, kept] of [['down', true], ['503', true], ['invalid', false], ['ok', true]]) {
+      const lp3 = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ls3 = mock(lp3, { expired: true, refresh: mode });
+      await lp3.goto(URL0 + '?lang=ko#/credits'); await lp3.waitForFunction(() => document.readyState === 'complete'); await lp3.waitForTimeout(800);
+      assert(ls3.refreshes >= 1, mode + ' refresh attempted');
+      const s = await lp3.evaluate(() => localStorage.getItem('vstudio.session'));
+      assert.equal(!!s, kept, mode + ': session kept=' + kept);
+      assert.equal(await lp3.isVisible('#loginBtn'), !kept, mode + ': login button');
+      if (mode === 'ok') assert.equal(JSON.parse(s).access_token, 't2');
+      await lp3.close();
+    }
+    // 메일 링크를 여는 순간 연결이 끊겨도 로그인은 유지(서명 정보에서 계정 확인)
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const jwt = b64({ alg: 'HS256' }) + '.' + b64({ sub: 'u9', email: 'a@b.c', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.sig';
+    const ep = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(ep, { login: false, userDown: true });
+    await ep.goto(URL0 + '?lang=ko#access_token=' + jwt + '&refresh_token=ref&expires_in=3600&type=magiclink');
+    await ep.waitForFunction(() => !!localStorage.getItem('vstudio.session'));
+    assert.equal(JSON.parse(await ep.evaluate(() => localStorage.getItem('vstudio.session'))).user.id, 'u9');
+    assert.doesNotMatch(ep.url(), /access_token/);
+    await ep.close();
+  });
   // 약관 페이지
   {
     const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); lp.on('pageerror', (e) => errors.push(e.message));
