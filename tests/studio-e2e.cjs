@@ -153,21 +153,25 @@ async function catalog() {
       if (p === '/rest/v1/studio_jobs') return J(st.jobs);
       if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
       if (p === '/rest/v1/studio_subscriptions') return J(opts.subscribed ? [{ plan_id: 'monthly-pro', status: 'active', provider: 'paypal' }] : []);
-      if (p.startsWith('/rest/v1/rpc/studio_director_')) {   // 디렉터 1단계 대역: 계정별 소유, revision 충돌, 컷 이력
+      if (p.startsWith('/rest/v1/rpc/rhemas_director_')) {   // 디렉터 1단계 대역 — GPT 테스트 DB 함수와 같은 계약(컷별 revision, PT 오류코드)
         const D = opts.dirStore || (st.dir = st.dir || { boards: {} }), me = opts.dirUser || 'u1', fn = p.slice('/rest/v1/rpc/'.length);
-        const out = (b) => J({ id: b.id, preset: b.preset, revision: b.revision, shots: b.shots, history: b.history });
-        if (fn === 'studio_director_create') { const id = 'b' + (Object.keys(D.boards).length + 1);
-          const words = { ad: ['제품 클로즈업', '사용 장면', '로고와 한 줄'], drama: ['인물 등장', '갈등', '반전'], explain: ['질문', '설명', '정리'] }[body.p_preset];
-          if (!words) return J({ message: 'invalid preset' }, 400);
-          D.boards[id] = { id, owner: me, preset: body.p_preset, revision: 1, shots: words.map((w, i) => ({ no: i + 1, text: w + ' — ' + body.p_topic, version: 1 })), history: [] };
-          return out(D.boards[id]); }
-        const b = D.boards[body.p_board_id];
-        if (!b || b.owner !== me) return J({ code: 'P0002', message: 'not_found' }, 404);
-        if (fn === 'studio_director_get') return out(b);
-        if (fn === 'studio_director_edit_shot') {
-          if (body.p_expected_revision !== b.revision) return J({ code: 'P0001', message: 'stale_revision' }, 409);
-          const s = b.shots.find((x) => x.no === body.p_shot_no); b.history.push({ no: s.no, version: s.version, text: s.text });
-          s.text = body.p_text; s.version++; b.revision++; return out(b); }
+        const E = (code, message, status) => J({ code, message }, status);
+        const view = (b) => ({ projectId: b.id, preset: b.preset, brief: b.brief, aspect: '9:16', stage: 'storyboard', shots: b.shots.map((x) => ({ slot: x.no, revision: x.rev, seconds: 5, visual: x.text, subtitle: '' })) });
+        if (fn === 'rhemas_director_create_v1') {
+          const themes = { ad: ['상품을 드러내는 첫 장면', '상품을 사용하는 모습', '제품의 특징을 담은 마무리'], drama: ['인물과 상황 소개', '인물이 마주한 변화', '선택과 여운'], explain: ['핵심 질문', '구체적인 예', '정리'] }[body.p_preset];
+          if (!themes || !body.p_brief) return E('PT422', 'invalid_request', 400);
+          const dup = Object.values(D.boards).find((b) => b.owner === me && b.req === body.p_request);
+          if (dup) return dup.brief === body.p_brief && dup.preset === body.p_preset ? J(dup.id) : E('PT409', 'idempotency_conflict', 409);
+          const id = '00000000-0000-4000-8000-00000000000' + (Object.keys(D.boards).length + 1);
+          D.boards[id] = { id, req: body.p_request, owner: me, preset: body.p_preset, brief: body.p_brief, shots: themes.map((w, k) => ({ no: k + 1, text: w + ': ' + body.p_brief, rev: 1 })) };
+          D.last = id; return J(id); }
+        const b = D.boards[body.p_project];
+        if (fn === 'rhemas_director_get_v1') return J(b && b.owner === me ? view(b) : null);
+        if (fn === 'rhemas_director_edit_v1') {
+          if (!b || b.owner !== me) return E('PT404', 'project_not_found', 404);
+          const sh = b.shots.find((x) => x.no === body.p_slot);
+          if (body.p_expected !== sh.rev) return E('PT409', 'stale_revision', 409);
+          sh.text = body.p_visual; sh.rev++; return J(sh.rev); }
       }
       if (p === '/rest/v1/studio_boards') { if (m === 'POST') { st.board = body; return r.fulfill({ status: 201, body: '' }); } return J([]); }
       if (p === '/rest/v1/studio_payments') { const now = Date.now(), at = (m) => new Date(now - m * 60000).toISOString();
@@ -1249,30 +1253,32 @@ async function catalog() {
     await sp.goto(URL0 + '?dirv1=1'); await sp.waitForSelector('.sb .sb-make');
     assert(/크레딧을 쓰지 않아요/.test(await sp.textContent('.sb-note')));
     await sp.click('.sb-p button[data-p="drama"]'); assert.equal(await sp.getAttribute('.sb-p button[data-p="drama"]', 'aria-pressed'), 'true');
+    await sp.locator('form.quick textarea').first().fill(''); await sp.click('.sb-make');
+    assert(/한 줄 적어/.test(await sp.textContent('.sb-note')), 'empty brief asks for a line first'); assert.equal(Object.keys(store.boards).length, 0);
     await sp.locator('form.quick textarea').first().fill('비 오는 골목'); await sp.click('.sb-make');
     await sp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3);
     const txt = () => sp.$$eval('.sb-shot textarea', (a) => a.map((t) => t.value));
-    const before = await txt(); assert(/인물 등장 — 비 오는 골목/.test(before[0]));
+    const before = await txt(); assert(/인물과 상황 소개: 비 오는 골목/.test(before[0]));
     await sp.fill('.sb-shot[data-no="2"] textarea', '갈등: 우산을 놓친다'); await sp.click('.sb-shot[data-no="2"] .sb-save');
     await sp.waitForFunction(() => /다른 컷은 그대로/.test(document.querySelector('.sb-note').textContent));
     let now = await txt(); assert.equal(now[0], before[0]); assert.equal(now[2], before[2]); assert.equal(now[1], '갈등: 우산을 놓친다');
     assert(/버전 2/.test(await sp.textContent('.sb-shot[data-no="2"] .sb-v')));
-    assert(/이전 버전 \(버전 1\): 갈등/.test(await sp.textContent('.sb-shot[data-no="2"] .sb-old')));
+    assert(/이전 버전 \(버전 1\): 인물이 마주한 변화/.test(await sp.textContent('.sb-shot[data-no="2"] .sb-old')));
     await sp.click('.sb-shot[data-no="2"] .sb-use'); assert.equal(await sp.inputValue('.sb-shot[data-no="2"] textarea'), before[1]);
-    assert.equal(store.boards.b1.shots[1].text, '갈등: 우산을 놓친다', 'using a previous version does not save until asked');
+    assert.equal(store.boards[store.last].shots[1].text, '갈등: 우산을 놓친다', 'using a previous version does not save until asked');
     await sp.reload(); await sp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3);
     now = await txt(); assert.equal(now[1], '갈등: 우산을 놓친다'); assert.equal(now[0], before[0]);
     assert.equal(await sp.getAttribute('.sb-p button[data-p="drama"]', 'aria-pressed'), 'true');
-    const b = store.boards.b1; b.shots[2].text = '다른 탭에서 고친 반전'; b.shots[2].version++; b.revision++;   // 다른 탭이 먼저 저장
+    const b = store.boards[store.last]; b.shots[0].text = '다른 탭에서 고친 등장'; b.shots[0].rev++;   // 다른 탭이 같은 컷을 먼저 저장
     await sp.fill('.sb-shot[data-no="1"] textarea', '내가 고친 등장'); await sp.click('.sb-shot[data-no="1"] .sb-save');
     await sp.waitForFunction(() => /다른 탭에서 먼저/.test(document.querySelector('.sb-note').textContent));
-    now = await txt(); assert.equal(now[2], '다른 탭에서 고친 반전'); assert.equal(now[0], before[0], 'latest server value shown, not overwritten');
+    now = await txt(); assert.equal(now[0], '다른 탭에서 고친 등장', 'latest server value shown, not overwritten'); assert.equal(b.shots[0].text, '다른 탭에서 고친 등장');
     assert(/내가 쓴 내용: 내가 고친 등장/.test(await sp.textContent('.sb-shot[data-no="1"] .sb-mine')));
     for (const w of [280, 1280]) { await sp.setViewportSize({ width: w, height: 800 });
       assert.equal(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll at ' + w); }
     await sp.close();
     const op = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(op, { dirStore: store, dirUser: 'u2' });
-    await op.addInitScript(() => localStorage.setItem('rh.dirBoard', 'b1'));
+    await op.addInitScript((id) => localStorage.setItem('rh.dirBoard', id), store.last);
     await op.goto(URL0 + '?dirv1=1'); await op.waitForFunction(() => /열 수 없어요/.test((document.querySelector('.sb-note') || {}).textContent || ''));
     assert.equal(await op.locator('.sb-shot').count(), 0); assert.equal(await op.evaluate(() => localStorage.getItem('rh.dirBoard')), null);
     await op.close();
