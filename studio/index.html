@@ -2903,7 +2903,7 @@ function storyboard(sec,ta){
     reqId=reqId||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
     dirRpc(DIRV1.create,{p_request:reqId,p_preset:preset,p_brief:brief}).then(load).then(function(b){busy=false;reqId=null;paint(b);note.textContent=S.saved.split('.')[0]+'.';}).catch(fail);};
   ta.addEventListener('input',function(){reqId=null;});
-  var refs=refsPanel(S,function(){return board;});box.appendChild(refs);box.appendChild(modelPicker());
+  var refs=refsPanel(S,function(){return board;});box.appendChild(refs);
   paintP();sec.appendChild(box);
   var id=null;try{id=localStorage.getItem(DIRV1.key);}catch(e){}
   if(id&&session)load(id).then(function(b){paint(b);}).catch(fail);
@@ -3091,7 +3091,7 @@ function viewHome(v){
   }[LANG]||[];
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
-    '<video onerror="vidFail(this)" class="reba-demo bloom-loop" controls muted playsinline loop preload="metadata" width="864" height="496" aria-label="'+esc(lead[2])+'" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video>'+
+    '<video onerror="vidFail(this)" class="reba-demo bloom-loop" poster="showcase/reba-demo-poster.jpg" controls muted playsinline loop preload="metadata" width="864" height="496" aria-label="'+esc(lead[2])+'" src="https://v3b.fal.media/files/b/0ab533e4/-FI7luWsD9eKS-tB0UhuA_video.mp4#t=0.1"></video>'+
     '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
@@ -3160,6 +3160,7 @@ function viewHome(v){
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
   $('.quick-row',form).before($('.q-model-context',form));
   directorPanel(ta,form);
+  $('.q-model-tools',form).after(modelPicker());
   attachMics(root);
   var controls=h('<div class="voice-entry-controls"></div>'),keyMic=$('.mic',form);
   if(keyMic)controls.appendChild(keyMic);
