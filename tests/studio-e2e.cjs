@@ -591,7 +591,8 @@ async function catalog() {
       assert.equal(JSON.parse(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).paymentKey, 'pk_2', 'order kept on this device');
       await rp.reload(); await rp.waitForSelector('#tossBox.retry'); await rp.waitForFunction(() => !document.querySelector('#tossBox.checking')); assert.equal(rs.tossConfirms, 2, 'reload resumes the check');
       const creates = () => rs.payCalls.filter((c) => c.action === 'toss-create').length, c0 = creates();
-      const tb = rp.locator('button.go').first(); if (await tb.count()) { await tb.click(); await rp.waitForTimeout(300); assert.equal(creates(), c0, 'no new Toss order while one is pending'); }
+      await rp.click('.topup .pack >> nth=0'); await rp.waitForSelector('button.go'); await rp.click('button.go'); await rp.waitForTimeout(300);
+      assert.equal(creates(), c0, 'no new Toss order while one is pending'); assert.match(await rp.textContent('body'), /확인 중인 결제가 있어요/);
       const bx = await rp.$eval('#tossBox', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }); assert(bx[0] >= 0 && bx[1] <= 390, 'fits on phone');
       await rp.click('#tossBox [data-t="again"]');
       await rp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
