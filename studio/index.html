@@ -4206,9 +4206,9 @@ function viewPricingPublic(v){
 // ── 결제 내역: 주문마다 '결제사 상태'와 '크레딧 반영 상태'를 따로 보여 준다. 회수 확인이 남으면 완료로 표시하지 않는다
 var PAYH={title:{ko:'결제 내역',en:'Payments',ja:'お支払い履歴'},
   pay:{ko:'결제',en:'Payment',ja:'決済'},cr:{ko:'크레딧',en:'Credits',ja:'クレジット'},
-  checking:{ko:'승인 확인 중',en:'Confirming',ja:'承認確認中'},open:{ko:'결제 진행 중',en:'In progress',ja:'手続き中'},
-  unpaid:{ko:'결제 미완료',en:'Not completed',ja:'未完了'},done:{ko:'승인 완료',en:'Approved',ja:'承認済み'},
-  canceled:{ko:'취소 완료',en:'Canceled',ja:'取消済み'},
+  checking:{ko:'승인 확인 중',en:'Confirming',ja:'承認確認中'},open:{ko:'카드 인증 대기',en:'Awaiting card authentication',ja:'カード認証待ち'},
+  unpaid:{ko:'만료 · 결제 안 됨',en:'Expired · not charged',ja:'期限切れ・未決済'},done:{ko:'승인 완료',en:'Approved',ja:'承認済み'},
+  canceled:{ko:'환불(취소) 완료',en:'Refunded (canceled)',ja:'返金（取消）済み'},
   crWait:{ko:'지급 전',en:'Not added yet',ja:'付与前'},crNone:{ko:'지급 없음',en:'None added',ja:'付与なし'},
   crAdded:{ko:'+{n} 지급 완료',en:'+{n} added',ja:'+{n} 付与済み'},
   crBack:{ko:'회수 반영 완료',en:'Removed from balance',ja:'残高に反映済み'},
@@ -4224,7 +4224,8 @@ function paintPayHistory(root){
       if(r.status==='COMPLETED'){p=PAYH.done;c=t2(PAYH.crAdded,{n:num(r.credits)});tone='ok';}
       else if(r.status==='REFUNDED'){p=PAYH.canceled;if(Number(r.revoke_shortfall)>0){c=lpick(PAYH.crCheck);tone='wait';}else{c=lpick(PAYH.crBack);tone='off';}}
       else if(mine){p=PAYH.checking;c=lpick(PAYH.crWait);tone='wait';}
-      else if(age<1800000){p=PAYH.open;c=lpick(PAYH.crWait);tone='wait';}
+      else if(r.status==='FAILED'||r.status==='CANCELED'){p=PAYH.unpaid;c=lpick(PAYH.crNone);tone='off';}
+      else if(age<TOSS_WAIT){p=PAYH.open;c=lpick(PAYH.crWait);tone='wait';}
       else{p=PAYH.unpaid;c=lpick(PAYH.crNone);tone='off';}
       var amt=r.currency==='KRW'&&CUR_FMT.KRW?CUR_FMT.KRW(r.amount):(r.currency&&CUR_FMT[r.currency]?CUR_FMT[r.currency](r.amount):esc(r.amount+' '+(r.currency||'')));
       var li=h('<li class="payh-i '+tone+'"><div class="payh-top"><b>'+num(r.credits)+' cr · '+amt+'</b><small>'+esc(new Date(r.created_at).toLocaleString(LANG))+'</small></div>'+
@@ -4307,6 +4308,7 @@ function viewCredits(v){
       }).catch(function(){note.textContent=t('cr.ppFail');});
       return;
     }
+    if(method==='toss')zone.appendChild(h('<p class="small toss-pre">'+esc(t2(TOSS_TXT.pre,{price:CUR_FMT[cur](p.price[cur]),n:num(p.credits)}))+'</p>'));
     var btn=h('<button class="go" type="button">'+t('pay.buy',{price:CUR_FMT[cur](p.price[cur])})+'</button>');zone.appendChild(btn);
     btn.onclick=function(){
       btn.disabled=true;note.textContent=t('pay.redirect');
@@ -4318,7 +4320,9 @@ function viewCredits(v){
       // 토스페이먼츠: 확인 중인 결제가 있으면 새 결제를 막고 그 결제부터 확인
       var pend=ls(TOSS_PEND);
       if(pend&&pend.paymentKey&&Date.now()-(pend.at||0)<1800000){btn.disabled=false;note.textContent=lpick(TOSS_TXT.busy);tossBox('retry',lpick(TOSS_TXT.retry));return;}
+      var st0=ls(TOSS_START);if(st0&&st0.orderId&&Date.now()-(st0.at||0)<TOSS_WAIT){btn.disabled=false;note.textContent=lpick(TOSS_TXT.busy);tossCheckStart();return;}
       fn('studio-pay',{action:'toss-create',packageId:p.id}).then(function(d){
+        ls(TOSS_START,{orderId:d.orderId,amount:d.amount,credits:p.credits,at:Date.now()});
         if(!tossLoaded)tossLoaded=loadScript('https://js.tosspayments.com/v2/standard');
         return tossLoaded.then(function(){
           var pay=window.TossPayments(payInfo.tossClientKey).payment({customerKey:d.customerKey});
@@ -4326,7 +4330,7 @@ function viewCredits(v){
           return pay.requestPayment({method:'CARD',amount:{currency:'KRW',value:d.amount},orderId:d.orderId,orderName:d.orderName,
             successUrl:back+'success',failUrl:back+'fail',customerEmail:session.user&&session.user.email||undefined});
         });
-      }).catch(function(e){btn.disabled=false;var c=e&&e.code;note.textContent=TOSS_CANCEL[c]?lpick(PP_CANCEL):c&&ERRKEY(c)?errText(c):t('pay.failed');});
+      }).catch(function(e){btn.disabled=false;lsDel(TOSS_START);var c=e&&e.code;note.textContent=TOSS_CANCEL[c]?lpick(PP_CANCEL):c&&ERRKEY(c)?errText(c):t('pay.failed');});
     };
   }
   function paintSubs(info){
@@ -4391,7 +4395,25 @@ TOSS_TXT.again={ko:'다시 확인',en:'Check again',ja:'もう一度確認'};
 TOSS_TXT.relogin={ko:'로그인이 풀렸어요. 다시 로그인하면 이 결제를 이어서 확인합니다.',en:'You were signed out. Sign in again and we will finish confirming this payment.',ja:'ログインが切れました。再ログインするとこのお支払いの確認を続けます。'};
 TOSS_TXT.signin={ko:'로그인',en:'Sign in',ja:'ログイン'};
 TOSS_TXT.box={ko:'결제 확인 중',en:'Confirming payment',ja:'お支払い確認中'};
-var TOSS_PEND='vstudio.tossPending',tossBusy=false;
+TOSS_TXT.pre={ko:'{price} 결제 → {n} 크레딧. 크레딧은 결제 승인이 확인된 뒤에 들어와요.',en:'Pay {price} → {n} credits. Credits are added after the payment is confirmed.',ja:'{price}のお支払い → {n}クレジット。承認確認後に付与されます。'};
+TOSS_TXT.t={wait:{ko:'카드 인증 대기',en:'Waiting for card authentication',ja:'カード認証待ち'},cancel:{ko:'결제 취소',en:'Payment canceled',ja:'お支払いキャンセル'},fail:{ko:'결제 실패',en:'Payment failed',ja:'お支払い失敗'},expired:{ko:'결제 만료',en:'Payment expired',ja:'お支払い期限切れ'}};
+TOSS_TXT.wait={ko:'결제창에서 카드 인증이 아직 끝나지 않았어요. 인증을 마쳤다면 상태를 확인하고, 그만두셨다면 새로 결제할 수 있어요.',en:'Card authentication has not finished. Check the status if you completed it, or start a new payment.',ja:'カード認証がまだ終わっていません。完了した場合は状態を確認し、やめた場合は新しく決済できます。'};
+TOSS_TXT.cancel={ko:'결제를 취소했어요. 돈은 나가지 않았고 다시 결제할 수 있어요.',en:'You canceled the payment. You were not charged and can try again.',ja:'お支払いをキャンセルしました。請求されていません。'};
+TOSS_TXT.fail={ko:'결제가 승인되지 않았어요. 크레딧은 들어오지 않았어요. 다시 결제할 수 있어요.',en:'The payment was not approved. No credits were added. You can try again.',ja:'お支払いが承認されませんでした。クレジットは付与されていません。'};
+TOSS_TXT.expired={ko:'결제 시간이 지나 이 주문은 끝났어요. 크레딧은 들어오지 않았어요. 카드에서 돈이 나갔다면 결제 내역에서 확인하거나 문의해 주세요.',en:'This order timed out and no credits were added. If you were charged, check your payment history or contact us.',ja:'この注文は期限切れです。請求があった場合は履歴を確認するかお問い合わせください。'};
+TOSS_TXT.status={ko:'상태 확인',en:'Check status',ja:'状態を確認'};TOSS_TXT.fresh={ko:'새로 결제',en:'New payment',ja:'新しく決済'};TOSS_TXT.close={ko:'닫기',en:'Close',ja:'閉じる'};
+var TOSS_PEND='vstudio.tossPending',TOSS_START='vstudio.tossStart',TOSS_WAIT=600000,tossBusy=false;
+// 결제창으로 보낸 주문(인증 대기): 돌아오거나 새로고침·앱 복귀하면 서버의 주문 상태를 먼저 확인하고, 끝나지 않았으면 재시도를 연다
+function tossCheckStart(){var st=ls(TOSS_START);if(!st||!st.orderId||!session)return Promise.resolve();
+  if(ls(TOSS_PEND))return Promise.resolve();
+  return rest('studio_payments?select=status,credits&order_id=eq.'+encodeURIComponent(st.orderId)).then(function(rows){var r=(rows||[])[0];
+    if(r&&r.status==='COMPLETED'){lsDel(TOSS_START);tossBox(null);toast(t('cr.done',{n:num(r.credits)}));return loadCredits();}
+    if(r&&r.status==='REFUNDED'){lsDel(TOSS_START);tossBox(null);return;}
+    if(Date.now()-(st.at||0)>=TOSS_WAIT){lsDel(TOSS_START);tossBox('expired',lpick(TOSS_TXT.expired));return;}
+    tossBox('wait',lpick(TOSS_TXT.wait));
+  }).catch(function(){tossBox('wait',lpick(TOSS_TXT.wait));});}
+addEventListener('pageshow',function(e){if(e.persisted)tossCheckStart();});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&ls(TOSS_START)&&!new URLSearchParams(location.search).get('toss'))tossCheckStart();});
 // 확정된 실패(주문 없음·금액 불일치·미완료 결제)만 보관을 지운다. 네트워크·서버 오류·로그인 만료는 보관 → '다시 확인'
 var TOSS_FINAL={invalid_request:1,not_found:1,amount_mismatch:1,payment_not_completed:1};
 function tossBox(state,msg){
@@ -4399,19 +4421,23 @@ function tossBox(state,msg){
   if(!state){if(b)b.parentNode.removeChild(b);return;}
   if(!b){b=document.createElement('div');b.id='tossBox';b.setAttribute('role','status');b.setAttribute('aria-live','polite');document.body.appendChild(b);}
   b.className='toss-box '+state;
-  b.innerHTML='<b>'+esc(lpick(TOSS_TXT.box))+'</b><span>'+esc(msg)+'</span>'+
+  b.innerHTML='<b>'+esc(lpick(TOSS_TXT.t[state]||TOSS_TXT.box))+'</b><span>'+esc(msg)+'</span>'+
+    (state==='wait'?'<button type="button" class="btn primary" data-t="status">'+esc(lpick(TOSS_TXT.status))+'</button><button type="button" class="btn" data-t="fresh">'+esc(lpick(TOSS_TXT.fresh))+'</button>':'')+
+    (/^(cancel|fail|expired)$/.test(state)?'<button type="button" class="btn" data-t="close">'+esc(lpick(TOSS_TXT.close))+'</button>':'')+
     (state==='retry'?'<button type="button" class="btn primary" data-t="again">'+esc(lpick(TOSS_TXT.again))+'</button>':'')+
     (state==='login'?'<button type="button" class="btn primary" data-t="login">'+esc(lpick(TOSS_TXT.signin))+'</button>':'');
   b.onclick=function(e){var x=e.target.closest('[data-t]');if(!x)return;
     if(x.dataset.t==='again'){var p=ls(TOSS_PEND);if(p&&p.paymentKey)tossConfirm(p);else tossBox(null);}
+    else if(x.dataset.t==='status')tossCheckStart();
+    else if(x.dataset.t==='fresh'||x.dataset.t==='close'){if(x.dataset.t==='fresh')lsDel(TOSS_START);tossBox(null);}
     else openLogin(lpick(TOSS_TXT.login));};
 }
 function tossConfirm(p){if(tossBusy)return Promise.resolve();tossBusy=true;
   ls(TOSS_PEND,{paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount,at:p.at||Date.now()});   // 확인이 끝날 때까지 보관
   var body={action:'toss-confirm',paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount};tossBox('checking',lpick(TOSS_TXT.checking));
-  return fn('studio-pay',body).then(function(d){lsDel(TOSS_PEND);tossBox(null);track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));})
+  return fn('studio-pay',body).then(function(d){lsDel(TOSS_PEND);lsDel(TOSS_START);tossBox(null);track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));})
     .catch(function(e){var c=e&&e.code;
-      if(TOSS_FINAL[c]){lsDel(TOSS_PEND);tossBox(null);toast(errText(c)||t('pay.failed'));}
+      if(TOSS_FINAL[c]){lsDel(TOSS_PEND);lsDel(TOSS_START);tossBox('fail',errText(c)||lpick(TOSS_TXT.fail));}
       else if(c==='login_required'||c==='unauthorized'){tossBox('login',lpick(TOSS_TXT.relogin));}
       else tossBox('retry',lpick(TOSS_TXT.retry));})
     .then(function(){tossBusy=false;}).then(loadCredits).then(resumePending);}
@@ -4422,14 +4448,15 @@ function handlePaymentReturn(){
   // 로그인이 풀린 채 돌아오면: 결제 정보를 이 기기에 30분 보관 → 로그인(메일 링크·코드) 직후 한 번만 확정
   if(q.get('toss')==='success'&&!session){ls(TOSS_PEND,{paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount'),at:Date.now()});clean();tossBox('login',lpick(TOSS_TXT.relogin));openLogin(lpick(TOSS_TXT.login));return Promise.resolve();}
   var pend=ls(TOSS_PEND);
-  if(pend&&pend.paymentKey&&Date.now()-(pend.at||0)>=1800000){lsDel(TOSS_PEND);pend=null;}
+  if(pend&&pend.paymentKey&&Date.now()-(pend.at||0)>=1800000){lsDel(TOSS_PEND);lsDel(TOSS_START);pend=null;tossBox('expired',lpick(TOSS_TXT.expired));}
   if(session&&q.get('toss')!=='success'&&pend&&pend.paymentKey)return tossConfirm(pend);
   if(!session&&q.get('toss')!=='success'&&pend&&pend.paymentKey)tossBox('login',lpick(TOSS_TXT.relogin));
   if(q.get('toss')==='success'&&session){
     var body0={paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount')};clean();return tossConfirm(body0);
   }
   if(q.get('toss')==='fail'){var fc=q.get('code')||'',fm=(q.get('message')||'').slice(0,120);clean();
-    toast(TOSS_CANCEL[fc]?lpick(PP_CANCEL):t('pay.failed')+(fm?' ('+fm+')':''));return Promise.resolve();}
+    lsDel(TOSS_START);tossBox(TOSS_CANCEL[fc]?'cancel':'fail',TOSS_CANCEL[fc]?lpick(TOSS_TXT.cancel):lpick(TOSS_TXT.fail)+(fm?' ('+fm+')':''));return Promise.resolve();}
+  if(session&&!pend&&ls(TOSS_START))return tossCheckStart();
   if(hq.get('stripe')&&session){
     var sid=hq.get('stripe');history.replaceState(null,'',location.pathname+location.search+'#/credits');
     return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){track('purchase',{});toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})

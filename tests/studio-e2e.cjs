@@ -48,6 +48,9 @@ async function catalog() {
     // 보안 규칙(CSP)에 막힌 요청이 있으면 실패로 본다 (결제·폰트·저장소 주소가 빠졌는지 확인)
     page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) errors.push('CSP: ' + m.text().slice(0, 200)); });
     page.route('**/www.paypal.com/**', (r) => r.abort());
+    // 가짜 토스 SDK: 결제창 요청을 기록. cancel 모드면 사용자가 창을 닫은 것처럼 거절, 아니면 결제창에 머무름
+    page.route('https://js.tosspayments.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body:
+      'window.TossPayments=function(k){return {payment:function(o){return {requestPayment:function(a){window.__tossReq=(window.__tossReq||[]).concat([a]);return window.__tossMode==="cancel"?Promise.reject({code:"USER_CANCEL"}):new Promise(function(){});}};}};};' }));
     // 가짜 Turnstile: render 하면 바로 토큰을 주고, reset 하면 새 토큰을 준다
     page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body:
       'window.__ts={n:0,renders:0};window.turnstile={render:function(el,o){window.__ts.renders++;window.__ts.cb=o.callback;setTimeout(function(){o.callback("tok-"+(++window.__ts.n));},10);return "w1";},reset:function(){setTimeout(function(){window.__ts.cb("tok-"+(++window.__ts.n));},10);}};' }));
@@ -68,6 +71,8 @@ async function catalog() {
         if (body.action === 'toss-confirm') { st.tossConfirms = (st.tossConfirms || 0) + 1;
           const f = (opts.tossFail || [])[st.tossConfirms - 1]; if (f) return J({ error: f[1] }, f[0]);
           st.credits += 300; return J({ ok: true, credits: 300, balance: st.credits }); }
+        if (body.action === 'toss-create') { st.tossOrder = 'vs' + String(st.payCalls.length).padStart(32, '0'); if (opts.tossCreateDelay) await new Promise((z) => setTimeout(z, opts.tossCreateDelay));
+          return J({ orderId: st.tossOrder, amount: 6900, orderName: 'Starter', customerKey: 'ck_u1' }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', balance: st.credits });
@@ -185,6 +190,8 @@ async function catalog() {
           sh.text = body.p_visual; sh.rev++; return J(sh.rev); }
       }
       if (p === '/rest/v1/studio_boards') { if (m === 'POST') { st.board = body; return r.fulfill({ status: 201, body: '' }); } return J([]); }
+      if (p === '/rest/v1/studio_payments' && u.searchParams.get('order_id')) { st.statusChecks = (st.statusChecks || 0) + 1; const oid = u.searchParams.get('order_id').replace(/^eq\./, '');
+        return J(st.orderStatus && st.orderStatus[oid] ? [{ status: st.orderStatus[oid], credits: 300 }] : [{ status: 'PENDING', credits: 300 }]); }
       if (p === '/rest/v1/studio_payments') { const now = Date.now(), at = (m) => new Date(now - m * 60000).toISOString();
         return J(opts.payHist ? [
           { order_id: 'vs' + 'a'.repeat(32), provider: 'toss', amount: '8900', currency: 'KRW', credits: 300, status: 'PENDING', created_at: at(2) },
@@ -599,15 +606,51 @@ async function catalog() {
   {
     const tp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(tp, { credits: 5 });
     await step('toss: closing the payment window says canceled, not failed', async () => {
-      await tp.goto(URL0 + '?toss=fail&code=PAY_PROCESS_CANCELED&message=x'); await tp.waitForSelector('#toast:not([hidden])');
-      assert.match(await tp.textContent('#toastText'), /취소했어요/); assert.doesNotMatch(await tp.textContent('#toastText'), /실패/);
+      await tp.goto(URL0 + '?toss=fail&code=PAY_PROCESS_CANCELED&message=x'); await tp.waitForSelector('#tossBox.cancel');
+      assert.match(await tp.textContent('#tossBox'), /결제 취소.*돈은 나가지 않았/); assert.doesNotMatch(await tp.textContent('#tossBox'), /실패/);
       assert.doesNotMatch(tp.url(), /toss=|code=/);
     });
     await step('toss: a real failure shows the reason', async () => {
-      await tp.goto(URL0 + '?toss=fail&code=REJECT_CARD_COMPANY&message=' + encodeURIComponent('카드사 거절')); await tp.waitForSelector('#toast:not([hidden])');
-      assert.match(await tp.textContent('#toastText'), /카드사 거절/);
+      await tp.goto(URL0 + '?toss=fail&code=REJECT_CARD_COMPANY&message=' + encodeURIComponent('카드사 거절')); await tp.waitForSelector('#tossBox.fail');
+      assert.match(await tp.textContent('#tossBox'), /결제 실패.*크레딧은 들어오지 않았.*카드사 거절/);
+      await tp.click('#tossBox [data-t="close"]'); assert.equal(await tp.locator('#tossBox').count(), 0);
     });
     await tp.close();
+    for (const vw of [390, 1280]) await step('toss checkout (' + vw + 'px): price and credits before paying, one order per click, wait/expired/approved after returning', async () => {
+      const kp = await browser.newPage({ viewport: { width: vw, height: 844 } }); const ks = mock(kp, { credits: 5, tossCreateDelay: 300 });
+      await kp.goto(URL0 + '?lang=ko#/credits'); await kp.click('.methods .chip >> text=카드'); await kp.click('.topup .pack >> nth=0'); await kp.waitForSelector('button.go');
+      assert.match(await kp.textContent('.payzone'), /300 cr.*₩6,900/); assert.match(await kp.textContent('.toss-pre'), /₩6,900 결제 → 300 크레딧.*승인이 확인된 뒤/);
+      assert.doesNotMatch(await kp.textContent('body'), /결제 완료/, 'nothing says paid before the server confirms');
+      await kp.evaluate(() => { const b = document.querySelector('button.go'); b.click(); b.click(); b.click(); });
+      await kp.waitForFunction(() => (window.__tossReq || []).length === 1); await kp.waitForTimeout(300);
+      assert.equal(ks.payCalls.filter((c) => c.action === 'toss-create').length, 1, 'triple click makes one order');
+      const req = await kp.evaluate(() => window.__tossReq[0]); assert.equal(req.method, 'CARD'); assert.equal(req.amount.value, 6900); assert.match(req.failUrl, /toss=fail/);
+      const start = JSON.parse(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart'))); assert.equal(start.orderId, ks.tossOrder);
+      // 앱 복귀(새로고침)했는데 아직 인증 전 → 서버 상태 확인 후 '카드 인증 대기' + 상태 확인/새로 결제
+      await kp.reload(); await kp.waitForSelector('#tossBox.wait'); assert(ks.statusChecks >= 1, 'asks the server first');
+      assert.match(await kp.textContent('#tossBox'), /카드 인증 대기/);
+      const bx = await kp.$eval('#tossBox', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }); assert(bx[0] >= 0 && bx[1] <= vw);
+      const c1 = ks.payCalls.filter((c) => c.action === 'toss-create').length;
+      await kp.click('.topup .pack >> nth=0'); await kp.click('button.go'); await kp.waitForTimeout(300);
+      assert.equal(ks.payCalls.filter((c) => c.action === 'toss-create').length, c1, 'no second order while the first one is waiting');
+      // 다른 기기에서 인증을 마쳐 승인됨 → '상태 확인'이 완료를 알려 주고 대기 기록을 지운다
+      ks.orderStatus = { [ks.tossOrder]: 'COMPLETED' }; await kp.click('#tossBox [data-t="status"]');
+      await kp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent)); assert.equal(await kp.locator('#tossBox').count(), 0);
+      assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null);
+      // 새로 결제 → 결제창에서 닫음(취소): 대기 기록 지우고 다시 결제 가능
+      await kp.evaluate(() => { window.__tossMode = 'cancel'; }); await kp.click('.topup .pack >> nth=0'); await kp.click('button.go');
+      await kp.waitForFunction(() => /취소했어요/.test(document.querySelector('.payzone').parentNode.textContent));
+      assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null); assert.equal(await kp.isEnabled('button.go'), true);
+      // 10분 넘게 인증하지 않은 주문 → 복귀 시 '결제 만료', 새 결제 가능
+      await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '9'.repeat(32), amount: 6900, credits: 300, at: Date.now() - 11 * 60000 })));
+      await kp.reload(); await kp.waitForSelector('#tossBox.expired'); assert.match(await kp.textContent('#tossBox'), /결제 만료.*크레딧은 들어오지 않았/);
+      assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null);
+      // '새로 결제'는 대기 주문을 버리고 바로 새 주문을 열 수 있다
+      await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '8'.repeat(32), amount: 6900, credits: 300, at: Date.now() })));
+      await kp.reload(); await kp.waitForSelector('#tossBox.wait'); await kp.click('#tossBox [data-t="fresh"]');
+      assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null); assert.equal(await kp.locator('#tossBox').count(), 0);
+      await kp.close();
+    });
     const ts = await browser.newPage({ viewport: { width: 390, height: 844 } }); const tst = mock(ts, { credits: 5 });
     await step('toss: success return confirms once and adds credits', async () => {
       await ts.goto(URL0 + '?toss=success&paymentKey=pk_1&orderId=o_1&amount=8900');
@@ -655,8 +698,8 @@ async function catalog() {
       await lp2.close();
       const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ms = mock(mp, { tossFail: [[400, 'amount_mismatch']] });
       await mp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_4&orderId=o_4&amount=100');
-      await mp.waitForFunction(() => document.querySelector('#toastText') && document.querySelector('#toastText').textContent.length > 0);
-      assert.equal(await mp.locator('#tossBox').count(), 0); assert.equal(await mp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null);
+      await mp.waitForSelector('#tossBox.fail'); assert.match(await mp.textContent('#tossBox'), /결제 실패/); assert.equal(await mp.locator('#tossBox [data-t="again"]').count(), 0, 'final failure offers no re-check');
+      assert.equal(await mp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null);
       assert.equal(ms.tossConfirms, 1);
       await mp.close();
     });
@@ -670,9 +713,9 @@ async function catalog() {
       assert.equal(items.length, 5);
       assert.match(items[0], /승인 확인 중.*지급 전.*다시 확인/);
       assert.match(items[1], /승인 완료.*\+300 지급 완료/);
-      assert.match(items[2], /취소 완료.*회수 반영 완료/);
-      assert.match(items[3], /취소 완료.*반영 확인 중/); assert.doesNotMatch(items[3], /200|반영 완료/, 'shortfall detail stays internal, not shown as done');
-      assert.match(items[4], /결제 미완료.*지급 없음/);
+      assert.match(items[2], /환불\(취소\) 완료.*회수 반영 완료/);
+      assert.match(items[3], /환불\(취소\) 완료.*반영 확인 중/); assert.doesNotMatch(items[3], /200|반영 완료/, 'shortfall detail stays internal, not shown as done');
+      assert.match(items[4], /만료 · 결제 안 됨.*지급 없음/);
       assert(await hp.evaluate(() => document.documentElement.scrollWidth) <= w, 'no sideways scroll at ' + w);
       const bb = await hp.$eval('.payh [data-a="recheck"]', (e) => { const r = e.getBoundingClientRect(); return [r.right, r.height]; }); assert(bb[0] <= w && bb[1] >= 40, 'recheck fits and is tappable');
       await hp.close();
