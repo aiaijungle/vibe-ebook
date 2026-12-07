@@ -1094,6 +1094,7 @@ async function catalog() {
       await page.fill('#gTo', '골목카페 사장님!'); assert.equal(await page.isChecked('#gOk'), false, 'editing the recipient asks for confirmation again');
       await page.fill('#gTo', '골목카페 사장님'); await page.check('#gOk'); await page.click('.gift-go');
       await page.waitForSelector('.gift-done:not([hidden]) input');
+      assert.equal(await page.isDisabled('.gift-go'), true, 'no second gift until confirmed again');
       assert(/#\/gift\/g1a2b3c4d5$/.test(await page.inputValue('.gift-done input')));
       assert.equal(st.giftCreate.p_kind, 'owner'); assert.equal(st.giftCreate.p_job, 'job-v1'); assert.equal(st.giftCreate.p_credits, 0);
       await page.waitForSelector('.gift-list li');
@@ -1431,12 +1432,18 @@ async function catalog() {
     assert.match(await b.textContent('.onetime'), /₩/, 'domestic card only: prices in KRW');
     assert.match(await b.textContent('.dfy-note'), /이메일 상담/); assert.equal(await b.locator('.dfy-card a.btn.primary').count(), 0, 'inquiry is not styled as checkout');
     await b.close();
+    const d = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(d, { login: false });
+    await d.goto(URL0 + '?lang=ko#/credits'); await d.waitForSelector('.onetime .pack'); await d.waitForSelector('.plans .pack');
+    assert.match(await d.textContent('.onetime'), /₩6,900/, 'domestic top-ups in KRW from the start'); assert.match(await d.textContent('.plans'), /\$9/, 'subscriptions in USD');
+    await d.close();
+    const f = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(f, { login: false, payFail: 9 });
+    await f.goto(URL0 + '?lang=ko#/credits'); await f.waitForSelector('.pr-st[data-st="fail"]'); assert.equal(await f.locator('.dfy-card').count() > 0, true, 'done-for-you stays when prices fail'); await f.close();
     const c = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(c, { login: false, payOff: true });
     await c.goto(URL0 + '?lang=ko#/credits'); await c.waitForSelector('.pr-st[data-st="paySoon"]'); await c.close();
     const e = await browser.newPage({ viewport: { width: 320, height: 900 } }); mock(e);
     await e.goto(URL0 + '?lang=ko#/event'); await e.waitForSelector('.ev-reward');
     const txt = await e.textContent('.evv');
-    assert(!/30초/.test(txt), 'no unmeasured 30-second claim'); assert(/접수 준비 중/.test(txt) && /7일 안에/.test(txt) && /1인 1회/.test(txt));
+    assert(!/30초/.test(txt), 'no unmeasured 30-second claim'); assert(/접수 준비 중/.test(txt)); assert(!/선착순|100명|7일 안에|100\s?크레딧/.test(txt), 'no reward promises before entries open');
     assert.equal(await e.locator('.evv a[href^="mailto:"]').count(), 0, 'no email entry button'); assert(/허락받은 것만/.test(txt));
     assert.equal(await e.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await e.click('[data-a="start"]'); await e.close();

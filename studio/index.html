@@ -2594,9 +2594,10 @@ function viewGift(v){
   form.onsubmit=function(e){e.preventDefault();var note=$('.gift-note',form),btn=$('.gift-go',form);
     if(kind==='owner'&&!pick){note.textContent=t('gift.e.need_media');return;}
     if(!$('#gOk',form).checked){note.textContent=(GIFT_SUM[LANG]||GIFT_SUM.en).need;return;}
-    btn.disabled=true;note.textContent=t('gen.sending');
+    if(form._busy)return;form._busy=true;btn.disabled=true;note.textContent=t('gen.sending');
     rest('rpc/studio_gift_create',{method:'POST',body:{p_kind:kind,p_credits:credits,p_to:$('#gTo',form).value,p_from:$('#gFrom',form).value,p_msg:$('#gMsg',form).value,p_job:kind==='owner'?pick:null}})
-      .then(function(d){btn.disabled=false;
+      .then(function(d){form._busy=false;btn.disabled=false;
+        if(d&&d.ok){$('#gOk',form).checked=false;btn.disabled=true;}
         if(!d||!d.ok){note.textContent=t('gift.e.'+((d&&d.reason)||'invalid'),d||{});if(d&&d.reason==='need_purchase')note.innerHTML+=' <a href="#/credits">'+t('cr.topup')+'</a>';return;}
         note.textContent='';track('gift_create',{kind:kind,credits:credits});if(d.balance!=null)setCredits(d.balance);
         var url=giftLink(d.code),box=$('.gift-done',root),txt=t(kind==='owner'?'gift.shareO':'gift.shareF',{to:$('#gTo',form).value||''});
@@ -2605,7 +2606,7 @@ function viewGift(v){
         $('[data-a="copy"]',box).onclick=function(){copyText(txt+'\n'+url);};
         $('[data-a="share"]',box).onclick=function(){openShare({url:url,text:txt,title:t('gift.send')});};
         box.scrollIntoView({behavior:'smooth',block:'center'});loadSent();})
-      .catch(function(){btn.disabled=false;note.textContent=t('err.network');});};
+      .catch(function(){form._busy=false;btn.disabled=false;note.textContent=t('err.network');});};
   $$('.gift-k',root).forEach(function(b){b.onclick=function(){kind=b.dataset.k;credits=kind==='owner'?0:100;$('.gift-done',root).hidden=true;paint();};});
   function loadSent(){var box=$('.gift-sent',root);if(!session){box.innerHTML='';return;}
     rest('rpc/studio_gift_mine',{method:'POST',body:{}}).then(function(list){if(!list||!list.length){box.innerHTML='';return;}
@@ -2728,10 +2729,10 @@ function viewEvent(v){
   var root=h('<div class="evv"><section class="hero ev-hero"><span class="rv-badge">'+t('ev.badge')+'</span><h2>'+t('ev.title')+'</h2><p>'+t('ev.sub')+'</p><button type="button" class="btn primary" data-a="start">'+t('ev.start')+'</button></section>'+
     '<ol class="ev-steps">'+[1,2,3].map(function(i){return '<li class="panel"><b>'+i+'</b><h3>'+t('ev.s'+i)+'</h3><p>'+t('ev.s'+i+'d')+'</p></li>';}).join('')+'</ol>'+
     '<p class="small ev-rights">'+t('ev.rights')+'</p><div class="ev-wiz"></div>'+
-    '<section class="panel ev-reward"><h3>'+t('ev.rewardT')+' <span class="ev-pend">'+t('ev.pending')+'</span></h3><p class="small">'+t('ev.pendNote')+'</p><ul class="ev-terms">'+t('ev.terms').split('|').map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+    '<section class="panel ev-reward"><h3>'+t('ev.rewardT')+' <span class="ev-pend">'+t('ev.pending')+'</span></h3><p class="small">'+t('ev.pendNote')+'</p>'+
     '<div class="ev-tags"><code>'+esc(t('ev.tags'))+'</code><button type="button" class="btn ghost" data-a="copytags">'+t('sh.copy')+'</button></div>'+
     '<button type="button" class="btn" disabled>'+t('ev.pending')+'</button> <button type="button" class="btn" data-a="share">'+t('ev.share')+'</button></section>'+
-    '<details class="panel ev-rules"><summary>'+t('ev.rulesT')+'</summary><ul>'+t('ev.rules').split('|').map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details></div>');
+    '<details class="panel ev-rules"><summary>'+t('ev.rulesT')+'</summary><ul>'+t('ev.rules').split('|').filter(function(x){return !/(^|[^0-9])(100|7)([^0-9]|$)/.test(x);}).map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details></div>');
   $('.ev-wiz',root).appendChild(shopWizard());
   $('[data-a="copytags"]',root).onclick=function(){copyText(t('ev.tags'));};
   $('[data-a="start"]',root).onclick=function(){var w=$('.ev-wiz',root);w.scrollIntoView({behavior:'smooth',block:'start'});var f=w.querySelector('input,button');if(f)f.focus({preventScroll:true});};
@@ -4286,25 +4287,24 @@ function viewPricingPublic(v){
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
   v.appendChild(root);$('.onetime',root).after(enterprisePricing());$('#prLogin').onclick=function(){openLogin();};
-  prSt($('.plans',root),'load');prSt($('.onetime',root),'load');
+  prSt($('.plans',root),'load');prSt($('.onetime',root),'load');if(LANG==='ko')$('.onetime',root).after(dfyBlock());
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur=(!subOk&&ms.indexOf('toss')>=0)?'KRW':'USD';
+    var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur='USD',packCur=(ms.indexOf('toss')>=0&&(LANG==='ko'||!subOk))?'KRW':'USD';
     $('.swbox',root).before(solBlock(info,cur,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
-    if(LANG==='ko')$('.onetime',root).after(dfyBlock());
     function draw(){var box=$('.plans',root);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
         if(!subOk)return;box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);prSt(box,box.children.length?(ms.length?null:'paySoon'):'subsSoon');}
     $('.swbox',root).appendChild(billSwitch(info,draw));draw();
-    (info.packages||[]).forEach(function(p){if(!p.price[cur])return;
-      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
+    (info.packages||[]).forEach(function(p){if(!p.price[packCur])return;
+      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);prSt($('.onetime',root),$('.onetime',root).querySelector('.pack')?(ms.length?null:'paySoon'):'packsSoon');
     // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
     if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;
       var gate=function(){root.querySelectorAll('[data-start],.sol-go').forEach(function(b){b.disabled=true;b.removeAttribute('data-start');b.classList.remove('primary');b.textContent=soon;});};
       gate();new MutationObserver(gate).observe($('.plans',root),{childList:true});$('.note',root).textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
-  }).catch(function(){var again=function(){v.replaceChildren();viewPricingPublic(v);};prSt($('.plans',root),'fail',again);prSt($('.onetime',root),'fail');});
+  }).catch(function(){var again=function(){payInfo=null;v.replaceChildren();viewPricingPublic(v);};prSt($('.plans',root),'fail',again);prSt($('.onetime',root),'fail');});
 }
 // ── 결제 내역: 주문마다 '결제사 상태'와 '크레딧 반영 상태'를 따로 보여 준다. 회수 확인이 남으면 완료로 표시하지 않는다
 var PAYH={title:{ko:'결제 내역',en:'Payments',ja:'お支払い履歴'},
@@ -4380,7 +4380,7 @@ function viewCredits(v){
     if(!ms.length){note.textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
     method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);prSt($('.topup',root),ms.length?null:'packsSoon');
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
-  }).catch(function(){note.textContent=t('cr.loadFail');prSt($('.topup',root),'fail',function(){route();});});
+  }).catch(function(){note.textContent=t('cr.loadFail');prSt($('.topup',root),'fail',function(){payInfo=null;route();});});
   prSt($('.topup',root),'load');
   function paintMethods(ms){
     var box=$('.methods',root);box.innerHTML='';setTrust(root,method);
