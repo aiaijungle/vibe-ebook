@@ -4169,7 +4169,7 @@ function viewCredits(v){
           return pay.requestPayment({method:'CARD',amount:{currency:'KRW',value:d.amount},orderId:d.orderId,orderName:d.orderName,
             successUrl:back+'success',failUrl:back+'fail',customerEmail:session.user&&session.user.email||undefined});
         });
-      }).catch(function(e){btn.disabled=false;note.textContent=e&&e.code&&ERRKEY(e.code)?errText(e.code):t('pay.failed');});
+      }).catch(function(e){btn.disabled=false;var c=e&&e.code;note.textContent=TOSS_CANCEL[c]?lpick(PP_CANCEL):c&&ERRKEY(c)?errText(c):t('pay.failed');});
     };
   }
   function paintSubs(info){
@@ -4224,15 +4224,22 @@ function mountPayPalSub(card,plan,noteEl){
   }).catch(function(e){noteEl.textContent=e&&e.code?errText(e.code):t('cr.ppFail');});
 }
 // 결제 후 돌아왔을 때 처리
+// 토스: 사용자가 결제창을 닫거나 취소한 코드(실패가 아님)
+var TOSS_CANCEL={USER_CANCEL:1,PAY_PROCESS_CANCELED:1};
+var TOSS_TXT={checking:{ko:'결제를 확인하고 있어요. 잠시만요…',en:'Confirming your payment…',ja:'お支払いを確認しています…'},
+  login:{ko:'결제를 확인하려면 다시 로그인해 주세요. 결제는 한 번만 처리됩니다.',en:'Please sign in again to confirm your payment. It will be processed only once.',ja:'お支払いを確認するため、もう一度ログインしてください。処理は一度だけです。'}};
 function handlePaymentReturn(){
   var q=new URLSearchParams(location.search),hq=new URLSearchParams((location.hash.split('?')[1])||'');
   var clean=function(){var u=new URL(location.href);['toss','paymentKey','orderId','amount','code','message','paymentType'].forEach(function(k){u.searchParams.delete(k);});
     history.replaceState(null,'',u.pathname+u.search+'#/credits');};
+  if(q.get('toss')==='success'&&!session){openLogin(lpick(TOSS_TXT.login));return Promise.resolve();}   // 주소의 결제 정보는 지우지 않음 → 로그인 뒤 다시 확인
   if(q.get('toss')==='success'&&session){
     var body={action:'toss-confirm',paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:q.get('amount')};clean();
+    toast(lpick(TOSS_TXT.checking));
     return fn('studio-pay',body).then(function(d){track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));}).catch(function(e){toast(errText(e.code)||t('pay.failed'));}).then(loadCredits).then(resumePending);
   }
-  if(q.get('toss')==='fail'){clean();toast(t('pay.failed'));return Promise.resolve();}
+  if(q.get('toss')==='fail'){var fc=q.get('code')||'',fm=(q.get('message')||'').slice(0,120);clean();
+    toast(TOSS_CANCEL[fc]?lpick(PP_CANCEL):t('pay.failed')+(fm?' ('+fm+')':''));return Promise.resolve();}
   if(hq.get('stripe')&&session){
     var sid=hq.get('stripe');history.replaceState(null,'',location.pathname+location.search+'#/credits');
     return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){track('purchase',{});toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})

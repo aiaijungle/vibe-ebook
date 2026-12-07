@@ -59,6 +59,7 @@ async function catalog() {
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
+        if (body.action === 'toss-confirm') { st.tossConfirms = (st.tossConfirms || 0) + 1; st.credits += 300; return J({ ok: true, credits: 300, balance: st.credits }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', balance: st.credits });
@@ -538,6 +539,34 @@ async function catalog() {
       else assert.equal(await rp.locator('.rg-pop').count(), 0, 'no reward popup without server confirmation');
     });
     await rp.close();
+  }
+  // 토스 결제 복귀: 취소는 '취소' 안내, 성공은 확인 중 → 한 번만 확정, 로그인 풀림은 로그인 요청
+  {
+    const tp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(tp, { credits: 5 });
+    await step('toss: closing the payment window says canceled, not failed', async () => {
+      await tp.goto(URL0 + '?toss=fail&code=PAY_PROCESS_CANCELED&message=x'); await tp.waitForSelector('#toast:not([hidden])');
+      assert.match(await tp.textContent('#toastText'), /취소했어요/); assert.doesNotMatch(await tp.textContent('#toastText'), /실패/);
+      assert.doesNotMatch(tp.url(), /toss=|code=/);
+    });
+    await step('toss: a real failure shows the reason', async () => {
+      await tp.goto(URL0 + '?toss=fail&code=REJECT_CARD_COMPANY&message=' + encodeURIComponent('카드사 거절')); await tp.waitForSelector('#toast:not([hidden])');
+      assert.match(await tp.textContent('#toastText'), /카드사 거절/);
+    });
+    await tp.close();
+    const ts = await browser.newPage({ viewport: { width: 390, height: 844 } }); const tst = mock(ts, { credits: 5 });
+    await step('toss: success return confirms once and adds credits', async () => {
+      await ts.goto(URL0 + '?toss=success&paymentKey=pk_1&orderId=o_1&amount=8900');
+      await ts.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
+      assert.equal(tst.tossConfirms, 1); assert.doesNotMatch(ts.url(), /paymentKey/);
+      await ts.reload(); await ts.waitForTimeout(500); assert.equal(tst.tossConfirms, 1, 'reload does not confirm again');
+    });
+    await ts.close();
+    const tg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(tg, { login: false });
+    await step('toss: success return while signed out asks to sign in and keeps the payment info', async () => {
+      await tg.goto(URL0 + '?toss=success&paymentKey=pk_1&orderId=o_1&amount=8900'); await tg.waitForSelector('#loginModal', { state: 'visible' });
+      assert.match(await tg.textContent('#loginNote'), /다시 로그인/); assert.match(tg.url(), /paymentKey=pk_1/);
+    });
+    await tg.close();
   }
   // 약관 페이지
   {
