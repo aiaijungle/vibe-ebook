@@ -1258,6 +1258,8 @@ async function catalog() {
     let now = await txt(); assert.equal(now[0], before[0]); assert.equal(now[2], before[2]); assert.equal(now[1], '갈등: 우산을 놓친다');
     assert(/버전 2/.test(await sp.textContent('.sb-shot[data-no="2"] .sb-v')));
     assert(/이전 버전 \(버전 1\): 갈등/.test(await sp.textContent('.sb-shot[data-no="2"] .sb-old')));
+    await sp.click('.sb-shot[data-no="2"] .sb-use'); assert.equal(await sp.inputValue('.sb-shot[data-no="2"] textarea'), before[1]);
+    assert.equal(store.boards.b1.shots[1].text, '갈등: 우산을 놓친다', 'using a previous version does not save until asked');
     await sp.reload(); await sp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3);
     now = await txt(); assert.equal(now[1], '갈등: 우산을 놓친다'); assert.equal(now[0], before[0]);
     assert.equal(await sp.getAttribute('.sb-p button[data-p="drama"]', 'aria-pressed'), 'true');
