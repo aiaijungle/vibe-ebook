@@ -4179,7 +4179,9 @@ function viewCredits(v){
           .catch(function(e){btn.disabled=false;note.textContent=errText(e.code);});
         return;
       }
-      // 토스페이먼츠
+      // 토스페이먼츠: 확인 중인 결제가 있으면 새 결제를 막고 그 결제부터 확인
+      var pend=ls(TOSS_PEND);
+      if(pend&&pend.paymentKey&&Date.now()-(pend.at||0)<1800000){btn.disabled=false;note.textContent=lpick(TOSS_TXT.busy);tossBox('retry',lpick(TOSS_TXT.retry));return;}
       fn('studio-pay',{action:'toss-create',packageId:p.id}).then(function(d){
         if(!tossLoaded)tossLoaded=loadScript('https://js.tosspayments.com/v2/standard');
         return tossLoaded.then(function(){
@@ -4248,6 +4250,7 @@ var TOSS_CANCEL={USER_CANCEL:1,PAY_PROCESS_CANCELED:1};
 var TOSS_TXT={checking:{ko:'결제를 확인하고 있어요. 잠시만요…',en:'Confirming your payment…',ja:'お支払いを確認しています…'},
   login:{ko:'결제를 확인하려면 다시 로그인해 주세요. 결제는 한 번만 처리됩니다.',en:'Please sign in again to confirm your payment. It will be processed only once.',ja:'お支払いを確認するため、もう一度ログインしてください。処理は一度だけです。'}};
 TOSS_TXT.retry={ko:'결제 확인이 아직 끝나지 않았어요. 크레딧은 확인이 끝나야 들어오고, 결제는 한 번만 처리됩니다.',en:'Your payment is not confirmed yet. Credits arrive once it is confirmed, and you are charged only once.',ja:'お支払いの確認がまだ終わっていません。確認後にクレジットが入り、処理は一度だけです。'};
+TOSS_TXT.busy={ko:'확인 중인 결제가 있어요. 먼저 그 결제를 확인해 주세요.',en:'A payment is still being confirmed. Please check it first.',ja:'確認中のお支払いがあります。先にそちらを確認してください。'};
 TOSS_TXT.again={ko:'다시 확인',en:'Check again',ja:'もう一度確認'};
 TOSS_TXT.relogin={ko:'로그인이 풀렸어요. 다시 로그인하면 이 결제를 이어서 확인합니다.',en:'You were signed out. Sign in again and we will finish confirming this payment.',ja:'ログインが切れました。再ログインするとこのお支払いの確認を続けます。'};
 TOSS_TXT.signin={ko:'로그인',en:'Sign in',ja:'ログイン'};

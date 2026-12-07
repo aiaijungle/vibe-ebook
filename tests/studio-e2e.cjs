@@ -584,17 +584,20 @@ async function catalog() {
     });
     await tg.close();
     await step('toss: a failed confirm keeps the order and shows "check again"; a retry confirms once', async () => {
-      const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const rs = mock(rp, { tossFail: [[503, 'unavailable']] });
+      const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const rs = mock(rp, { tossFail: [[503, 'unavailable'], [503, 'unavailable']] });
       await rp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_2&orderId=o_2&amount=8900');
       await rp.waitForSelector('#tossBox.retry'); assert.match(await rp.textContent('#tossBox'), /결제 확인 중.*아직 끝나지 않았어요/);
       assert.equal(rs.tossConfirms, 1); assert.doesNotMatch(rp.url(), /paymentKey/);
       assert.equal(JSON.parse(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).paymentKey, 'pk_2', 'order kept on this device');
+      await rp.reload(); await rp.waitForSelector('#tossBox.retry'); await rp.waitForFunction(() => !document.querySelector('#tossBox.checking')); assert.equal(rs.tossConfirms, 2, 'reload resumes the check');
+      const creates = () => rs.payCalls.filter((c) => c.action === 'toss-create').length, c0 = creates();
+      const tb = rp.locator('button.go').first(); if (await tb.count()) { await tb.click(); await rp.waitForTimeout(300); assert.equal(creates(), c0, 'no new Toss order while one is pending'); }
       const bx = await rp.$eval('#tossBox', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }); assert(bx[0] >= 0 && bx[1] <= 390, 'fits on phone');
       await rp.click('#tossBox [data-t="again"]');
       await rp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
-      assert.equal(rs.tossConfirms, 2); assert.equal(await rp.locator('#tossBox').count(), 0);
+      assert.equal(rs.tossConfirms, 3); assert.equal(await rp.locator('#tossBox').count(), 0);
       assert.equal(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null);
-      await rp.reload(); await rp.waitForTimeout(500); assert.equal(rs.tossConfirms, 2, 'not confirmed again after reload');
+      await rp.reload(); await rp.waitForTimeout(500); assert.equal(rs.tossConfirms, 3, 'not confirmed again after reload');
       await rp.close();
     });
     await step('toss: session expired during confirm keeps the order and asks to sign in; wrong amount clears it', async () => {
