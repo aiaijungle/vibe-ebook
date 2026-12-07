@@ -167,7 +167,18 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (url === 'https://api.tosspayments.com/v1/payments/confirm') {
     assert.equal(auth, 'Basic ' + Buffer.from('test_sk:').toString('base64'));
-    return J({ status: state.tossStatus, totalAmount: body.amount, orderId: body.orderId });
+    assert.equal(init.headers['Idempotency-Key'], 'confirm-' + body.orderId);
+    state.tossConfirmCalls = (state.tossConfirmCalls || 0) + 1;
+    const p = { status: state.tossStatus, totalAmount: state.tossPaidAmount ?? body.amount, orderId: body.orderId, paymentKey: body.paymentKey, currency: 'KRW' };
+    if (state.tossStatus === 'DONE' && !state.tossPay) state.tossPay = p;   // 토스 쪽에선 승인 완료
+    if (state.tossDrop) { state.tossDrop--; throw new Error('connection reset'); }   // 승인 후 응답이 끊김
+    if (state.tossAlready) return J({ code: 'ALREADY_PROCESSED_PAYMENT' }, 400);
+    return J(p);
+  }
+  if (url.startsWith('https://api.tosspayments.com/v1/payments/') && method === 'GET') {
+    state.tossGets = (state.tossGets || 0) + 1;
+    if (state.tossGetDown) return J({ code: 'FAILED_INTERNAL_SYSTEM_PROCESSING' }, 500);
+    return state.tossPay ? J(state.tossPay) : J({ code: 'NOT_FOUND_PAYMENT' }, 404);
   }
   if (url === 'https://api.stripe.com/v1/checkout/sessions') { state.lastStripe = new URLSearchParams(init.body); return J({ id: 'cs_test_abcdefghijk', url: 'https://checkout.stripe.com/c/pay/cs_test' }); }
   if (url.startsWith('https://api.stripe.com/v1/checkout/sessions/')) return J(state.stripeSession);
@@ -655,6 +666,32 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     // 모르는·형식이 틀린 주문은 무시
     r = await hook('vs' + '0'.repeat(32)); assert.equal(r.status, 200); r = await hook('../../x'); assert.equal(r.status, 200);
     assert.equal(state.credits, 0);
+  });
+  await t('toss: approval response lost → retry looks the payment up and grants exactly once', async () => {
+    const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); state.tossDrop = 1;
+    let r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 350); assert.equal(state.tossGets, 1);
+    state.tossAlready = true;   // 같은 주문을 다시 눌러도
+    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
+    assert.equal(r.data.already, true); assert.equal(state.credits, 350);
+  });
+  await t('toss: "already processed" on a fresh retry is recovered by lookup; lookup down → 503 and no grant until it is back', async () => {
+    const c = await call('POST', { action: 'toss-create', packageId: 'starter' });
+    state.tossAlready = true; state.tossGetDown = true; state.tossPay = { status: 'DONE', totalAmount: 8900, orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', currency: 'KRW' };
+    let r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
+    assert.equal(r.status, 503); assert.equal(r.data.error, 'unavailable'); assert.equal(state.credits, 50);
+    state.tossGetDown = false;
+    r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
+    assert.equal(r.data.ok, true); assert.equal(state.credits, 350);
+  });
+  await t('toss: lookup with a different amount, order or key grants nothing', async () => {
+    for (const bad of [{ totalAmount: 100 }, { orderId: 'vs' + 'f'.repeat(32) }, { paymentKey: 'tgen_otherkey123' }, { currency: 'USD' }, { status: 'CANCELED' }]) {
+      reset();
+      const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); state.tossAlready = true;
+      state.tossPay = { status: 'DONE', totalAmount: 8900, orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', currency: 'KRW', ...bad };
+      const r = await call('POST', { action: 'toss-confirm', orderId: c.data.orderId, paymentKey: 'tgen_abcdefghij', amount: 8900 });
+      assert.equal(r.status, 402, JSON.stringify(bad)); assert.equal(state.credits, 50);
+    }
   });
   await t('toss: provider not DONE grants nothing', async () => {
     const c = await call('POST', { action: 'toss-create', packageId: 'starter' }); state.tossStatus = 'ABORTED';

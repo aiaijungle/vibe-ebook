@@ -468,14 +468,33 @@ Deno.serve(async (req: Request) => {
       if (!pay) return json(origin, { error: "not_found" }, 404);
       if (pay.status === "COMPLETED") return json(origin, { ok: true, already: true });
       if (String(Number(b.amount)) !== pay.amount) return json(origin, { error: "amount_mismatch" }, 400);
-      const res = await fetch("https://api.tosspayments.com/v1/payments/confirm", {
-        method: "POST",
-        headers: { Authorization: "Basic " + btoa(env("TOSS_SECRET_KEY") + ":"), "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentKey, orderId, amount: Number(pay.amount) }), signal: AbortSignal.timeout(20000),
-      });
-      const d = await res.json();
-      if (!res.ok || d.status !== "DONE" || Number(d.totalAmount) !== Number(pay.amount) || d.orderId !== orderId) {
-        console.error("toss confirm failed", res.status, d?.code);
+      const tossAuth = "Basic " + btoa(env("TOSS_SECRET_KEY") + ":");
+      // 정확히 이 주문·결제키·금액·원화로 결제 완료(DONE)인지
+      const tossOk = (d: Row) => !!d && d.status === "DONE" && d.orderId === orderId && d.paymentKey === paymentKey &&
+        Number(d.totalAmount) === Number(pay.amount) && (d.currency ?? "KRW") === "KRW";
+      let d: Row = {};
+      try {
+        const res = await fetch("https://api.tosspayments.com/v1/payments/confirm", {
+          method: "POST",
+          headers: { Authorization: tossAuth, "Content-Type": "application/json", "Idempotency-Key": "confirm-" + orderId },
+          body: JSON.stringify({ paymentKey, orderId, amount: Number(pay.amount) }), signal: AbortSignal.timeout(20000),
+        });
+        d = await res.json().catch(() => ({}));
+        if (!res.ok) d = { code: d?.code };
+      } catch (e) { console.error("toss confirm no response", e instanceof Error ? e.message : e); }
+      if (!tossOk(d)) {
+        // 승인은 됐는데 응답이 끊겼거나 재시도에 '이미 처리됨' → 토스에 결제를 다시 조회해 같은 주문·금액일 때만 지급
+        try {
+          const q = await fetch("https://api.tosspayments.com/v1/payments/" + encodeURIComponent(paymentKey), {
+            headers: { Authorization: tossAuth }, signal: AbortSignal.timeout(15000),
+          });
+          const g = await q.json().catch(() => ({}));
+          if (q.ok && tossOk(g)) d = g;
+          else if (!q.ok && (q.status >= 500 || q.status === 429)) return json(origin, { error: "unavailable" }, 503);
+        } catch { return json(origin, { error: "unavailable" }, 503); }
+      }
+      if (!tossOk(d)) {
+        console.error("toss confirm failed", d?.code ?? d?.status);
         return json(origin, { error: "payment_not_completed" }, 402);
       }
       const balance = await completePayment(orderId);
