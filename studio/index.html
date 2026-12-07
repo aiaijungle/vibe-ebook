@@ -740,6 +740,7 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .own-frow{display:grid;grid-template-columns:7.5em 1fr auto;gap:8px;align-items:center;font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}.own-bar{height:10px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden}.own-bar i{display:block;height:100%;background:var(--rec);border-radius:5px}
 .own-hours{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:90px;align-items:end}.own-h{display:flex;flex-direction:column;justify-content:flex-end;height:100%}.own-h i{display:block;background:var(--rec);border-radius:2px 2px 0 0;min-height:0}.own-h small{font-size:12px;color:var(--quiet);height:16px;line-height:16px;text-align:left;overflow:visible;white-space:nowrap}
 .own-tbl{width:100%;border-collapse:collapse;font-size:13px}.own-tbl th,.own-tbl td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line,rgba(255,255,255,.08))}.own-tbl .num{text-align:right;font-variant-numeric:tabular-nums}.own-tbl th{color:var(--muted);font-weight:600;font-size:12px}
+.settle-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:10px}.settle-card{border:1px solid var(--border-2,rgba(255,255,255,.12));border-radius:14px;padding:12px 14px;min-width:0}.settle-card h3{margin:0 0 8px;font-size:14px}.settle-grid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}.settle-grid dt{color:var(--muted);font-size:13px}.settle-grid dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}.settle-grid dd.own-chip{justify-self:end}.settle-net{font-weight:700}.settle-bad{color:#ff7a7a}.settle-ok{color:#5fd39a}.settle-pay{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:2px;color:var(--muted)}
 .own-miss{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.own-miss small{color:var(--muted);font-size:12px}.own-chip{font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--quiet);color:var(--quiet)}.own-note{color:var(--quiet);font-size:12px;margin:10px 0 0}
 .dir-head h2{font-size:clamp(20px,3.2vw,28px);margin:0 0 6px}.dir-p{color:var(--muted);margin:0 0 12px;max-width:60ch}.dir{margin:12px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line,rgba(255,255,255,.1));min-width:0}
 .dir-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.dir-tab{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.15));background:transparent;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.dir-tab[aria-selected="true"]{border-color:var(--rec);color:var(--text);font-weight:650}.dir-tab:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
@@ -4692,6 +4693,38 @@ function adminInbox(root){
 // 수집하지 않는 항목(null)은 0이 아니라 '미수집'으로 보여 준다.
 var OWN={ko:{h:'대표 콘솔',sub:'가입·첫 영상·유입',asof:'기준',days:'최근 {n}일',signups:'신규 가입',bonus:'가입 보너스 받음',first:'첫 영상 성공',subs:'영상 제출',ok:'영상 성공',rate:'성공률 {p}%',funnel:'전환 흐름',hours:'가입 시간대 (KST)',src:'유입 경로',srcCol:'경로',n:'명',na:'미수집',naNote:'아직 수집하지 않는 항목',visits:'방문',country:'국가',age:'연령',pay:'실결제 매출',refund:'환불',cost:'원가',empty:'이 기간에 가입이 없습니다.',deny:'대표 전용 통계입니다.',fail:'통계를 불러오지 못했습니다. 기간을 다시 눌러 주세요.',na2:'아직 제공되지 않는 통계입니다.',note:'가입은 회원 프로필 생성 기준, 영상 성공은 이 기간에 제출해 지금 완료된 건입니다. 운영과 테스트를 구분할 수 없는 결제·환불은 합산하지 않습니다.'},
  en:{h:'Owner console',sub:'Signups · first video · sources',asof:'As of',days:'Last {n} days',signups:'New signups',bonus:'Got signup bonus',first:'First video done',subs:'Video submissions',ok:'Video successes',rate:'{p}% success',funnel:'Conversion',hours:'Signup hour (KST)',src:'Sources',srcCol:'Source',n:'',na:'Not collected',naNote:'Not collected yet',visits:'Visits',country:'Country',age:'Age',pay:'Live revenue',refund:'Refunds',cost:'Cost',empty:'No signups in this period.',deny:'Owner access required.',fail:'Could not load metrics. Pick a period to retry.',na2:'Metrics not yet available.',note:'Signups count created profiles; successes are submissions in this period that are now complete. Payments and refunds that cannot be told apart from tests are not summed.'}};
+// 대표 정산: 결제사별 결제액·환불·수수료·순액·은행 입금. 서버(admin-owner-settlement)가 운영 결제만 집계해 준 값만 그린다.
+// 값이 없으면 0이 아니라 '미수집'. 순액이 결제액−환불−수수료와 다르면 '계산 불일치'로 표시해 대조가 필요함을 알린다.
+var SETTLE={ko:{h:'정산 · 결제사별',sub:'운영 결제만 · 테스트 제외 · 세금·환율 반영 전',gross:'결제액',refunds:'환불',fees:'수수료',net:'순액',paid:'은행 입금 완료',pending:'입금 대기',orders:'완료 주문',refunded:'환불 주문',unmatched:'대조 불일치',miss:'미수집',off:'아직 제공되지 않는 통계입니다. GPT 서버 집계가 연결되면 표시됩니다.',err:'불러오지 못했습니다.',calc:'계산 불일치 — 원장 대조 필요',ok:'대조 이상 없음',asof:'기준',payouts:'최근 입금',days:'최근 {n}일'},
+ en:{h:'Settlement by provider',sub:'Live payments only · tests excluded · before tax and FX',gross:'Gross',refunds:'Refunds',fees:'Fees',net:'Net',paid:'Paid out to bank',pending:'Payout pending',orders:'Completed orders',refunded:'Refunded orders',unmatched:'Unmatched',miss:'Not collected',off:'Not available yet. It appears once the server aggregate is connected.',err:'Could not load.',calc:'Figures do not add up — reconcile',ok:'Reconciled',asof:'As of',payouts:'Recent payouts',days:'{n} days'}};
+function ownerSettle(root){
+  var T=SETTLE[LANG]||SETTLE.en,el=function(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+  var sec=el('section','panel own settle');sec.id='settle';var head=el('div','own-head'),ht=el('div');ht.append(el('h2',null,T.h),el('p','own-sub',T.sub));
+  var days=el('div','own-days');days.setAttribute('role','group');head.append(ht,days);var body=el('div','own-body');body.setAttribute('aria-live','polite');sec.append(head,body);
+  var ver=0,isN=function(v){return typeof v==='number'&&Number.isFinite(v);};
+  function money(v,cur){if(!isN(v))return null;return CUR_FMT[cur]?CUR_FMT[cur](v):num(v)+' '+cur;}
+  function card(pv){var cur=/^[A-Z]{3}$/.test(pv.currency||'')?pv.currency:'USD',c=el('div','settle-card');
+    c.append(el('h3',null,String(pv.provider||'').toUpperCase().slice(0,20)+' · '+cur));
+    var g=el('dl','settle-grid');
+    [['gross',pv.gross],['refunds',pv.refunds],['fees',pv.fees],['net',pv.net],['paid',pv.payouts&&pv.payouts.transferred],['pending',pv.payouts&&pv.payouts.pending]].forEach(function(r){
+      var m=money(r[1],cur),dt=el('dt',null,T[r[0]]),dd=el('dd',m==null?'own-chip':(r[0]==='net'?'settle-net':null),m==null?T.miss:m);g.append(dt,dd);});
+    [['orders',pv.orders&&pv.orders.completed],['refunded',pv.orders&&pv.orders.refunded],['unmatched',pv.unmatched]].forEach(function(r){
+      var dd=el('dd',isN(r[1])?(r[0]==='unmatched'&&r[1]>0?'settle-bad':null):'own-chip',isN(r[1])?num(r[1]):T.miss);g.append(el('dt',null,T[r[0]]),dd);});
+    c.append(g);
+    if([pv.gross,pv.refunds,pv.fees,pv.net].every(isN)){var diff=Math.abs(pv.gross-pv.refunds-pv.fees-pv.net)>0.005;
+      c.append(el('p',diff||pv.unmatched>0?'settle-bad small':'settle-ok small',diff?T.calc:pv.unmatched>0?T.unmatched+' '+num(pv.unmatched):T.ok));}
+    var last=pv.payouts&&Array.isArray(pv.payouts.last)?pv.payouts.last.slice(0,5):[];
+    if(last.length){var ul=el('ul','settle-pay');ul.append(el('li','small',T.payouts));last.forEach(function(x){var d=new Date(x.date);ul.append(el('li','small',(isNaN(d)?'—':d.toLocaleDateString(LANG))+' · '+(money(Number(x.amount),cur)||T.miss)+' · '+String(x.status||'').slice(0,20)));});c.append(ul);}
+    return c;}
+  function load(n){var my=++ver;body.textContent=t('loading');[].forEach.call(days.children,function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.days)===n));});
+    fn('studio',{action:'admin-owner-settlement',days:n}).then(function(r){if(my!==ver||!sec.isConnected)return;var d=r&&r.settlement;
+      if(!d||!Array.isArray(d.providers)){body.textContent=T.off;return;}
+      body.replaceChildren();var dt=new Date(d.as_of);body.append(el('p','own-meta small',T.asof+' '+(isNaN(dt)?'—':dt.toLocaleString(LANG==='ko'?'ko-KR':'en-US',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+' KST')));
+      var wrap=el('div','settle-wrap');d.providers.slice(0,4).forEach(function(pv){if(pv&&typeof pv==='object')wrap.append(card(pv));});body.append(wrap);
+    }).catch(function(e){if(my!==ver||!sec.isConnected)return;body.textContent=e&&(e.code==='invalid_request'||e.code==='unknown_action'||e.code==='not_found')?T.off:e&&e.code==='forbidden'?t('adm.forbidden'):T.err;});}
+  [7,30,90].forEach(function(n){var b=el('button','btn',T.days.replace('{n}',n));b.type='button';b.dataset.days=n;b.onclick=function(){load(n);};days.append(b);});
+  var own=$('#owner',root);if(own)own.after(sec);else root.prepend(sec);load(30);
+}
 function ownerFunnel(root){
   var T=OWN[LANG]||OWN.en,f=function(s,o){return String(s).replace(/\{(\w+)\}/g,function(_,k){return o[k];});};
   var el=function(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
@@ -4773,7 +4806,7 @@ function viewAdmin(v){
       var csv='email,opted_at,utm_source,utm_campaign\n'+rows.map(function(r){var s=r.source||{};return [r.email,r.opted_at,s.utm_source||s.ref_host,s.utm_campaign].map(q).join(',');}).join('\n');
       var a=document.createElement('a'),u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.href=u;a.download='rhema-subscribers.csv';document.body.appendChild(a);a.click();a.remove();};}).catch(function(){});
   v.appendChild(root);
-  ownerFunnel(root);
+  ownerFunnel(root);ownerSettle(root);
   adminInbox(root);
   fn('studio',{action:'admin-stats'}).then(function(d){
     var s=d.stats||{};

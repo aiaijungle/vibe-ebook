@@ -105,6 +105,11 @@ async function catalog() {
           const n = body.shots || 1;
           return J({ state: 'review', original: body.idea, mode: body.mode, locked: ['병 모양', '라벨 문구'], shots: Array.from({ length: n }, (_, i) => ({ action: '장면 ' + (i + 1) + ' 아주 긴 설명이 모바일에서도 잘리지 않는지 확인합니다', camera: '천천히 돌리 인', light: '측면 역광' })), prompt: body.idea + '\nShot: 장면 1' });
         }
+        if (body.action === 'admin-owner-settlement') { st.settleCalls = (st.settleCalls || []).concat([body.days]);
+          if (!opts.owner) return J({ error: 'forbidden' }, 403); if (!opts.settle) return J({ error: 'invalid_request' }, 400);
+          return J({ settlement: { as_of: '2026-12-07T03:00:00Z', days: body.days, providers: [
+            { provider: 'paypal', currency: 'USD', gross: 120, refunds: 15, fees: 6.18, net: 98.82, payouts: { transferred: 80, pending: 18.82, last: [{ date: '2026-12-05', amount: 80, status: 'COMPLETED' }] }, orders: { completed: 12, refunded: 1 }, unmatched: 0 },
+            { provider: 'toss', currency: 'KRW', gross: 89000, refunds: 8900, fees: null, net: 75000, payouts: null, orders: { completed: 10, refunded: 1 }, unmatched: 2 }] } }); }
         if (body.action === 'admin-owner-funnel') {
           st.ownerCalls = (st.ownerCalls || []).concat([body.days]);
           if (!opts.owner) return J({ error: 'forbidden' }, 403);
@@ -1039,6 +1044,21 @@ async function catalog() {
       await page.click('#owner .own-days button[data-days="1"]'); await page.waitForSelector('#owner .own-body:has-text("이 기간에 가입이 없습니다")');
       assert.deepEqual(st.ownerCalls.slice(-2), [7, 1]); assert.equal(await page.getAttribute('#owner .own-days button[data-days="1"]', 'aria-pressed'), 'true');
       assert(/1/.test(await page.textContent('.mktline')));
+    });
+    await step('owner settlement: per-provider gross/refunds/fees/net/payouts; missing values say not collected; mismatches flagged', async () => {
+      assert(/아직 제공되지 않는 통계/.test(await page.textContent('#settle')), 'no server aggregate yet → says so, not 0');
+      const sp = await browser.newPage({ viewport: { width: 390, height: 900 } }); const ss = mock(sp, { admin: true, owner: true, settle: true });
+      await sp.goto(URL0 + '#/admin'); await sp.waitForSelector('#settle .settle-card');
+      const cards = await sp.$$eval('#settle .settle-card', (a) => a.map((x) => x.textContent.replace(/\s+/g, ' ')));
+      assert(/PAYPAL · USD/.test(cards[0]) && /결제액\s*\$120/.test(cards[0]) && /수수료\s*\$6\.18/.test(cards[0]) && /순액\s*\$98\.82/.test(cards[0]) && /은행 입금 완료\s*\$80/.test(cards[0]) && /대조 이상 없음/.test(cards[0]), cards[0]);
+      assert(/TOSS · KRW/.test(cards[1]) && /수수료\s*미수집/.test(cards[1]) && /은행 입금 완료\s*미수집/.test(cards[1]) && /대조 불일치\s*2/.test(cards[1]), cards[1]);
+      assert.deepEqual(ss.settleCalls, [30]); await sp.click('#settle .own-days button[data-days="7"]'); await sp.waitForFunction(() => document.querySelector('#settle .own-days button[data-days="7"]').getAttribute('aria-pressed') === 'true');
+      assert.equal(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'fits at 390');
+      await sp.close();
+      const np = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(np, { admin: true, owner: false, settle: true });
+      await np.goto(URL0 + '#/admin'); await np.waitForFunction(() => document.querySelector('#settle') && !/불러오는/.test(document.querySelector('#settle').textContent));
+      assert.equal(await np.locator('#settle .settle-card').count(), 0, 'non-owner admin sees no money');
+      await np.close();
     });
     await page.close();
   }
