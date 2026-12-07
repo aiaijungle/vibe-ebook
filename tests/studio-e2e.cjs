@@ -487,6 +487,7 @@ async function catalog() {
     for (const w of [280, 360, 390, 1280]) {
       await step('director: no clipping or sideways scroll at ' + w + 'px', async () => {
         await dp.setViewportSize({ width: w, height: 844 });
+        await dp.waitForTimeout(150);
         const r = await dp.evaluate(() => {
           const bad = [];
           document.querySelectorAll('#director button, #director .dir-tab, #director textarea, #director p, #director legend').forEach((e) => {
@@ -561,10 +562,16 @@ async function catalog() {
       await ts.reload(); await ts.waitForTimeout(500); assert.equal(tst.tossConfirms, 1, 'reload does not confirm again');
     });
     await ts.close();
-    const tg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(tg, { login: false });
-    await step('toss: success return while signed out asks to sign in and keeps the payment info', async () => {
+    const tg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const tgs = mock(tg, { login: false });
+    await step('toss: success return while signed out asks to sign in, then the mail-link login confirms the payment once', async () => {
       await tg.goto(URL0 + '?toss=success&paymentKey=pk_1&orderId=o_1&amount=8900'); await tg.waitForSelector('#loginModal', { state: 'visible' });
-      assert.match(await tg.textContent('#loginNote'), /다시 로그인/); assert.match(tg.url(), /paymentKey=pk_1/);
+      assert.match(await tg.textContent('#loginNote'), /다시 로그인/); assert.doesNotMatch(tg.url(), /paymentKey/);
+      assert.equal(tgs.tossConfirms || 0, 0);
+      await tg.goto(URL0 + '?lang=ko#access_token=tok&refresh_token=ref&expires_in=3600');   // 메일 링크로 새로 열림
+      await tg.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
+      assert.equal(tgs.tossConfirms, 1);
+      const body = tgs.payCalls.find((c) => c.action === 'toss-confirm'); assert.equal(body.paymentKey, 'pk_1'); assert.equal(body.amount, '8900');
+      await tg.reload(); await tg.waitForTimeout(500); assert.equal(tgs.tossConfirms, 1, 'not confirmed twice');
     });
     await tg.close();
   }
