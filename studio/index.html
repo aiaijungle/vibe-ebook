@@ -2581,7 +2581,7 @@ function viewGift(v){
     $$('.gift-amt .chip',form).forEach(function(b){b.onclick=function(){credits=+b.dataset.n;$$('.gift-amt .chip',form).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});};});
     $$('.gp',form).forEach(function(b){b.onclick=function(){pick=b.dataset.id;$$('.gp',form).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});};});
     if(kind==='owner'&&!pick&&media.length){pick=media[0].id;var f0=$('.gp',form);if(f0)f0.setAttribute('aria-pressed','true');}
-    var ok=$('#gOk',form),go=$('.gift-go',form);ok.onchange=function(){go.disabled=!ok.checked;};
+    var ok=$('#gOk',form),go=$('.gift-go',form);ok.onchange=function(){go.disabled=form._busy||!ok.checked;};
     form.oninput=form.onclick=function(e){if(e&&e.target===ok)return;paintSum();};paintSum();
   }
   // 보내기 직전 요약: 받는 분·차감액·유효 기간·공개 범위. 내용이 바뀌면 확인을 다시 받는다
@@ -2592,22 +2592,24 @@ function viewGift(v){
     box.replaceChildren();var hh=document.createElement('b');hh.textContent=G.h;var dl=document.createElement('dl');
     rows.forEach(function(r){var dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=r[0];dd.textContent=r[1];dl.append(dt,dd);});box.append(hh,dl);}
   form.onsubmit=function(e){e.preventDefault();var note=$('.gift-note',form),btn=$('.gift-go',form);
+    if(form._busy||!note||!btn)return;
     if(kind==='owner'&&!pick){note.textContent=t('gift.e.need_media');return;}
     if(!$('#gOk',form).checked){note.textContent=(GIFT_SUM[LANG]||GIFT_SUM.en).need;return;}
-    if(form._busy)return;form._busy=true;btn.disabled=true;note.textContent=t('gen.sending');
-    rest('rpc/studio_gift_create',{method:'POST',body:{p_kind:kind,p_credits:credits,p_to:$('#gTo',form).value,p_from:$('#gFrom',form).value,p_msg:$('#gMsg',form).value,p_job:kind==='owner'?pick:null}})
+    var payload={p_kind:kind,p_credits:credits,p_to:$('#gTo',form).value,p_from:$('#gFrom',form).value,p_msg:$('#gMsg',form).value,p_job:kind==='owner'?pick:null};
+    form._busy=true;btn.disabled=true;note.textContent=t('gen.sending');
+    rest('rpc/studio_gift_create',{method:'POST',body:payload})
       .then(function(d){form._busy=false;btn.disabled=false;
         if(d&&d.ok){$('#gOk',form).checked=false;btn.disabled=true;}
         if(!d||!d.ok){note.textContent=t('gift.e.'+((d&&d.reason)||'invalid'),d||{});if(d&&d.reason==='need_purchase')note.innerHTML+=' <a href="#/credits">'+t('cr.topup')+'</a>';return;}
-        note.textContent='';track('gift_create',{kind:kind,credits:credits});if(d.balance!=null)setCredits(d.balance);
-        var url=giftLink(d.code),box=$('.gift-done',root),txt=t(kind==='owner'?'gift.shareO':'gift.shareF',{to:$('#gTo',form).value||''});
+        note.textContent='';track('gift_create',{kind:payload.p_kind,credits:payload.p_credits});if(d.balance!=null)setCredits(d.balance);
+        var url=giftLink(d.code),box=$('.gift-done',root),txt=t(payload.p_kind==='owner'?'gift.shareO':'gift.shareF',{to:payload.p_to||''});
         box.hidden=false;box.innerHTML='<div class="panel"><h3>'+t('gift.ready')+'</h3><p class="hint">'+t('gift.readySub')+'</p><div class="gift-link"><input readonly value="'+esc(url)+'"><button type="button" class="btn" data-a="copy">'+t('sh.copy')+'</button></div>'+
           '<button type="button" class="btn primary" data-a="share">'+t('gift.send')+'</button> <a class="btn ghost" href="'+esc(url)+'" target="_blank" rel="noopener">'+t('gift.preview')+'</a></div>';
         $('[data-a="copy"]',box).onclick=function(){copyText(txt+'\n'+url);};
         $('[data-a="share"]',box).onclick=function(){openShare({url:url,text:txt,title:t('gift.send')});};
         box.scrollIntoView({behavior:'smooth',block:'center'});loadSent();})
-      .catch(function(){form._busy=false;btn.disabled=false;note.textContent=t('err.network');});};
-  $$('.gift-k',root).forEach(function(b){b.onclick=function(){kind=b.dataset.k;credits=kind==='owner'?0:100;$('.gift-done',root).hidden=true;paint();};});
+      .catch(function(){form._busy=false;$('#gOk',form).checked=false;btn.disabled=true;note.textContent=t('err.network');});};
+  $$('.gift-k',root).forEach(function(b){b.onclick=function(){if(form._busy)return;kind=b.dataset.k;credits=kind==='owner'?0:100;$('.gift-done',root).hidden=true;paint();};});
   function loadSent(){var box=$('.gift-sent',root);if(!session){box.innerHTML='';return;}
     rest('rpc/studio_gift_mine',{method:'POST',body:{}}).then(function(list){if(!list||!list.length){box.innerHTML='';return;}
       box.innerHTML='<h3>'+t('gift.sent')+'</h3><ul class="gift-list">'+list.map(function(g){
@@ -4298,7 +4300,7 @@ function viewPricingPublic(v){
         if(!subOk)return;box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);prSt(box,box.children.length?(ms.length?null:'paySoon'):'subsSoon');}
     $('.swbox',root).appendChild(billSwitch(info,draw));draw();
     (info.packages||[]).forEach(function(p){if(!p.price[packCur])return;
-      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
+      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,packCur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);prSt($('.onetime',root),$('.onetime',root).querySelector('.pack')?(ms.length?null:'paySoon'):'packsSoon');
     // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
     if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;
