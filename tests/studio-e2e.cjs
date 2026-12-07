@@ -1420,6 +1420,14 @@ async function catalog() {
     await fp.close();
     pass++; console.log('ok - director model picker: LLM/voice tabs, search, provider, paging, saved choice, unverified label, 280px, load failure');
   }
+  { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다
+    const v = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(v, { login: false });
+    await v.route('**/*.fal.media/**', (r) => r.abort());
+    await v.goto(URL0 + '?lang=ko'); await v.waitForSelector('.vid-fail.has-poster img');
+    assert.match(await v.getAttribute('.vid-fail img', 'src'), /reba-demo-poster\.jpg/); assert.match(await v.textContent('.vid-fail'), /불러오지 못했어요/);
+    assert.ok(await v.evaluate(() => document.documentElement.scrollWidth <= 390)); await v.close();
+    pass++; console.log('ok - home sample video failure keeps the first-frame poster with a notice');
+  }
   { // 출시 QA: 요금제 상태(불러오기 실패·다시 시도·국내 카드만·결제 준비 중), 이벤트 접수 준비 중
     const a = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(a, { login: false, payFail: 1 });
     await a.goto(URL0 + '?lang=ko#/credits'); await a.waitForSelector('.pr-st[data-st="fail"] button');

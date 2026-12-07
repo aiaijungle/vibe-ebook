@@ -810,6 +810,7 @@ h1,h2,h3{text-wrap:balance}
 .gift-ok{display:flex;gap:8px;align-items:flex-start;margin:6px 0 12px;font-size:14px;min-height:32px}
 @media(max-width:360px){.gift-sum dl{grid-template-columns:1fr}.gift-sum dd{margin-bottom:6px}}
 .ev-pend{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border-2);color:var(--muted);font-size:12px;font-weight:600;vertical-align:middle}.ev-terms{margin:8px 0 12px;padding-left:18px;font-size:13px;color:var(--muted)}.ev-rights{margin:0 0 10px;color:var(--muted)}.ev-hero .btn{margin-top:12px}
+.vid-fail.has-poster{gap:8px;padding:0 0 12px;overflow:hidden}.vid-fail img{display:block;width:100%;height:auto;aspect-ratio:864/496;object-fit:cover}
 .vid-fail{display:grid;place-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:180px;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);color:var(--muted);font-size:14px;padding:16px;text-align:center}
 .rg-k{background:var(--g1);letter-spacing:0;font-weight:700}
 </style>
@@ -4494,7 +4495,7 @@ function mountPayPalSub(card,plan,noteEl){
 // 결제 후 돌아왔을 때 처리
 // 토스: 사용자가 결제창을 닫거나 취소한 코드(실패가 아님)
 var TOSS_CANCEL={USER_CANCEL:1,PAY_PROCESS_CANCELED:1};
-window.vidFail=function(v){var d=document.createElement('div');d.className='vid-fail';d.setAttribute('role','status');d.textContent=({ko:'샘플 영상을 불러오지 못했어요. 새로고침하면 다시 시도해요.',en:'The sample video did not load. Refresh to try again.',ja:'サンプル動画を読み込めませんでした。再読み込みしてください。'})[LANG]||'The sample video did not load. Refresh to try again.';v.replaceWith(d);};
+window.vidFail=function(v){var d=document.createElement('div');d.className='vid-fail';d.setAttribute('role','status');var m=({ko:'샘플 영상을 불러오지 못했어요. 새로고침하면 다시 시도해요.',en:'The sample video did not load. Refresh to try again.',ja:'サンプル動画を読み込めませんでした。再読み込みしてください。'})[LANG]||'The sample video did not load. Refresh to try again.';var ps=v.getAttribute('poster');if(ps){var im=document.createElement('img');im.src=ps;im.alt='';im.width=864;im.height=496;im.onerror=function(){im.remove();};var c=document.createElement('span');c.textContent=m;d.classList.add('has-poster');d.append(im,c);}else d.textContent=m;v.replaceWith(d);};
 var TOSS_TXT={checking:{ko:'결제를 확인하고 있어요. 잠시만요…',en:'Confirming your payment…',ja:'お支払いを確認しています…'},
   login:{ko:'결제를 확인하려면 다시 로그인해 주세요. 결제는 한 번만 처리됩니다.',en:'Please sign in again to confirm your payment. It will be processed only once.',ja:'お支払いを確認するため、もう一度ログインしてください。処理は一度だけです。'}};
 TOSS_TXT.retry={ko:'결제 확인이 아직 끝나지 않았어요. 크레딧은 확인이 끝나야 들어오고, 결제는 한 번만 처리됩니다.',en:'Your payment is not confirmed yet. Credits arrive once it is confirmed, and you are charged only once.',ja:'お支払いの確認がまだ終わっていません。確認後にクレジットが入り、処理は一度だけです。'};
