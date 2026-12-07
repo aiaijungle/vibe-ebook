@@ -75,7 +75,7 @@ async function catalog() {
           return J({ orderId: st.tossOrder, amount: 6900, orderName: 'Starter', customerKey: 'ck_u1' }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
-        if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', balance: st.credits });
+        if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', settled: !!st.subSettled, credits: st.subSettled ? 700 : 0, balance: st.credits });
       }
       if (p === '/functions/v1/studio') {
         if (body.action === 'media') { st.media = (st.media || []).concat([body.ids]); return J({ urls: Object.fromEntries(body.ids.filter((i) => i.startsWith('a1')).map((i) => [i, 'http://127.0.0.1:8000/tests/priv.png?token=t3600'])) }); }
@@ -479,8 +479,13 @@ async function catalog() {
       await pp.waitForFunction(() => /승인 완료 · 결제 확인 중/.test(document.querySelector('.subsec').textContent), null, { timeout: 9000 });
       assert.equal(pst.payCalls.filter((c) => c.action === 'paypal-sub-confirm').length, 2, 'checks twice before saying pending');
       assert.ok(!(await pp.isVisible('#toast')) || !/구독이 시작/.test(await pp.textContent('#toastText')), 'no "subscription started" toast before settlement');
-      pst.subStatus = 'ACTIVE';
+      pst.subStatus = 'ACTIVE';   // PayPal은 ACTIVE여도 거래·크레딧이 아직이면 완료가 아니다
       await pp.click('.subsec button:has-text("다시 확인")');
+      await pp.waitForFunction(() => /승인 완료 · 결제 확인 중/.test(document.querySelector('.subsec').textContent) && document.querySelector('.subsec button:not([disabled])'), null, { timeout: 5000 });
+      assert.ok(!(await pp.isVisible('#toast')) || !/구독이 시작/.test(await pp.textContent('#toastText')), 'ACTIVE alone is not shown as done');
+      pst.subSettled = true;
+      await pp.click('.subsec button:has-text("다시 확인")');
+      await pp.waitForFunction(() => /700/.test(document.querySelector('#toastText').textContent), null, { timeout: 5000 });
       await pp.waitForFunction(() => !/결제 확인 중/.test(document.querySelector('.subsec') ? document.querySelector('.subsec').textContent : ''), null, { timeout: 5000 });
       // 구독 카드: 1회 충전보다 싸다는 표시와 혜택, 결제 안심 문구
       assert.match(await pp.textContent('.subsec .pack:has-text("$25.00") .subref'), /1회 충전 단가로 환산 \$30\.00 -17%/); assert.equal(await pp.locator('.subsec .pack:has-text("$25.00") .save').count(), 0, 'one discount number per card');

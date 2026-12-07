@@ -264,14 +264,20 @@ async function syncPayPalSubscription(subId: string, expectUser?: string): Promi
   }, "resolution=merge-duplicates");
   const start = new Date(new Date(s.create_time ?? s.start_time ?? Date.now()).getTime() - 86400000).toISOString();
   const tx = await pp(`/v1/billing/subscriptions/${encodeURIComponent(s.id)}/transactions?start_time=${start}&end_time=${new Date(Date.now() + 60000).toISOString()}`);
+  const ids: string[] = [];
   for (const t of (tx.ok ? tx.data.transactions ?? [] : [])) {
     if (t.status !== "COMPLETED") continue;
     const amount = t.amount_with_breakdown?.gross_amount;
     if (!amount || amount.currency_code !== "USD" || Number(amount.value) < Number(plan.price.USD)) continue;
     await recordPayment(user, "paypal", "pp:" + t.id, plan.id, String(amount.value), "USD", plan.credits);
     await completePayment("pp:" + t.id);
+    ids.push("pp:" + t.id);
   }
-  return { user, plan: plan.id, status: ppStatus(s.status) };
+  // 완료 판정은 PayPal 상태(ACTIVE)가 아니라 '완료된 거래가 원장에 기록되고 크레딧이 지급됨'으로 한다
+  let paid: Row[] = [];
+  if (ids.length) paid = await db("/rest/v1/studio_payments?order_id=in.(" + ids.map((i) => encodeURIComponent(i)).join(",") + ")&status=eq.COMPLETED&select=credits");
+  const credits = paid.reduce((n: number, x: Row) => n + Number(x.credits || 0), 0);
+  return { user, plan: plan.id, status: ppStatus(s.status), settled: paid.length > 0 && credits > 0, credits };
 }
 
 // PayPal 웹훅 서명: PayPal verify-webhook-signature API로 확인한다 (PAYPAL_WEBHOOK_ID 필수).
@@ -440,7 +446,7 @@ Deno.serve(async (req: Request) => {
       const r = await syncPayPalSubscription(sid, user.id);
       if (!r) return json(origin, { error: "not_found" }, 404);
       const [p] = await db("/rest/v1/studio_profiles?user_id=eq." + user.id + "&select=credits");
-      return json(origin, { ok: true, subscription: true, status: r.status, balance: p?.credits ?? null });
+      return json(origin, { ok: true, subscription: true, status: r.status, settled: r.settled === true, credits: r.credits ?? 0, balance: p?.credits ?? null });
     }
     if (action === "paypal-sub-cancel") {
       if (!has.paypal()) return json(origin, { error: "payments_not_configured" }, 503);

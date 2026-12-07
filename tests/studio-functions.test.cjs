@@ -98,6 +98,8 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (url.startsWith('https://sb.test/rest/v1/studio_payments')) {
     if (method === 'POST') { if (!state.payments[body.order_id]) state.payments[body.order_id] = { ...body, status: 'CREATED' }; return J('', 201); }
+    const inm = url.match(/order_id=in\.\(([^)]*)\)/);
+    if (inm) { const want = /status=eq\.COMPLETED/.test(url); return J(inm[1].split(',').map(decodeURIComponent).map((k) => state.payments[k]).filter((x) => x && (!want || x.status === 'COMPLETED'))); }
     const oid = url.match(/order_id=eq\.([A-Za-z0-9_]+)/)[1]; return J(state.payments[oid] ? [state.payments[oid]] : []);
   }
   if (url.startsWith('https://sb.test/rest/v1/studio_settings')) {
@@ -577,9 +579,12 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(state.hookBody.url, 'https://sb.test/functions/v1/studio-pay?webhook=paypal');
     r = await call('POST', { action: 'paypal-sub-plan', planId: 'monthly-basic' });
     assert.equal(r.data.paypalPlanId, 'P-PLAN1'); assert.equal(state.ppProducts, 1); assert.equal(state.ppPlans, 1); assert.equal(state.ppHooks, 1);
+    state.ppTx = [];   // ACTIVE지만 아직 완료된 거래가 없으면 settled=false, 크레딧 0
+    r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' });
+    assert.equal(r.data.ok, true); assert.equal(r.data.settled, false); assert.equal(r.data.credits, 0); assert.equal(state.credits, 50);
     state.ppTx = [{ id: '8DE73622N1745201Y', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } }];
     r = await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' });
-    assert.equal(r.data.ok, true); assert.equal(state.credits, 750); assert.equal(state.subs['I-SUB1AB'].provider, 'paypal');
+    assert.equal(r.data.ok, true); assert.equal(r.data.settled, true); assert.equal(r.data.credits, 700); assert.equal(state.credits, 750); assert.equal(state.subs['I-SUB1AB'].provider, 'paypal');
     await call('POST', { action: 'paypal-sub-confirm', subscriptionId: 'I-SUB1AB' }); assert.equal(state.credits, 750);
     // 다음 달: 웹훅은 판매 ID만 믿고 PayPal에 다시 확인
     state.ppTx.push({ id: '5TY05013RG002845M', status: 'COMPLETED', amount_with_breakdown: { gross_amount: { value: '12.00', currency_code: 'USD' } } });

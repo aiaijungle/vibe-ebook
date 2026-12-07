@@ -4377,10 +4377,10 @@ function mountPayPalSub(card,plan,noteEl){
       onApprove:function(data){noteEl.textContent=t('cr.checking');
         // 첫 결제가 PayPal에 기록될 때까지 잠깐 걸릴 수 있어 두 번 확인한다
         var confirm=function(){return fn('studio-pay',{action:'paypal-sub-confirm',subscriptionId:data.subscriptionID});};
-        var settled=function(r){return !!r&&(r.settled===true||String(r.status||'').toLowerCase()==='active');};
+        var settled=function(r){return !!r&&r.settled===true;};   // 서버가 거래 완료+크레딧 지급을 확인한 경우만. ACTIVE만으로는 완료 아님
         var pending=function(){noteEl.textContent=lpick(SUB_PENDING)+' ';var rb=document.createElement('button');rb.type='button';rb.className='btn';rb.textContent=lpick(RECHECK);
           rb.onclick=function(){rb.disabled=true;noteEl.textContent=t('cr.checking');confirm().then(done).catch(function(e){noteEl.textContent=errText(e.code);});};noteEl.appendChild(rb);};
-        var done=function(r){if(!settled(r)){pending();return;}toast(t('sub.started'));return loadCredits().then(route).then(resumePending);};
+        var done=function(r){if(!settled(r)){pending();return;}toast(r.credits?t('sub.started')+' · '+t('cr.done',{n:num(r.credits)}):t('sub.started'));return loadCredits().then(route).then(resumePending);};
         return confirm().then(function(r){return settled(r)?r:new Promise(function(res){setTimeout(res,4000);}).then(confirm);})
           .then(done).catch(function(e){noteEl.textContent=errText(e.code);});},
       onCancel:function(){noteEl.textContent=lpick(PP_CANCEL);},
