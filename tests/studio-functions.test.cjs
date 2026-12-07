@@ -57,6 +57,7 @@ globalThis.fetch = async (url, init = {}) => {
     }
     if (fn === 'studio_complete_payment') { const p = state.payments[body.p_order]; if (!p || p.status === 'COMPLETED') return J(null); p.status = 'COMPLETED'; state.credits += p.credits; return J(state.credits); }
     if (fn === 'studio_admin_stats') return J({ users: 3 });
+    if (fn === 'studio_owner_funnel') return J({ days: body.p_days, signups: 3, live_payments: null });
     if (fn === 'studio_is_paying') return J(!!state.paying);
     if (fn === 'studio_month_free_cost') return J(state.freeUsed || 0);
     if (fn === 'studio_admin_find_user') return J(body.p_email === 'u@x.test' ? 'user-2' : null);
@@ -808,6 +809,18 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     delete ENV.STUDIO_PRIVATE_MEDIA;
     r = await call('POST', { action: 'upload', data: 'data:image/png;base64,iVBORw0KGgo=' });
     assert.match(r.data.url, /\/object\/public\/studio-outputs\/uploads\/user-1\//);
+  });
+  await t('owner console: only the admin whose id is the owner id gets the funnel; days limited to 1/7/30', async () => {
+    let r = await call('POST', { action: 'admin-owner-funnel', days: 7 }); assert.equal(r.status, 403, 'not admin');
+    state.admins.add('boss@x.test');
+    r = await call('POST', { action: 'admin-owner-funnel', days: 7 }); assert.equal(r.status, 403, 'owner id not set');
+    ENV.STUDIO_OWNER_USER_ID = 'user-2';
+    r = await call('POST', { action: 'admin-owner-funnel', days: 7 }); assert.equal(r.status, 403, 'admin but not owner');
+    ENV.STUDIO_OWNER_USER_ID = 'user-1';
+    r = await call('POST', { action: 'admin-owner-funnel', days: 30 }); assert.equal(r.status, 200); assert.equal(r.data.funnel.days, 30);
+    r = await call('POST', { action: 'admin-owner-funnel', days: 999 }); assert.equal(r.data.funnel.days, 7);
+    r = await call('POST', { action: 'admin-owner-funnel', days: 7 }, 'unconfirmed'); assert.equal(r.status, 403, 'unconfirmed email');
+    delete ENV.STUDIO_OWNER_USER_ID;
   });
   delete ENV.STUDIO_PRIVATE_MEDIA;
   console.log(pass + ' passed');
