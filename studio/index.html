@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="레마스AI">
 <meta property="og:url" content="https://rhemastudio.ai/studio/">
 <meta property="og:title" content="레마스 AI | 쇼츠·릴스·광고 영상 제작">
-<meta property="og:description" content="아이디어 한 줄을 한 편의 영상으로. 아이디어를 적으면 AI 디렉터가 대본과 장면 연출을 제안합니다. 쇼츠, 릴스, 제품 광고 영상을 레마스 AI에서 만들어보세요.">
+<meta property="og:description" content="아이디어 한 줄만 말하면, 영상이 됩니다. 아이디어를 적으면 AI 디렉터가 대본과 장면 연출을 제안합니다. 쇼츠, 릴스, 제품 광고 영상을 레마스 AI에서 만들어보세요.">
 <meta property="og:image" content="https://rhemastudio.ai/studio/showcase/seedance-25-bloom-share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="숲에서 하얀 꽃이 피어나는 AI 영상 장면">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="레마스 AI | 쇼츠·릴스·광고 영상 제작">
-<meta name="twitter:description" content="아이디어 한 줄을 한 편의 영상으로. 아이디어를 적으면 AI 디렉터가 대본과 장면 연출을 제안합니다. 쇼츠, 릴스, 제품 광고 영상을 레마스 AI에서 만들어보세요.">
+<meta name="twitter:description" content="아이디어 한 줄만 말하면, 영상이 됩니다. 아이디어를 적으면 AI 디렉터가 대본과 장면 연출을 제안합니다. 쇼츠, 릴스, 제품 광고 영상을 레마스 AI에서 만들어보세요.">
 <meta name="twitter:image" content="https://rhemastudio.ai/studio/showcase/seedance-25-bloom-share.jpg">
 <link rel="canonical" href="https://rhemastudio.ai/studio/">
 <link rel="alternate" hreflang="en" href="https://rhemastudio.ai/studio/?lang=en">
@@ -3023,7 +3023,7 @@ function viewHome(v){
     motionButton.onclick=function(){if(!welcomeVideo.paused){welcomeVideo.pause();return;}welcomeVideo.muted=true;welcomeVideo.play().catch(function(){});};
   }
   var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
-  var words=({ko:['아이디어 한 줄을 한 편의 영상으로','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
+  var words=({ko:['아이디어 한 줄만 말하면, 영상이 됩니다.','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
   firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
   $('.hfeat',firstHero).remove();
   root.prepend(firstHero);
