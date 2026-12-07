@@ -50,7 +50,7 @@ async function catalog() {
       const u = new URL(r.request().url()), m = r.request().method(), body = r.request().postData() ? JSON.parse(r.request().postData()) : null;
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
-      if (p === '/functions/v1/studio' && m === 'GET') return J(opts.captcha ? { ...CAT, captchaSiteKey: '0x4AAAAtest' } : CAT);
+      if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
@@ -524,6 +524,18 @@ async function catalog() {
       await gp2.click('#director .dir-use'); await gp2.click('#director .dir-go'); await gp2.waitForSelector('#loginModal', { state: 'visible' });
     });
     await gp2.close();
+  }
+  // 레마스 데이: 서버가 active 라고 할 때만, 남은 자리는 서버 숫자만
+  for (const [name, rday, expect] of [['hidden without server', undefined, null], ['open with spots left', { active: true, cap: 1000, credits: 20, remaining: 37 }, /선착순 1,000명.*20크레딧.*남은 자리 37명/s], ['closed at zero', { active: true, cap: 1000, credits: 20, remaining: 0 }, /마감되었습니다/], ['hidden on bad data', { active: true, cap: '1000', credits: 20 }, null], ['hidden when inactive', { active: false, cap: 1000, credits: 20, remaining: 5 }, null]]) {
+    const rp = await browser.newPage({ viewport: { width: 360, height: 800 } }); mock(rp, { login: false, rday });
+    await rp.goto(URL0); await rp.waitForSelector('form.quick');
+    await step('rhemas day: ' + name, async () => {
+      await rp.waitForTimeout(300);
+      const vis = await rp.locator('.view .rday').isVisible();
+      if (!expect) assert.equal(vis, false);
+      else { assert.equal(vis, true); assert.match(await rp.textContent('.view .rday'), expect); assert.equal(await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); }
+    });
+    await rp.close();
   }
   // 약관 페이지
   {
