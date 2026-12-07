@@ -61,10 +61,11 @@ async function catalog() {
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
       if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); return J({ text: '빵집 소금빵 광고' }); }
+      if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
-        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck' });
+        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck' });
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
@@ -1085,12 +1086,19 @@ async function catalog() {
       await page.goto(URL0 + '#/jobs'); await page.waitForSelector('[data-a="gift"]'); await page.click('[data-a="gift"]');
       await page.waitForSelector('.gp[aria-pressed="true"]');
       assert.equal(await page.getAttribute('.gift-k[data-k="owner"]', 'aria-pressed'), 'true');
-      await page.fill('#gTo', '골목카페 사장님'); await page.click('.gift-go');
+      await page.fill('#gTo', '골목카페 사장님');
+      const sum = await page.textContent('.gift-sum');
+      assert(/골목카페 사장님/.test(sum) && /영상만 선물/.test(sum) && /90일/.test(sum) && /누구나 열어 볼 수/.test(sum), 'summary: recipient, no credits, 90 days, link visibility');
+      assert.equal(await page.isDisabled('.gift-go'), true, 'send stays off until the details are confirmed');
+      await page.check('#gOk'); assert.equal(await page.isDisabled('.gift-go'), false);
+      await page.fill('#gTo', '골목카페 사장님!'); assert.equal(await page.isChecked('#gOk'), false, 'editing the recipient asks for confirmation again');
+      await page.fill('#gTo', '골목카페 사장님'); await page.check('#gOk'); await page.click('.gift-go');
       await page.waitForSelector('.gift-done:not([hidden]) input');
       assert(/#\/gift\/g1a2b3c4d5$/.test(await page.inputValue('.gift-done input')));
       assert.equal(st.giftCreate.p_kind, 'owner'); assert.equal(st.giftCreate.p_job, 'job-v1'); assert.equal(st.giftCreate.p_credits, 0);
       await page.waitForSelector('.gift-list li');
-      await page.click('.gift-k[data-k="friend"]'); await page.click('.gift-go');
+      await page.click('.gift-k[data-k="friend"]'); assert(/100 ?크레딧.*잔액/.test(await page.textContent('.gift-sum')), 'friend gift shows the deduction');
+      await page.check('#gOk'); await page.click('.gift-go');
       await page.waitForFunction(() => /충전한 회원만/.test(document.querySelector('.gift-note').textContent));
     });
     await page.close();
@@ -1117,7 +1125,7 @@ async function catalog() {
     await step('event: home banner opens the challenge; shop wizard opens the video maker with a vertical promo prompt', async () => {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.ev-banner'); await page.click('.ev-banner');
       await page.waitForSelector('.shopwiz'); assert(/#협찬/.test(await page.textContent('.ev-tags')));
-      assert(/^mailto:/.test(await page.getAttribute('[data-a="apply"]', 'href')));
+      assert.equal(await page.locator('[data-a="apply"]').count(), 0, 'no email entry until entries open');
       await page.fill('#swName', '골목빵집'); await page.click('.sw-type [data-v="bakery"]'); await page.fill('#swMenu', 'salt bread');
       await page.click('.sw-go [data-a="t2v"]'); await page.waitForURL(/#\/video/); await page.waitForSelector('#f_prompt');
       const pr = await page.inputValue('#f_prompt'); assert(/bakery/.test(pr) && /salt bread/.test(pr) && /no on-screen text/.test(pr), pr);
@@ -1410,6 +1418,29 @@ async function catalog() {
     await fp.goto(URL0 + '?dirv1=1'); await fp.waitForFunction(() => /불러오지 못했어요/.test((document.querySelector('.mp-count') || {}).textContent || ''));
     await fp.close();
     pass++; console.log('ok - director model picker: LLM/voice tabs, search, provider, paging, saved choice, unverified label, 280px, load failure');
+  }
+  { // 출시 QA: 요금제 상태(불러오기 실패·다시 시도·국내 카드만·결제 준비 중), 이벤트 접수 준비 중
+    const a = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(a, { login: false, payFail: 1 });
+    await a.goto(URL0 + '?lang=ko#/credits'); await a.waitForSelector('.pr-st[data-st="fail"] button');
+    assert.match(await a.textContent('.pr-st[data-st="fail"]'), /불러오지 못했어요/);
+    await a.click('.pr-st[data-st="fail"] button'); await a.waitForSelector('.onetime .pack');
+    assert.equal(await a.locator('.pr-st[data-st="fail"]').count(), 0); await a.close();
+    const b = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(b, { login: false, tossOnly: true });
+    await b.goto(URL0 + '?lang=ko#/credits'); await b.waitForSelector('.onetime .pack');
+    assert.match(await b.textContent('.pr-st[data-st="subsSoon"]'), /구독은 준비 중/); assert.equal(await b.locator('.plans .pack').count(), 0, 'no subscription cards without a subscription method');
+    assert.match(await b.textContent('.onetime'), /₩/, 'domestic card only: prices in KRW');
+    assert.match(await b.textContent('.dfy-note'), /이메일 상담/); assert.equal(await b.locator('.dfy-card a.btn.primary').count(), 0, 'inquiry is not styled as checkout');
+    await b.close();
+    const c = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(c, { login: false, payOff: true });
+    await c.goto(URL0 + '?lang=ko#/credits'); await c.waitForSelector('.pr-st[data-st="paySoon"]'); await c.close();
+    const e = await browser.newPage({ viewport: { width: 320, height: 900 } }); mock(e);
+    await e.goto(URL0 + '?lang=ko#/event'); await e.waitForSelector('.ev-reward');
+    const txt = await e.textContent('.evv');
+    assert(!/30초/.test(txt), 'no unmeasured 30-second claim'); assert(/접수 준비 중/.test(txt) && /7일 안에/.test(txt) && /1인 1회/.test(txt));
+    assert.equal(await e.locator('.evv a[href^="mailto:"]').count(), 0, 'no email entry button'); assert(/허락받은 것만/.test(txt));
+    assert.equal(await e.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await e.click('[data-a="start"]'); await e.close();
+    pass++; console.log('ok - launch QA: pricing load/fail/retry, KRW-only, payments pending, event entries pending');
   }
   await browser.close(); srv.kill();
   const real = errors.filter((e) => !/paypal/i.test(e));

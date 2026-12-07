@@ -805,6 +805,11 @@ h1,h2,h3{text-wrap:balance}
 .mp-row[aria-pressed=true]{border-color:var(--g1);background:var(--panel-2)}.mp-row:focus-visible,.mp-tabs button:focus-visible{outline:2px solid var(--g1);outline-offset:2px}
 .mp-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.mp-count{margin:0;color:var(--muted);text-align:center}.mp-sum{margin:10px 0 4px;color:var(--text)}.mp-off{margin:0;color:var(--quiet)}
 @media(max-width:360px){.mp-row{grid-template-columns:1fr}.mp-st{grid-column:1;grid-row:auto;text-align:left;max-width:none}}
+.pr-st{margin:6px 0 14px;padding:10px 12px;border:1px dashed var(--border-2);border-radius:10px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pr-st[data-st=fail]{border-style:solid;border-color:#ff7a7a}
+.gift-sum{margin:14px 0 8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-2);font-size:13px}.gift-sum dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0}.gift-sum dt{color:var(--muted)}.gift-sum dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.gift-ok{display:flex;gap:8px;align-items:flex-start;margin:6px 0 12px;font-size:14px;min-height:32px}
+@media(max-width:360px){.gift-sum dl{grid-template-columns:1fr}.gift-sum dd{margin-bottom:6px}}
+.ev-pend{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--border-2);color:var(--muted);font-size:12px;font-weight:600;vertical-align:middle}.ev-terms{margin:8px 0 12px;padding-left:18px;font-size:13px;color:var(--muted)}.ev-rights{margin:0 0 10px;color:var(--muted)}.ev-hero .btn{margin-top:12px}
 .vid-fail{display:grid;place-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:180px;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);color:var(--muted);font-size:14px;padding:16px;text-align:center}
 .rg-k{background:var(--g1);letter-spacing:0;font-weight:700}
 </style>
@@ -1709,6 +1714,7 @@ function loadCatalog(){
   return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';RDAY=d.rhemasDay||null;rdayPeek=true;paintRday();if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
     .catch(function(){catalog=catalog||[];});
 }
+function balNow(){return credits;}
 function setCredits(n){credits=n;$('#creditNum').textContent=num(credits);paintNudges();}
 // 결제 유도: 구독하지 않은 사람에게 업그레이드 버튼·사이드 카드, 잔액이 적으면 충전 배너 (하루 숨기기)
 var isSubscriber=false;
@@ -2537,6 +2543,9 @@ function typeExamples(ta,row){
 function giftLink(code){return studioBase()+'?lang='+LANG+'#/gift/'+code;}
 function giftMedia(g){if(!g.media_url)return '';var u=esc(g.media_url);
   return g.media_type==='video'?'<video src="'+u+'" autoplay muted loop playsinline controls preload="metadata"></video>':'<img src="'+u+'" alt="">';}
+var GIFT_SUM={ko:{h:'보내기 전에 확인',to:'받는 분',none:'(이름 없음)',cost:'내 잔액에서 빠지는 크레딧',noCost:'없음 (영상만 선물)',bal:'잔액 {a} → {b}',exp:'링크 유효 기간',expV:'만든 날부터 90일',vis:'링크 공개 범위',visV:'링크를 가진 사람은 누구나 열어 볼 수 있어요. 선물 받기는 한 명만 할 수 있어요.',ok:'위 내용을 확인했어요',need:'보내기 전에 확인란에 체크해 주세요.'},
+ en:{h:'Check before sending',to:'Recipient',none:'(no name)',cost:'Credits taken from your balance',noCost:'None (video only)',bal:'Balance {a} → {b}',exp:'Link valid for',expV:'90 days from creation',vis:'Who can open the link',visV:'Anyone with the link can open it. Only one person can claim the gift.',ok:'I have checked the details above',need:'Please tick the box before sending.'},
+ ja:{h:'送る前に確認',to:'受け取る方',none:'（名前なし）',cost:'残高から引かれるクレジット',noCost:'なし（動画のみ）',bal:'残高 {a} → {b}',exp:'リンクの有効期間',expV:'作成日から90日',vis:'リンクの公開範囲',visV:'リンクを知っている人は誰でも開けます。受け取れるのは1人だけです。',ok:'上記を確認しました',need:'送る前にチェックを入れてください。'}};
 function viewGift(v){
   var m=location.hash.match(/^#\/gift\/([a-z0-9]{6,20})/);
   if(m)return viewGiftOpen(v,m[1]);
@@ -2565,15 +2574,26 @@ function viewGift(v){
       '<div class="gift-step"><b>'+(kind==='owner'?'4. ':'3. ')+t('gift.credits')+'</b><div class="chips gift-amt">'+amounts.map(function(n){
         return '<button type="button" class="chip" data-n="'+n+'" aria-pressed="'+String(n===credits)+'">'+(n?t('studio.creditsUnit',{n:n})+wonOf(n):t('gift.noCredits'))+'</button>';}).join('')+'</div>'+
         '<p class="hint">'+t('gift.creditNote')+'</p></div>'+
-      '<button class="btn primary gift-go" type="submit">'+t('gift.create')+'</button><p class="note gift-note" role="status"></p>';
+      '<div class="gift-sum" aria-live="polite"></div><label class="gift-ok"><input type="checkbox" id="gOk"> <span>'+esc((GIFT_SUM[LANG]||GIFT_SUM.en).ok)+'</span></label>'+
+      '<button class="btn primary gift-go" type="submit" disabled>'+t('gift.create')+'</button><p class="note gift-note" role="status"></p>';
     $('#gMsg',form).value=tpls[0];if(kind==='owner'&&ls('vstudio.shopName'))$('#gTo',form).value=String(ls('vstudio.shopName'));
     $$('.gift-tpls .chip',form).forEach(function(b){b.onclick=function(){$('#gMsg',form).value=tpls[+b.dataset.i];};});
     $$('.gift-amt .chip',form).forEach(function(b){b.onclick=function(){credits=+b.dataset.n;$$('.gift-amt .chip',form).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});};});
     $$('.gp',form).forEach(function(b){b.onclick=function(){pick=b.dataset.id;$$('.gp',form).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});};});
     if(kind==='owner'&&!pick&&media.length){pick=media[0].id;var f0=$('.gp',form);if(f0)f0.setAttribute('aria-pressed','true');}
+    var ok=$('#gOk',form),go=$('.gift-go',form);ok.onchange=function(){go.disabled=!ok.checked;};
+    form.oninput=form.onclick=function(e){if(e&&e.target===ok)return;paintSum();};paintSum();
   }
+  // 보내기 직전 요약: 받는 분·차감액·유효 기간·공개 범위. 내용이 바뀌면 확인을 다시 받는다
+  var lastSum='';
+  function paintSum(){var G=GIFT_SUM[LANG]||GIFT_SUM.en,box=$('.gift-sum',form);if(!box)return;var to=($('#gTo',form).value||'').trim()||G.none,bal=Number(balNow())||0;
+    var rows=[[G.to,to],[G.cost,credits?t('studio.creditsUnit',{n:credits})+' · '+G.bal.replace('{a}',num(bal)).replace('{b}',num(Math.max(0,bal-credits))):G.noCost],[G.exp,G.expV],[G.vis,G.visV]];
+    var key=kind+'|'+to+'|'+credits+'|'+(pick||'');if(key!==lastSum){lastSum=key;var ok=$('#gOk',form);if(ok&&ok.checked){ok.checked=false;$('.gift-go',form).disabled=true;}}
+    box.replaceChildren();var hh=document.createElement('b');hh.textContent=G.h;var dl=document.createElement('dl');
+    rows.forEach(function(r){var dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=r[0];dd.textContent=r[1];dl.append(dt,dd);});box.append(hh,dl);}
   form.onsubmit=function(e){e.preventDefault();var note=$('.gift-note',form),btn=$('.gift-go',form);
     if(kind==='owner'&&!pick){note.textContent=t('gift.e.need_media');return;}
+    if(!$('#gOk',form).checked){note.textContent=(GIFT_SUM[LANG]||GIFT_SUM.en).need;return;}
     btn.disabled=true;note.textContent=t('gen.sending');
     rest('rpc/studio_gift_create',{method:'POST',body:{p_kind:kind,p_credits:credits,p_to:$('#gTo',form).value,p_from:$('#gFrom',form).value,p_msg:$('#gMsg',form).value,p_job:kind==='owner'?pick:null}})
       .then(function(d){btn.disabled=false;
@@ -2695,17 +2715,26 @@ function rdayStrip(){var el=h('<section class="rgame" hidden aria-labelledby="rg
   $('.rg-go',el).onclick=function(){if(!session){openLogin(null,true);return;}location.hash='#/make';};
   setTimeout(paintRday,0);return el;}
 function eventBanner(){var b=h('<a class="ev-banner" href="#/event"><b>'+t('ev.bannerT')+'</b><span>'+t('ev.bannerS')+'</span><i>'+t('ev.go')+' →</i></a>');return b;}
+// 출시 전 이벤트 문구: 실측 전 '30초' 표현 제거, 보상은 승인·지급 검증 전까지 '접수 준비 중'
+Object.assign(I18N.ko,{'sw.badge':'가게 정보로 홍보 영상 만들기','ev.s1d':'아래에서 업종·메뉴를 고르면 가게 정보로 세로 홍보 영상을 만들어요.','ev.sub':'좋아하는 동네 가게의 홍보 영상을 AI로 만들어 선물하고, 인스타그램에 올려 주세요. 참여 보상은 접수가 열리면 이 페이지에서 조건과 함께 알려 드려요.','ev.bannerS':'단골 가게 홍보 영상을 만들어 선물하는 챌린지 · 보상 접수 준비 중','ev.shareText':'단골 가게 사장님께 AI 홍보 영상 선물하기 #사장님께영상선물',
+ 'ev.pending':'접수 준비 중','ev.pendNote':'보상 지급 방식과 일정을 확정하는 중이에요. 접수가 열리기 전에는 신청을 받지 않아요.','ev.terms':'조건: 사장님께 선물한 영상을 인스타그램에 올리고 #협찬 · AI 영상 표시|기간: 출시일부터 선착순 100명 마감 시까지|지급 시점: 인증을 확인한 뒤 7일 안에 크레딧 지급, 메일로 안내|중복: 1인 1회','ev.start':'영상 만들기 시작','ev.rights':'가게 사진·로고는 사장님께 허락받은 것만 쓰고, 올리기 전에 사장님께 영상을 보여 드리고 확인받아 주세요.'});
+Object.assign(I18N.en,{'sw.badge':'Promo video from shop details','ev.s1d':'Pick the type of shop and its signature item below to make a vertical promo video.','ev.sub':'Make an AI promo video for a local shop you love, gift it to the owner and post it on Instagram. Rewards and their conditions will appear here when entries open.','ev.bannerS':'Make and gift a promo video for a local shop · rewards coming soon','ev.shareText':'Gift your favorite local shop an AI promo video #GiftAShop',
+ 'ev.pending':'Entries not open yet','ev.pendNote':'We are finalizing how and when rewards are paid. Entries are not accepted until then.','ev.terms':'Condition: post the gifted video on Instagram with #ad and an AI-made label|Period: from launch until the first 100 people|Payout: credits within 7 days after we confirm your post, with an email|Limit: once per person','ev.start':'Start making the video','ev.rights':'Only use shop photos and logos the owner allowed, and show the owner the video before you post it.'});
+Object.assign(I18N.ja,{'sw.badge':'お店の情報からPR動画を作成','ev.s1d':'下で業種とメニューを選ぶと、お店の情報から縦型PR動画を作ります。','ev.sub':'お気に入りのお店のPR動画をAIで作ってプレゼントし、Instagramに投稿してください。参加特典は受付開始時にこのページで条件とともにお知らせします。','ev.bannerS':'お店にPR動画を贈るチャレンジ・特典は受付準備中','ev.shareText':'行きつけのお店にAIのPR動画を贈ろう #お店に動画ギフト',
+ 'ev.pending':'受付準備中','ev.pendNote':'特典の付与方法と時期を確定しています。受付開始までは応募を受け付けません。','ev.terms':'条件：贈った動画をInstagramに投稿し、#PR とAI動画の表示|期間：公開日から先着100名まで|付与時期：確認後7日以内にクレジット付与、メールでお知らせ|重複：1人1回','ev.start':'動画づくりを始める','ev.rights':'お店の写真やロゴは店主の許可を得たものだけを使い、投稿前に店主に動画を確認してもらってください。'});
+Object.assign(I18N.zh,{'sw.badge':'用店铺信息制作宣传视频','ev.sub':'用 AI 为你喜欢的小店做宣传视频送给老板，并发布到 Instagram。报名开放时会在本页公布奖励和条件。','ev.bannerS':'为常去的小店制作并赠送宣传视频 · 奖励报名筹备中','ev.shareText':'给常去的小店送一段 AI 宣传视频 #给店老板送视频','ev.s1d':'在下方选择店铺类型和招牌商品，即可用店铺信息制作竖版宣传视频。','ev.pending':'报名筹备中','ev.pendNote':'奖励的发放方式和时间正在确定，开放前不接受报名。','ev.start':'开始制作视频','ev.rights':'只使用店主同意的店铺照片和标志，发布前请先给店主确认视频。','ev.terms':'条件：将赠送的视频发布到 Instagram，并标注 #合作 和 AI 视频|时间：上线起至前 100 名为止|发放：确认后 7 天内发放积分并邮件通知|限制：每人一次'});
+Object.assign(I18N.es,{'sw.badge':'Video promocional con los datos del local','ev.sub':'Crea con IA un video promocional para un negocio local que te encante, regálaselo al dueño y publícalo en Instagram. Las recompensas y sus condiciones aparecerán aquí cuando abran las inscripciones.','ev.bannerS':'Crea y regala un video promocional a un negocio local · recompensas próximamente','ev.shareText':'Regala un video promocional con IA a tu negocio favorito #RegalaUnVideo','ev.s1d':'Elige el tipo de local y su producto estrella para crear un video vertical.','ev.pending':'Inscripciones aún no abiertas','ev.pendNote':'Estamos definiendo cómo y cuándo se entregan las recompensas. No aceptamos participaciones hasta entonces.','ev.start':'Empezar el video','ev.rights':'Usa solo fotos y logotipos que el dueño haya permitido y muéstrale el video antes de publicarlo.','ev.terms':'Condición: publicar el video regalado en Instagram con #publicidad y aviso de IA|Periodo: desde el lanzamiento hasta las primeras 100 personas|Entrega: créditos en 7 días tras confirmar, con aviso por email|Límite: una vez por persona'});
 function viewEvent(v){
-  var root=h('<div class="evv"><section class="hero ev-hero"><span class="rv-badge">'+t('ev.badge')+'</span><h2>'+t('ev.title')+'</h2><p>'+t('ev.sub')+'</p></section>'+
+  var root=h('<div class="evv"><section class="hero ev-hero"><span class="rv-badge">'+t('ev.badge')+'</span><h2>'+t('ev.title')+'</h2><p>'+t('ev.sub')+'</p><button type="button" class="btn primary" data-a="start">'+t('ev.start')+'</button></section>'+
     '<ol class="ev-steps">'+[1,2,3].map(function(i){return '<li class="panel"><b>'+i+'</b><h3>'+t('ev.s'+i)+'</h3><p>'+t('ev.s'+i+'d')+'</p></li>';}).join('')+'</ol>'+
-    '<div class="ev-wiz"></div>'+
-    '<section class="panel ev-reward"><h3>'+t('ev.rewardT')+'</h3><ul>'+t('ev.rewards').split('|').map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'+
+    '<p class="small ev-rights">'+t('ev.rights')+'</p><div class="ev-wiz"></div>'+
+    '<section class="panel ev-reward"><h3>'+t('ev.rewardT')+' <span class="ev-pend">'+t('ev.pending')+'</span></h3><p class="small">'+t('ev.pendNote')+'</p><ul class="ev-terms">'+t('ev.terms').split('|').map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
     '<div class="ev-tags"><code>'+esc(t('ev.tags'))+'</code><button type="button" class="btn ghost" data-a="copytags">'+t('sh.copy')+'</button></div>'+
-    '<a class="btn primary" data-a="apply" href="#">'+t('ev.apply')+'</a> <button type="button" class="btn" data-a="share">'+t('ev.share')+'</button></section>'+
+    '<button type="button" class="btn" disabled>'+t('ev.pending')+'</button> <button type="button" class="btn" data-a="share">'+t('ev.share')+'</button></section>'+
     '<details class="panel ev-rules"><summary>'+t('ev.rulesT')+'</summary><ul>'+t('ev.rules').split('|').map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details></div>');
   $('.ev-wiz',root).appendChild(shopWizard());
   $('[data-a="copytags"]',root).onclick=function(){copyText(t('ev.tags'));};
-  $('[data-a="apply"]',root).href='mailto:'+DFY_MAIL+'?subject='+encodeURIComponent(t('ev.mailSubj'))+'&body='+encodeURIComponent(t('ev.mailBody'));
+  $('[data-a="start"]',root).onclick=function(){var w=$('.ev-wiz',root);w.scrollIntoView({behavior:'smooth',block:'start'});var f=w.querySelector('input,button');if(f)f.focus({preventScroll:true});};
   $('[data-a="share"]',root).onclick=function(){openShare({url:studioBase()+'?lang='+LANG+'#/event',text:t('ev.shareText')});};
   v.appendChild(root);
 }
@@ -4206,12 +4235,12 @@ function reviewsBlock(){
   return el;
 }
 function dfyBlock(){
-  var el=h('<section class="dfy"><div class="dfy-hd"><h3>'+t('dfy.title')+'</h3><span>'+t('dfy.sub')+'</span></div><div class="dfy-grid"></div><p class="small dfy-note">'+t('dfy.note')+'</p></section>');
+  var el=h('<section class="dfy"><div class="dfy-hd"><h3>'+t('dfy.title')+'</h3><span>'+t('dfy.sub')+'</span></div><div class="dfy-grid"></div><p class="small dfy-note">'+esc((PR_ST[LANG]||PR_ST.en).dfyNote)+' '+t('dfy.note')+'</p></section>');
   DFY.forEach(function(d){
     var subj=t('dfy.mailSubj',{name:t('dfy.'+d.id+'.n')}),body=t('dfy.mailBody',{name:t('dfy.'+d.id+'.n')});
     var href='mailto:'+DFY_MAIL+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
     $('.dfy-grid',el).appendChild(h('<div class="panel dfy-card"><span class="mk-ico" aria-hidden="true">'+d.ic+'</span><b>'+t('dfy.'+d.id+'.n')+'</b><span>'+t('dfy.'+d.id+'.d')+'</span>'+
-      '<strong>₩'+num(d.price)+(d.mo?t('dfy.perMonth'):'')+'</strong><small>'+t('dfy.'+d.id+'.eta')+'</small><a class="btn primary" href="'+href+'">'+t('dfy.ask')+'</a></div>'));});
+      '<strong>₩'+num(d.price)+(d.mo?t('dfy.perMonth'):'')+'</strong><small>'+t('dfy.'+d.id+'.eta')+'</small><a class="btn" href="'+href+'">'+t('dfy.ask')+'</a></div>'));});
   return el;
 }
 function solBlock(info,cur,onPick){
@@ -4244,6 +4273,12 @@ function enterprisePricing(){
   var box=h('<section class="r-enterprise"><span class="ent-k">'+esc(c[0])+'</span><h2>'+esc(c[1])+'</h2><strong class="ent-price">'+esc(c[2])+'</strong><p>'+esc(c[3])+'</p><a class="btn" href="mailto:'+DFY_MAIL+'?subject='+encodeURIComponent('RHEMAS AI Enterprise API')+'">'+esc(c[4])+'</a></section>');
   return box;
 }
+var PR_ST={ko:{load:'상품을 불러오는 중이에요…',fail:'상품을 불러오지 못했어요.',retry:'다시 시도',subsSoon:'구독은 준비 중이에요. 지금은 한 번 충전으로 이용할 수 있어요.',packsSoon:'충전 상품은 결제 준비 중이에요.',paySoon:'결제 준비 중이에요. 상품은 미리 볼 수 있어요.',dfyNote:'제작 대행은 결제창이 아니라 이메일 상담으로 진행돼요.'},
+ en:{load:'Loading plans…',fail:'Could not load plans.',retry:'Try again',subsSoon:'Subscriptions are coming soon. You can top up once for now.',packsSoon:'Top-ups are being set up.',paySoon:'Payments are being set up. You can still browse plans.',dfyNote:'Done-for-you is arranged by email, not through checkout.'},
+ ja:{load:'商品を読み込んでいます…',fail:'商品を読み込めませんでした。',retry:'再試行',subsSoon:'サブスクは準備中です。今は都度チャージをご利用いただけます。',packsSoon:'チャージ商品は決済準備中です。',paySoon:'決済の準備中です。商品は先にご覧いただけます。',dfyNote:'制作代行は決済ではなくメールでのご相談となります。'}};
+function prSt(box,kind,retry){var P=PR_ST[LANG]||PR_ST.en,n=box._prSt;if(!n){n=box._prSt=document.createElement('p');n.className='pr-st small';n.setAttribute('role','status');box.before(n);}
+  n.replaceChildren();if(!kind){n.hidden=true;return;}n.hidden=false;n.dataset.st=kind;n.append(P[kind]);
+  if(retry){var b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=P.retry;b.onclick=retry;n.append(' ',b);}}
 function viewPricingPublic(v){
   var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+'<span class="prfirst"> · '+t('pr.first')+'</span></span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
@@ -4251,24 +4286,25 @@ function viewPricingPublic(v){
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
   v.appendChild(root);$('.onetime',root).after(enterprisePricing());$('#prLogin').onclick=function(){openLogin();};
+  prSt($('.plans',root),'load');prSt($('.onetime',root),'load');
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var cur='USD';
+    var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur=(!subOk&&ms.indexOf('toss')>=0)?'KRW':'USD';
     $('.swbox',root).before(solBlock(info,cur,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
     if(LANG==='ko')$('.onetime',root).after(dfyBlock());
     function draw(){var box=$('.plans',root);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
-        box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);}
+        if(!subOk)return;box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);prSt(box,box.children.length?(ms.length?null:'paySoon'):'subsSoon');}
     $('.swbox',root).appendChild(billSwitch(info,draw));draw();
     (info.packages||[]).forEach(function(p){if(!p.price[cur])return;
       $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+eqLine(p.credits)+perLine(p.price[cur],p.credits,cur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
-    slideRail($('.onetime',root),t('pr.packs'),0);
+    slideRail($('.onetime',root),t('pr.packs'),0);prSt($('.onetime',root),$('.onetime',root).querySelector('.pack')?(ms.length?null:'paySoon'):'packsSoon');
     // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
     if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;
       var gate=function(){root.querySelectorAll('[data-start],.sol-go').forEach(function(b){b.disabled=true;b.removeAttribute('data-start');b.classList.remove('primary');b.textContent=soon;});};
       gate();new MutationObserver(gate).observe($('.plans',root),{childList:true});$('.note',root).textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
-  }).catch(function(){$('.note',root).textContent=t('cr.loadFail');});
+  }).catch(function(){var again=function(){v.replaceChildren();viewPricingPublic(v);};prSt($('.plans',root),'fail',again);prSt($('.onetime',root),'fail');});
 }
 // ── 결제 내역: 주문마다 '결제사 상태'와 '크레딧 반영 상태'를 따로 보여 준다. 회수 확인이 남으면 완료로 표시하지 않는다
 var PAYH={title:{ko:'결제 내역',en:'Payments',ja:'お支払い履歴'},
@@ -4342,9 +4378,10 @@ function viewCredits(v){
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
     var ms=methodsFor(info);
     if(!ms.length){note.textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
-    method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);
+    method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);prSt($('.topup',root),ms.length?null:'packsSoon');
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
-  }).catch(function(){note.textContent=t('cr.loadFail');});
+  }).catch(function(){note.textContent=t('cr.loadFail');prSt($('.topup',root),'fail',function(){route();});});
+  prSt($('.topup',root),'load');
   function paintMethods(ms){
     var box=$('.methods',root);box.innerHTML='';setTrust(root,method);
     ms.forEach(function(m){var b=h('<button type="button" class="chip">'+t('pay.'+m)+'</button>');b.setAttribute('aria-pressed',String(m===method));
