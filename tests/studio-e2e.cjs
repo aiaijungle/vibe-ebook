@@ -52,7 +52,7 @@ async function catalog() {
     page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body:
       'window.__ts={n:0,renders:0};window.turnstile={render:function(el,o){window.__ts.renders++;window.__ts.cb=o.callback;setTimeout(function(){o.callback("tok-"+(++window.__ts.n));},10);return "w1";},reset:function(){setTimeout(function(){window.__ts.cb("tok-"+(++window.__ts.n));},10);}};' }));
     page.route('https://hzobwciaqtbfaxxvcots.supabase.co/**', async (r) => {
-      const u = new URL(r.request().url()), m = r.request().method(), body = r.request().postData() ? JSON.parse(r.request().postData()) : null;
+      const u = new URL(r.request().url()), m = r.request().method(), body = (() => { try { return r.request().postData() ? JSON.parse(r.request().postData()) : null; } catch (e) { return null; } })();
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
@@ -153,10 +153,21 @@ async function catalog() {
       if (p === '/rest/v1/studio_jobs') return J(st.jobs);
       if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
       if (p === '/rest/v1/studio_subscriptions') return J(opts.subscribed ? [{ plan_id: 'monthly-pro', status: 'active', provider: 'paypal' }] : []);
+      if (p.startsWith('/storage/v1/object/rhemas-director-refs-test/')) { const D = opts.dirStore, me = opts.dirUser || 'u1', path = decodeURIComponent(p.slice('/storage/v1/object/rhemas-director-refs-test/'.length));
+        const ra = Object.values(D.refs || {}).find((x) => x.path === path); if (!ra || ra.owner !== me || !path.startsWith(me + '/')) return J({ error: 'forbidden' }, 403);
+        ra.bytes = (r.request().postDataBuffer() || []).length; ra.type = r.request().headers()['content-type']; return J({ Key: path }); }
       if (p.startsWith('/rest/v1/rpc/rhemas_director_')) {   // 디렉터 1단계 대역 — GPT 테스트 DB 함수와 같은 계약(컷별 revision, PT 오류코드)
         const D = opts.dirStore || (st.dir = st.dir || { boards: {} }), me = opts.dirUser || 'u1', fn = p.slice('/rest/v1/rpc/'.length);
         const E = (code, message, status) => J({ code, message }, status);
         const view = (b) => ({ projectId: b.id, preset: b.preset, brief: b.brief, aspect: '9:16', stage: 'storyboard', shots: b.shots.map((x) => ({ slot: x.no, revision: x.rev, seconds: 5, visual: x.text, subtitle: '' })) });
+        if (fn === 'rhemas_director_reserve_ref_v1') { const pb = D.boards[body.p_project];
+          if (!pb || pb.owner !== me) return E('PT404', 'project_not_found', 404);
+          if (!/^image\/(png|jpeg|webp)$/.test(body.p_mime) || !['character', 'product'].includes(body.p_kind)) return E('PT422', 'invalid_reference', 400);
+          D.refs = D.refs || {}; const aid = 'a' + Object.keys(D.refs).length, path = me + '/' + pb.id + '/' + aid + '.png';
+          D.refs[aid] = { owner: me, path, state: 'reserved' }; return J({ assetId: aid, bucket: 'rhemas-director-refs-test', objectPath: path, state: 'reserved' }); }
+        if (fn === 'rhemas_director_mark_ref_uploaded_v1') { const ra = (D.refs || {})[body.p_asset];
+          if (!ra || ra.owner !== me) return E('PT404', 'reference_not_found', 404); if (!ra.bytes) return E('PT409', 'reference_not_uploaded', 409);
+          ra.state = 'uploaded'; return J({ assetId: body.p_asset, state: 'uploaded', contentValidated: false }); }
         if (fn === 'rhemas_director_create_v1') {
           const themes = { ad: ['상품을 드러내는 첫 장면', '상품을 사용하는 모습', '제품의 특징을 담은 마무리'], drama: ['인물과 상황 소개', '인물이 마주한 변화', '선택과 여운'], explain: ['핵심 질문', '구체적인 예', '정리'] }[body.p_preset];
           if (!themes || !body.p_brief) return E('PT422', 'invalid_request', 400);
@@ -1274,6 +1285,20 @@ async function catalog() {
     await sp.waitForFunction(() => /다른 탭에서 먼저/.test(document.querySelector('.sb-note').textContent));
     now = await txt(); assert.equal(now[0], '다른 탭에서 고친 등장', 'latest server value shown, not overwritten'); assert.equal(b.shots[0].text, '다른 탭에서 고친 등장');
     assert(/내가 쓴 내용: 내가 고친 등장/.test(await sp.textContent('.sb-shot[data-no="1"] .sb-mine')));
+    // 비공개 레퍼런스: 형식·용량·권리 확인 후 예약 → 업로드 → 완료 표시(사용 승인 아님)
+    assert.equal(await sp.isVisible('.sb-ref'), true);
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4c80000000049454e44ae426082', 'hex');
+    await sp.setInputFiles('.sb-file', { name: 'a.gif', mimeType: 'image/gif', buffer: png }); await sp.click('.sb-up');
+    assert(/PNG·JPEG·WebP 사진만/.test(await sp.textContent('.sb-rnote')));
+    await sp.setInputFiles('.sb-file', { name: 'big.png', mimeType: 'image/png', buffer: Buffer.alloc(5242881) }); await sp.click('.sb-up');
+    assert(/5MB 이하/.test(await sp.textContent('.sb-rnote')));
+    await sp.setInputFiles('.sb-file', { name: 'me.png', mimeType: 'image/png', buffer: png }); await sp.click('.sb-up');
+    assert(/권리를 확인/.test(await sp.textContent('.sb-rnote'))); assert.equal(Object.keys(store.refs || {}).length, 0, 'nothing reserved before checks pass');
+    await sp.check('.sb-rights input'); await sp.selectOption('.sb-kind', 'product'); await sp.click('.sb-up');
+    await sp.waitForSelector('.sb-refs li');
+    assert(/제품 · 대표 — 업로드됨 · 사용 승인 전/.test(await sp.textContent('.sb-refs li')));
+    const ref = Object.values(store.refs)[0]; assert.equal(ref.state, 'uploaded'); assert.equal(ref.bytes, png.length); assert.equal(ref.type, 'image/png');
+    assert.equal(await sp.isChecked('.sb-rights input'), false, 'rights must be confirmed again for the next photo');
     for (const w of [280, 1280]) { await sp.setViewportSize({ width: w, height: 800 });
       assert.equal(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll at ' + w); }
     await sp.close();

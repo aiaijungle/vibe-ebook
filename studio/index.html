@@ -748,7 +748,7 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 .dir-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.dir-go{min-height:44px;padding-inline:18px;white-space:normal;text-align:left;max-width:100%}.dir-note{margin:0;font-size:13px;color:var(--muted);flex:1 1 220px;min-width:0}
 .sb{margin-top:16px;border-top:1px solid var(--line,rgba(255,255,255,.12));padding-top:14px;display:grid;gap:10px;min-width:0}.sb h3{margin:0;font-size:15px}.sb-p{display:flex;gap:6px;flex-wrap:wrap}.sb-p button[aria-pressed="true"]{outline:2px solid var(--accent,#8b5cf6)}
 .sb-shot{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;padding:10px 12px;margin:0;display:grid;gap:8px;min-width:0}.sb-shot legend{font-size:13px;font-weight:650;padding:0 4px}.sb-shot textarea{width:100%;box-sizing:border-box;min-height:64px;resize:vertical}
-.sb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sb-v{font-size:12px;color:var(--muted)}.sb-old{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}.sb-note{margin:0;font-size:13px}
+.sb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sb-v{font-size:12px;color:var(--muted)}.sb-old{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}.sb-note{margin:0;font-size:13px}.sb-ref{display:grid;gap:8px;min-width:0}.sb-ref h4{margin:6px 0 0;font-size:14px}.sb-ref input[type=file]{width:100%;max-width:100%;min-width:0}.sb-ref .sb-row>*{min-width:0;max-width:100%}.sb-ref select{flex:1 1 100px}.sb-refs{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sb-refs li{display:flex;gap:8px;align-items:center;font-size:12px;min-width:0;overflow-wrap:anywhere}.sb-refs img{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none}
 .dir-out{margin-top:14px;min-width:0}.dir-res,.dir-msg{display:grid;gap:10px;min-width:0}.dir-msg p{margin:0;font-size:14px}
 .dir-orig{margin:0;padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.1);font-size:14px;overflow-wrap:anywhere}.dir-orig small,.dir-lock small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
 .dir-chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.15));margin:4px 6px 0 0;color:var(--muted);overflow-wrap:anywhere}
@@ -2736,9 +2736,9 @@ var DIR={ko:{h:'한 줄을 영화 장면으로.',p:'어떤 장면을 만들고 �
 var DIR_MODES=['film','product','landscape','portrait'];
 // 디렉터 1단계: 3컷 콘티를 서버에 저장하고 컷 하나만 고친다. 크레딧·영상 생성 없음.
 // GPT 백엔드 RPC 이름은 여기 한 곳에서만 맞추면 된다.
-var DIRV1={create:'rhemas_director_create_v1',get:'rhemas_director_get_v1',edit:'rhemas_director_edit_v1',key:'rh.dirBoard',on:/[?&]dirv1=1(&|$)/.test(location.search)};
-var SB_TXT={ko:{h:'3컷 콘티',p:{ad:'광고',drama:'드라마',explain:'설명'},make:'3컷 콘티 만들기',shot:'컷',save:'이 컷 저장',saved:'저장했어요. 다른 컷은 그대로입니다.',ver:'버전',prev:'이전 버전',login:'콘티 저장은 로그인 후에 할 수 있어요.',busy:'저장 중…',conflict:'다른 탭에서 먼저 바뀌었어요. 최신 내용을 불러왔고, 내가 쓴 내용은 아래에 남겨 두었어요.',mine:'내가 쓴 내용',fail:'저장하지 못했어요. 다시 시도해 주세요.',gone:'이 콘티를 열 수 없어요.',free:'콘티 저장은 크레딧을 쓰지 않아요.',need:'위 입력칸에 만들 장면을 한 줄 적어 주세요.',use:'이전 버전 쓰기',useNote:'이전 버전을 넣었어요. \'이 컷 저장\'을 눌러야 바뀝니다.'},
- en:{h:'3-shot storyboard',p:{ad:'Ad',drama:'Drama',explain:'Explainer'},make:'Make a 3-shot storyboard',shot:'Shot',save:'Save this shot',saved:'Saved. Other shots are unchanged.',ver:'Version',prev:'Previous version',login:'Sign in to save a storyboard.',busy:'Saving…',conflict:'This changed in another tab. Latest loaded; your text is kept below.',mine:'Your text',fail:'Could not save. Please try again.',gone:'This storyboard cannot be opened.',free:'Saving a storyboard uses no credits.',need:'Describe the scene in the box above first.',use:'Use previous version',useNote:'Previous version restored. Press \'Save this shot\' to keep it.'}};
+var DIRV1={reserve:'rhemas_director_reserve_ref_v1',uploaded:'rhemas_director_mark_ref_uploaded_v1',create:'rhemas_director_create_v1',get:'rhemas_director_get_v1',edit:'rhemas_director_edit_v1',key:'rh.dirBoard',on:/[?&]dirv1=1(&|$)/.test(location.search)};
+var SB_TXT={ko:{h:'3컷 콘티',p:{ad:'광고',drama:'드라마',explain:'설명'},make:'3컷 콘티 만들기',shot:'컷',save:'이 컷 저장',saved:'저장했어요. 다른 컷은 그대로입니다.',ver:'버전',prev:'이전 버전',login:'콘티 저장은 로그인 후에 할 수 있어요.',busy:'저장 중…',conflict:'다른 탭에서 먼저 바뀌었어요. 최신 내용을 불러왔고, 내가 쓴 내용은 아래에 남겨 두었어요.',mine:'내가 쓴 내용',fail:'저장하지 못했어요. 다시 시도해 주세요.',gone:'이 콘티를 열 수 없어요.',free:'콘티 저장은 크레딧을 쓰지 않아요.',ref:'레퍼런스 사진 (비공개)',refHint:'PNG·JPEG·WebP, 5MB 이하. 나만 볼 수 있어요.',kind:{character:'인물',product:'제품'},view:{primary:'대표',front:'정면',side:'측면',closeup:'클로즈업'},rights:'이 사진을 쓸 권리가 있어요(본인 사진이거나 허락받음).',up:'사진 올리기',upBusy:'올리는 중…',upDone:'업로드됨 · 사용 승인 전',refType:'PNG·JPEG·WebP 사진만 올릴 수 있어요.',refBig:'5MB 이하 사진만 올릴 수 있어요.',refRights:'사진 사용 권리를 확인해 주세요.',refLimit:'이 콘티에는 사진을 12장까지 올릴 수 있어요.',refFail:'사진을 올리지 못했어요. 다시 시도해 주세요.',need:'위 입력칸에 만들 장면을 한 줄 적어 주세요.',use:'이전 버전 쓰기',useNote:'이전 버전을 넣었어요. \'이 컷 저장\'을 눌러야 바뀝니다.'},
+ en:{h:'3-shot storyboard',p:{ad:'Ad',drama:'Drama',explain:'Explainer'},make:'Make a 3-shot storyboard',shot:'Shot',save:'Save this shot',saved:'Saved. Other shots are unchanged.',ver:'Version',prev:'Previous version',login:'Sign in to save a storyboard.',busy:'Saving…',conflict:'This changed in another tab. Latest loaded; your text is kept below.',mine:'Your text',fail:'Could not save. Please try again.',gone:'This storyboard cannot be opened.',free:'Saving a storyboard uses no credits.',ref:'Reference photos (private)',refHint:'PNG, JPEG or WebP up to 5MB. Only you can see them.',kind:{character:'Person',product:'Product'},view:{primary:'Main',front:'Front',side:'Side',closeup:'Close-up'},rights:'I have the right to use this photo.',up:'Upload photo',upBusy:'Uploading…',upDone:'Uploaded · not yet approved for use',refType:'Only PNG, JPEG or WebP photos.',refBig:'Photos must be 5MB or smaller.',refRights:'Please confirm you have the right to use this photo.',refLimit:'Up to 12 photos per storyboard.',refFail:'Could not upload. Please try again.',need:'Describe the scene in the box above first.',use:'Use previous version',useNote:'Previous version restored. Press \'Save this shot\' to keep it.'}};
 function dirRpc(name,body){
   return token().then(function(tk){if(!tk)throw {code:'login_required'};
     return fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -2748,6 +2748,31 @@ function dirRpc(name,body){
 }
 function dirBoard(p){if(!p||typeof p!=='object'||!p.projectId)throw {code:'gone'};
   return {id:p.projectId,preset:p.preset,shots:(Array.isArray(p.shots)?p.shots:[]).map(function(x){return {no:Number(x.slot),text:String(x.visual||''),subtitle:String(x.subtitle||''),version:Number(x.revision)||1};})};}
+function refsPanel(S,getBoard){
+  var box=document.createElement('div');box.className='sb-ref';box.hidden=true;
+  box.innerHTML='<h4></h4><p class="small sb-v"></p><div class="sb-row"><select class="pick sb-kind"></select><select class="pick sb-view"></select><input type="file" class="sb-file" accept="image/png,image/jpeg,image/webp"></div><label class="sb-rights small"><input type="checkbox"> <span></span></label><div class="sb-row"><button type="button" class="btn sb-up"></button><span class="sb-rnote small" role="status" aria-live="polite"></span></div><ul class="sb-refs"></ul>';
+  $('h4',box).textContent=S.ref;$('.sb-v',box).textContent=S.refHint;$('.sb-rights span',box).textContent=S.rights;$('.sb-up',box).textContent=S.up;
+  var kind=$('.sb-kind',box),view=$('.sb-view',box),file=$('.sb-file',box),rights=$('.sb-rights input',box),note=$('.sb-rnote',box),ul=$('.sb-refs',box),busy=false,urls=[];
+  kind.setAttribute('aria-label',S.ref);view.setAttribute('aria-label',S.ref);file.setAttribute('aria-label',S.up);
+  Object.keys(S.kind).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=S.kind[k];kind.appendChild(o);});
+  Object.keys(S.view).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=S.view[k];view.appendChild(o);});
+  $('.sb-up',box).onclick=function(){var b=getBoard(),f=file.files&&file.files[0];if(busy||!b)return;
+    if(!f||['image/png','image/jpeg','image/webp'].indexOf(f.type)<0){note.textContent=S.refType;return;}
+    if(f.size<1||f.size>5242880){note.textContent=S.refBig;return;}
+    if(!rights.checked){note.textContent=S.refRights;return;}
+    busy=true;note.textContent=S.upBusy;var pid=b.id;
+    dirRpc(DIRV1.reserve,{p_project:pid,p_mime:f.type,p_kind:kind.value,p_view:view.value}).then(function(r){
+      if(!r||!r.assetId||!/^[\w-]+$/.test(r.bucket||'')||!/^[\w\/.-]+$/.test(r.objectPath||''))throw {code:'unavailable'};
+      return token().then(function(tk){return fetch(SB_URL+'/storage/v1/object/'+r.bucket+'/'+r.objectPath.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tk,'Content-Type':f.type,'x-upsert':'false'},body:f});})
+        .then(function(res){if(!res.ok)throw {code:'unavailable'};return dirRpc(DIRV1.uploaded,{p_asset:r.assetId});});
+    }).then(function(d){busy=false;if(!getBoard()||getBoard().id!==pid)return;
+      var li=document.createElement('li'),img=document.createElement('img'),u=URL.createObjectURL(f);urls.push(u);img.src=u;img.alt='';
+      var cap=document.createElement('span');cap.textContent=S.kind[kind.value]+' · '+S.view[view.value]+' — '+S.upDone;li.append(img,cap);ul.appendChild(li);
+      note.textContent=S.upDone;file.value='';rights.checked=false;
+    }).catch(function(e){busy=false;var c=e&&e.code;note.textContent=c==='login_required'?S.login:c==='stale'?S.refLimit:c==='gone'?S.gone:S.refFail;});};
+  box.reset=function(b){urls.forEach(function(u){URL.revokeObjectURL(u);});urls=[];ul.replaceChildren();note.textContent='';file.value='';rights.checked=false;box.hidden=!b;};
+  return box;
+}
 function storyboard(sec,ta){
   var S=SB_TXT[LANG]||SB_TXT.en,preset='ad',board=null,busy=false,reqId=null,prevs={};
   function load(id){return dirRpc(DIRV1.get,{p_project:id}).then(dirBoard);}
@@ -2758,8 +2783,8 @@ function storyboard(sec,ta){
   Object.keys(S.p).forEach(function(k){var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.p=k;b.textContent=S.p[k];b.onclick=function(){preset=k;reqId=null;paintP();};pg.appendChild(b);});
   function paintP(){[].forEach.call(pg.children,function(b){b.setAttribute('aria-pressed',String(b.dataset.p===preset));});}
   function remember(id){try{if(id)localStorage.setItem(DIRV1.key,id);else localStorage.removeItem(DIRV1.key);}catch(e){}}
-  function fail(e){busy=false;var c=e&&e.code;note.textContent=c==='login_required'?S.login:c==='gone'?S.gone:S.fail;if(c==='gone'){board=null;remember(null);list.replaceChildren();}}
-  function paint(b,keep){board=b;remember(b&&b.id);list.replaceChildren();if(!b)return;if(b.preset&&S.p[b.preset]){preset=b.preset;paintP();}
+  function fail(e){busy=false;var c=e&&e.code;note.textContent=c==='login_required'?S.login:c==='gone'?S.gone:S.fail;if(c==='gone'){board=null;remember(null);list.replaceChildren();refs.reset(null);}}
+  function paint(b,keep){if(!b||!board||board.id!==b.id)refs.reset(b);board=b;remember(b&&b.id);list.replaceChildren();if(!b)return;if(b.preset&&S.p[b.preset]){preset=b.preset;paintP();}
     (b.shots||[]).slice(0,3).forEach(function(s){
       var f=document.createElement('fieldset');f.className='sb-shot';f.dataset.no=s.no;
       var lg=document.createElement('legend');lg.textContent=S.shot+' '+s.no;
@@ -2781,6 +2806,7 @@ function storyboard(sec,ta){
     reqId=reqId||(crypto.randomUUID?crypto.randomUUID():String(Date.now()));
     dirRpc(DIRV1.create,{p_request:reqId,p_preset:preset,p_brief:brief}).then(load).then(function(b){busy=false;reqId=null;paint(b);note.textContent=S.saved.split('.')[0]+'.';}).catch(fail);};
   ta.addEventListener('input',function(){reqId=null;});
+  var refs=refsPanel(S,function(){return board;});box.appendChild(refs);
   paintP();sec.appendChild(box);
   var id=null;try{id=localStorage.getItem(DIRV1.key);}catch(e){}
   if(id&&session)load(id).then(function(b){paint(b);}).catch(fail);
