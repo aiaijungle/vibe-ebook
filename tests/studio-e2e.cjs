@@ -224,6 +224,9 @@ async function catalog() {
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
       if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
       if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
+      if (p === '/auth/v1/token' && u.searchParams.get('grant_type') === 'pkce') { st.pkce = body;
+        if (opts.pkceFail) return J({ error: 'invalid_grant' }, 400);
+        return J({ access_token: 'tokG', refresh_token: 'refG', expires_in: 3600, user: { id: 'u7', email: 'g@x.y' } }); }
       if (p === '/auth/v1/token') { st.refreshes = (st.refreshes || 0) + 1;
         if (opts.refresh === 'down') return r.abort('internetdisconnected');
         if (opts.refresh === '503') return J({ error: 'busy' }, 503);
@@ -235,6 +238,7 @@ async function catalog() {
       return J({ error: 'unmocked ' + p }, 500);
     });
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
+    if (!opts.genConfirm) page.addInitScript(() => { window.__genConfirmSkip = true; });
     if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
     if (!opts.doneSheet) page.addInitScript(() => localStorage.setItem('vstudio.noDoneSheet', '1'));
     if (opts.login !== false) page.addInitScript((exp) => { localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + exp, user: { id: 'u1', email: 'a@b.c' } })); }, opts.expired ? -10 : 3600);
@@ -302,6 +306,103 @@ async function catalog() {
       assert(!(await page.isVisible('#loginModal')));
     });
     await page.close();
+  }
+
+  {   // SNS 우선 로그인: Google 첫 버튼, 이메일은 대안, PKCE 코드 교환 뒤 원래 제작 화면으로
+    const gp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const gst = mock(gp, { login: false, providers: ['google'] });
+    await gp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+    await step('login: Google is the first button, email is a fallback, help and marketing are not in the first step', async () => {
+      await gp.goto(URL0 + '?lang=ko#/video'); await gp.waitForSelector('#f_prompt');
+      await gp.click('#loginBtn'); await gp.waitForSelector('[data-provider="google"]:visible');
+      assert.match(await gp.textContent('[data-provider="google"]'), /Google로 계속하기/); assert.match(await gp.textContent('#loginTitle'), /레마스 AI 시작하기/);
+      for (const sel of ['#loginEmail', '#mktRow', '.login-help', '#loginForm button[type=submit]']) assert(!(await gp.isVisible(sel)), sel + ' hidden in the first step');
+      assert.equal(await gp.evaluate(() => document.activeElement && document.activeElement.dataset.provider), 'google');
+      await gp.click('#emailAlt'); assert(await gp.isVisible('#loginEmail')); assert(await gp.isVisible('#loginForm button[type=submit]'));
+      await gp.click('#loginCancel'); await gp.click('#loginBtn'); assert(!(await gp.isVisible('#loginEmail')), 'reopening starts from the Google step');
+    });
+    await step('login: Google uses PKCE and returns to the screen the user was on', async () => {
+      await gp.click('[data-provider="google"]'); await gp.waitForURL(/\/auth\/v1\/authorize/);
+      const q = new URLSearchParams(gst.authorize); assert.equal(q.get('code_challenge_method'), 's256'); assert.match(q.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
+      assert.equal(q.get('redirect_to'), 'http://127.0.0.1:8000/studio/?lang=ko');
+      await gp.goto(URL0 + '?lang=ko&code=abc123'); await gp.waitForFunction(() => !!localStorage.getItem('vstudio.session'));
+      assert.equal(gst.pkce.auth_code, 'abc123');
+      const ver = gst.pkce.code_verifier; const ch = require('crypto').createHash('sha256').update(ver).digest('base64url'); assert.equal(ch, q.get('code_challenge'), 'verifier matches the challenge');
+      await gp.waitForFunction(() => location.hash === '#/video'); assert(!/code=/.test(await gp.evaluate(() => location.search)), 'code removed from the address');
+      assert.equal(await gp.evaluate(() => localStorage.getItem('vstudio.pkce')), null);
+    });
+    await gp.close();
+    const cp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(cp, { login: false, providers: ['google'] });
+    await cp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+    await step('login: canceling Google brings the user back to the same screen with a retry choice', async () => {
+      await cp.goto(URL0 + '?lang=ko#/image'); await cp.waitForSelector('#f_prompt'); await cp.click('#loginBtn'); await cp.click('[data-provider="google"]'); await cp.waitForURL(/\/auth\/v1\/authorize/);
+      await cp.goto(URL0 + '?lang=ko&error=access_denied&error_description=user+denied'); await cp.waitForSelector('#loginModal', { state: 'visible' });
+      assert.match(await cp.textContent('#loginNote'), /취소됐어요/); assert.equal(await cp.evaluate(() => location.hash), '#/image'); assert.equal(await cp.evaluate(() => localStorage.getItem('vstudio.session')), null);
+    });
+    await cp.close();
+  }
+  {   // 한국어로 길게 말하기: 중간에 쉬어도 끊기지 않고, '말하기 완료' 뒤 마지막 문장까지 확인·수정
+    const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(vp, { credits: 50 });
+    await vp.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1');
+      const lines = [['승마장에서 말을 타는 여성을 찍어 줘.'], ['햇빛은 오후 느낌으로,'], ['만화 말고 실사 영상으로 만들어 줘.']];
+      window.__sr = { starts: 0, stops: 0 };
+      class FakeSR { constructor() { this.n = window.__sr.starts++; } start() { const L = lines[this.n]; setTimeout(() => {
+          if (!L) return;   // 더 말하지 않음: '말하기 완료'를 기다린다
+          const res = [Object.assign([{ transcript: L[0] }], { isFinal: true })]; this.onresult && this.onresult({ results: res, resultIndex: 0 });
+          if (this.n < 2) setTimeout(() => this.onend && this.onend(), 30);   // 쉬는 동안 브라우저가 듣기를 끝냄
+        }, 30); }
+        stop() { window.__sr.stops++; setTimeout(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
+      window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; });
+    await step('voice: pauses do not end listening; review shows every sentence and can be edited before inserting', async () => {
+      await vp.goto(URL0 + '?lang=ko'); await vp.waitForSelector('.quick textarea');
+      await vp.fill('.quick textarea', ''); await vp.click('.quick .mic');
+      await vp.waitForFunction(() => window.__sr.starts >= 3 && /실사 영상으로/.test(document.querySelector('#micSheet .mstx').textContent));
+      assert.equal(await vp.isVisible('#micSheet .ms-ok'), true); assert.match(await vp.textContent('#micSheet .ms-ok'), /말하기 완료/);
+      assert.match(await vp.textContent('#micSheet .mshint'), /잠깐 쉬어도 계속/);
+      await vp.click('#micSheet .ms-ok'); await vp.waitForSelector('#micSheet .msedit:visible');
+      const said = await vp.inputValue('#micSheet .msedit');
+      assert.match(said, /^승마장에서 말을 타는 여성을 찍어 줘\. 햇빛은 오후 느낌으로, 만화 말고 실사 영상으로 만들어 줘\.$/, said);
+      await vp.fill('#micSheet .msedit', said.replace('오후', '늦은 오후')); await vp.click('#micSheet .ms-ok');
+      await vp.waitForSelector('#micSheet', { state: 'hidden' }); assert.match(await vp.inputValue('.quick textarea'), /늦은 오후 느낌으로, 만화 말고 실사 영상으로 만들어 줘\.$/);
+    });
+    await step('voice: "speak again" clears only what was just said; cancel restores the earlier text', async () => {
+      await vp.fill('.quick textarea', '기존 메모'); await vp.evaluate(() => { window.__sr.starts = 0; });
+      await vp.click('.quick .mic'); await vp.waitForFunction(() => window.__sr.starts >= 3); await vp.click('#micSheet .ms-ok'); await vp.waitForSelector('#micSheet .msedit:visible');
+      await vp.click('#micSheet .ms-re'); assert.equal(await vp.inputValue('.quick textarea'), '기존 메모');
+      await vp.waitForSelector('#micSheet[data-st="rec"]'); await vp.click('#micSheet .ms-x'); await vp.waitForSelector('#micSheet', { state: 'hidden' });
+      assert.equal(await vp.inputValue('.quick textarea'), '기존 메모');
+    });
+    await vp.close();
+  }
+  {   // 만들기 전 확인: 종류·스타일·모델·길이·차감·잔액, 영상 요청인데 이미지 모델이면 경고, 자동 변경 없음
+    const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gs = mock(gp, { credits: 20, genConfirm: true });
+    await step('confirm: an image request shows type, style, model, cost and balance and sends only after the user agrees', async () => {
+      await gp.goto(URL0 + '?lang=ko#/image'); await gp.waitForSelector('#f_prompt');
+      await gp.fill('#f_prompt', '승마장에서 말 타는 여성, 만화 말고 실사로'); await gp.click('#view .go'); await gp.waitForSelector('#genModal', { state: 'visible' });
+      const sum = await gp.textContent('#genModal .gen-sum'); assert.match(sum, /종류이미지/); assert.match(sum, /스타일실사 사진/); const cr = +(sum.match(/차감(\d+) cr/) || [])[1]; assert(cr > 0, 'cost shown'); assert(sum.includes('잔액20 → ' + (20 - cr)), 'balance after shown');
+      assert(!(await gp.isVisible('#genModal .gen-warn')), 'no video warning for a picture request');
+      await gp.click('#genModal [data-g="x"]'); await gp.waitForSelector('#genModal', { state: 'hidden' }); assert.equal(gs.lastGenerate, undefined, 'cancel sends nothing');
+      await gp.click('#view .go'); await gp.click('#genModal [data-g="ok"]'); await gp.waitForSelector('.grid .job');
+      assert.equal(gs.lastGenerate.intent, 'image'); assert.equal(gs.lastGenerate.expectedCredits, cr); assert(gs.lastGenerate.model);
+      assert.doesNotMatch(gs.lastGenerate.params.prompt, /Style:/, 'the text already says realistic, nothing appended');
+    });
+    await step('confirm: video wording on an image model warns and offers a switch, without switching on its own', async () => {
+      gs.lastGenerate = undefined; await gp.fill('#f_prompt', '말 타는 장면을 영상으로'); await gp.click('#view .go'); await gp.waitForSelector('#genModal .gen-warn:visible');
+      assert.match(await gp.textContent('#genModal .gen-warn'), /이미지 모델이라/); assert(await gp.isVisible('#genModal [data-g="switch"]'));
+      await gp.click('#genModal [data-g="switch"]'); await gp.waitForFunction(() => location.hash === '#/video'); assert.equal(gs.lastGenerate, undefined, 'switch does not generate');
+      assert.match(await gp.inputValue('#f_prompt'), /말 타는 장면을 영상으로/);
+    });
+    await step('confirm: with 20 credits a 60-credit video is blocked before any dialog and is not turned into an image', async () => {
+      const before = gs.lastGenerate; await gp.click('#view .go'); await gp.waitForTimeout(400);
+      assert(!(await gp.isVisible('#genModal')), 'no confirm when the balance is short'); assert.equal(gs.lastGenerate, before, 'nothing sent');
+    });
+    await step('confirm: no style in the text lets the user pick one, and the choice is added to the prompt', async () => {
+      await gp.goto(URL0 + '?lang=ko#/image'); await gp.waitForSelector('#f_prompt'); await gp.fill('#f_prompt', '해변의 카페'); await gp.click('#view .go');
+      await gp.waitForSelector('#genModal', { state: 'visible' }); assert.match(await gp.textContent('#genModal .gen-sum'), /지정 안 함/);
+      await gp.click('#genModal .gen-chips [data-s="real"]'); assert.match(await gp.textContent('#genModal .gen-sum'), /스타일실사 사진/);
+      await gp.click('#genModal [data-g="ok"]'); await gp.waitForFunction(() => true); for (let i = 0; i < 30 && !(gs.lastGenerate && /해변/.test(gs.lastGenerate.params.prompt)); i++) await gp.waitForTimeout(100);
+      assert.match(gs.lastGenerate.params.prompt, /해변의 카페[\s\S]*Style: photorealistic photo/);
+    });
+    await gp.close();
   }
 
   // 로그인 후
@@ -990,7 +1091,8 @@ async function catalog() {
     await step('ads: guests see a sign-up banner listing the enabled login ways', async () => {
       await gp.waitForFunction(() => /Kakao/.test(document.querySelector('.g-cta .ways').textContent));
       await gp.click('.g-cta .go'); await gp.waitForSelector('#loginModal', { state: 'visible' });
-      assert.equal(await gp.isChecked('#mktChk'), false, 'marketing consent must start unchecked');
+      assert(!(await gp.isVisible('#mktChk')), 'marketing consent is not part of the first (social) step');
+      await gp.click('#emailAlt'); assert.equal(await gp.isChecked('#mktChk'), false, 'marketing consent must start unchecked');
       await gp.check('#mktChk');
       assert.deepEqual(JSON.parse(await gp.evaluate(() => localStorage.getItem('vstudio.src'))).utm_source, 'instagram');
     });
@@ -1159,8 +1261,9 @@ async function catalog() {
       assert(/말로/.test(await page.textContent('.voice-hint')));
       await page.click('.quick .mic'); await page.waitForSelector('#micSheet[data-st="ask"]:not([hidden])');
       assert(/허용/.test(await page.textContent('#micSheet .mstx'))); await page.click('#micSheet .ms-ok');
-      await page.waitForFunction(() => document.querySelector('.quick textarea').value.includes('딸기라떼'));
-      await page.waitForSelector('#micSheet', { state: 'hidden' });
+      await page.waitForFunction(() => /딸기라떼/.test(document.querySelector('#micSheet .mstx').textContent));
+      await page.click('#micSheet .ms-ok'); await page.waitForSelector('#micSheet .msedit:visible'); await page.click('#micSheet .ms-ok');
+      await page.waitForSelector('#micSheet', { state: 'hidden' }); assert.match(await page.inputValue('.quick textarea'), /딸기라떼/);
       await page.click('.quick .mic'); await page.waitForTimeout(150); assert.notEqual(await page.getAttribute('#micSheet', 'data-st'), 'ask', 'permission explainer shows only once');
       await page.goto(URL0 + '#/video'); await page.waitForSelector('#f_prompt'); await page.waitForSelector('.micwrap #f_prompt + .mic');
     });
@@ -1176,6 +1279,7 @@ async function catalog() {
     await step('voice fallback: records and transcribes on the server when the browser has no speech recognition', async () => {
       await p2.goto(URL0 + '#/'); await p2.waitForSelector('.quick .mic'); await p2.click('.quick .mic'); await p2.click('#micSheet .ms-ok');
       await p2.waitForSelector('.quick .mic.rec'); await p2.waitForSelector('#micSheet[data-st="rec"] .bars'); await p2.click('#micSheet .ms-ok');
+      await p2.waitForSelector('#micSheet .msedit:visible'); assert.match(await p2.inputValue('#micSheet .msedit'), /소금빵/); await p2.click('#micSheet .ms-ok');
       await p2.waitForFunction(() => document.querySelector('.quick textarea').value.includes('소금빵'));
       assert(/^data:audio\/webm;base64,/.test(st2.voice.audio)); assert.equal(st2.voice.lang, 'ko');
     });

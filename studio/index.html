@@ -499,7 +499,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .voice-hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
 @media (prefers-reduced-motion:reduce){.mic.rec,.go.nudge{animation:none}}
 .msheet{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,5,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:msf .2s ease-out}
-.msheet[hidden]{display:none}
+.msheet[hidden]{display:none}.gen-box{max-width:440px}.gen-sum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0}.gen-sum dt{color:var(--muted)}.gen-sum dd{margin:0;font-weight:600;overflow-wrap:anywhere}.gen-sum dd.short{color:#ff8a8a}.gen-warn{margin:6px 0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,180,80,.5);background:rgba(255,180,80,.1);line-height:1.5}.gen-style{margin:6px 0}.gen-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.gen-acts{flex-wrap:wrap;gap:8px}.msedit{width:100%;box-sizing:border-box;margin:6px 0 4px;font:inherit;font-size:16px;line-height:1.5;padding:10px;border-radius:12px;border:1px solid var(--border-2);background:var(--panel-2);color:inherit;resize:vertical}.msbtns .ms-re[hidden]{display:none}
 @keyframes msf{from{opacity:0}}
 .msbox{width:100%;max-width:480px;box-sizing:border-box;margin:0 auto;padding:30px 22px calc(22px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;text-align:center;
   background:radial-gradient(120% 80% at 50% 0%,rgba(255,150,80,.22),rgba(123,108,246,.12) 45%,transparent 70%),#14141c;border:1px solid rgba(255,255,255,.08);box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:msu .32s cubic-bezier(.2,.9,.3,1.1)}
@@ -945,6 +945,8 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 @media(max-width:340px){.mk-sols{grid-template-columns:minmax(0,1fr)}.mk-signup{grid-template-columns:minmax(0,1fr)}.mk-signup .go{width:100%}}
 </style>
 <style id="login-link-help-style">
+#loginForm.soc-first:not(.email-open) #loginEmail,#loginForm.soc-first:not(.email-open) .login-help,#loginForm.soc-first:not(.email-open) #mktRow,#loginForm.soc-first:not(.email-open) #captchaBox,#loginForm.soc-first:not(.email-open) button[type="submit"]{display:none}
+.email-alt{width:100%;margin:0 0 4px}#loginForm.email-open .email-alt{display:none}.social button[data-provider="google"]{padding:13px;font-size:15px}
 .login-help{margin:4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.login-help summary{cursor:pointer;color:var(--text,#f0eef7);padding:7px 0}.login-help div{margin:2px 0 8px}
 </style>
 <style>
@@ -1029,6 +1031,7 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
       <div class="social-row"><button type="button" class="x" data-provider="twitter"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.3 5.5-6.3zm-1.2 17.9h1.9L7.1 4.2H5.1l11.9 16z"/></svg><span data-i18n="login.twitter"></span></button>
       <button type="button" class="github" data-provider="github"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="login.github"></span></button></div></div>
     <div class="or" data-i18n="login.or" hidden></div>
+    <button type="button" class="btn ghost email-alt" id="emailAlt" hidden></button>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <details class="login-help"><summary data-i18n="login.noPassTitle"></summary><div data-i18n="login.noPassBody"></div></details>
     <label class="today mkt" id="mktRow"><input type="checkbox" id="mktChk"> <span data-i18n="login.mkt"></span></label>
@@ -1047,6 +1050,16 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
     <div class="sh-opts" id="shareOpts" hidden></div>
     <div class="sh-ref" id="shareRef" hidden></div>
     <div class="row" style="margin-top:12px;justify-content:flex-end;display:flex"><button type="button" class="btn ghost" id="shareClose"></button></div>
+  </div>
+</div>
+<div class="modal" id="genModal" hidden role="dialog" aria-modal="true" aria-labelledby="genTitle">
+  <div class="panel box gen-box">
+    <h2 id="genTitle"></h2>
+    <p class="gen-warn" role="alert" hidden></p>
+    <dl class="gen-sum"></dl>
+    <div class="gen-style" role="group" hidden><span class="gen-sl"></span><div class="gen-chips"></div></div>
+    <p class="gen-note small" role="status"></p>
+    <div class="row gen-acts"><button type="button" class="btn ghost" data-g="x"></button><button type="button" class="btn" data-g="switch" hidden></button><button type="button" class="btn primary" data-g="ok"></button></div>
   </div>
 </div>
 <div class="modal" id="payModal" hidden role="dialog" aria-modal="true" aria-labelledby="payTitle">
@@ -1229,7 +1242,7 @@ var FIELD_T={
 };
 // v2 문구 (결제 수단·구독·설정·API 키·관리자·약관)
 Object.assign(I18N.ko,{
-  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속','login.kakao':'카카오로 계속','login.apple':'Apple로 계속','login.facebook':'Facebook(메타)로 계속','login.twitter':'X로 계속','login.github':'GitHub로 계속',
+  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속하기','login.kakao':'카카오로 계속','login.apple':'Apple로 계속','login.facebook':'Facebook(메타)로 계속','login.twitter':'X로 계속','login.github':'GitHub로 계속',
   'legal.terms':'이용약관','legal.privacy':'개인정보처리방침','legal.refund':'환불 정책',
   'pay.method':'결제 수단','pay.toss':'카드 (원화)','pay.stripe':'카드 (Stripe)','pay.paypal':'PayPal','pay.buy':'{price} 결제하기','pay.redirect':'결제 페이지로 이동 중…',
   'pay.none':'아직 사용할 수 있는 결제 수단이 없습니다.','pay.failed':'결제가 취소되었거나 실패했습니다.','pay.pick':'먼저 패키지를 고르세요.',
@@ -1481,6 +1494,9 @@ Object.assign(I18N.zh,{"nav.event": "活动", "sw.badge": "30 秒完成", "sw.ti
 Object.assign(I18N.es,{"nav.event": "Eventos", "sw.badge": "Listo en 30 s", "sw.title": "Crea un video promocional para un negocio local", "sw.sub": "Elige unos pocos datos y la IA escribe por ti el prompt del video vertical. ¿Tienes una foto? La convierte en un video en movimiento.", "sw.name": "Nombre del negocio (se usa como destinatario si lo regalas)", "sw.namePh": "p. ej. Café de la Esquina", "sw.type": "Tipo de negocio", "sw.t.cafe": "Cafetería", "sw.t.food": "Restaurante", "sw.t.bakery": "Panadería", "sw.t.salon": "Peluquería", "sw.t.fashion": "Tienda de ropa", "sw.t.flower": "Floristería", "sw.t.other": "Otro", "sw.menu": "Producto estrella (en inglés es más preciso)", "sw.menuPh": "p. ej. strawberry latte", "sw.mood": "Ambiente", "sw.m.warm": "Cálido", "sw.m.trendy": "Moderno", "sw.m.premium": "Premium", "sw.go": "Crear el video", "sw.photo": "Usar una foto del local o producto", "sw.after": "Cuando esté listo, pulsa Regalar en Trabajos para enviárselo al dueño. No se añade texto en pantalla (el texto de la IA suele salir mal).", "ev.bannerT": "Reto: regala un video a un negocio", "ev.bannerS": "Crea un video promocional para tu negocio favorito, regálalo y publícalo: llévate 100 créditos", "ev.go": "Participar", "ev.badge": "Evento de lanzamiento", "ev.title": "Regala un video promocional\na tu negocio favorito", "ev.sub": "Crea con IA un video promocional para un negocio local que te encante, regálaselo al dueño y publícalo en Instagram. Quien participe recibe 100 créditos.", "ev.s1": "Crea el video", "ev.s1d": "Elige abajo el tipo de negocio y su producto estrella. En unos 30 segundos tendrás un video vertical.", "ev.s2": "Regálaselo al dueño", "ev.s2d": "En Trabajos, pulsa Regalar y envía el enlace al dueño por mensaje o DM.", "ev.s3": "Publícalo en Instagram", "ev.s3d": "Súbelo como Reel, etiqueta al negocio y añade los hashtags.", "ev.rewardT": "Qué recibes", "ev.rewards": "<b>100 créditos</b> al confirmar tu publicación (primeras 100 personas)|El dueño recibe <b>créditos extra</b> al registrarse|Cuando el dueño haga su primera compra, tú recibes <b>el 15 % de esos créditos</b>", "ev.tags": "#RhemaAI #RegalaUnVideo #VideoConIA #publicidad", "ev.apply": "Enviar mi participación", "ev.share": "Compartir el evento", "ev.mailSubj": "[Participación] Reto: regala un video a un negocio", "ev.mailBody": "Correo con el que te registraste:\nEnlace de la publicación de Instagram:\nNegocio al que regalaste:\n\nMarqué la publicación con #publicidad y como video hecho con IA. (sí/no)", "ev.shareText": "Regala un video promocional con IA a tu negocio favorito y llévate 100 créditos 🎁 #RegalaUnVideo", "ev.rulesT": "Bases del evento (léelas)", "ev.rules": "Desde el lanzamiento hasta completar las primeras 100 participaciones (lo avisaremos en esta página)|Para miembros de RHEMAS AI, una participación por persona|Añadimos los créditos en los 7 días siguientes a confirmar tu publicación y te avisamos por correo|Añade <b>#publicidad</b> a tu publicación: si publicas a cambio de una recompensa, debes indicarlo|Indica en la publicación que el video está hecho con IA|No valen videos con caras o voces de personas reales ni marcas de otras empresas|Si el dueño lo pide, retira la publicación|Este evento no está patrocinado ni gestionado por Instagram (Meta)|Podemos retirar los créditos si una participación incumple estas bases", "gift.aiNote": "Este video está hecho con IA. Al publicarlo, indica que está generado con IA."});
 Object.assign(I18N.ko,{'ft.refund':'환불 정책'});Object.assign(I18N.en,{'ft.refund':'Refund policy'});Object.assign(I18N.ja,{'ft.refund':'返金ポリシー'});Object.assign(I18N.zh,{'ft.refund':'退款政策'});Object.assign(I18N.es,{'ft.refund':'Política de reembolso'});
 Object.assign(I18N.ko,{"mic.start": "말로 입력하기", "mic.short": "말하기", "mic.listening": "듣는 중… 끝나면 누르기", "mic.busy": "글자로 바꾸는 중…", "mic.none": "목소리를 듣지 못했어요. 다시 눌러 말해 보세요.", "mic.denied": "마이크 권한이 꺼져 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.", "mic.unsup": "이 브라우저에서는 음성 입력이 안 돼요. 크롬이나 사파리로 열어 주세요.", "mic.login": "음성 입력은 로그인하면 쓸 수 있어요.", "mic.fail": "음성을 글자로 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.", "mic.long": "한 번에 1분까지만 말할 수 있어요.", "home.voice": "타자 대신 말로 해도 돼요"});Object.assign(I18N.en,{"mic.start": "Speak instead of typing", "mic.short": "Speak", "mic.listening": "Listening… tap to finish", "mic.busy": "Turning speech into text…", "mic.none": "We didn't catch that. Tap and try again.", "mic.denied": "Microphone access is blocked. Allow it from the lock icon in the address bar.", "mic.unsup": "Voice input doesn't work in this browser. Try Chrome or Safari.", "mic.login": "Log in to use voice input.", "mic.fail": "Couldn't turn your voice into text. Please try again soon.", "mic.long": "You can speak for up to 1 minute at a time.", "home.voice": "You can speak instead of typing"});Object.assign(I18N.ja,{"mic.start": "声で入力", "mic.short": "話す", "mic.listening": "聞いています… 終わったらタップ", "mic.busy": "文字に変換中…", "mic.none": "声が聞き取れませんでした。もう一度タップして話してください。", "mic.denied": "マイクの許可がオフです。アドレスバーの鍵アイコンから許可してください。", "mic.unsup": "このブラウザでは音声入力が使えません。ChromeかSafariで開いてください。", "mic.login": "音声入力はログインすると使えます。", "mic.fail": "音声を文字にできませんでした。少し後でもう一度お試しください。", "mic.long": "一度に話せるのは1分までです。", "home.voice": "入力の代わりに話してもOK"});Object.assign(I18N.zh,{"mic.start": "用语音输入", "mic.short": "说话", "mic.listening": "正在听… 说完点一下", "mic.busy": "正在转成文字…", "mic.none": "没听清楚。请再点一下重新说。", "mic.denied": "麦克风权限已关闭。请在地址栏的锁形图标中允许麦克风。", "mic.unsup": "此浏览器不支持语音输入。请用 Chrome 或 Safari 打开。", "mic.login": "登录后即可使用语音输入。", "mic.fail": "语音没能转成文字。请稍后再试。", "mic.long": "每次最多说 1 分钟。", "home.voice": "不想打字，直接说也行"});Object.assign(I18N.es,{"mic.start": "Hablar en vez de escribir", "mic.short": "Hablar", "mic.listening": "Escuchando… toca para terminar", "mic.busy": "Pasando la voz a texto…", "mic.none": "No te escuchamos. Toca e inténtalo de nuevo.", "mic.denied": "El micrófono está bloqueado. Permítelo desde el candado de la barra de direcciones.", "mic.unsup": "La entrada por voz no funciona en este navegador. Prueba con Chrome o Safari.", "mic.login": "Inicia sesión para usar la entrada por voz.", "mic.fail": "No pudimos pasar tu voz a texto. Inténtalo de nuevo en un momento.", "mic.long": "Puedes hablar hasta 1 minuto cada vez.", "home.voice": "Puedes hablar en vez de escribir"});
+Object.assign(I18N.ko,{"login.titleSoc": "레마스 AI 시작하기", "login.emailAlt": "이메일로 계속하기", "login.canceled": "Google 로그인이 취소됐어요. 다시 고르거나 이메일로 계속해 주세요.", "login.retry": "로그인을 마치지 못했어요. 다시 시도하거나 이메일로 계속해 주세요."});
+Object.assign(I18N.en,{"login.titleSoc": "Get started with Rhemas AI", "login.emailAlt": "Continue with email", "login.canceled": "Google sign-in was canceled. Choose again or continue with email.", "login.retry": "Sign-in did not finish. Try again or continue with email."});
+Object.assign(I18N.ja,{"login.titleSoc": "Rhemas AIをはじめる", "login.emailAlt": "メールで続ける", "login.canceled": "Googleログインがキャンセルされました。もう一度選ぶか、メールで続けてください。", "login.retry": "ログインを完了できませんでした。もう一度お試しいただくか、メールで続けてください。"});
 Object.assign(I18N.ko,{"mic.askT": "말로 만들어 볼까요?", "mic.askD": "말한 내용이 그대로 글자로 들어가요. 다음에 뜨는 창에서 “사이트에 있는 동안 허용”을 눌러 주세요.", "mic.askHint": "음성은 글자로 바꾸는 데만 쓰고 저장하지 않아요", "mic.askGo": "마이크 켜기", "mic.cancel": "취소", "mic.listenT": "듣고 있어요", "mic.listenPh": "예: “우리 빵집 소금빵 광고 영상 만들어 줘”", "mic.listenHint": "말을 멈추면 자동으로 끝나요", "mic.doneBtn": "다 말했어요", "mic.busyD": "잠깐만요, 거의 다 됐어요"});Object.assign(I18N.en,{"mic.askT": "Want to make it by voice?", "mic.askD": "What you say goes straight into the box as text. On the next pop-up, tap “Allow while visiting the site”.", "mic.askHint": "Your voice is only turned into text, never stored", "mic.askGo": "Turn on mic", "mic.cancel": "Cancel", "mic.listenT": "I'm listening", "mic.listenPh": "e.g. “Make an ad video for our bakery’s salt bread”", "mic.listenHint": "It stops on its own when you pause", "mic.doneBtn": "I'm done", "mic.busyD": "Almost there"});Object.assign(I18N.ja,{"mic.askT": "声で作ってみますか？", "mic.askD": "話した内容がそのまま文字で入ります。次に出る画面で「サイトにアクセスしている間は許可」を押してください。", "mic.askHint": "音声は文字にするためだけに使い、保存しません", "mic.askGo": "マイクをオン", "mic.cancel": "キャンセル", "mic.listenT": "聞いています", "mic.listenPh": "例：「うちのパン屋の塩パンの広告動画を作って」", "mic.listenHint": "話し終えると自動で止まります", "mic.doneBtn": "話し終えた", "mic.busyD": "もう少しです"});Object.assign(I18N.zh,{"mic.askT": "用说话来创作吧？", "mic.askD": "你说的话会直接变成文字填进去。接下来弹出的窗口里请点“访问该网站时允许”。", "mic.askHint": "语音只用于转成文字，不会保存", "mic.askGo": "打开麦克风", "mic.cancel": "取消", "mic.listenT": "正在听", "mic.listenPh": "例如：“帮我做一支我们面包店盐面包的广告视频”", "mic.listenHint": "停下来不说话就会自动结束", "mic.doneBtn": "说完了", "mic.busyD": "马上就好"});Object.assign(I18N.es,{"mic.askT": "¿Lo creamos con tu voz?", "mic.askD": "Lo que digas se escribe solo en el cuadro. En la ventana siguiente, toca «Permitir mientras visitas el sitio».", "mic.askHint": "Tu voz solo se pasa a texto, no se guarda", "mic.askGo": "Activar micrófono", "mic.cancel": "Cancelar", "mic.listenT": "Te escucho", "mic.listenPh": "Ej.: «Haz un video publicitario del pan de sal de nuestra panadería»", "mic.listenHint": "Se detiene solo cuando haces una pausa", "mic.doneBtn": "Ya terminé", "mic.busyD": "Ya casi está"});
 Object.assign(I18N.ko,{"nav.share": "자랑 페이지", "sv.save": "⬇ 저장", "sv.saved": "기기에 저장했어요.", "sv.openTab": "새 탭에서 열었어요. 길게 누르거나 오른쪽 클릭으로 저장하세요.", "sv.brag": "자랑하기", "sv.later": "나중에", "sv.doneT": "영상이 완성됐어요", "sv.doneD": "지금 바로 저장하거나 내 SNS에 올려 자랑해 보세요.", "sv.thenUpload": "저장했어요. {app} 앱을 열어 방금 저장한 영상을 올리세요.", "sv.withPrompt": "만든 문장(프롬프트)도 함께 공개", "sv.promptOn": "자랑 페이지에 프롬프트를 보여 줘요.", "sv.promptOff": "프롬프트를 숨겼어요.", "sv.off": "공개 끄기", "sv.offDone": "자랑 페이지를 닫았어요. 링크로 더는 볼 수 없어요.", "sv.public": "공개 중", "sv.made": "레마스AI로 만들었어요", "sv.ai": "AI 생성", "sv.remix": "이 문장으로 나도 만들기", "sv.mine": "내 자랑 페이지예요", "sv.copyLink": "링크 복사", "sv.ctaT": "나도 한 문장으로 만들어 볼까요?", "sv.ctaD": "가입하면 20크레딧 무료. 만든 영상은 상업적으로 써도 돼요.", "sv.ctaGo": "무료로 시작하기", "sv.gone": "공개가 끝났거나 없는 페이지예요."});
 Object.assign(I18N.en,{"nav.share": "Showcase", "sv.save": "⬇ Save", "sv.saved": "Saved to your device.", "sv.openTab": "Opened in a new tab. Long-press or right-click to save it.", "sv.brag": "Show it off", "sv.later": "Later", "sv.doneT": "Your video is ready!", "sv.doneD": "Save it now or post it to your socials.", "sv.thenUpload": "Saved. Open {app} and upload the video you just saved.", "sv.withPrompt": "Also show the prompt I used", "sv.promptOn": "Your showcase page now shows the prompt.", "sv.promptOff": "Prompt hidden.", "sv.off": "Make private", "sv.offDone": "Showcase page closed. The link no longer works.", "sv.public": "Public", "sv.made": "Made with RHEMAS AI", "sv.ai": "AI-generated", "sv.remix": "Make one with this prompt", "sv.mine": "This is your showcase page", "sv.copyLink": "Copy link", "sv.ctaT": "Make your own from one sentence", "sv.ctaD": "20 free credits when you sign up. Use what you make commercially.", "sv.ctaGo": "Start free", "sv.gone": "This page is private or does not exist."});
@@ -1491,6 +1507,9 @@ Object.assign(I18N.ko,{"sv.never": "다음부터 이 창 보지 않기", "sv.nev
 Object.assign(I18N.en,{"sv.never": "Don't show this again", "sv.neverDone": "We won't show this again. Save and share from the job card."});
 Object.assign(I18N.ja,{"sv.never": "次から表示しない", "sv.neverDone": "今後は表示しません。作品カードから保存・シェアできます。"});
 Object.assign(I18N.zh,{"sv.never": "以后不再显示", "sv.neverDone": "以后不再弹出。可在作品卡片中保存和分享。"});
+Object.assign(I18N.ko,{"mic.listenHint": "잠깐 쉬어도 계속 들어요. 다 말하면 '말하기 완료'를 눌러 주세요 (최대 1분).", "mic.doneBtn": "말하기 완료", "mic.reviewT": "말한 내용 확인", "mic.reviewHint": "마지막 문장까지 맞는지 보고, 고칠 곳은 고친 뒤 넣어 주세요.", "mic.again": "다시 말하기", "mic.useBtn": "이대로 넣기", "mic.long": "1분이 지나 듣기를 멈췄어요. 내용을 확인해 주세요."});
+Object.assign(I18N.en,{"mic.listenHint": "Pauses are fine. Tap 'Done speaking' when you finish (up to 1 minute).", "mic.doneBtn": "Done speaking", "mic.reviewT": "Check what you said", "mic.reviewHint": "Make sure the last sentence is there, fix anything, then insert it.", "mic.again": "Speak again", "mic.useBtn": "Insert", "mic.long": "Stopped after 1 minute. Please check the text."});
+Object.assign(I18N.ja,{"mic.listenHint": "少し間があっても聞き続けます。話し終えたら「話し終えた」を押してください（最大1分）。", "mic.doneBtn": "話し終えた", "mic.reviewT": "話した内容の確認", "mic.reviewHint": "最後の文まで合っているか確認し、直してから入れてください。", "mic.again": "もう一度話す", "mic.useBtn": "このまま入れる", "mic.long": "1分を過ぎたので止めました。内容を確認してください。"});
 Object.assign(I18N.es,{"sv.never": "No volver a mostrar", "sv.neverDone": "No lo volveremos a mostrar. Guarda y comparte desde la tarjeta."});
 Object.assign(I18N.ko,{"nav.help": "도움말·문의", "hp.title": "무엇을 도와드릴까요?", "hp.sub": "자주 묻는 질문을 먼저 찾아보세요. 안 풀리면 문의를 남기면 AI가 바로 답하고, 돈·계정 문제는 담당자가 확인해요.", "hp.searchPh": "예: 실패했는데 크레딧은?, 영상 저장, 구독 해지", "hp.noHit": "맞는 글이 없어요. 아래에서 문의를 남겨 주세요.", "hp.askT": "문의 남기기", "hp.askD": "내 작업과 결제 기록을 보고 답해요. 영업일 기준 3일 안에 꼭 답드려요.", "hp.login": "문의는 로그인 후 남길 수 있어요. 위 도움말은 누구나 볼 수 있어요.", "hp.cat": "종류", "hp.job": "관련 작업 (선택)", "hp.jobNone": "없음", "hp.body": "내용", "hp.bodyPh": "무슨 일이 있었는지 편하게 적어 주세요.", "hp.privacy": "비밀번호·카드 번호는 절대 적지 마세요. 문의 내용은 답변과 서비스 개선에만 써요.", "hp.send": "문의 보내기", "hp.sending": "보내는 중…", "hp.thinking": "내용을 확인하고 있어요…", "hp.tooShort": "내용을 조금만 더 적어 주세요.", "hp.mine": "내 문의", "hp.rateQ": "답이 도움이 됐나요?", "hp.yes": "도움이 됐어요", "hp.no": "도움이 안 됐어요 (담당자 연결)", "hp.thanks": "해결로 표시했어요. 알려 주셔서 고마워요.", "hp.toHuman": "담당자에게 넘겼어요. 이 화면으로 답드릴게요.", "hp.replyPh": "이어서 적기", "hp.reply": "보내기", "hp.askJob": "문의하기", "hp.who.me": "나", "hp.who.ai": "AI 답변", "hp.who.agent": "담당자", "hp.sys.human": "담당자에게 전달됐어요. 영업일 기준 3일 안에 이 화면으로 답드려요.", "hp.sys.note": "안내", "hp.st.open": "확인 중", "hp.st.ai_answered": "AI 답변", "hp.st.waiting_human": "담당자 확인 중", "hp.st.waiting_user": "답변 도착", "hp.st.resolved": "해결", "hp.st.closed": "닫힘", "hp.c.generation": "만들기·결과", "hp.c.billing": "결제·크레딧", "hp.c.refund": "환불", "hp.c.account": "계정·로그인", "hp.c.gift": "선물·초대", "hp.c.share": "저장·공유", "hp.c.api": "API·MCP", "hp.c.bug": "오류 신고", "hp.c.feedback": "제안", "hp.c.safety": "신고·안전", "hp.c.other": "기타", "hp.js.COMPLETED": "완료", "hp.js.FAILED": "실패", "hp.js.IN_QUEUE": "대기", "hp.js.IN_PROGRESS": "진행 중", "hp.err.too_many_open": "아직 답이 안 끝난 문의가 5개 있어요. 기존 문의에 이어서 적어 주세요.", "hp.err.rate_limited": "오늘은 문의를 더 남길 수 없어요. 기존 문의에 이어서 적어 주세요.", "hp.err.invalid_body": "내용을 확인해 주세요.", "hp.err.closed": "닫힌 문의예요. 새로 남겨 주세요.", "hp.err.too_long": "대화가 길어요. 새 문의로 남겨 주세요.", "hp.err.not_found": "문의를 찾을 수 없어요.", "hp.err.x": "잠시 후 다시 시도해 주세요.", "adm.cx": "고객 문의", "adm.cxFilter": "상태", "adm.cxOpen": "처리할 것 전체", "adm.cxNone": "문의가 없어요.", "adm.cxPaying": "결제 회원", "adm.cxFree": "무료 회원", "adm.cxFailed": "실패 작업 {n}개 (미환불 {u})", "adm.cxInternal": "내부 메모", "adm.cxReply": "고객에게 보낼 답 (내부 메모면 고객에게 안 보여요)", "adm.cxUseDraft": "AI 초안 쓰기", "adm.cxAuto": "상태 자동", "adm.cxSend": "보내기", "adm.cxSent": "저장했어요", "adm.cxRule": "크레딧 보상·환불은 위 사용자 찾기에서 직접 하고, 여기엔 한 일을 적어 주세요. 하지 않은 일을 약속하지 마세요."});
 Object.assign(I18N.en,{"nav.help": "Help", "hp.title": "How can we help?", "hp.sub": "Search the answers first. If that does not solve it, send us a message: AI replies right away, and a person checks anything about money or your account.", "hp.searchPh": "e.g. failed job credits, save video, cancel subscription", "hp.noHit": "No matching article. Send us a message below.", "hp.askT": "Send a message", "hp.askD": "We look at your jobs and payments to answer. A person always replies within 3 business days if needed.", "hp.login": "Log in to send a message. Anyone can read the help above.", "hp.cat": "Topic", "hp.job": "Related job (optional)", "hp.jobNone": "None", "hp.body": "Message", "hp.bodyPh": "Tell us what happened.", "hp.privacy": "Never include passwords or card numbers. We use your message only to answer and improve the service.", "hp.send": "Send", "hp.sending": "Sending…", "hp.thinking": "Checking…", "hp.tooShort": "Please write a little more.", "hp.mine": "My messages", "hp.rateQ": "Did this help?", "hp.yes": "Yes, it helped", "hp.no": "No (talk to a person)", "hp.thanks": "Thanks! Marked as solved.", "hp.toHuman": "Sent to a person. We will reply here.", "hp.replyPh": "Add a reply", "hp.reply": "Send", "hp.askJob": "Get help", "hp.who.me": "You", "hp.who.ai": "AI answer", "hp.who.agent": "Support", "hp.sys.human": "A person will check this and reply here within 3 business days.", "hp.sys.note": "Note", "hp.st.open": "Checking", "hp.st.ai_answered": "AI answered", "hp.st.waiting_human": "With a person", "hp.st.waiting_user": "Reply received", "hp.st.resolved": "Solved", "hp.st.closed": "Closed", "hp.c.generation": "Creating & results", "hp.c.billing": "Payment & credits", "hp.c.refund": "Refund", "hp.c.account": "Account & login", "hp.c.gift": "Gifts & invites", "hp.c.share": "Save & share", "hp.c.api": "API & MCP", "hp.c.bug": "Bug report", "hp.c.feedback": "Suggestion", "hp.c.safety": "Report & safety", "hp.c.other": "Other", "hp.js.COMPLETED": "Done", "hp.js.FAILED": "Failed", "hp.js.IN_QUEUE": "Queued", "hp.js.IN_PROGRESS": "In progress", "hp.err.too_many_open": "You have 5 open messages. Please add to an existing one.", "hp.err.rate_limited": "You cannot send more today. Please add to an existing message.", "hp.err.invalid_body": "Please check your message.", "hp.err.closed": "This conversation is closed. Please start a new one.", "hp.err.too_long": "This conversation is long. Please start a new one.", "hp.err.not_found": "Message not found.", "hp.err.x": "Please try again in a moment.", "adm.cx": "Customer messages", "adm.cxFilter": "Status", "adm.cxOpen": "All to handle", "adm.cxNone": "No messages.", "adm.cxPaying": "Paying", "adm.cxFree": "Free", "adm.cxFailed": "{n} failed jobs ({u} not refunded)", "adm.cxInternal": "Internal note", "adm.cxReply": "Reply to the customer (internal notes are hidden from them)", "adm.cxUseDraft": "Use AI draft", "adm.cxAuto": "Auto status", "adm.cxSend": "Send", "adm.cxSent": "Saved", "adm.cxRule": "Give credits or refunds with Find user above, then note what you did here. Never promise what has not been done."});
@@ -1536,9 +1555,19 @@ function saveSession(s){var was=!!session,oldU=session&&session.user&&session.us
   if(s&&!was&&typeof tossConfirm==='function'){var pd=ls('vstudio.tossPending');if(pd&&pd.paymentKey&&Date.now()-(pd.at||0)<1800000)setTimeout(function(){tossConfirm(pd);},0);}}
 // 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
 var BACK='vstudio.back';
-function rememberBack(){var hh=location.hash;if(/^#\/[\w\/.-]+$/.test(hh))ls(BACK,{h:hh,at:Date.now()});else lsDel(BACK);}
-function restoreBack(){var b=ls(BACK);lsDel(BACK);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&/^#\/[\w\/.-]+$/.test(b.h))history.replaceState(null,'',location.pathname+location.search+b.h);}
+var BACK_RE=/^#\/[\w\/.-]+(\?[\w=&%.,-]{0,300})?$/;function rememberBack(){var hh=location.hash;if(BACK_RE.test(hh))ls(BACK,{h:hh,at:Date.now()});else lsDel(BACK);}
+function restoreBack(){var b=ls(BACK);lsDel(BACK);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&BACK_RE.test(b.h))history.replaceState(null,'',location.pathname+location.search+b.h);}
 function consumeAuthHash(){
+  var qs=new URLSearchParams(location.search),isAuth=!qs.get('toss')&&!qs.get('paypal'),code=isAuth&&qs.get('code'),qerr=isAuth&&(qs.get('error_description')||qs.get('error'));
+  if(code||qerr){var keep=new URLSearchParams();if(qs.get('lang'))keep.set('lang',qs.get('lang'));var pk=ls('vstudio.pkce');lsDel('vstudio.pkce');
+    history.replaceState(null,'',location.pathname+(keep.toString()?'?'+keep:'')+'#/');
+    if(qerr||!pk||!pk.v||Date.now()-(pk.at||0)>1800000){restoreBack();setTimeout(function(){openLogin(t(qerr&&/denied|cancel/i.test(qerr)?'login.canceled':'login.retry'));},0);return Promise.resolve();}
+    return fetch(SB_URL+'/auth/v1/token?grant_type=pkce',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:pk.v})})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(d){
+        if(!r.ok||!d.access_token||!d.user||!d.user.id)throw d;
+        saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(d.expires_in||3600),user:{id:d.user.id,email:d.user.email||''}});
+        restoreBack();toast(t('login.done'));});})
+      .catch(function(){restoreBack();setTimeout(function(){openLogin(t('login.retry'));},0);});}
   var hs=location.hash;
   if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return Promise.resolve();
   var p=new URLSearchParams(hs.replace(/^#\/?/,''));
@@ -1591,7 +1620,9 @@ function openLogin(msg,welcome){
   var e=$('#loginEmail').value.trim();
   $('#loginNote').textContent=msg||(e&&e.toLowerCase()===loginLinkFor?t('login.sent',{email:e}):'');$('#loginToday').hidden=!welcome;
   $('#loginTitle').textContent=t(welcome?'login.wTitle':'login.title');$('#loginForm p').innerHTML=t(welcome?'login.wBody':'login.body');
-  $('#loginModal').hidden=false;loadRday();captchaMount();loginLinkPainting();$('#loginEmail').focus();
+  var soc=$('#loginForm').classList.contains('soc-first');if(soc)$('#loginForm').classList.toggle('email-open',!!(e&&e.toLowerCase()===loginLinkFor));
+  if(soc&&!welcome)$('#loginTitle').textContent=t('login.titleSoc');
+  $('#loginModal').hidden=false;loadRday();if(!soc||$('#loginForm').classList.contains('email-open'))captchaMount();loginLinkPainting();var g=$('.social [data-provider]:not([hidden])');(soc&&g&&!$('#loginForm').classList.contains('email-open')?g:$('#loginEmail')).focus();
 }
 // 처음 온 손님에게 가입 혜택 안내 (오늘 하루 보지 않기)
 function maybeWelcome(){
@@ -1603,11 +1634,17 @@ function maybeWelcome(){
 }
 $('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Date().toISOString().slice(0,10));$('#loginModal').hidden=true;}};
 $('#loginBtn').onclick=function(){openLogin();};
+// 소셜 로그인: PKCE(코드 교환). 돌아올 주소는 이 페이지로 고정하고, 로그인 전에 보던 화면은 따로 기억했다가 복귀한다.
+function b64url(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
-  var redirect=location.origin+location.pathname+'?lang='+LANG;
+  var redirect=location.origin+location.pathname+'?lang='+LANG,prov=b.dataset.provider;
   rememberBack();
-  location.href=SB_URL+'/auth/v1/authorize?provider='+b.dataset.provider+'&redirect_to='+encodeURIComponent(redirect);
+  var raw=new Uint8Array(32);crypto.getRandomValues(raw);var ver=b64url(raw);
+  var go2=function(ch){if(ch)ls('vstudio.pkce',{v:ver,at:Date.now()});
+    location.href=SB_URL+'/auth/v1/authorize?provider='+encodeURIComponent(prov)+'&redirect_to='+encodeURIComponent(redirect)+(ch?'&code_challenge='+ch+'&code_challenge_method=s256':'');};
+  if(crypto.subtle)crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)).then(function(d){go2(b64url(d));},function(){go2('');});else go2('');
 };});
+$('#emailAlt').onclick=function(){$('#loginForm').classList.add('email-open');captchaMount();$('#loginEmail').focus();};
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
 $('#mktChk').onchange=function(){ls('vstudio.mktWant',this.checked?1:0);};
 // 켜진 소셜 로그인 이름 (가입 안내 문구에 쓴다)
@@ -1617,7 +1654,7 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
   var ext=d&&d.external||{},shown=0;
   $$('.social [data-provider]').forEach(function(b){var on=!!ext[b.dataset.provider];b.hidden=!on;if(on){shown++;authWays.push(b.dataset.provider);}});
   $$('.g-cta .ways').forEach(function(x){x.textContent=waysText();});
-  $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;
+  $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;$('#emailAlt').hidden=!shown;$('#emailAlt').textContent=t('login.emailAlt');$('#loginForm').classList.toggle('soc-first',!!shown);
 }).catch(function(){$('.social').hidden=true;$('#loginForm .or').hidden=true;});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 // Esc: 열린 창(로그인·공유·결제)을 닫는다. 포커스가 창 밖에 있어도 동작
@@ -2057,10 +2094,15 @@ function attachMics(root){if(!micSupported())return;$$(MIC_SEL,root||document).f
 var MIC_BIG='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg>';
 function micSheet(){var s=document.getElementById('micSheet');if(s)return s;
   s=h('<div id="micSheet" class="msheet" hidden role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msbox"><div class="orb"><span class="ring"></span><span class="ring r2"></span><span class="core">'+MIC_BIG+'</span></div>'+
-    '<h3 id="msT"></h3><p class="mstx" aria-live="polite"></p><div class="bars" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><p class="mshint"></p>'+
-    '<div class="msbtns"><button type="button" class="btn ghost ms-x"></button><button type="button" class="go ms-ok"></button></div></div></div>');
+    '<h3 id="msT"></h3><p class="mstx" aria-live="polite"></p><textarea class="msedit" rows="5" maxlength="20000" hidden></textarea><div class="bars" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><p class="mshint"></p>'+
+    '<div class="msbtns"><button type="button" class="btn ghost ms-x"></button><button type="button" class="btn ms-re" hidden></button><button type="button" class="go ms-ok"></button></div></div></div>');
   document.body.appendChild(s);s.addEventListener('click',function(e){if(e.target===s)$('.ms-x',s).click();});return s;}
 function sheetState(st,o){var s=micSheet();o=o||{};s.hidden=!st;s.dataset.st=st||'';if(!st)return s;
+  var ed=$('.msedit',s),re=$('.ms-re',s),rv=st==='review';ed.hidden=!rv;re.hidden=!rv;$('.mstx',s).hidden=rv;$('.bars',s).hidden=rv;
+  if(rv){$('#msT',s).textContent=t('mic.reviewT');ed.value=o.text||'';$('.mshint',s).textContent=o.note||t('mic.reviewHint');
+    $('.ms-x',s).textContent=t('mic.cancel');re.textContent=t('mic.again');$('.ms-ok',s).textContent=t('mic.useBtn');$('.ms-ok',s).hidden=false;
+    $('.ms-x',s).onclick=o.cancel||function(){sheetState('');};re.onclick=o.again||function(){};$('.ms-ok',s).onclick=function(){(o.ok||function(){})(ed.value.trim());};
+    setTimeout(function(){ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length);},0);return s;}
   $('#msT',s).textContent=t(st==='ask'?'mic.askT':st==='busy'?'mic.busy':'mic.listenT');
   var tx=$('.mstx',s);tx.textContent=o.text||t(st==='ask'?'mic.askD':st==='busy'?'mic.busyD':'mic.listenPh');tx.classList.toggle('ph',!o.text);
   $('.mshint',s).textContent=st==='ask'?t('mic.askHint'):st==='rec'?t('mic.listenHint'):'';
@@ -2079,16 +2121,37 @@ function micAsk(go){
   q.then(function(state){if(state==='granted'){ls('vstudio.micAsked',1);return skip();}
     sheetState('ask',{ok:function(){ls('vstudio.micAsked',1);go();},cancel:function(){sheetState('');}});});}
 function startMic(ta,b){micAsk(function(){startMic0(ta,b);});}
+var MIC_MAX=60000;
+// 말한 뒤 넣기 전에 한 번 보여 주고 고칠 수 있게 한다. '다시 말하기'는 이번에 말한 것만 지우고 처음부터 다시 듣는다.
+function micReview(ta,b,base,txt,note){
+  if(!txt){sheetState('');micPut(ta,'',base);toast(t('mic.none'));return;}
+  sheetState('review',{text:txt,note:note,
+    ok:function(v){sheetState('');micPut(ta,base,v);micDone(ta,v);},
+    cancel:function(){sheetState('');micPut(ta,'',base);},
+    again:function(){micPut(ta,'',base);startMic0(ta,b);}});}
 function startMic0(ta,b){
-  if(SRec){var rec=new SRec(),base=ta.value,got='',fell=false,canceled=false;rec.lang=SR_LANG[LANG]||'ko-KR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-    var stop=function(){try{rec.stop();}catch(_){}};
-    rec.onresult=function(e){var s2='';for(var i=0;i<e.results.length;i++)s2+=e.results[i][0].transcript;got=s2.trim();if(canceled)return;micPut(ta,base,got);sheetState('rec',{text:got,ok:stop,cancel:cancel});};
-    rec.onerror=function(e){if(e.error==='not-allowed'){toast(t('mic.denied'));}else if(e.error==='service-not-allowed'||e.error==='network'||e.error==='language-not-supported'){fell=true;}};
-    rec.onend=function(){micNow=null;micUi(b,'');if(canceled){sheetState('');return;}if(fell&&!got){recordMic(ta,b);return;}micDone(ta,got);};
-    var cancel=function(){canceled=true;micPut(ta,'',base);stop();};
-    micNow={stop:stop};micUi(b,'rec');sheetState('rec',{ok:stop,cancel:cancel});try{rec.start();}catch(_){micNow=null;micUi(b,'');recordMic(ta,b);}return;}
-  recordMic(ta,b);}
-function recordMic(ta,b){
+  if(SRec){var rec=null,base=ta.value,done='',cur='',stopped=false,canceled=false,fell=false,fatal=false,restarts=0,t0=Date.now(),timer,note='';
+    var full=function(){return (done+' '+cur).replace(/\s+/g,' ').trim();};
+    var paint=function(){if(canceled)return;var x=full();micPut(ta,base,x);sheetState('rec',{text:x,ok:finish,cancel:cancel});};
+    var end=function(){clearTimeout(timer);micNow=null;micUi(b,'');
+      if(canceled){sheetState('');return;}
+      if(fell&&!full()){recordMic(ta,b,base);return;}
+      micReview(ta,b,base,full(),note);};
+    var begin=function(){rec=new SRec();rec.lang=SR_LANG[LANG]||'ko-KR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+      rec.onresult=function(e){var s2='';for(var i=0;i<e.results.length;i++)s2+=e.results[i][0].transcript+' ';cur=s2.trim();paint();};
+      rec.onerror=function(e){if(e.error==='not-allowed'){fatal=true;toast(t('mic.denied'));}else if(e.error==='service-not-allowed'||e.error==='network'||e.error==='language-not-supported'||e.error==='audio-capture'){fell=true;fatal=true;}};
+      rec.onend=function(){done=full();cur='';
+        // 잠깐 쉬면 브라우저가 듣기를 끝내기도 한다 → 사용자가 '말하기 완료'를 누르기 전까지(최대 1분) 다시 듣는다
+        if(!stopped&&!canceled&&!fatal&&Date.now()-t0<MIC_MAX&&restarts<40){restarts++;try{begin();return;}catch(_){}}
+        end();};
+      rec.start();};
+    var finish=function(){stopped=true;try{rec&&rec.stop();}catch(_){end();}};
+    var cancel=function(){canceled=true;stopped=true;micPut(ta,'',base);try{rec&&rec.stop();}catch(_){end();}};
+    timer=setTimeout(function(){note=t('mic.long');finish();},MIC_MAX);
+    micNow={stop:finish};micUi(b,'rec');sheetState('rec',{ok:finish,cancel:cancel});
+    try{begin();}catch(_){clearTimeout(timer);micNow=null;micUi(b,'');recordMic(ta,b,base);}return;}
+  recordMic(ta,b,ta.value);}
+function recordMic(ta,b,base){if(base==null)base=ta.value;
   if(!(navigator.mediaDevices&&window.MediaRecorder)){sheetState('');toast(t('mic.unsup'));return;}
   if(!session){sheetState('');openLogin(t('mic.login'));return;}
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
@@ -2098,11 +2161,11 @@ function recordMic(ta,b){
     mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
     mr.onstop=function(){clearTimeout(timer);stream.getTracks().forEach(function(x){x.stop();});micNow=null;
       if(canceled){micUi(b,'');sheetState('');return;}
-      var blob=new Blob(chunks,{type:(mr.mimeType||mt||'audio/webm')});if(blob.size<2000){micUi(b,'');micDone(ta,'');return;}
+      var blob=new Blob(chunks,{type:(mr.mimeType||mt||'audio/webm')});if(blob.size<2000){micUi(b,'');sheetState('');toast(t('mic.none'));return;}
       micUi(b,'busy');sheetState('busy');var fr=new FileReader();fr.onload=function(){
-        fn('studio-voice',{audio:String(fr.result),lang:LANG}).then(function(d){micUi(b,'');var txt=String(d.text||'').trim();if(txt)micPut(ta,ta.value,txt);micDone(ta,txt);})
+        fn('studio-voice',{audio:String(fr.result),lang:LANG}).then(function(d){micUi(b,'');micReview(ta,b,base,String(d.text||'').trim());})
           .catch(function(e){micUi(b,'');sheetState('');toast(t(e&&e.code==='not_configured'?'mic.unsup':e&&e.code==='too_long'?'mic.long':'mic.fail'));});};fr.readAsDataURL(blob);};
-    micNow={stop:stop};micUi(b,'rec');sheetState('rec',{ok:stop,cancel:cancel});mr.start();timer=setTimeout(stop,60000);
+    micNow={stop:stop};micUi(b,'rec');sheetState('rec',{ok:stop,cancel:cancel});mr.start();timer=setTimeout(stop,MIC_MAX);
   }).catch(function(){sheetState('');toast(t('mic.denied'));});}
 new MutationObserver(function(){attachMics($('#view'));}).observe(document.getElementById('view'),{childList:true,subtree:true});
 var handoff=null;
@@ -2223,17 +2286,62 @@ function rateLabel(m){
   var lo=Math.min.apply(null,r),hi=Math.max.apply(null,r);
   return (lo===hi?lo:lo+'–'+hi)+'cr'+(p.unit==='second'?'/s':p.unit==='kchar'?t('unit.kchar'):p.unit==='minute'?t('unit.min'):'');
 }
+
+// ── 만들기 전 확인: 종류·스타일·모델·길이·차감·잔액을 보여 주고 사용자가 누를 때만 보낸다.
+// 말로 영상을 원했는데 이미지 모델이면 알려 주고, 비싸다고 다른 종류로 몰래 바꾸지 않는다.
+var GEN_T={"ko": {"h": "만들기 전에 확인해 주세요", "kind": "종류", "style": "스타일", "model": "모델", "len": "길이", "cost": "차감", "bal": "잔액", "kinds": {"video": "영상", "image": "이미지", "audio": "음성·음악", "tool": "편집 도구"}, "st": {"real": "실사 사진", "illu": "일러스트", "none": "지정 안 함 (그림체로 나올 수 있어요)"}, "pick": "스타일 고르기", "keep": "그대로", "ok": "{n} 크레딧으로 만들기", "x": "취소", "sw": "영상으로 바꾸기", "sec": "{n}초", "after": "{a} → {b}", "mis": "말씀하신 내용은 영상 같아요. 지금은 이미지 모델이라 사진 한 장이 만들어져요. 영상을 원하시면 영상으로 바꿔 주세요.", "conflict": "글에는 실사와 일러스트가 함께 있어요. 원하는 쪽을 골라 주세요.", "quote": "가격이 바뀌었어요. 새 금액을 확인해 주세요.", "kindErr": "요청한 종류와 모델이 맞지 않아 만들지 않았어요. 크레딧은 차감되지 않았어요."}, "en": {"h": "Check before you create", "kind": "Type", "style": "Style", "model": "Model", "len": "Length", "cost": "Cost", "bal": "Balance", "kinds": {"video": "Video", "image": "Image", "audio": "Voice & music", "tool": "Editing tool"}, "st": {"real": "Photo-realistic", "illu": "Illustration", "none": "Not set (may look like a drawing)"}, "pick": "Choose a style", "keep": "As is", "ok": "Create for {n} credits", "x": "Cancel", "sw": "Switch to video", "sec": "{n}s", "after": "{a} → {b}", "mis": "This sounds like a video, but an image model is selected, so you would get one picture. Switch to video if you want a video.", "conflict": "Your text mentions both realistic and illustration. Please choose one.", "quote": "The price changed. Please check the new amount.", "kindErr": "The request type did not match the model, so nothing was created and no credits were used."}, "ja": {"h": "作る前に確認してください", "kind": "種類", "style": "スタイル", "model": "モデル", "len": "長さ", "cost": "消費", "bal": "残高", "kinds": {"video": "動画", "image": "画像", "audio": "音声・音楽", "tool": "編集ツール"}, "st": {"real": "実写", "illu": "イラスト", "none": "指定なし（絵柄になることがあります）"}, "pick": "スタイルを選ぶ", "keep": "そのまま", "ok": "{n}クレジットで作る", "x": "キャンセル", "sw": "動画に切り替える", "sec": "{n}秒", "after": "{a} → {b}", "mis": "内容は動画のようですが、いまは画像モデルなので1枚の画像になります。動画なら切り替えてください。", "conflict": "実写とイラストの両方が書かれています。どちらかを選んでください。", "quote": "価格が変わりました。新しい金額を確認してください。", "kindErr": "種類とモデルが合わないため作成しませんでした。クレジットは消費されていません。"}};
+var VID_RE=/(동영상|영상|비디오|움직이|움직임|애니메이션으로|video|clip|movie|animate|動画|ビデオ)/i;
+var REAL_RE=/(실사|사진처럼|사진 같|진짜 같|리얼|photo-?real|realistic|photograph|写真|実写)/i,ILLU_RE=/(일러스트|만화|애니|웹툰|그림체|카툰|illustration|cartoon|anime|manga|comic|イラスト|漫画|アニメ)/i;
+var NOT_ILLU_RE=/((만화|애니|일러스트|웹툰|카툰|그림)[^.,!?\n]{0,6}(아니|말고|빼고|싫|금지))|(not? (a )?(cartoon|anime|illustration))/i;
+var STYLE_ADD={real:'photorealistic photo, natural light, real people and places',illu:'illustration style'};
+function genStyleOf(txt){var r=REAL_RE.test(txt)||NOT_ILLU_RE.test(txt),i=ILLU_RE.test(txt)&&!NOT_ILLU_RE.test(txt);return r&&i?'conflict':r?'real':i?'illu':'none';}
+function genConfirm(m,values,c){return new Promise(function(ok){
+  if(window.__genConfirmSkip){ok({values:values});return;}
+  var G=GEN_T[LANG]||GEN_T.en,md=$('#genModal'),txt=String(values.prompt||values.text||''),st=genStyleOf(txt),pick=st==='conflict'?null:st,closed=false;
+  var visual=m.kind==='image'||m.kind==='video';
+  var done=function(r){if(closed)return;closed=true;md.hidden=true;document.removeEventListener('keydown',esc2,true);ok(r);};
+  var esc2=function(e){if(e.key==='Escape'&&!md.hidden){e.stopPropagation();done(null);}};
+  $('#genTitle').textContent=G.h;
+  var warn=$('.gen-warn',md),sw=$('[data-g="switch"]',md),mis=m.kind==='image'&&VID_RE.test(txt);
+  warn.hidden=!mis&&st!=='conflict';warn.textContent=mis?G.mis:st==='conflict'?G.conflict:'';
+  sw.hidden=!mis;sw.textContent=G.sw;
+  function paint(){var dl=$('.gen-sum',md);dl.replaceChildren();
+    var rows=[[G.kind,G.kinds[m.kind]||m.kind],[G.model,mLabel(m)]];
+    if(visual)rows.splice(1,0,[G.style,pick?G.st[pick]:G.st.none]);
+    if(m.kind==='video'&&values.duration!=null)rows.push([G.len,G.sec.replace('{n}',values.duration)]);
+    rows.push([G.cost,num(c)+' cr'+wonOf(c).replace(/<[^>]+>/g,'')]);rows.push([G.bal,G.after.replace('{a}',num(credits)).replace('{b}',num(credits-c))]);
+    rows.forEach(function(r){var dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=r[0];dd.textContent=r[1];dl.append(dt,dd);});
+    var okb=$('[data-g="ok"]',md);okb.textContent=G.ok.replace('{n}',num(c));okb.disabled=visual&&st==='conflict'&&!pick;}
+  var sb=$('.gen-style',md);sb.hidden=!visual;$('.gen-sl',sb).textContent=G.pick;var chips=$('.gen-chips',sb);chips.replaceChildren();
+  (st==='none'||st==='conflict'?['real','illu']:['real','illu']).forEach(function(k){var b=document.createElement('button');b.type='button';b.className='chip';b.dataset.s=k;b.textContent=G.st[k];
+    b.setAttribute('aria-pressed',String(pick===k));b.onclick=function(){pick=k;$$('.chip',chips).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});paint();};chips.appendChild(b);});
+  $('.gen-note',md).textContent='';
+  $('[data-g="x"]',md).textContent=G.x;$('[data-g="x"]',md).onclick=function(){done(null);};
+  sw.onclick=function(){done({switchTo:'video'});};
+  $('[data-g="ok"]',md).onclick=function(){var v=values;
+    // 사용자가 고른 스타일이 글에 없으면 덧붙인다(고르지 않으면 그대로)
+    if(visual&&pick&&pick!==st&&(v.prompt!=null)){v=Object.assign({},values,{prompt:String(values.prompt||'').replace(/\s*$/,'')+'\n\nStyle: '+STYLE_ADD[pick]});}
+    done({values:v,style:pick||'none'});};
+  md.onclick=function(e){if(e.target===md)done(null);};document.addEventListener('keydown',esc2,true);
+  paint();md.hidden=false;$('[data-g="ok"]',md).focus();
+});}
 function generate(m,values,noteEl,btn){
   if(!session){try{if(JSON.stringify(values).length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
   if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});if(isCreativeLanding()){var topup=$('.q-topup');if(topup)topup.hidden=false;}else openPaywall(m,values,c);return;}
-  btn.disabled=true;noteEl.textContent=t('gen.sending');
-  fn('studio',{action:'generate',model:m.id,params:values}).then(function(d){
+  if(btn.disabled)return;btn.disabled=true;
+  genConfirm(m,values,c).then(function(r){
+  if(!r){btn.disabled=false;return;}
+  if(r.switchTo==='video'){btn.disabled=false;go('video',{values:{prompt:values.prompt||''}});return;}
+  values=r.values;noteEl.textContent=t('gen.sending');
+  fn('studio',{action:'generate',model:m.id,params:values,intent:m.kind,expectedCredits:c}).then(function(d){
     jobs.unshift(cleanJob(d.job));setCredits(d.balance);if(d.job&&d.job.kind==='video')wantSheet[d.job.id]=1;
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();
     setTimeout(function(){var o=document.querySelector('#view .out .job');if(o)try{o.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}},80);
-  }).catch(function(e){noteEl.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else loadCredits();})
+  }).catch(function(e){var G=GEN_T[LANG]||GEN_T.en;noteEl.textContent=e.code==='generation_quote_changed'?G.quote:e.code==='generation_kind_mismatch'?G.kindErr:errText(e.code);
+    if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else if(e.code==='generation_quote_changed')Promise.all([loadCatalog(),loadCredits()]);else loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
+  });
 }
 
 // ── 결제 모달: 크레딧이 모자란 그 자리에서 충전 → 같은 입력으로 이어서 생성
