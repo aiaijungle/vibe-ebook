@@ -467,10 +467,10 @@ async function catalog() {
   }
 
   {   // 기기 언어: 목록에 한국어가 있으면 일본어가 앞에 있어도 한국어, 한국어가 없으면 첫 지원 언어
-    for (const [langs, want] of [[['ja-JP', 'ko-KR'], 'ko'], [['ja-JP', 'en-US'], 'ja']]) {
-      const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp, { login: false, lang: null });
+    for (const [langs, tz, want] of [[['ja-JP', 'ko-KR'], 'Asia/Tokyo', 'ko'], [['ja-JP', 'en-US'], 'Asia/Tokyo', 'ja'], [['ja-JP'], 'Asia/Seoul', 'ko']]) {
+      const lp = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: tz }); mock(lp, { login: false, lang: null });
       await lp.addInitScript((l) => Object.defineProperty(navigator, 'languages', { get: () => l }), langs);
-      await step('language: device list ' + langs.join(',') + ' opens in ' + want, async () => {
+      await step('language: device list ' + langs.join(',') + ' in ' + tz + ' opens in ' + want, async () => {
         await lp.goto(URL0); await lp.waitForSelector('#loginBtn'); await lp.waitForTimeout(300);
         assert.equal(await lp.evaluate(() => document.documentElement.lang), want);
       });
@@ -981,7 +981,7 @@ async function catalog() {
       assert.equal(gst.otp.data.locale, 'ja');
     });
     await gp.close();
-    const jp = await browser.newPage({ viewport: { width: 1280, height: 860 }, locale: 'ja-JP' }); mock(jp, { lang: null, credits: 200 });
+    const jp = await browser.newPage({ viewport: { width: 1280, height: 860 }, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' }); mock(jp, { lang: null, credits: 200 });
     await step('ja-JP browser + ?lang=en override, credits page in English', async () => {
       await jp.goto(URL0 + '#/credits'); await jp.waitForSelector('.pack'); assert.equal(await jp.textContent('#title'), 'クレジット');
       assert(await jp.isVisible('.pack:has-text("人気")'));
