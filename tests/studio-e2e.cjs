@@ -466,6 +466,18 @@ async function catalog() {
     await fp.close();
   }
 
+  {   // 기기 언어: 목록에 한국어가 있으면 일본어가 앞에 있어도 한국어, 한국어가 없으면 첫 지원 언어
+    for (const [langs, want] of [[['ja-JP', 'ko-KR'], 'ko'], [['ja-JP', 'en-US'], 'ja']]) {
+      const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp, { login: false, lang: null });
+      await lp.addInitScript((l) => Object.defineProperty(navigator, 'languages', { get: () => l }), langs);
+      await step('language: device list ' + langs.join(',') + ' opens in ' + want, async () => {
+        await lp.goto(URL0); await lp.waitForSelector('#loginBtn'); await lp.waitForTimeout(300);
+        assert.equal(await lp.evaluate(() => document.documentElement.lang), want);
+      });
+      await lp.close();
+    }
+  }
+
   // 로그인 후
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { credits: 600 });
   await page.goto(URL0); await page.waitForSelector('.hero');

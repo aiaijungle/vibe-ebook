@@ -1346,7 +1346,10 @@ function pickLang(){
   var q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q])return q;
   var s=ls('vstudio.langPick');if(s&&LANGS[s])return s;
   var nav=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']);
-  for(var i=0;i<nav.length;i++){var c=String(nav[i]).slice(0,2).toLowerCase();if(LANGS[c])return c;}
+  // 한국 서비스: 기기 언어 목록 어디에든 한국어가 있으면 한국어 (카카오톡 안 브라우저 등에서 일본어가 앞에 오는 경우)
+  var codes=[];for(var i=0;i<nav.length;i++)codes.push(String(nav[i]).slice(0,2).toLowerCase());
+  if(codes.indexOf('ko')>=0)return 'ko';
+  for(var j=0;j<codes.length;j++)if(LANGS[codes[j]])return codes[j];
   return 'en';
 }
 var LANG=pickLang();
