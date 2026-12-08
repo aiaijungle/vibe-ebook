@@ -945,6 +945,12 @@ html[lang="ko"] .mk :is(h2,p,b,span),html[lang="ko"] .mk-signup{word-break:keep-
 @media(max-width:340px){.mk-sols{grid-template-columns:minmax(0,1fr)}.mk-signup{grid-template-columns:minmax(0,1fr)}.mk-signup .go{width:100%}}
 </style>
 <style id="login-link-help-style">
+.qc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px 0;font-size:13px}
+.qc span{opacity:.85;margin-right:2px}
+.qc button{border:1px solid var(--line,#333);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:32px}
+.qc-bad{padding:8px 12px 0;font-size:12.5px;line-height:1.5;opacity:.9}
+.tags .tag-bad{background:#5a1d1d;color:#ffd7d7}
+.ds-qc{justify-content:center;padding:4px 0 10px}
 #loginForm.soc-first:not(.email-open) #loginEmail,#loginForm.soc-first:not(.email-open) .login-help,#loginForm.soc-first:not(.email-open) #mktRow,#loginForm.soc-first:not(.email-open) #captchaBox,#loginForm.soc-first:not(.email-open) button[type="submit"]{display:none}
 .email-alt{width:100%;margin:0 0 4px}#loginForm.email-open .email-alt{display:none}.social button[data-provider="google"]{padding:13px;font-size:15px}
 .login-help{margin:4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.login-help summary{cursor:pointer;color:var(--text,#f0eef7);padding:7px 0}.login-help div{margin:2px 0 8px}
@@ -1914,8 +1920,9 @@ function doneSheet(j){
   var old=$('#doneSheet');if(old)old.remove();
   var el=h('<div class="msheet dsheet" id="doneSheet" role="dialog" aria-modal="true" aria-labelledby="dsT"><div class="msbox dsbox">'+
     '<div class="ds-media"><video src="'+esc(j.output.url)+'" autoplay muted loop playsinline controls></video></div>'+
-    '<h3 id="dsT">'+t('sv.doneT')+'</h3><p class="mshint">'+t('sv.doneD')+'</p>'+
-    '<div class="ds-acts"><button type="button" class="btn" data-a="save">'+t('sv.save')+'</button><button type="button" class="go" data-a="brag">'+t('sv.brag')+'</button></div>'+
+    '<h3 id="dsT">'+esc(qcT().doneT)+'</h3><p class="mshint">'+esc(qcT().doneD)+'</p>'+
+    '<div class="qc ds-qc"><span>'+esc(qcT().q)+'</span><button type="button" data-a="qcok">'+esc(qcT().ok)+'</button><button type="button" data-a="qcbad">'+esc(qcT().bad)+'</button></div>'+
+    '<div class="ds-acts"><button type="button" class="btn" data-a="save">'+t('sv.save')+'</button><button type="button" class="go" data-a="brag" hidden>'+t('sv.brag')+'</button></div>'+
     '<button type="button" class="btn ghost ds-x" data-a="x">'+t('sv.later')+'</button><button type="button" class="linkbtn ds-never" data-a="never">'+t('sv.never')+'</button></div></div>');
   var close=function(){el.remove();document.removeEventListener('keydown',esc1);};
   var esc1=function(e){if(e.key==='Escape')close();};
@@ -1924,11 +1931,13 @@ function doneSheet(j){
     var b=e.target.closest('[data-a]');if(!b)return;
     if(b.dataset.a==='save'){b.disabled=true;saveFile(j.output.url,jobName(j)).then(function(){b.disabled=false;});}
     if(b.dataset.a==='brag'){close();shareJob(j);}
+    if(b.dataset.a==='qcok'){qcSet(j.id,'ok');$('.ds-qc',el).remove();var bg=$('[data-a="brag"]',el);bg.hidden=false;bg.focus();refreshJobViews();}
+    if(b.dataset.a==='qcbad'){qcSet(j.id,'bad');close();refreshJobViews();toast(qcT().badNote);go(studioPath(j.kind),{model:j.model,values:j.input});}
     if(b.dataset.a==='x')close();
     if(b.dataset.a==='never'){ls('vstudio.noDoneSheet',1);close();toast(t('sv.neverDone'));}
   });
   document.addEventListener('keydown',esc1);
-  document.body.appendChild(el);$('[data-a="brag"]',el).focus();
+  document.body.appendChild(el);$('[data-a="qcok"]',el).focus();
   track('done_sheet');
 }
 // 공개 자랑 페이지: 로그인 없이 누구나 본다. 만든 사람 정보는 보여 주지 않는다
@@ -2225,23 +2234,39 @@ function screenHtml(j){
   return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
 }
 function elapsed(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
+// ── 결과 확인: '완료'는 처리가 끝났다는 뜻일 뿐, 요청과 맞는지는 사람이 본다.
+// 달라요를 누르면 자랑·선물을 숨기고, 자동으로 다시 만들지 않으며, 고쳐서 다시 만들기·문의로 안내한다.
+var QC_T={ko:{q:'요청과 맞나요?',ok:'맞아요',bad:'달라요',badTag:'요청과 다름',badNote:'자동으로 다시 만들지 않아요. 문장·종류·스타일을 확인한 뒤 직접 다시 만들어 주세요(다시 만들면 크레딧이 들어요). 차감 문의는 \'문의\'로 남겨 주세요.',redo:'고쳐서 다시 만들기',ask:'문의',doneT:'결과가 나왔어요',doneD:'요청한 대상·행동·스타일이 맞는지 먼저 확인해 주세요.',thanks:'확인했어요.'},
+en:{q:'Does it match your request?',ok:'Yes',bad:'No',badTag:'Not what I asked',badNote:'We won\'t remake it automatically. Check the wording, type and style, then make it again yourself (a new try uses credits). For questions about the charge, use \'Ask\'.',redo:'Edit and try again',ask:'Ask',doneT:'Your result is here',doneD:'First check that the subject, action and style match what you asked for.',thanks:'Thanks for checking.'},
+ja:{q:'リクエストどおりですか？',ok:'はい',bad:'違う',badTag:'リクエストと違う',badNote:'自動で作り直しはしません。文・種類・スタイルを確認してから、もう一度作ってください（作り直しにはクレジットを使います）。差し引きについては「問い合わせ」からどうぞ。',redo:'直してもう一度',ask:'問い合わせ',doneT:'結果ができました',doneD:'まず、対象・動き・スタイルがリクエストどおりか確認してください。',thanks:'確認しました。'}};
+function qcT(){return QC_T[LANG]||QC_T.en;}
+var QCK='vstudio.qc';
+function qcGet(id){var m=ls(QCK);return m&&typeof m==='object'&&m[id]||'';}
+function qcSet(id,v){var m=ls(QCK);if(!m||typeof m!=='object')m={};delete m[id];m[id]=v;var k=Object.keys(m);while(k.length>300)delete m[k.shift()];ls(QCK,m);track('result_check',{ok:v==='ok'?1:0});}
 function jobCard(j){
   var done=j.status==='COMPLETED'&&j.output;
+  var fin=j.status==='COMPLETED'&&(j.output||j._priv),qc=fin?qcGet(j.id):'',bad=qc==='bad',Q=qcT();
   var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
+  if(bad)tags.push('<span class="tag-bad">'+esc(Q.badTag)+'</span>');
   if(j.shared_at&&j.share_id)tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
-  var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div><div class="acts">'+
+  var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div>'+
+    (fin&&!qc?'<div class="qc"><span>'+esc(Q.q)+'</span><button type="button" data-a="qcok">'+esc(Q.ok)+'</button><button type="button" data-a="qcbad">'+esc(Q.bad)+'</button></div>':'')+
+    (bad?'<p class="qc-bad">'+esc(Q.badNote)+'</p>':'')+'<div class="acts">'+
     (j.status==='COMPLETED'&&j._priv?'<button type="button" data-a="pplay">'+esc((PRIV_T[LANG]||PRIV_T.en).play)+'</button><button type="button" data-a="pdl">'+esc((PRIV_T[LANG]||PRIV_T.en).dl)+'</button>':'')+
     (done?'<button type="button" data-a="save">'+t('sv.save')+'</button>':'')+
     (done&&j.output.type==='image'&&getBrand()&&getBrand().on!==false?'<button type="button" data-a="logo">'+t('brand.save')+'</button>':'')+
     (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
-    (done?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
-    (done&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3)?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
-    '<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
+    (bad?'<button type="button" data-a="reuse">'+esc(Q.redo)+'</button><button type="button" data-a="help">'+esc(Q.ask)+'</button>':'')+
+    (done&&!bad?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
+    (done&&!bad&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(!bad&&(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3))?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
+    (bad?'':'<button type="button" data-a="reuse">'+t('job.reuse')+'</button>')+'<button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
+  on('qcok',function(){qcSet(j.id,'ok');toast(Q.thanks);refreshJobViews();});
+  on('qcbad',function(){qcSet(j.id,'bad');refreshJobViews();});
   if(j._priv)privWire(el,j);
   on('logo',function(){saveWithLogo(j.output.url,'rhema-'+String(j.id).slice(0,8)+'-logo.png');});
   on('share',function(){shareJob(j);});
@@ -2290,6 +2315,9 @@ function rateLabel(m){
 // ── 만들기 전 확인: 종류·스타일·모델·길이·차감·잔액을 보여 주고 사용자가 누를 때만 보낸다.
 // 말로 영상을 원했는데 이미지 모델이면 알려 주고, 비싸다고 다른 종류로 몰래 바꾸지 않는다.
 var GEN_T={"ko": {"h": "만들기 전에 확인해 주세요", "kind": "종류", "style": "스타일", "model": "모델", "len": "길이", "cost": "차감", "bal": "잔액", "kinds": {"video": "영상", "image": "이미지", "audio": "음성·음악", "tool": "편집 도구"}, "st": {"real": "실사 사진", "illu": "일러스트", "none": "지정 안 함 (그림체로 나올 수 있어요)"}, "pick": "스타일 고르기", "keep": "그대로", "ok": "{n} 크레딧으로 만들기", "x": "취소", "sw": "영상으로 바꾸기", "sec": "{n}초", "after": "{a} → {b}", "mis": "말씀하신 내용은 영상 같아요. 지금은 이미지 모델이라 사진 한 장이 만들어져요. 영상을 원하시면 영상으로 바꿔 주세요.", "conflict": "글에는 실사와 일러스트가 함께 있어요. 원하는 쪽을 골라 주세요.", "quote": "가격이 바뀌었어요. 새 금액을 확인해 주세요.", "kindErr": "요청한 종류와 모델이 맞지 않아 만들지 않았어요. 크레딧은 차감되지 않았어요."}, "en": {"h": "Check before you create", "kind": "Type", "style": "Style", "model": "Model", "len": "Length", "cost": "Cost", "bal": "Balance", "kinds": {"video": "Video", "image": "Image", "audio": "Voice & music", "tool": "Editing tool"}, "st": {"real": "Photo-realistic", "illu": "Illustration", "none": "Not set (may look like a drawing)"}, "pick": "Choose a style", "keep": "As is", "ok": "Create for {n} credits", "x": "Cancel", "sw": "Switch to video", "sec": "{n}s", "after": "{a} → {b}", "mis": "This sounds like a video, but an image model is selected, so you would get one picture. Switch to video if you want a video.", "conflict": "Your text mentions both realistic and illustration. Please choose one.", "quote": "The price changed. Please check the new amount.", "kindErr": "The request type did not match the model, so nothing was created and no credits were used."}, "ja": {"h": "作る前に確認してください", "kind": "種類", "style": "スタイル", "model": "モデル", "len": "長さ", "cost": "消費", "bal": "残高", "kinds": {"video": "動画", "image": "画像", "audio": "音声・音楽", "tool": "編集ツール"}, "st": {"real": "実写", "illu": "イラスト", "none": "指定なし（絵柄になることがあります）"}, "pick": "スタイルを選ぶ", "keep": "そのまま", "ok": "{n}クレジットで作る", "x": "キャンセル", "sw": "動画に切り替える", "sec": "{n}秒", "after": "{a} → {b}", "mis": "内容は動画のようですが、いまは画像モデルなので1枚の画像になります。動画なら切り替えてください。", "conflict": "実写とイラストの両方が書かれています。どちらかを選んでください。", "quote": "価格が変わりました。新しい金額を確認してください。", "kindErr": "種類とモデルが合わないため作成しませんでした。クレジットは消費されていません。"}};
+GEN_T.ko.koHint='한국어 문장이 그대로 모델에 전달돼요. 누가·무엇을 하는지·어디서·실사인지를 분명히 적어 주세요.';
+if(GEN_T.en)GEN_T.en.koHint='Your Korean text is sent to the model as written. Spell out who, doing what, where, and whether it should look real.';
+if(GEN_T.ja)GEN_T.ja.koHint='韓国語の文はそのままモデルに送られます。誰が・何を・どこで・実写かをはっきり書いてください。';
 var VID_RE=/(동영상|영상|비디오|움직이|움직임|애니메이션으로|video|clip|movie|animate|動画|ビデオ)/i;
 var REAL_RE=/(실사|사진처럼|사진 같|진짜 같|리얼|photo-?real|realistic|photograph|写真|実写)/i,ILLU_RE=/(일러스트|만화|애니|웹툰|그림체|카툰|illustration|cartoon|anime|manga|comic|イラスト|漫画|アニメ)/i;
 var NOT_ILLU_RE=/((만화|애니|일러스트|웹툰|카툰|그림)[^.,!?\n]{0,6}(아니|말고|빼고|싫|금지))|(not? (a )?(cartoon|anime|illustration))/i;
@@ -2315,7 +2343,7 @@ function genConfirm(m,values,c){return new Promise(function(ok){
   var sb=$('.gen-style',md);sb.hidden=!visual;$('.gen-sl',sb).textContent=G.pick;var chips=$('.gen-chips',sb);chips.replaceChildren();
   (st==='none'||st==='conflict'?['real','illu']:['real','illu']).forEach(function(k){var b=document.createElement('button');b.type='button';b.className='chip';b.dataset.s=k;b.textContent=G.st[k];
     b.setAttribute('aria-pressed',String(pick===k));b.onclick=function(){pick=k;$$('.chip',chips).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});paint();};chips.appendChild(b);});
-  $('.gen-note',md).textContent='';
+  $('.gen-note',md).textContent=visual&&/[가-힣]/.test(txt)&&!/[A-Za-z]{4,}/.test(txt)&&G.koHint?G.koHint:'';
   $('[data-g="x"]',md).textContent=G.x;$('[data-g="x"]',md).onclick=function(){done(null);};
   sw.onclick=function(){done({switchTo:'video'});};
   $('[data-g="ok"]',md).onclick=function(){var v=values;

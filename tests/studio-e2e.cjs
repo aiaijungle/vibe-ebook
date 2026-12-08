@@ -405,6 +405,65 @@ async function catalog() {
     await gp.close();
   }
 
+  {   // 출시 관문: 같은 사용자 흐름에서 말하기(25초, 쉼 2번) → 형식·스타일 확인 → 결과가 요청과 맞는지 사람이 확인
+    const fp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const fs0 = mock(fp, { credits: 20, genConfirm: true, doneSheet: true });
+    await fp.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1');
+      const lines = ['승마장에서 갈색 말을 탄 삼십대 여성이 천천히 걷고 있어요.', '오후 햇빛이 비스듬히 들어오고,', '만화 말고 실사 영상으로 만들어 줘.'];
+      window.__sr = { starts: 0 };
+      class FakeSR { constructor() { this.n = window.__sr.starts++; } start() { const L = lines[this.n]; setTimeout(() => { if (!L) return;
+          this.onresult && this.onresult({ results: [Object.assign([{ transcript: L }], { isFinal: true })], resultIndex: 0 });
+          if (this.n < 2) setTimeout(() => this.onend && this.onend(), 30); }, 30); }
+        stop() { setTimeout(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
+      window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; });
+    const said = '승마장에서 갈색 말을 탄 삼십대 여성이 천천히 걷고 있어요. 오후 햇빛이 비스듬히 들어오고, 만화 말고 실사 영상으로 만들어 줘.';
+    await step('gate: the whole spoken request survives two pauses and reaches the confirm step with video and realistic intent', async () => {
+      await fp.goto(URL0 + '?lang=ko'); await fp.waitForSelector('.quick textarea'); await fp.click('.quick .chip[data-k=image]');
+      await fp.fill('.quick textarea', ''); await fp.click('.quick .mic');
+      await fp.waitForFunction(() => window.__sr.starts >= 3 && /실사 영상으로/.test(document.querySelector('#micSheet .mstx').textContent));
+      await fp.click('#micSheet .ms-ok'); await fp.waitForSelector('#micSheet .msedit:visible');
+      assert.equal(await fp.inputValue('#micSheet .msedit'), said, 'last sentence kept');
+      await fp.click('#micSheet .ms-ok'); await fp.waitForSelector('#micSheet', { state: 'hidden' });
+      assert.equal(await fp.inputValue('.quick textarea'), said);
+      await fp.click('.quick .go'); await fp.waitForSelector('#genModal', { state: 'visible' });
+      const sum = await fp.textContent('#genModal .gen-sum'); assert.match(sum, /종류이미지/); assert.match(sum, /스타일실사 사진/, '"만화 말고" reads as realistic');
+      assert.match(await fp.textContent('#genModal .gen-warn'), /이미지 모델이라/, 'video wording on the image tab is pointed out');
+      assert.match(await fp.textContent('#genModal .gen-note'), /그대로 모델에 전달/, 'Korean-only text: say it is sent as written');
+      await fp.click('#genModal [data-g="switch"]'); await fp.waitForFunction(() => location.hash === '#/video');
+      assert.equal(await fp.inputValue('#f_prompt'), said); assert.equal(fs0.lastGenerate, undefined, 'nothing generated or charged yet');
+    });
+    await step('gate: 20 credits cannot buy the video, so nothing is sent and it is not swapped for an image', async () => {
+      await fp.click('#view .go'); await fp.waitForTimeout(400);
+      assert(!(await fp.isVisible('#genModal'))); assert.equal(fs0.lastGenerate, undefined); assert.equal(fs0.credits, 20);
+      assert(await fp.isVisible('#payModal'), 'the top-up sheet explains the shortfall instead'); await fp.click('#payClose');
+    });
+    await step('gate: with enough credits the confirm shows video, realistic, seconds and the charge; "not what I asked" never remakes on its own', async () => {
+      fs0.credits = 300; await fp.goto(URL0 + '?lang=ko#/video'); await fp.reload(); await fp.waitForSelector('#f_prompt'); await fp.waitForFunction(() => document.querySelector('#creditNum').textContent === '300'); await fp.fill('#f_prompt', said);
+      await fp.click('#view .go'); await fp.waitForSelector('#genModal', { state: 'visible' });
+      const sum = await fp.textContent('#genModal .gen-sum'); assert.match(sum, /종류영상/); assert.match(sum, /스타일실사 사진/); assert.match(sum, /길이\d+초/);
+      const cr = +(sum.match(/차감([\d,]+) cr/) || [])[1].replace(/,/g, ''); assert(!(await fp.isVisible('#genModal .gen-warn')));
+      await fp.click('#genModal [data-g="ok"]'); await fp.waitForSelector('#doneSheet video', { timeout: 12000 });
+      assert.equal(fs0.lastGenerate.intent, 'video'); assert.equal(fs0.lastGenerate.expectedCredits, cr); assert.equal(fs0.lastGenerate.params.prompt, said);
+      assert.match(await fp.textContent('#doneSheet h3'), /결과가 나왔어요/); assert.match(await fp.textContent('#doneSheet'), /요청과 맞나요/);
+      const sent = fs0.lastGenerate; await fp.click('#doneSheet [data-a="qcbad"]'); await fp.waitForSelector('#doneSheet', { state: 'detached' });
+      await fp.waitForSelector('#f_prompt'); assert.equal(await fp.inputValue('#f_prompt'), said, 'back to the form with the same words to fix');
+      await fp.waitForTimeout(500); assert.equal(fs0.lastGenerate, sent, 'no automatic paid retry');
+      await fp.goto(URL0 + '?lang=ko#/jobs'); await fp.waitForSelector('.job .tag-bad');
+      assert.match(await fp.textContent('.job'), /요청과 다름/); assert.match(await fp.textContent('.job .qc-bad'), /자동으로 다시 만들지 않아요/);
+      assert.equal(await fp.locator('.job [data-a="share"]').count(), 0, 'a wrong result is not offered for showing off');
+      assert.equal(await fp.locator('.job [data-a="gift"]').count(), 0);
+      assert.equal(await fp.locator('.job [data-a="help"]').count(), 1);
+    });
+    await step('gate: an image result asks the same question on its card; "yes" just records it', async () => {
+      await fp.goto(URL0 + '?lang=ko#/image'); await fp.waitForSelector('#f_prompt'); await fp.fill('#f_prompt', 'a red apple on a table, photorealistic');
+      await fp.click('#view .go'); await fp.click('#genModal [data-g="ok"]');
+      await fp.goto(URL0 + '?lang=ko#/jobs'); await fp.waitForSelector('.job .qc [data-a="qcok"]', { timeout: 12000 });
+      assert.equal(await fp.locator('.job').first().locator('.qc').count(), 1);
+      await fp.locator('.job').first().locator('[data-a="qcok"]').click(); await fp.waitForFunction(() => !document.querySelector('.job .qc'));
+      assert.equal(await fp.locator('.job').first().locator('[data-a="share"]').count(), 1);
+    });
+    await fp.close();
+  }
+
   // 로그인 후
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { credits: 600 });
   await page.goto(URL0); await page.waitForSelector('.hero');
@@ -1298,7 +1357,8 @@ async function catalog() {
     await sp.goto(URL0 + '#/video'); await sp.waitForSelector('#f_prompt');
     await sp.fill('#f_prompt', '고래가 뛰는 바다'); await sp.click('.form .go');
     await sp.waitForSelector('#doneSheet video', { timeout: 12000 });
-    await sp.click('#doneSheet [data-a="brag"]');
+    assert(!(await sp.isVisible('#doneSheet [data-a="brag"]')), 'show-off waits until the user says the result matches');
+    await sp.click('#doneSheet [data-a="qcok"]'); await sp.click('#doneSheet [data-a="brag"]');
     await sp.waitForSelector('#shareModal:not([hidden])');
     assert.deepEqual(ss.shareCalls[0], { p_job: ss.jobs[0].id, p_on: true, p_prompt: false });
     assert.equal(await sp.inputValue('#shareUrl'), 'https://aiaijungle.github.io/vibe-ebook/studio/#/s/abc1234567');
@@ -1313,7 +1373,7 @@ async function catalog() {
     assert.equal(ss.shareCalls[2].p_on, false);
     // 다시 보지 않기: 다음 영상부터 창이 뜨지 않는다
     await sp.fill('#f_prompt', '두 번째 고래'); await sp.click('.form .go');
-    await sp.waitForSelector('#doneSheet', { timeout: 12000 }); assert.match(await sp.textContent('#doneSheet h3'), /영상이 완성됐어요/);
+    await sp.waitForSelector('#doneSheet', { timeout: 12000 }); assert.match(await sp.textContent('#doneSheet h3'), /결과가 나왔어요/);
     await sp.click('#doneSheet [data-a="never"]'); await sp.waitForSelector('#doneSheet', { state: 'detached' });
     await sp.fill('#f_prompt', '세 번째 고래'); await sp.click('.form .go'); await sp.waitForTimeout(7000);
     assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
