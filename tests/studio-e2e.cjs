@@ -664,9 +664,11 @@ async function catalog() {
   {
     const op = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(op, { login: false, payOff: true });
     await step('payments off: public pricing shows "coming soon" instead of buy buttons, and nothing opens', async () => {
-      await op.goto(URL0 + '#/credits'); await op.waitForSelector('.sol-card');
+      await op.goto(URL0 + '#/credits'); await op.waitForSelector('.onetime .pack');
       await op.waitForFunction(() => document.querySelectorAll('[data-start]').length === 0);
-      const btn = op.locator('.sol-go').first(); assert.equal(await btn.isDisabled(), true); assert.match(await btn.textContent(), /결제 준비 중/);
+      // 한국어 + 해외 결제 꺼짐: 원화 1회 충전만 보이고 달러 구독·솔루션 카드는 없다 (토스 심사 화면)
+      assert.match(await op.textContent('.onetime'), /₩[0-9]/); assert.equal(await op.locator('.sol-card').count(), 0); assert.equal(await op.locator('.plans').isVisible(), false);
+      const btn = op.locator('.onetime .pack button').first(); assert.equal(await btn.isDisabled(), true); assert.match(await btn.textContent(), /결제 준비 중/);
       assert.match(await op.textContent('.note'), /결제 수단/);
       await op.waitForTimeout(1200); assert.equal(await op.locator('#promoBar').isVisible(), false, 'no first-purchase promo while payments are off');
       assert.equal(await op.locator('.pricing-hd .prfirst').isVisible(), false, 'no first-purchase bonus line in pricing header while payments are off');
