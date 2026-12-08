@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/s/:id([A-Za-z0-9]{10})",
+      "destination": "/api/s?id=:id"
+    }
+  ],
   "redirects": [
     {
       "source": "/sitemap.xml",

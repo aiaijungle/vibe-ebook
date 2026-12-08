@@ -65,7 +65,7 @@ async function catalog() {
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
       if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
-      if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); return J({ text: '빵집 소금빵 광고' }); }
+      if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
@@ -549,7 +549,7 @@ async function catalog() {
     assert.match(await page.textContent('.form .note'), /크레딧이 부족/);
   });
   await step('audio + tools forms render', async () => {
-    await page.goto(URL0 + '#/audio'); await page.waitForSelector('#f_text'); assert(await page.isVisible('.chip:has-text("Calm_Woman")'));
+    await page.goto(URL0 + '#/audio'); await page.waitForSelector('#f_text'); assert(await page.isVisible('.chip:has-text("차분한 여성")'));
     await page.goto(URL0 + '#/tools'); await page.waitForSelector('.model:has-text("배경 제거")');
     await page.click('.model:has-text("프레임 보간")'); assert(await page.isVisible('.drop'));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tools.png') });
@@ -1190,7 +1190,7 @@ async function catalog() {
       assert.equal(await page.getAttribute('meta[name="twitter:card"]', 'content'), 'summary_large_image');
       st.jobs.unshift({ id: 'j-first', kind: 'image', model: 'flux-dev', input: {}, status: 'IN_QUEUE', cost: 1, created_at: new Date().toISOString() });
       await page.goto(URL0 + '#/jobs'); await page.reload(); await page.waitForSelector('.celebrate', { timeout: 15000 });
-      await page.click('.celebrate .primary'); await page.waitForSelector('#shareModal', { state: 'visible' });
+      await page.click('.celebrate .primary'); await page.waitForSelector('#shareModal', { state: 'visible' }); await page.click('[data-s="mk"]'); await page.waitForSelector('#shareUrl:visible');
       assert(await page.isVisible('#shareGrid [data-s="kakao"]'));
       assert(/utm_source%3Dx%26utm_medium%3Dshare|utm_source=x&utm_medium=share/.test(await page.getAttribute('#shareGrid a:has-text("X")', 'href')));
       await page.click('#shareClose');
@@ -1366,6 +1366,9 @@ async function catalog() {
     assert(!(await sp.isVisible('#doneSheet [data-a="brag"]')), 'show-off waits until the user says the result matches');
     await sp.click('#doneSheet [data-a="qcok"]'); await sp.click('#doneSheet [data-a="brag"]');
     await sp.waitForSelector('#shareModal:not([hidden])');
+    assert(!ss.shareCalls, 'opening the share window does not publish anything'); assert(!(await sp.isVisible('#shareUrl'))); assert.match(await sp.textContent('#shareSub'), /공개되지 않아요/);
+    if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'share-before.png') });
+    await sp.click('[data-s="mk"]'); await sp.waitForSelector('#shareUrl:visible');
     assert.deepEqual(ss.shareCalls[0], { p_job: ss.jobs[0].id, p_on: true, p_prompt: false });
     assert.equal(await sp.inputValue('#shareUrl'), 'https://aiaijungle.github.io/vibe-ebook/studio/#/s/abc1234567');
     const x = await sp.getAttribute('#shareGrid a:has-text("X")', 'href');
@@ -1609,7 +1612,7 @@ async function catalog() {
     await mp.goto(URL0 + '?dirv1=1'); await mp.waitForSelector('.mp .mp-row');
     assert.equal(await mp.getAttribute('#mpT-llm', 'aria-selected'), 'true');
     assert.equal(await mp.locator('.mp-row').count(), 24); assert.match(await mp.textContent('.mp-count'), /30개 · 1\/2쪽/);
-    assert.match(await mp.textContent('.mp-row >> nth=0'), /실행 미검증/); assert.match(await mp.textContent('.mp-off'), /과금/);
+    assert.match(await mp.textContent('.mp-row >> nth=0'), /준비 중/); assert.match(await mp.textContent('.mp-off'), /과금/);
     await mp.click('.mp-nav button >> nth=1'); assert.equal(await mp.locator('.mp-row').count(), 6);
     await mp.fill('.mp-bar input', 'llm 27'); assert.equal(await mp.locator('.mp-row').count(), 1);
     await mp.click('.mp-row'); assert.equal(await mp.getAttribute('.mp-row', 'aria-pressed'), 'true'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27/);
@@ -1628,7 +1631,7 @@ async function catalog() {
   }
   { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다
     const v = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(v, { login: false });
-    await v.route('**/*.fal.media/**', (r) => r.abort());
+    await v.route('**/showcase/sample-*.mp4*', (r) => r.abort());
     await v.goto(URL0 + '?lang=ko'); await v.waitForSelector('.vid-fail.has-poster img');
     assert.match(await v.getAttribute('.vid-fail img', 'src'), /reba-demo-poster\.jpg/); assert.match(await v.textContent('.vid-fail'), /불러오지 못했어요/);
     assert.ok(await v.evaluate(() => document.documentElement.scrollWidth <= 390)); await v.close();
@@ -1683,6 +1686,85 @@ async function catalog() {
     });
     await wp.close();
   }
+  {   // 말하기 안정화: 녹음 보존 · 로그인 뒤 이어가기 · 앱 안 안내 · 소리/시간 표시 · 반복 정리
+    const shot = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); };
+    const recorder = (wave) => { localStorage.setItem('vstudio.micAsked', '1'); delete window.SpeechRecognition; delete window.webkitSpeechRecognition;
+      const C = window.AudioContext; navigator.mediaDevices.getUserMedia = () => { const c = new C(), d = c.createMediaStreamDestination(), o = c.createOscillator(), g = window.__gain = c.createGain(); g.gain.value = wave; o.connect(g); g.connect(d); o.start(); return Promise.resolve(d.stream); };
+      window.MediaRecorder = function () { const m = this; m.state = 'inactive'; m.mimeType = 'audio/webm;codecs=opus';
+        m.start = () => { m.state = 'recording'; }; m.stop = () => { m.state = 'inactive'; m.ondataavailable({ data: new Blob([new Uint8Array(4000).fill(7)]) }); m.onstop(); }; };
+      window.MediaRecorder.isTypeSupported = () => true; };
+    const ARGS = { viewport: { width: 360, height: 740 } };
+    const a = await browser.newPage(ARGS); const as = mock(a); as.voiceFail = 1; await a.addInitScript(recorder, 0.3);
+    await step('voice: real level bars, clock and silence hint; a failed conversion keeps the recording and retries the same audio', async () => {
+      await a.goto(URL0 + '?lang=ko#/'); await a.click('.quick .mic'); await a.waitForSelector('#micSheet[data-st="rec"] .bars.lvl');
+      await a.waitForFunction(() => parseInt(document.querySelectorAll('#micSheet .bars i')[4].style.height) > 14); assert.match(await a.textContent('.mstime'), /^0:0\d \/ 1:00$/); assert(await a.evaluate(() => { const bs = document.querySelector('#micSheet .bars').getBoundingClientRect(), i = [...document.querySelectorAll('#micSheet .bars i')].map((x) => x.getBoundingClientRect()); return i.every((r) => Math.round(r.width) === 5) && Math.abs((i[0].left + i[8].right) / 2 - (bs.left + bs.right) / 2) < 2; }), 'bars are centered and full width'); await shot(a, 'voice-rec');
+      await a.evaluate(() => { window.__gain.gain.value = 0; }); await a.waitForSelector('.mshint.warn', { timeout: 7000 }); assert.match(await a.textContent('.mshint'), /소리가 안 들려요/); await shot(a, 'voice-quiet');
+      await a.mouse.click(180, 8); assert(await a.isVisible('#micSheet'), 'tapping outside does not throw the speech away');
+      await a.click('.ms-ok'); await a.waitForSelector('#micSheet[data-st="retry"]'); assert.match(await a.textContent('#micSheet'), /녹음은 그대로/); await shot(a, 'voice-retry');
+      assert(await a.evaluate(() => document.querySelector('.msbox').scrollWidth <= innerWidth));
+      await a.click('.ms-ok'); await a.waitForSelector('.msedit:visible'); assert.equal(as.voices.length, 2); assert.equal(as.voices[0], as.voices[1]); assert.match(as.voices[0], /^data:audio\/webm;base64,/);
+    });
+    await a.close();
+    const z = await browser.newPage(ARGS); const zs = mock(z); await z.addInitScript(recorder, 0);
+    await step('voice: a silent recording is kept and not sent until the user decides', async () => {
+      await z.goto(URL0 + '?lang=ko#/'); await z.click('.quick .mic'); await z.waitForSelector('#micSheet .bars.lvl'); await z.waitForTimeout(400); await z.click('.ms-ok');
+      await z.waitForSelector('#micSheet[data-st="retry"]'); assert.match(await z.textContent('.mstx'), /소리가 안 들려요/); assert(!zs.voice);
+      await z.click('.ms-re'); await z.waitForSelector('#micSheet[data-st="rec"]');
+    });
+    await z.close();
+    const g = await browser.newPage(ARGS); const gs = mock(g, { login: false, intro: true }); await g.addInitScript(recorder, 0.3);
+    const signIn = () => localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'a@b.c' } }));
+    await step('voice: a guest records first, logs in, then converts the same recording; it expires after 30 minutes', async () => {
+      await g.goto(URL0 + '?lang=ko'); await g.click('#intro .mic:visible'); await g.waitForSelector('#micSheet[data-st="rec"] .bars.lvl'); assert(!(await g.isVisible('#loginModal'))); await g.waitForTimeout(250); await g.click('.ms-ok');
+      await g.waitForSelector('#loginModal', { state: 'visible' }); assert.match(await g.textContent('#loginNote'), /30분 동안 보관/); assert(!gs.voice); await shot(g, 'voice-login');
+      await g.evaluate(signIn); await g.reload(); await g.waitForSelector('#micSheet[data-st="retry"]'); assert(!gs.voice, 'nothing is sent until the user taps'); await shot(g, 'voice-held');
+      await g.click('.ms-ok'); await g.waitForSelector('.msedit:visible'); await g.click('.ms-ok');
+      assert.match(await g.inputValue('#intro textarea >> nth=0'), /소금빵/); assert.equal(await g.evaluate(() => localStorage.getItem('vstudio.micHeld')), null);
+      await g.evaluate(() => localStorage.setItem('vstudio.micHeld', JSON.stringify({ audio: 'data:audio/webm;base64,AA', lang: 'ko', base: '', at: Date.now() - 1800001 })));
+      await g.reload(); await g.waitForSelector('#intro .mic:visible'); await g.waitForTimeout(500); assert(!(await g.isVisible('#micSheet'))); assert.equal(await g.evaluate(() => localStorage.getItem('vstudio.micHeld')), null);
+    });
+    await g.close();
+    const kk = await browser.newPage({ ...ARGS, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 11.0' }); mock(kk, { login: false, intro: true }); await kk.addInitScript(recorder, 0.3);
+    await step('voice: inside an app browser a guest is guided to Chrome or Safari before recording', async () => {
+      await kk.goto(URL0 + '?lang=ko'); await kk.click('#intro .mic:visible'); await kk.waitForSelector('#micSheet[data-st="app"]'); assert.match(await kk.textContent('#micSheet'), /크롬이나 사파리/); assert(!(await kk.isVisible('#loginModal'))); await shot(kk, 'voice-app');
+    });
+    await kk.close();
+    for (const [ua, want] of [['Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36', '빵집 광고 세로로 만들어 줘'], [undefined, '빵집 빵집 광고 빵집 광고 세로로 만들어 줘']]) {
+      const d = await browser.newPage({ ...ARGS, ...(ua ? { userAgent: ua } : {}) }); mock(d);
+      await d.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1');
+        class F { start() { setTimeout(() => this.onresult({ results: ['빵집', '빵집 광고', '빵집 광고', ' 세로로 만들어 줘'].map((x) => Object.assign([{ transcript: x }], { isFinal: true })) }), 30); } stop() { setTimeout(() => this.onend(), 5); } abort() { this.stop(); } }
+        window.SpeechRecognition = F; window.webkitSpeechRecognition = F; });
+      await step('voice: repeated Android phrases are merged, desktop is untouched (' + (ua ? 'android' : 'desktop') + ')', async () => {
+        await d.goto(URL0 + '?lang=ko#/'); await d.click('.quick .mic'); await d.waitForFunction(() => /만들어 줘/.test(document.querySelector('#micSheet .mstx').textContent));
+        await d.click('.ms-ok'); await d.waitForSelector('.msedit:visible'); assert.equal(await d.inputValue('.msedit'), want);
+      });
+      await d.close();
+    }
+    const n = await browser.newPage(ARGS); mock(n); await n.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1');
+      class F { start() { setTimeout(() => { this.onerror({ error: 'not-allowed' }); this.onend(); }, 20); } stop() {} abort() {} } window.SpeechRecognition = F; window.webkitSpeechRecognition = F; });
+    await step('voice: a blocked microphone says it is blocked, not "did not hear you"', async () => {
+      await n.goto(URL0 + '?lang=ko#/'); await n.click('.quick .mic'); await n.waitForSelector('#toast:visible'); assert.match(await n.textContent('#toastText'), /권한이 꺼져/);
+    });
+    await n.close();
+  }
+  await step('first screen: the language can be changed without losing the text being written', async () => {
+    const lp = await browser.newPage({ viewport: { width: 320, height: 640 } }); mock(lp, { login: false, intro: true });
+    await lp.goto(URL0); await lp.fill('#intro .in-box textarea', '바다 위 고래');
+    for (const [l, x] of [['en', 'Send'], ['ja', '送信'], ['zh', '发送'], ['es', 'Enviar']]) {
+      await lp.selectOption('.in-lang', l); assert.equal(await lp.inputValue('#intro .in-box textarea'), '바다 위 고래'); assert.equal((await lp.textContent('#intro .in-box .go')).trim(), x);
+      assert.equal(await lp.evaluate(() => document.documentElement.lang.slice(0, 2)), l); assert(await lp.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#intro').scrollWidth <= innerWidth), l);
+    }
+    await lp.close();
+  });
+  await step('first screen: the logo brings the user back from any screen and keeps the text', async () => {
+    const hp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(hp, { intro: true });
+    await hp.goto(URL0 + '?lang=ko#/credits'); await hp.waitForSelector('.rh-wordmark-top:visible'); assert.equal(await hp.locator('#intro').count(), 0);
+    await hp.click('.rh-wordmark-top'); await hp.waitForSelector('#intro .in-box textarea:visible'); assert.match(await hp.evaluate(() => location.hash), /^#?\/?$/);
+    await hp.waitForTimeout(200); assert(await hp.isVisible('#intro')); await hp.fill('#intro .in-box textarea', '노란 우산'); await hp.click('.in-all'); await hp.waitForSelector('.quick textarea:visible');
+    assert.equal(await hp.inputValue('.quick textarea'), '노란 우산'); await hp.click('.rh-wordmark-top'); assert.equal(await hp.inputValue('#intro .in-box textarea'), '노란 우산');
+    await hp.reload(); await hp.waitForSelector('#intro .in-box textarea:visible');
+    await hp.close();
+  });
   // 첫 화면 채팅
   {
     const shot = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); };
