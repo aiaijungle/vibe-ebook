@@ -1658,6 +1658,26 @@ async function catalog() {
     await e.click('[data-a="start"]'); await e.close();
     pass++; console.log('ok - launch QA: pricing load/fail/retry, KRW-only, payments pending, event entries pending');
   }
+  {   // 비로그인으로 제작 화면에 바로 들어와 말하는 동안 자동 가입창이 끼어들지 않는다
+    const wp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(wp, { login: false, intro: true });
+    await wp.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1');
+      const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => ms === 2500 ? (window.__welcome = f, 0) : st(f, ms, ...a);   // 2.5초 타이머를 시험이 직접 울린다
+      class FakeSR { start() { if (window.__said) return; window.__said = 1; st(() => this.onresult && this.onresult({ results: [Object.assign([{ transcript: '승마장에서 말을 타는 여성.' }], { isFinal: true })], resultIndex: 0 }), 30); }
+        stop() { st(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
+      window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; });
+    await step('guest voice on a direct link: the automatic sign-up offer never interrupts speaking or editing', async () => {
+      await wp.goto(URL0 + '?lang=ko#/video'); await wp.waitForFunction(() => window.__welcome); await wp.click('.mic:visible');
+      await wp.waitForFunction(() => /승마장/.test(document.querySelector('#micSheet .mstx').textContent));
+      await wp.evaluate(() => window.__welcome()); assert.equal(await wp.isVisible('#loginModal'), false);
+      await wp.click('#micSheet .ms-ok'); await wp.waitForSelector('#micSheet .msedit:visible'); await wp.fill('#micSheet .msedit', '승마장에서 말을 타는 여성, 실사.');
+      await wp.evaluate(() => window.__welcome()); assert.equal(await wp.isVisible('#loginModal'), false);
+      assert.equal(await wp.evaluate(() => document.activeElement.classList.contains('msedit')), true);
+      await wp.click('#micSheet .ms-ok'); await wp.waitForSelector('#micSheet', { state: 'hidden' });
+      assert((await wp.$$eval('textarea', a => a.map(x => x.value))).some(v => /여성, 실사\.$/.test(v)));
+      await wp.evaluate(() => { document.activeElement.blur(); window.__welcome(); }); assert.equal(await wp.isVisible('#loginModal'), true);   // 아무것도 안 할 때는 그대로 안내
+    });
+    await wp.close();
+  }
   // 첫 화면 채팅
   {
     const shot = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); };

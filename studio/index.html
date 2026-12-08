@@ -1689,7 +1689,8 @@ function maybeWelcome(){
   if(session||intro)return;var day=new Date().toISOString().slice(0,10);
   try{if(ls('vstudio.welcome')===day||sessionStorage.getItem('vstudio.welcomed'))return;}catch(e){return;}
   // 자랑·선물 페이지는 영상을 먼저 보여 준다 (페이지 안에 가입 안내가 따로 있다)
-  setTimeout(function(){if(session||!$('#loginModal').hidden||!$('#payModal').hidden||/^#\/(s|gift)\//.test(location.hash))return;
+  // 말하는 중이거나 다른 창이 열려 있거나 글을 쓰는 중이면 띄우지 않는다 (포커스를 뺏지 않게)
+  setTimeout(function(){if(session||intro||/^#\/(s|gift)\//.test(location.hash)||/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)||[].some.call(document.querySelectorAll('[role="dialog"]'),function(d){return d.getClientRects().length;}))return;
     try{sessionStorage.setItem('vstudio.welcomed','1');}catch(e){}openLogin('',true);},2500);
 }
 $('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Date().toISOString().slice(0,10));$('#loginModal').hidden=true;}};
