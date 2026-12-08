@@ -4848,17 +4848,20 @@ function viewConnect(v){
   var K=function(){return key||'vs_…';};
   function box(label,text,note){return '<div class="lbl" style="margin-top:12px">'+label+'</div>'+(text.indexOf('\n')>=0?'<div class="cn-pre"><pre class="code">'+esc(text)+'</pre><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>':
     '<div class="codebox"><code>'+esc(text)+'</code><button class="btn" type="button" data-copy="'+esc(text)+'">'+t('set.copy')+'</button></div>')+(note?'<div class="small">'+note+'</div>':'');}
+  // 키가 주소에 들어가는 연결(/mcp/<키>)은 보여 주지 않는다. 키는 인증 헤더로만 안내하고, 앱 커넥터는 OAuth 준비 뒤에 연다.
+  var cnSoon=function(){return ({ko:{claude:'Claude 웹·데스크톱·모바일 커넥터 연결은 보안 로그인(OAuth)을 준비 중이에요. 지금은 아래 Claude Code 명령이나 \'기타\' 탭의 설정(키를 인증 헤더로 보냄)을 써 주세요.',gpt:'ChatGPT 커넥터 연결은 보안 로그인(OAuth)을 준비 중이에요. 지금은 아래 GPT Actions(키를 인증 정보로 입력)를 써 주세요.'},
+    en:{claude:'Connecting from Claude web, desktop and mobile is waiting on secure sign-in (OAuth). For now, use the Claude Code command below or the setup in the Other tab, which sends your key in the Authorization header.',gpt:'The ChatGPT connector is waiting on secure sign-in (OAuth). For now, use GPT Actions below and enter your key as the authentication.'},
+    ja:{claude:'Claude（Web・デスクトップ・モバイル）のコネクタ接続は、安全なログイン（OAuth）を準備中です。今は下の Claude Code コマンドか「その他」タブの設定（キーを認証ヘッダーで送信）をお使いください。',gpt:'ChatGPT コネクタ接続は安全なログイン（OAuth）を準備中です。今は下の GPT Actions（キーを認証情報として入力）をお使いください。'}})[LANG]||{claude:'Connecting from Claude web, desktop and mobile is waiting on secure sign-in (OAuth). For now, use the Claude Code command below or the setup in the Other tab, which sends your key in the Authorization header.',gpt:'The ChatGPT connector is waiting on secure sign-in (OAuth). For now, use GPT Actions below and enter your key as the authentication.'};};
   var TABS={
-    claude:function(){return '<p>'+t('cn.plugin')+'</p>'+box(t('cn.cmd'),'claude plugin marketplace add aiaijungle/vibe-ebook\nclaude plugin install vibe-studio@vibe-studio')+'<p style="margin-top:16px">'+t('cn.claudeWeb')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+    claude:function(){return '<p>'+t('cn.plugin')+'</p>'+box(t('cn.cmd'),'claude plugin marketplace add aiaijungle/vibe-ebook\nclaude plugin install vibe-studio@vibe-studio')+'<p style="margin-top:16px" class="cn-soon">'+esc(cnSoon().claude)+'</p>'+
       '<p style="margin-top:16px">'+t('cn.claudeCode')+'</p>'+box(t('cn.cmd'),'claude mcp add --transport http rhema '+MCP_URL+' --header "Authorization: Bearer '+K()+'"');},
-    chatgpt:function(){return '<p>'+t('cn.gptConn')+'</p>'+box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'))+
+    chatgpt:function(){return '<p class="cn-soon">'+esc(cnSoon().gpt)+'</p>'+
       '<p style="margin-top:16px">'+t('cn.gptActions')+'</p>'+box(t('cn.schemaUrl'),OPENAPI_URL)+box(t('cn.apiKey'),K(),t('cn.authHow'))+box(t('cn.privacy'),LEGAL_URL);},
     api:function(){return '<p>'+t('cn.apiDesc')+'</p>'+box('Base URL',API_URL)+
       box(t('cn.curl'),'curl -X POST '+API_URL+'/generate \\\n  -H "Authorization: Bearer '+K()+'" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"flux-schnell","params":{"prompt":"a cat in Seoul at night","aspect":"9:16"},"wait":30}\'')+
       box(t('cn.endpoints'),'GET  /models          '+t('cn.e1')+'\nGET  /credits         '+t('cn.e2')+'\nPOST /estimate        '+t('cn.e3')+'\nPOST /generate        '+t('cn.e4')+'\nGET  /jobs/{id}?wait= '+t('cn.e5')+'\nGET  /jobs            '+t('cn.e6')+'\nPOST /uploads         '+t('cn.e7'))+
       box('OpenAPI',OPENAPI_URL);},
-    other:function(){return '<p>'+t('cn.otherDesc')+'</p>'+box(t('cn.cfg'),JSON.stringify({mcpServers:{'rhema':{type:'http',url:MCP_URL,headers:{Authorization:'Bearer '+K()}}}},null,2))+
-      box(t('cn.connUrl'),MCP_URL+'/'+K(),t('cn.urlWarn'));}
+    other:function(){return '<p>'+t('cn.otherDesc')+'</p>'+box(t('cn.cfg'),JSON.stringify({mcpServers:{'rhema':{type:'http',url:MCP_URL,headers:{Authorization:'Bearer '+K()}}}},null,2));}
   };
   var tabs=$('.cn-tabs',root);
   [['claude','Claude'],['chatgpt','ChatGPT'],['api','REST API'],['other',t('cn.other')]].forEach(function(x){
