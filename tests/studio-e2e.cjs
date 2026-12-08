@@ -238,6 +238,7 @@ async function catalog() {
       return J({ error: 'unmocked ' + p }, 500);
     });
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
+    if (!opts.intro) page.addInitScript(() => sessionStorage.setItem('vstudio.entered', '1'));
     if (!opts.genConfirm) page.addInitScript(() => { window.__genConfirmSkip = true; });
     if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
     if (!opts.doneSheet) page.addInitScript(() => localStorage.setItem('vstudio.noDoneSheet', '1'));
@@ -1656,6 +1657,88 @@ async function catalog() {
     assert.equal(await e.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await e.click('[data-a="start"]'); await e.close();
     pass++; console.log('ok - launch QA: pricing load/fail/retry, KRW-only, payments pending, event entries pending');
+  }
+  // 첫 화면 채팅
+  {
+    const shot = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); };
+    const fits = (pg) => pg.evaluate(() => { const e = document.querySelector('#intro'); return e.scrollWidth <= innerWidth && document.documentElement.scrollWidth <= innerWidth; });
+    for (const [vw, vh] of [[1280, 860], [390, 844], [360, 740]]) {
+      const ip = await browser.newPage({ viewport: { width: vw, height: vh } }); const is = mock(ip, { intro: true, login: false, providers: ['google'] });
+      await ip.goto(URL0); await ip.waitForSelector('#intro .in-box');
+      await step('intro ' + vw + ': one chat box, no menu or signup popup, business info kept', async () => {
+        assert(!(await ip.isVisible('#side'))); assert(!(await ip.isVisible('.hero'))); assert(await fits(ip));
+        assert(/592-55-00270/.test(await ip.textContent('.in-foot')));
+        await ip.waitForTimeout(2900); assert(!(await ip.isVisible('#loginModal')), 'no automatic signup popup');
+        await shot(ip, 'intro_' + vw);
+      });
+      await step('intro ' + vw + ': chat shows features, asks, and never generates before the button', async () => {
+        await ip.fill('.in-box textarea', '비 오는 저녁 창가에 놓인 커피 한 잔'); await ip.click('.in-box .go');
+        assert.equal(await ip.locator('.in-feats button').count(), 11);
+        await ip.click('.in-opts [data-v="video"]'); await ip.click('.in-opts [data-v="9:16"]'); await ip.click('.in-opts [data-v="real"]');
+        const c = await ip.textContent('.in-card'); assert(/세로/.test(c) && /실사/.test(c) && /75크레딧/.test(c) && /가입하면 20크레딧/.test(c), c);
+        assert(await fits(ip)); assert(!is.lastGenerate); await ip.waitForTimeout(300); await shot(ip, 'chat_' + vw);
+        await ip.click('.in-make'); assert(await ip.isVisible('#loginModal')); assert(!is.lastGenerate);
+      });
+      await ip.close();
+    }
+    await step('intro: after login the same card comes back and one click makes one job', async () => {
+      const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { intro: true, login: false, genConfirm: true });
+      await ip.goto(URL0); await ip.fill('.in-box textarea', '세로 실사 영상, 창가의 커피'); await ip.click('.in-box .go'); await ip.waitForSelector('.in-card');
+      await ip.click('.in-img'); await ip.waitForFunction(() => /이미지/.test(document.querySelector('.in-card dl').textContent)); await ip.click('.in-make');
+      await ip.goto(URL0 + '?via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await ip.waitForSelector('#intro .in-card'); assert(!is.lastGenerate, 'login alone must not generate');
+      await ip.dblclick('.in-make'); await ip.waitForSelector('.in-out .job');
+      assert.equal(is.jobs.length, 1); assert.equal(is.lastGenerate.intent, 'image'); assert(/창가의 커피/.test(is.lastGenerate.params.prompt)); assert(!(await ip.isVisible('#genModal')), 'no second confirmation');
+      await ip.waitForSelector('.in-out .job img', { timeout: 15000 }); assert(/결과가 나왔어요/.test(await ip.textContent('.in-log'))); await ip.waitForTimeout(300); await shot(ip, 'result_390');
+      assert.equal(await ip.evaluate(() => localStorage.getItem('vstudio.pending')), null); await ip.close();
+    });
+    await step('intro: short credits block the button, offer an image or top-up, never switch by themselves', async () => {
+      const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { intro: true, credits: 12 });
+      await ip.goto(URL0); await ip.waitForFunction(() => /12/.test(document.querySelector('.in-gift').textContent));
+      await ip.fill('.in-box textarea', '가로 실사 영상, 바다'); await ip.click('.in-box .go'); await ip.waitForSelector('.in-card');
+      assert(await ip.isDisabled('.in-make')); assert(/63크레딧이 부족/.test(await ip.textContent('.in-card'))); assert(await ip.isVisible('.in-img'));
+      await ip.fill('.in-bar textarea', '세로로 바꿔줘'); await ip.click('.in-bar .go'); await ip.waitForFunction(() => /세로/.test(document.querySelector('.in-card dl').textContent));
+      assert(!/바꿔줘/.test(await ip.textContent('.in-card')), 'a change request is not mixed into the scene');
+      await ip.click('[data-set="style"]'); await ip.click('[data-v="illu"]'); await ip.waitForFunction(() => /일러스트/.test((document.querySelector('.in-card dl') || {}).textContent || ''));
+      await ip.fill('.in-bar textarea', '갈매기 두 마리 추가'); await ip.click('.in-bar .go'); await ip.waitForFunction(() => /갈매기/.test((document.querySelector('.in-card dl') || {}).textContent || ''));
+      await ip.goBack(); await ip.waitForSelector('.in-box'); assert(/바다\n갈매기/.test(await ip.inputValue('.in-box textarea')), 'back keeps the text'); await ip.click('.in-box .go'); await ip.waitForSelector('.in-card');
+      await ip.fill('.in-bar textarea', '요금이 얼마예요?'); await ip.click('.in-bar .go'); await ip.waitForSelector('.in-hit');
+      assert(!/얼마/.test(await ip.textContent('.in-card')), 'price question stays out of the scene');
+      await ip.click('.in-hit'); await ip.waitForFunction(() => location.hash === '#/credits' && !document.querySelector('#intro')); assert(await ip.isVisible('#view')); assert(!is.lastGenerate); await ip.close();
+    });
+    await step('intro: full menu and every feature open the existing screens with the text', async () => {
+      const ip = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(ip, { intro: true });
+      await ip.goto(URL0); await ip.waitForFunction(() => /50/.test(document.querySelector('.in-gift').textContent));
+      await ip.fill('.in-box textarea', '파란 우산'); await ip.click('.in-all'); await ip.waitForSelector('.quick textarea'); assert.equal(await ip.inputValue('.quick textarea[maxlength="20000"]'), '파란 우산'); assert(await ip.isVisible('#side'));
+      await ip.reload(); await ip.waitForSelector('.hero'); assert.equal(await ip.locator('#intro').count(), 0, 'shown once per visit');
+      for (const f of ['video', 'image', 'make', 'audio', 'tools', 'characters', 'originals', 'jobs', 'credits', 'gift', 'help']) {
+        await ip.evaluate(() => sessionStorage.removeItem('vstudio.entered')); await ip.goto(URL0 + '?x=' + f); await ip.waitForSelector('.in-box');
+        await ip.waitForFunction(() => /50/.test(document.querySelector('.in-gift').textContent)); await ip.fill('.in-box textarea', '파란 우산'); await ip.click('.in-box .go'); await ip.click('[data-f="' + f + '"]');
+        await ip.waitForFunction((x) => location.hash === '#/' + x && !document.querySelector('#intro') && document.querySelector('#view').children.length > 0, f);
+        if (f === 'video' || f === 'image') assert.equal(await ip.inputValue('#f_prompt'), '파란 우산');
+      }
+      await ip.close();
+    });
+    await step('intro: photo goes to image-to-video; a server error keeps the card and the text', async () => {
+      const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { intro: true, credits: 500 });
+      await ip.goto(URL0); await ip.waitForFunction(() => /500/.test(document.querySelector('.in-gift').textContent));
+      const png = await ip.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 40, 40); return c.toDataURL().split(',')[1]; });
+      await ip.setInputFiles('.in-box input[type=file]', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await ip.waitForSelector('.in-pic img');
+      await ip.fill('.in-box textarea', '세로 실사로 천천히 다가가는 장면'); await ip.click('.in-box .go'); await ip.waitForSelector('.in-card');
+      const keep = is.credits; is.credits = 0; await ip.click('.in-make'); await ip.waitForFunction(() => /부족/.test((document.querySelector('.in-card') || {}).textContent || ''));
+      assert(/천천히 다가가는/.test(await ip.textContent('.in-card'))); assert(!is.lastGenerate); is.credits = keep;
+      await ip.reload(); await ip.waitForFunction(() => /500/.test(document.querySelector('.in-gift').textContent));
+      await ip.setInputFiles('.in-box input[type=file]', { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await ip.waitForSelector('.in-pic img');
+      await ip.fill('.in-box textarea', '세로 실사로 천천히 다가가는 장면'); await ip.click('.in-box .go'); await ip.click('.in-make'); await ip.waitForSelector('.in-out .job');
+      assert.equal(is.lastGenerate.intent, 'video'); assert(/^data:image\/jpeg/.test(is.lastGenerate.params.image)); await ip.close();
+    });
+    await step('intro: deep links and payment returns skip it; five languages fit 360px', async () => {
+      const ip = await browser.newPage({ viewport: { width: 360, height: 740 } }); mock(ip, { intro: true, login: false, lang: null });
+      await ip.goto(URL0 + '#/credits'); await ip.waitForSelector('#view > *'); assert.equal(await ip.locator('#intro').count(), 0);
+      await ip.goto(URL0 + '?toss=fail&code=PAY_PROCESS_CANCELED'); await ip.waitForSelector('#view > *'); assert.equal(await ip.locator('#intro').count(), 0);
+      for (const l of ['ko', 'en', 'ja', 'zh', 'es']) { await ip.goto(URL0 + '?lang=' + l); await ip.waitForSelector('.in-box'); assert(await fits(ip), l); await ip.click('[data-ex="0"]'); await ip.click('.in-box .go'); await ip.waitForSelector('.in-opts button'); assert(await fits(ip), l + ' chat'); }
+      await ip.close();
+    });
   }
   await browser.close(); srv.kill();
   const real = errors.filter((e) => !/paypal/i.test(e));
