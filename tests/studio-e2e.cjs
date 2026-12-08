@@ -62,7 +62,7 @@ async function catalog() {
       if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
-      if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '6900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '19900', JPY: '2200' }, badge: 'popular' }],
+      if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
         methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck' });
@@ -73,7 +73,7 @@ async function catalog() {
           const f = (opts.tossFail || [])[st.tossConfirms - 1]; if (f) return J({ error: f[1] }, f[0]);
           st.credits += 300; return J({ ok: true, credits: 300, balance: st.credits }); }
         if (body.action === 'toss-create') { st.tossOrder = 'vs' + String(st.payCalls.length).padStart(32, '0'); if (opts.tossCreateDelay) await new Promise((z) => setTimeout(z, opts.tossCreateDelay));
-          return J({ orderId: st.tossOrder, amount: 6900, orderName: 'Starter', customerKey: 'ck_u1' }); }
+          return J({ orderId: st.tossOrder, amount: 8900, orderName: 'Starter', customerKey: 'ck_u1' }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', settled: !!st.subSettled, credits: st.subSettled ? 700 : 0, balance: st.credits });
@@ -415,7 +415,7 @@ async function catalog() {
     assert.equal(await page.textContent('.methods .chip[aria-pressed="true"]'), '카드 (원화)');
     assert(!(await page.textContent('.methods')).includes('간편결제'), 'unapproved wallets are not offered');
     assert.equal(await page.locator('.topup .pack').count(), 2);
-    assert(await page.isVisible('.pack:has-text("₩19,900")')); assert(await page.isVisible('td:has-text("가입 보너스")'));
+    assert(await page.isVisible('.pack:has-text("₩25,900")')); assert(await page.isVisible('td:has-text("가입 보너스")'));
     assert.equal(await page.locator('.subsec .pack').count(), 2);
     // 자주 묻는 질문: 11개, 닫힌 상태로 시작, 누르면 답이 보이고 환불 링크에 언어가 붙는다
     assert.equal(await page.locator('.faq-i').count(), 11);
@@ -633,12 +633,12 @@ async function catalog() {
     for (const vw of [390, 1280]) await step('toss checkout (' + vw + 'px): price and credits before paying, one order per click, wait/expired/approved after returning', async () => {
       const kp = await browser.newPage({ viewport: { width: vw, height: 844 } }); const ks = mock(kp, { credits: 5, tossCreateDelay: 300 });
       await kp.goto(URL0 + '?lang=ko#/credits'); await kp.click('.methods .chip >> text=카드'); await kp.click('.topup .pack >> nth=0'); await kp.waitForSelector('button.go');
-      assert.match(await kp.textContent('.payzone'), /300 cr.*₩6,900/); assert.match(await kp.textContent('.toss-pre'), /₩6,900 결제 → 300 크레딧.*승인이 확인된 뒤/);
+      assert.match(await kp.textContent('.payzone'), /300 cr.*₩8,900/); assert.match(await kp.textContent('.toss-pre'), /₩8,900 결제 → 300 크레딧.*승인이 확인된 뒤/);
       assert.doesNotMatch(await kp.textContent('body'), /결제 완료/, 'nothing says paid before the server confirms');
       await kp.evaluate(() => { const b = document.querySelector('button.go'); b.click(); b.click(); b.click(); });
       await kp.waitForFunction(() => (window.__tossReq || []).length === 1); await kp.waitForTimeout(300);
       assert.equal(ks.payCalls.filter((c) => c.action === 'toss-create').length, 1, 'triple click makes one order');
-      const req = await kp.evaluate(() => window.__tossReq[0]); assert.equal(req.method, 'CARD'); assert.equal(req.amount.value, 6900); assert.match(req.failUrl, /toss=fail/);
+      const req = await kp.evaluate(() => window.__tossReq[0]); assert.equal(req.method, 'CARD'); assert.equal(req.amount.value, 8900); assert.match(req.failUrl, /toss=fail/);
       const start = JSON.parse(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart'))); assert.equal(start.orderId, ks.tossOrder);
       // 앱 복귀(새로고침)했는데 아직 인증 전 → 서버 상태 확인 후 '카드 인증 대기' + 상태 확인/새로 결제
       await kp.reload(); await kp.waitForSelector('#tossBox.wait'); assert(ks.statusChecks >= 1, 'asks the server first');
@@ -656,11 +656,11 @@ async function catalog() {
       await kp.waitForFunction(() => /취소했어요/.test(document.querySelector('.payzone').parentNode.textContent));
       assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null); assert.equal(await kp.isEnabled('button.go'), true);
       // 10분 넘게 인증하지 않은 주문 → 복귀 시 '결제 만료', 새 결제 가능
-      await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '9'.repeat(32), amount: 6900, credits: 300, at: Date.now() - 11 * 60000 })));
+      await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '9'.repeat(32), amount: 8900, credits: 300, at: Date.now() - 11 * 60000 })));
       await kp.reload(); await kp.waitForSelector('#tossBox.expired'); assert.match(await kp.textContent('#tossBox'), /결제 만료.*크레딧은 들어오지 않았/);
       assert.equal(await kp.evaluate(() => localStorage.getItem('vstudio.tossStart')), null);
       // 상태를 모르는 동안(10분 이내)은 새 결제를 열지 않는다 — 상태 확인만 (PAY-04)
-      await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '8'.repeat(32), amount: 6900, credits: 300, at: Date.now() })));
+      await kp.evaluate(() => localStorage.setItem('vstudio.tossStart', JSON.stringify({ orderId: 'vs' + '8'.repeat(32), amount: 8900, credits: 300, at: Date.now() })));
       await kp.reload(); await kp.waitForSelector('#tossBox.wait'); assert.equal(await kp.locator('#tossBox [data-t="fresh"]').count(), 0, 'no new-payment button while unknown');
       assert.match(await kp.textContent('#tossBox'), /이중 결제 방지/);
       await kp.close();
@@ -963,9 +963,11 @@ async function catalog() {
   {
     const op = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(op, { login: false, payOff: true });
     await step('payments off: public pricing shows "coming soon" instead of buy buttons, and nothing opens', async () => {
-      await op.goto(URL0 + '#/credits'); await op.waitForSelector('.sol-card');
+      await op.goto(URL0 + '#/credits'); await op.waitForSelector('.onetime .pack');
       await op.waitForFunction(() => document.querySelectorAll('[data-start]').length === 0);
-      const btn = op.locator('.sol-go').first(); assert.equal(await btn.isDisabled(), true); assert.match(await btn.textContent(), /결제 준비 중/);
+      // 한국어 + 해외 결제 꺼짐: 원화 1회 충전만 보이고 달러 구독·솔루션 카드는 없다 (토스 심사 화면)
+      assert.match(await op.textContent('.onetime'), /₩8,900/); assert.equal(await op.locator('.sol-card').count(), 0); assert.equal(await op.locator('.plans').isVisible(), false);
+      const btn = op.locator('.onetime .pack button').first(); assert.equal(await btn.isDisabled(), true); assert.match(await btn.textContent(), /결제 준비 중/);
       assert.match(await op.textContent('.note'), /결제 수단/);
       await op.waitForTimeout(1200); assert.equal(await op.locator('#promoBar').isVisible(), false, 'no first-purchase promo while payments are off');
       assert.equal(await op.locator('.pricing-hd .prfirst').isVisible(), false, 'no first-purchase bonus line in pricing header while payments are off');
@@ -1436,13 +1438,13 @@ async function catalog() {
     assert.equal(await a.locator('.pr-st[data-st="fail"]').count(), 0); await a.close();
     const b = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(b, { login: false, tossOnly: true });
     await b.goto(URL0 + '?lang=ko#/credits'); await b.waitForSelector('.onetime .pack');
-    assert.match(await b.textContent('.pr-st[data-st="subsSoon"]'), /구독은 준비 중/); assert.equal(await b.locator('.plans .pack').count(), 0, 'no subscription cards without a subscription method');
+    assert.equal(await b.locator('.plans').isVisible(), false, 'domestic-only: KRW top-ups only'); assert.match(await b.textContent('.onetime'), /₩8,900/); assert.equal(await b.locator('.plans .pack').count(), 0, 'no subscription cards without a subscription method');
     assert.match(await b.textContent('.onetime'), /₩/, 'domestic card only: prices in KRW');
     assert.match(await b.textContent('.dfy-note'), /이메일 상담/); assert.equal(await b.locator('.dfy-card a.btn.primary').count(), 0, 'inquiry is not styled as checkout');
     await b.close();
     const d = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(d, { login: false });
     await d.goto(URL0 + '?lang=ko#/credits'); await d.waitForSelector('.onetime .pack'); await d.waitForSelector('.plans .pack');
-    assert.match(await d.textContent('.onetime'), /₩6,900/, 'domestic top-ups in KRW from the start'); assert.match(await d.textContent('.plans'), /\$9/, 'subscriptions in USD');
+    assert.match(await d.textContent('.onetime'), /₩8,900/, 'domestic top-ups in KRW from the start'); assert.match(await d.textContent('.plans'), /\$9/, 'subscriptions in USD');
     await d.close();
     const f = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(f, { login: false, payFail: 9 });
     await f.goto(URL0 + '?lang=ko#/credits'); await f.waitForSelector('.pr-st[data-st="fail"]'); assert.equal(await f.locator('.dfy-card').count() > 0, true, 'done-for-you stays when prices fail'); await f.close();

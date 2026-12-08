@@ -1233,7 +1233,7 @@ Object.assign(I18N.ko,{
   'legal.terms':'이용약관','legal.privacy':'개인정보처리방침','legal.refund':'환불 정책',
   'pay.method':'결제 수단','pay.toss':'카드 (원화)','pay.stripe':'카드 (Stripe)','pay.paypal':'PayPal','pay.buy':'{price} 결제하기','pay.redirect':'결제 페이지로 이동 중…',
   'pay.none':'아직 사용할 수 있는 결제 수단이 없습니다.','pay.failed':'결제가 취소되었거나 실패했습니다.','pay.pick':'먼저 패키지를 고르세요.',
-  'sub.title':'구독','sub.save':'1회 충전보다 최대 {n}% 저렴','sub.p1':'매달 자동 충전, 언제든 해지','sub.p2':'동시 생성 4개 (무료 2개)','sub.p3':'남은 크레딧은 해지 후에도 사용','pay.trust':'PayPal 계정 없이 카드로도 결제 · 결제 즉시 크레딧 지급 · 실패한 생성은 자동 환불 ·','pr.pick':'이걸로 시작','pr.after':'로그인하면 고른 상품으로 바로 결제할 수 있습니다.','sub.desc':'월 결제는 매달, 연 결제는 1년치 크레딧이 한 번에 들어옵니다. 언제든 해지할 수 있습니다.','sub.month':'/월','sub.perMonth':'매달 {n} 크레딧','sub.go':'구독하기','sub.active':'구독 중: {plan} · 다음 갱신 {date}',
+  'sub.title':'구독','sub.save':'1회 충전보다 최대 {n}% 저렴','sub.p1':'매달 자동 충전, 언제든 해지','sub.p2':'동시 생성 4개 (무료 2개)','sub.p3':'남은 크레딧은 해지 후에도 사용','pay.trust':'결제 승인 후 크레딧 바로 지급 · 구매일로부터 1년 유효 · 7일 이내 미사용 시 전액 환불 · 실패한 생성은 크레딧 자동 복구 ·','pr.pick':'이걸로 시작','pr.after':'로그인하면 고른 상품으로 바로 결제할 수 있습니다.','sub.desc':'월 결제는 매달, 연 결제는 1년치 크레딧이 한 번에 들어옵니다. 언제든 해지할 수 있습니다.','sub.month':'/월','sub.perMonth':'매달 {n} 크레딧','sub.go':'구독하기','sub.active':'구독 중: {plan} · 다음 갱신 {date}',
   'sub.manage':'구독 관리','sub.only':'PayPal 계정이나 카드로 결제합니다.','sub.cancel':'구독 해지','sub.confirmCancel':'구독을 해지할까요? 남은 크레딧은 그대로 쓸 수 있습니다.','sub.canceled':'구독을 해지했습니다.','sub.started':'구독이 시작됐습니다. 첫 크레딧이 곧 들어옵니다.',
   'plan.monthly-basic':'베이직','plan.monthly-pro':'프로','badge.popular':'인기','badge.best':'최저 단가','eq.make':'이미지 약 {img}장 · 5초 영상 약 {vid}편','eq.per':'1크레딧 {p}','pr.title':'요금제','pr.sub':'쓰는 만큼만. 실패한 생성은 자동 환불, 유료 크레딧은 1년간 유효합니다.','pr.subs':'구독 — 자동 충전 (월·연)','pr.packs':'한 번 충전','pr.start':'로그인하고 시작하기','pr.free':'가입하면 20 크레딧 무료','tpl.title':'원클릭 템플릿','tpl.hint':'고르고 주제만 적으세요','tpl.none':'직접 입력','show.title':'AI로 만든 예시','show.note':'JANDA가 실제로 만든 AI 영상·이미지입니다 (힉스필드 등 생성 모델 사용)','show.videos':'AI 영상','show.images':'AI 이미지','show.before':'실제 촬영','show.after':'AI로 바꿈','show.ba':'촬영한 영상 속 베개를 AI가 사람으로 바꿨습니다. 움직임과 조명은 그대로.','show.posters':'AI로 만든 드라마 포스터','show.postersLink':'퇴근극장 보기','sv.car':'차 옆 인물 컷','sv.match':'일상 브이로그','sv.water':'도시 속 폭포','sv.blazer':'패션 룩북','sv.presenter':'발표·강의 영상','sv.portrait':'뷰티 클로즈업','tpl.free':'무료 크레딧으로 가능','pw.title':'{n} 크레딧이 더 필요합니다','pw.sub':'충전하면 지금 입력한 내용 그대로 이어서 만듭니다.','pw.nums':'보유 {have} / 필요 {need}','pw.go':'충전하고 이어서 만들기','pw.fit':'이번 작업 가능','pw.all':'요금제 전체 보기','pw.later':'나중에','pw.after':'충전 후 남는 크레딧 {n}','pay.resume':'충전됐습니다. 만들던 작업을 이어서 할까요?','pay.resumeBtn':'이어서 만들기','studio.after':' · 생성 후 {n}','studio.shortBy':' · {n} 부족',
   'set.account':'계정','set.email':'이메일','set.lang':'언어','set.keys':'API 키 (MCP·자동화)','set.keysDesc':'Claude 같은 AI 에이전트나 자동화 도구에서 스튜디오를 쓸 때 필요합니다. 키는 만들 때 한 번만 보여 드립니다.',
@@ -1730,7 +1730,7 @@ function paintPromoBar(){
   var el=$('#promoBar');if(!el)return;var left=PROMO_END-Date.now();
   if(isCreativeLanding()||left<=0||isSubscriber){el.hidden=true;return;}
   // 결제 수단이 하나도 켜져 있지 않으면 '첫 결제 혜택' 띠를 숨긴다 (살 수 없는 혜택을 광고하지 않게)
-  if(!payInfo){if(!payPeek){payPeek=true;fn('studio-pay').then(function(d){payInfo=payInfo||d;paintPromoBar();}).catch(function(){});}el.hidden=true;return;}
+  if(!payInfo){if(!payPeek){payPeek=true;fn('studio-pay').then(function(d){payInfo=payInfo||d;paintNudges();}).catch(function(){});}el.hidden=true;return;}
   if(!methodsFor(payInfo).length){el.hidden=true;return;}
   var d=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5),mm=Math.floor(left%36e5/6e4),ss=Math.floor(left%6e4/1e3),p=function(n){return (n<10?'0':'')+n;};
   el.innerHTML='<span><b>'+t('promo.t')+'</b> '+t('promo.s')+'</span><span class="cd"><span>'+d+'d</span><span>'+p(hh)+'h</span><span>'+p(mm)+'m</span><span>'+p(ss)+'s</span></span><span class="go2">'+t('promo.go')+'</span>';
@@ -1741,7 +1741,7 @@ function paintNudges(){
   paintPromoBar();
   var up=$('#upBtn'),bar=$('#lowBar'),promo=$('#sidePromo');if(!up)return;
   var creative=isCreativeLanding();
-  up.hidden=creative||!session||isSubscriber;promo.hidden=creative||isSubscriber;
+  up.hidden=creative||!session||isSubscriber;promo.hidden=creative||isSubscriber||krwOnly(payInfo);
   var day=new Date().toISOString().slice(0,10),low=!creative&&session&&!isSubscriber&&credits<40&&ls('vstudio.lowHide')!==day&&location.hash!=='#/credits';
   bar.hidden=!low;
   if(low){bar.innerHTML='<span>'+t('nudge.low',{n:'<b>'+num(credits)+'</b>'})+'</span><span class="sp"></span><a class="btn primary" href="#/credits">'+t('nudge.lowGo')+'</a><button type="button" class="x" aria-label="'+esc(t('pw.later'))+'">×</button>';
@@ -2219,7 +2219,8 @@ function openPaywall(m,values,need){
     var pop=packs.filter(function(p){return p.badge==='popular';})[0];
     var show=[fit,pop].filter(function(p,i,a){return p&&a.indexOf(p)===i;});
     if(!show.length)show=packs.slice(-1);
-    show.forEach(function(p){var cur='USD';if(!p.price[cur])return;
+    var cur=packCurOf(info);
+    show.forEach(function(p){if(!p.price[cur])return;
       var c=h('<div class="pack'+(p===pop?' feat':'')+'">'+(p===fit?'<span class="fit">'+t('pw.fit')+'</span>':(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':''))+
         '<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+
         '<span class="eq">'+t('pw.after',{n:num(have+p.credits-need)})+'</span><button class="'+(p===fit?'go':'btn')+'" type="button" style="width:100%;margin-top:6px">'+t('pw.go')+'</button></div>');
@@ -2471,7 +2472,7 @@ function bigFooter(){
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
     '<div class="ft-related"><h4>'+esc(related[0])+'</h4>'+L('https://www.youtube.com/channel/UCCqi9m0XPHLPxvReWfJhJig','AI사냥꾼 · '+related[1])+L(bibleSite+bible[0],bible[1])+'</div>'+
-    '<div class="copy">'+L('legal.html?doc=refund&lang='+LANG,t('ft.refund'))+'<br>잔다 (JANDA) · 대표 김화현 · 사업자등록번호 592-55-00270 · 통신판매업 신고 2022-부산부산진-773호<br><span lang="en"><strong>South Korea · JANDA:</strong> Room 407, 4F, 922 Jungang-daero, Busanjin-gu, Busan 47222, Republic of Korea</span> · 1833-4157<br><span lang="en"><strong>Singapore · AI JUNGLE PTE. LTD.:</strong> 16 Raffles Quay, #33-07, Hong Leong Building, Singapore 048581 · UEN 202020733W</span><br>© 2026 RHEMAS AI · JANDA</div></footer>');
+    '<div class="copy">'+L('legal.html?doc=refund&lang='+LANG,t('ft.refund'))+'<br>'+(LANG==='ko'?'국내 판매·결제: ':'')+'잔다 (JANDA) · 대표 김화현 · 사업자등록번호 592-55-00270 · 통신판매업 신고 2022-부산부산진-773호<br>'+(LANG==='ko'?'부산광역시 부산진구 중앙대로 922, 부산콘텐츠비즈타운 407호<br>':'')+'<span lang="en"><strong>South Korea · JANDA:</strong> Room 407, 4F, 922 Jungang-daero, Busanjin-gu, Busan 47222, Republic of Korea</span> · 1833-4157<br><span lang="en"><strong>Singapore · AI JUNGLE PTE. LTD.:</strong> 16 Raffles Quay, #33-07, Hong Leong Building, Singapore 048581 · UEN 202020733W</span><br>© 2026 RHEMAS AI · JANDA</div></footer>');
 }
 function showcase(){
   var el=h('<section class="show"><div class="show-hd"><h2>'+t('show.title')+'</h2><small>'+t('show.note')+'</small></div>'+
@@ -4149,6 +4150,9 @@ function methodsFor(info){
   var order=LANG==='ko'?['toss','stripe','paypal']:['stripe','paypal','toss'];
   order.forEach(function(k){if(info.methods[k])m.push(k);});return m;
 }
+// 한국어 화면에서 해외 결제(PayPal·Stripe)가 꺼져 있으면 원화 1회 충전만 보여 준다 (토스 심사 전에도 원화 가격이 보이게)
+function krwOnly(info){var m=info&&info.methods;return LANG==='ko'&&!!m&&!m.paypal&&!m.stripe;}
+function packCurOf(info){var m=info&&info.methods;return m&&(krwOnly(info)||(methodsFor(info).indexOf('toss')>=0&&(LANG==='ko'||!(m.paypal||m.stripe))))?'KRW':'USD';}
 function currencyOf(method){return method==='toss'?'KRW':method==='paypal'?'USD':(LANG==='ja'?'JPY':'USD');}
 // 크레딧으로 무엇을 만들 수 있는지 (카탈로그 단가 기준)
 function eqLine(cr){
@@ -4208,7 +4212,7 @@ function faqBlock(){
   for(var i=1;i<=n;i++)out+='<details class="faq-i"><summary>'+esc(t('faq.q'+i))+'</summary><div>'+t('faq.a'+i).replace(/legal\.html\?doc=refund(?!&)/,'legal.html?doc=refund&lang='+LANG)+'</div></details>';
   return '<section class="faq"><h2>'+esc(t('faq.title'))+'</h2>'+out+'</section>';
 }
-var TRUST_TOSS={ko:'국내 카드 결제 · 크레딧은 결제 승인이 확인된 뒤 지급 · 실패한 생성은 자동 환불 ·',en:'Korean card payment · credits are added after the payment is confirmed · failed generations are refunded ·',ja:'国内カード決済 · 承認確認後にクレジット付与 · 失敗した生成は自動返却 ·'};
+var TRUST_TOSS={ko:'국내 카드 결제 · 크레딧은 결제 승인이 확인된 뒤 지급 · 구매일로부터 1년 유효 · 7일 이내 미사용 시 전액 환불 · 실패한 생성은 크레딧 자동 복구 ·',en:'Korean card payment · credits are added after the payment is confirmed · failed generations are refunded ·',ja:'国内カード決済 · 承認確認後にクレジット付与 · 失敗した生成は自動返却 ·'};
 function setTrust(root,method){var e=root&&root.querySelector('.trust-t');if(e)e.textContent=method==='toss'?lpick(TRUST_TOSS):t('pay.trust');}
 function trustLine(){return '<div class="trust"><span class="trust-t">'+t('pay.trust')+'</span> <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
 function perLine(price,cr,cur){var v=Number(price)/cr;return '<span class="per">'+t('eq.per',{p:cur==='USD'?'$'+v.toFixed(4):CUR_FMT[cur](Math.round(v*10)/10)})+'</span>';}
@@ -4287,7 +4291,7 @@ function prSt(box,kind,retry){var P=PR_ST[LANG]||PR_ST.en,n=box._prSt;if(!n){n=b
 function viewPricingPublic(v){
   var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+'<span class="prfirst"> · '+t('pr.first')+'</span></span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
-    '<h3 style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
+    '<h3 class="subs-h" style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
     trustLine()+'<button class="btn primary" type="button" id="prLogin">'+t('pr.start')+'</button><div class="note" role="status"></div>'+faqBlock()+'</div>');
   v.appendChild(root);$('.onetime',root).after(enterprisePricing());$('#prLogin').onclick=function(){openLogin();};
@@ -4295,12 +4299,14 @@ function viewPricingPublic(v){
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur='USD',packCur=(ms.indexOf('toss')>=0&&(LANG==='ko'||!subOk))?'KRW':'USD';
-    $('.swbox',root).before(solBlock(info,cur,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
+    var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur='USD',packCur=packCurOf(info),noSubs=krwOnly(info);
+    // 한국어 + 해외 결제 꺼짐: 원화 1회 충전만 보인다 (달러 구독·솔루션 숨김)
+    if(noSubs){['.subs-h','.swbox','.plans'].forEach(function(q){$(q,root).hidden=true;});prSt($('.plans',root),null);}
+    else $('.swbox',root).before(solBlock(info,cur,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
     function draw(){var box=$('.plans',root);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
         if(!subOk)return;box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);prSt(box,box.children.length?(ms.length?null:'paySoon'):'subsSoon');}
-    $('.swbox',root).appendChild(billSwitch(info,draw));draw();
+    if(!noSubs){$('.swbox',root).appendChild(billSwitch(info,draw));draw();}
     (info.packages||[]).forEach(function(p){if(!p.price[packCur])return;
       $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,packCur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);prSt($('.onetime',root),$('.onetime',root).querySelector('.pack')?(ms.length?null:'paySoon'):'packsSoon');
@@ -4382,7 +4388,7 @@ function viewCredits(v){
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
     var ms=methodsFor(info);
     if(!ms.length){note.textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
-    method=ms[0]||null;paintMethods(ms);paintPacks();paintSubs(info);prSt($('.topup',root),ms.length?null:'packsSoon');
+    method=ms[0]||(krwOnly(info)?'toss':null);paintMethods(ms);paintPacks();paintSubs(info);prSt($('.topup',root),ms.length?null:'packsSoon');
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
   }).catch(function(){note.textContent=t('cr.loadFail');prSt($('.topup',root),'fail',function(){payInfo=null;route();});});
   prSt($('.topup',root),'load');
@@ -4403,6 +4409,7 @@ function viewCredits(v){
     var zone=$('.payzone',root);zone.innerHTML='';note.textContent='';
     var sum=function(){return '<div class="paysum"><b>'+esc(t('pack.'+p.id))+' · '+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span></div>';};
     zone.innerHTML=sum();
+    if(!methodsFor(payInfo).length){zone.appendChild(h('<button class="go" type="button" disabled>'+esc(PAY_SOON[LANG]||PAY_SOON.en)+'</button>'));note.textContent=t('pay.none');return;}
     setTimeout(function(){try{zone.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},50);
     if(method==='paypal'){
       if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]);
