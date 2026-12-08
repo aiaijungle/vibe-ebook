@@ -28,8 +28,8 @@ module.exports = async (req, res) => {
     g = r.ok ? await r.json() : null;
   } catch (e) { /* 못 읽으면 기본 소개 카드 */ }
   const on = !!(g && g.ok), video = on && g.kind === 'video';
-  const line = on && g.prompt ? String(g.prompt).replace(/\s+/g, ' ').trim().slice(0, 60) : '';
-  const title = line ? '“' + line + '”' : on ? (video ? 'AI로 만든 영상을 보여 드릴게요' : 'AI로 만든 그림을 보여 드릴게요') : '레마스 AI | 쇼츠·릴스·광고 영상 제작';
+  // 카드 제목에는 프롬프트를 넣지 않는다: 카카오 등은 카드를 따로 저장해 두어 공유를 꺼도 이미 받은 카드는 남는다
+  const title = on ? (video ? 'AI로 만든 영상을 보여 드릴게요' : 'AI로 만든 그림을 보여 드릴게요') : '레마스 AI | 쇼츠·릴스·광고 영상 제작';
   const desc = on ? '레마스AI로 만든 작품이에요 (AI 생성). 보고 나도 만들어 보세요.' : '말하면, 장면이 됩니다.';
   // 그림 작품은 그 그림을, 영상은 서버가 대표 장면(poster)을 주면 그것을 쓴다
   const img = (on && (media(g.poster) || (!video && media(g.url)))) || COVER;

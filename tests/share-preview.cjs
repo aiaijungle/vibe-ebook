@@ -10,7 +10,7 @@ const run = async (url, ua) => { const r = { h: {}, setHeader(k, v) { this.h[k] 
   assert.equal(r.statusCode, 302); assert.equal(r.h.Location, '/studio/?utm_source=kakao&utm_medium=share#/s/abc1234567'); assert.equal(calls, 0, '사람이 열 때 조회수를 두 번 올리지 않는다');
   r = await run('/api/s?id=//evil.test', KAKAO); assert.equal(r.h.Location, '/studio/'); assert.equal(calls, 0);
   reply = { ok: true, kind: 'image', url: PUB + 'u/a.jpg', prompt: '"><script>alert(1)</script> 고래' };
-  r = await run('/api/s?id=abc1234567', KAKAO); assert.equal(r.statusCode, 200); assert(r.body.includes('og:image" content="' + PUB + 'u/a.jpg"')); assert(!r.body.includes('<script>')); assert(r.body.includes('고래')); assert(/no-store/.test(r.h['Cache-Control'])); assert(/noindex/.test(r.h['X-Robots-Tag']));
+  r = await run('/api/s?id=abc1234567', KAKAO); assert.equal(r.statusCode, 200); assert(r.body.includes('og:image" content="' + PUB + 'u/a.jpg"')); assert(!r.body.includes('<script>')); assert(!r.body.includes('고래'), '카드 제목에 프롬프트를 넣지 않는다'); assert(r.body.includes('AI로 만든 그림')); assert(/no-store/.test(r.h['Cache-Control'])); assert(/noindex/.test(r.h['X-Robots-Tag']));
   reply = { ok: true, kind: 'video', url: PUB + 'u/a.mp4', prompt: null }; r = await run('/api/s?id=abc1234567', KAKAO); assert(r.body.includes('AI로 만든 영상')); assert(r.body.includes('bloom-share.jpg'));
   reply.poster = PUB + 'u/a-poster.jpg'; r = await run('/api/s?id=abc1234567', KAKAO); assert(r.body.includes('a-poster.jpg'));
   reply.poster = 'https://evil.test/x.jpg'; r = await run('/api/s?id=abc1234567', KAKAO); assert(!r.body.includes('evil.test'), '우리 저장소 그림만 쓴다');
