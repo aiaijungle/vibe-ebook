@@ -1080,7 +1080,7 @@ var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelect
 // 밖에서 받은 주소는 https(로컬 개발은 127.0.0.1·localhost)·data:미디어·blob:만 쓴다 (javascript: 등 차단)
 function safeUrl(u){u=String(u==null?'':u).trim();return /^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/]|data:(image|video|audio)\/|blob:)/i.test(u)?u:'';}
 // 비공개 보관 결과물은 주소 없이 path만 온다 → 서버에서 주인용 서명 주소를 받아 채운다(signJobs)
-function cleanJob(j){if(j&&j.output&&!safeUrl(j.output.url)){var o=j.output;if(o.path||o.error==='storage_failed')j._sign=o.type||j.kind;j.output=null;}else if(j)delete j._sign;return j;}
+function cleanJob(j){if(j&&(j.private_result===true||(j.output&&(j.output.private_media===true||j.output.bucket==='studio-private-media')))){j._priv=(j.output&&j.output.type)||j.kind;j.output=null;delete j._sign;return j;}if(j)delete j._priv;if(j&&j.output&&!safeUrl(j.output.url)){var o=j.output;if(o.path||o.error==='storage_failed')j._sign=o.type||j.kind;j.output=null;}else if(j)delete j._sign;return j;}
 function cleanChar(c){if(c&&c.image_url&&!safeUrl(c.image_url))c.image_url='';return c;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null;}localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
@@ -1532,7 +1532,7 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
-function saveSession(s){var was=!!session;session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
+function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU&&typeof privReleaseAll==='function')privReleaseAll();session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
   if(s&&!was&&typeof tossConfirm==='function'){var pd=ls('vstudio.tossPending');if(pd&&pd.paymentKey&&Date.now()-(pd.at||0)<1800000)setTimeout(function(){tossConfirm(pd);},0);}}
 // 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
 var BACK='vstudio.back';
@@ -2113,11 +2113,45 @@ document.addEventListener('click',function(e){if(e.target.closest&&e.target.clos
 function go(path,data){handoff=data||null;if(location.hash==='#/'+path)route();else location.hash='#/'+path;}
 
 // ── 작업 카드 ─────────────────────────────────────────
+// ── 비공개 결과: 주인만 서버(action 'private-media')에서 바이트를 받아 Blob으로 본다. 공개·공급사 주소로 우회하지 않는다.
+// 로그아웃·계정 전환·삭제 시 진행 중 요청을 취소하고 Blob 주소를 해제한다.
+var PRIV_T={ko:{note:'비공개 결과 · 본인만 볼 수 있어요',play:'재생',dl:'다운로드',load:'불러오는 중…',fail:'열지 못했어요. 다시 눌러 주세요.'},
+  en:{note:'Private result · only you can see it',play:'Play',dl:'Download',load:'Loading…',fail:'Could not open it. Please try again.'},
+  ja:{note:'非公開の結果 · 本人だけが見られます',play:'再生',dl:'ダウンロード',load:'読み込み中…',fail:'開けませんでした。もう一度押してください。'}};
+var privCache=new Map();
+function privRelease(id){var c=privCache.get(id);if(!c)return;privCache.delete(id);if(c.ctrl)try{c.ctrl.abort();}catch(e){}if(c.url)URL.revokeObjectURL(c.url);(c.views||[]).forEach(function(f){try{f();}catch(e){}});}
+function privReleaseAll(){Array.from(privCache.keys()).forEach(privRelease);}
+window.__privOpen=function(){return privCache.size;};
+function privUid(){return session&&session.user&&session.user.id||null;}
+function privBlob(id){var uid=privUid();if(!uid)return Promise.reject({code:'login_required'});
+  var c=privCache.get(id);if(c&&c.owner===uid)return c.p;if(c)privRelease(id);
+  var ctrl=typeof AbortController==='function'?new AbortController():null;c={owner:uid,ctrl:ctrl,url:null,views:[]};privCache.set(id,c);
+  c.p=token().then(function(tk){if(!tk)throw {code:'login_required'};
+    return fetch(SB_URL+'/functions/v1/studio',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({action:'private-media',id:id}),
+      signal:ctrl?ctrl.signal:undefined,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});})
+    .then(function(r){var ct=(r.headers.get('content-type')||'').split(';')[0].trim();if(!r.ok||!/^(video|image|audio)\//.test(ct))throw {code:'unavailable'};return r.blob();})
+    .then(function(b){if(privCache.get(id)!==c||privUid()!==uid)throw {code:'stale'};c.url=URL.createObjectURL(b);c.type=b.type;c.ctrl=null;return c.url;})
+    .catch(function(e){if(privCache.get(id)===c){privCache.delete(id);if(c.url)URL.revokeObjectURL(c.url);}throw e;});
+  return c.p;}
+function privScreen(j){var P=PRIV_T[LANG]||PRIV_T.en;return '<div class="screen"><div class="state priv-st">'+esc(P.note)+'</div></div>';}
+function privWire(el,j){var P=PRIV_T[LANG]||PRIV_T.en,screen=el.querySelector('.screen');
+  function reset(){if(!el.isConnected)return;var v=screen.querySelector('video,audio,img');if(v&&v.pause)v.pause();screen.replaceChildren(h('<div class="state priv-st">'+esc(P.note)+'</div>'));}
+  function run(b,work){var uid=privUid();if(!uid){openLogin();return;}b.disabled=true;var lbl=b.textContent;b.textContent=P.load;
+    privBlob(j.id).then(function(url){if(!el.isConnected||privUid()!==uid)return;var c=privCache.get(j.id);if(c&&c.views.indexOf(reset)<0)c.views.push(reset);work(url);})
+      .catch(function(e){if(e&&e.code==='stale')return;if(el.isConnected&&privUid()===uid)toast(P.fail);})
+      .then(function(){b.disabled=false;b.textContent=lbl;});}
+  var pb=el.querySelector('[data-a="pplay"]'),db=el.querySelector('[data-a="pdl"]');
+  if(pb)pb.onclick=function(){run(pb,function(url){var tp=j._priv,m;
+    if(tp==='image'){m=document.createElement('img');m.alt=jobPrompt(j).slice(0,120);}else{m=document.createElement(tp==='audio'?'audio':'video');m.controls=true;m.preload='metadata';if(tp!=='audio')m.playsInline=true;}
+    m.src=url;screen.replaceChildren(m);if(m.play)m.play().catch(function(){});});};
+  if(db)db.onclick=function(){run(db,function(url){var a=document.createElement('a');a.href=url;var c=privCache.get(j.id),ext={'video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov','image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','audio/mpeg':'.mp3','audio/wav':'.wav','audio/ogg':'.ogg','audio/mp4':'.m4a'}[c&&c.type]||'';a.download=jobName(j)+ext;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();});};
+}
 var refreshers=[];
 function refreshJobViews(){refreshers=refreshers.filter(function(f){return f();});}
 function modelName(id){return BY[id]?mLabel(BY[id]):id;}
 function jobPrompt(j){var i=j.input||{};return i.prompt||i.text||modelName(j.model);}
 function screenHtml(j){
+  if(j.status==='COMPLETED'&&j._priv)return privScreen(j);
   if(j.status==='COMPLETED'&&j.output&&j.output.url){
     var u=esc(j.output.url);
     if(j.output.type==='video')return '<div class="screen"><video data-id="'+esc(j.id)+'" src="'+u+'" controls playsinline loop muted preload="metadata"></video></div>';
@@ -2135,6 +2169,7 @@ function jobCard(j){
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
   if(j.shared_at&&j.share_id)tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div><div class="acts">'+
+    (j.status==='COMPLETED'&&j._priv?'<button type="button" data-a="pplay">'+esc((PRIV_T[LANG]||PRIV_T.en).play)+'</button><button type="button" data-a="pdl">'+esc((PRIV_T[LANG]||PRIV_T.en).dl)+'</button>':'')+
     (done?'<button type="button" data-a="save">'+t('sv.save')+'</button>':'')+
     (done&&j.output.type==='image'&&getBrand()&&getBrand().on!==false?'<button type="button" data-a="logo">'+t('brand.save')+'</button>':'')+
     (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
@@ -2144,6 +2179,7 @@ function jobCard(j){
     '<button type="button" data-a="reuse">'+t('job.reuse')+'</button><button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
+  if(j._priv)privWire(el,j);
   on('logo',function(){saveWithLogo(j.output.url,'rhema-'+String(j.id).slice(0,8)+'-logo.png');});
   on('share',function(){shareJob(j);});
   on('save',function(){saveFile(j.output.url,jobName(j));});
@@ -2163,7 +2199,7 @@ function renderJobGrid(box,list,emptyHtml){
   list.forEach(function(j){var c=jobCard(j),v=c.querySelector('video[data-id]');if(v&&keep[j.id]&&keep[j.id].src===v.src)v.replaceWith(keep[j.id]);box.appendChild(c);});
 }
 function deleteJob(j){
-  var idx=jobs.indexOf(j);if(idx<0)return;
+  var idx=jobs.indexOf(j);if(idx<0)return;privRelease(j.id);
   jobs.splice(idx,1);refreshJobViews();
   fn('studio',{action:'delete',id:j.id}).catch(function(){jobs.splice(idx,0,j);refreshJobViews();toast(t('job.delFail'));});
   toast(t('job.deleted'),function(){

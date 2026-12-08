@@ -35,6 +35,11 @@ async function catalog() {
       st.jobs = [{ id: 'a1111111-1111-4111-8111-111111111111', kind: 'image', model: 'flux-dev', input: { prompt: '비공개 그림' }, status: 'COMPLETED', output: { type: 'image', path: 'u/a.png' }, cost: 4, created_at: at },
         { id: 'b2222222-2222-4222-8222-222222222222', kind: 'image', model: 'flux-dev', input: { prompt: '저장 실패' }, status: 'COMPLETED', output: { type: 'image', error: 'storage_failed' }, cost: 4, created_at: at }];
     }
+    if (opts.privVid) {   // 비공개 결과(서버 v18 계약): 목록에는 버킷·키만, 바이트는 private-media 액션이 주인에게만
+      const at = new Date().toISOString();
+      st.jobs = [{ id: 'c3333333-3333-4333-8333-333333333333', kind: 'video', model: 'kling', input: { prompt: '비공개 영상' }, status: 'COMPLETED', cost: 40, created_at: at,
+        output: { bucket: 'studio-private-media', object_key: 'results/u1/c3333333-3333-4333-8333-333333333333.mp4', type: 'video' } }];
+    }
     if (opts.xss) {
       const at = new Date().toISOString();
       st.jobs = [{ id: crypto.randomUUID(), kind: 'image', model: X, input: { prompt: X, aspect: X }, status: 'FAILED', error: X, cost: 1, refunded: true, created_at: at },
@@ -79,6 +84,9 @@ async function catalog() {
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', settled: !!st.subSettled, credits: st.subSettled ? 700 : 0, balance: st.credits });
       }
       if (p === '/functions/v1/studio') {
+        if (body.action === 'private-media') { st.pm = (st.pm || 0) + 1; st.pmAuth = r.request().headers().authorization;
+          if (opts.privDeny) return J({ error: 'not_found' }, 404);
+          return r.fulfill({ status: 200, contentType: 'video/mp4', headers: { 'cache-control': 'private, no-store' }, body: require('fs').readFileSync(require('path').join(__dirname, 'private-2s.mp4')) }); }
         if (body.action === 'media') { st.media = (st.media || []).concat([body.ids]); return J({ urls: Object.fromEntries(body.ids.filter((i) => i.startsWith('a1')).map((i) => [i, 'http://127.0.0.1:8000/tests/priv.png?token=t3600'])) }); }
         if (body.action === 'generate') {
           const mdl = CAT.models.find((x) => x.id === body.model);
@@ -1228,6 +1236,32 @@ async function catalog() {
     await op.goto(URL0 + '#/s/abc1234567'); await op.waitForSelector('.shv-own');
     assert(await op.isVisible('.shv-own [data-a="off"]'));
     await op.close();
+  });
+  await step('private result: owner plays and downloads through private-media as a Blob, other accounts get a refusal, logout and delete release it', async () => {
+    const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const ps = mock(pp, { privVid: true });
+    const leaks = []; pp.on('request', (q) => { if (/fal\.media|object\/public|object\/sign|studio-private-media/.test(q.url())) leaks.push(q.url()); });
+    await pp.goto(URL0 + '?lang=ko#/jobs'); await pp.waitForSelector('.grid .job [data-a="pplay"]');
+    const card = pp.locator('.grid .job').first();
+    assert.match(await card.textContent(), /비공개 결과 · 본인만 볼 수 있어요/);
+    for (const a of ['share', 'gift', 'save', 'board']) assert.equal(await card.locator('[data-a="' + a + '"]').count(), 0, 'no ' + a + ' on a private result');
+    assert.equal(ps.pm || 0, 0, 'nothing fetched before the owner asks');
+    await card.locator('[data-a="pplay"]').click(); await pp.waitForSelector('.grid .job video');
+    assert.match(await pp.getAttribute('.grid .job video', 'src'), /^blob:/); assert.equal(ps.pm, 1); assert.equal(ps.pmAuth, 'Bearer t');
+    await pp.waitForFunction(() => { const v = document.querySelector('.grid .job video'); return v && v.readyState >= 1 && v.duration > 1; });
+    assert.ok(await pp.evaluate(() => new Promise((ok) => { const v = document.querySelector('.grid .job video'); v.onseeked = () => ok(Math.abs(v.currentTime - 1.2) < 0.3); v.currentTime = 1.2; })), 'seek within the Blob');
+    const [dl] = await Promise.all([pp.waitForEvent('download'), card.locator('[data-a="pdl"]').click()]);
+    assert.match(dl.suggestedFilename(), /^rhema-c3333333\.mp4$/); assert.equal(ps.pm, 1, 'download reuses the same Blob');
+    await pp.evaluate(() => document.getElementById('logoutBtn').click()); await pp.waitForFunction(() => !localStorage.getItem('vstudio.session'));
+    assert.equal(await pp.locator('.grid .job video').count(), 0, 'video gone after logout'); assert.equal(await pp.evaluate(() => window.__privOpen()), 0, 'logout releases the Blob');
+    assert.deepEqual(leaks, [], 'no public, signed or provider address'); await pp.close();
+    const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ds = mock(dp, { privVid: true });
+    await dp.goto(URL0 + '?lang=ko#/jobs'); await dp.waitForSelector('.grid .job [data-a="pplay"]');
+    await dp.click('.grid .job [data-a="pplay"]'); await dp.waitForSelector('.grid .job video'); await dp.click('.grid .job [data-a="del"]');
+    assert.equal(await dp.evaluate(() => window.__privOpen()), 0, 'delete releases the Blob'); assert.equal(ds.lastAction, 'delete'); await dp.close();
+    const np = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ns = mock(np, { privVid: true, privDeny: true });
+    await np.goto(URL0 + '?lang=ko#/jobs'); await np.waitForSelector('.grid .job [data-a="pplay"]'); await np.click('.grid .job [data-a="pplay"]');
+    await np.waitForFunction(() => /열지 못했어요/.test(document.body.innerText)); assert.equal(await np.locator('.grid .job video').count(), 0); assert.equal(ns.pm, 1);
+    assert.equal(await np.evaluate(() => window.__privOpen()), 0); await np.close();
   });
   await step('private storage: my results get signed links, a failed save shows no link, shared links fetch a short link and stop after sharing is off', async () => {
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ps = mock(pp, { priv: true });
