@@ -777,24 +777,8 @@ html[lang="ko"] :is(.q-spot,.q-model-context,.packs.r-slide,.paysum){word-break:
 @keyframes rgConf{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1.6))}}
 @media(prefers-reduced-motion:reduce){.rg-shine,.rg-ico,.rg-go,.rg-pop-box,.rg-chest,.rg-burst i{animation:none!important}.rg-burst{display:none}}
 
-/* ── 정돈 패스 (2026-12-07): 효과는 걷고 브랜드색(앰버)은 한 가지 강조로만. 기준: unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 */
-body{background:var(--bg)}
-section.hero.voice-entry{background:var(--panel);border:1px solid var(--border)}
-.dot{box-shadow:none}
-.brand{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
-.credit b,.promobar b,.gift-amount,.shv-brand,.rg-t{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--g1)}
-.hero h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text)}
-.nav a[aria-current="page"]{background:var(--panel-2);box-shadow:inset 2px 0 0 var(--g1)}
-.btn.primary,.go,.badge,.chip.on,.chip[aria-pressed="true"],.vtabs button[aria-pressed=true],.billsw button[aria-pressed=true],.upbtn,.remix:hover,.remix:focus-visible{background:var(--g1);box-shadow:none}
-.btn.primary:hover,.go:hover{filter:brightness(1.06)}
-.pack.feat,.model[aria-pressed="true"],.pack.plan.feat{background:var(--panel);border:1.5px solid var(--g1);box-shadow:none}
-.credit{background:var(--bg-2);border:1px solid var(--border)}
-.save{background:#34d399}
-.btn.primary,.go,.billsw button[aria-pressed=true],.billsw em,.meq .off,.upbtn,.promo i,.promobar b,.promobar .go2,.feat li::before,.gift-ribbon,.gift-amount,.msbox h3,.sh-app,.sh-save,.shv-brand,.rg-k,.rg-t,.rg-amt b,.rg-pop-k,.rg-pop-amt b,.reba-copy .reba-brand,.rcinema-flow li:first-child,.rcinema-title,.voice-entry .micwrap .mic{font-weight:700}
-.rg-shine{display:none}.rg-ico{animation:none;filter:none}.rg-go{animation:none}
 html:lang(ko) body{word-break:keep-all}
 h1,h2,h3{text-wrap:balance}
-.dfy-card .mk-ico{display:none}
 .mp{min-width:0;max-width:100%;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}.mp h3{margin:0 0 10px;font-size:15px}
 .mp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.mp-tabs button{min-height:40px;padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg-2);color:var(--muted);font-size:13px}
 .mp-tabs button[aria-selected=true]{background:var(--panel-2);color:var(--text);border-color:var(--g1)}
@@ -1039,12 +1023,12 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
       <a href="#/tools"><span class="ico">⚙</span><span data-i18n="nav.tools"></span></a>
       <a href="#/characters"><span class="ico">☺</span><span data-i18n="nav.characters"></span></a>
       <a href="#/canvas"><span class="ico">⌗</span><span data-i18n="nav.canvas"></span></a>
-      <a href="#/connect"><span class="ico">⌁</span><span data-i18n="nav.connect"></span></a>
+      <a href="#/connect"><span class="ico">⚡</span><span data-i18n="nav.connect"></span></a>
       </div>
       <a href="#/jobs"><span class="ico">≡</span><span data-i18n="nav.jobs"></span></a>
       <a href="#/credits"><span class="ico">₵</span><span data-i18n="nav.credits"></span></a>
-      <a href="#/gift"><span class="ico">◇</span><span data-i18n="nav.gift"></span></a>
-      <a href="#/event"><span class="ico">✧</span><span data-i18n="nav.event"></span></a>
+      <a href="#/gift"><span class="ico">🎁</span><span data-i18n="nav.gift"></span></a>
+      <a href="#/event"><span class="ico">🎉</span><span data-i18n="nav.event"></span></a>
       <a href="#/settings"><span class="ico">◎</span><span data-i18n="nav.settings"></span></a>
       <a href="#/help"><span class="ico">?</span><span data-i18n="nav.help"></span></a>
       <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
@@ -3371,7 +3355,7 @@ function viewHome(v){
     motionButton.onclick=function(){if(!welcomeVideo.paused){welcomeVideo.pause();return;}welcomeVideo.muted=true;welcomeVideo.play().catch(function(){});};
   }
   var firstHero=$('.hero',root),demo=$('.reba-lead',root),compare=$('.q-spot',root);
-  var words=({ko:['아이디어 한 줄만 말하면, 영상이 됩니다.','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
+  var words=({ko:['말하면 영상이 됩니다','말하거나 적어보세요. 영상은 크레딧을 확인하고 만들기를 눌렀을 때만 시작됩니다.','실제 생성 결과 보기'],en:['Say it. See it in motion.','Speak or type your idea. Review the credit quote before you generate.','See a real output'],ja:['ひと言から、動画に。','話すか入力して、クレジットを確認してから生成します。','実際の生成結果を見る'],zh:['一句话，变成视频','说出或输入创意，确认积分后再生成。','查看实际生成结果'],es:['Dilo. Ponlo en movimiento.','Habla o escribe tu idea y revisa el coste antes de generar.','Ver un resultado real']})[LANG];
   firstHero.classList.add('voice-entry');$('h2',firstHero).textContent=words[0];$('p',firstHero).textContent=words[1];$('h2',demo).textContent=words[2];
   $('.hfeat',firstHero).remove();
   root.prepend(firstHero);
@@ -3410,7 +3394,8 @@ function viewHome(v){
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
   $('.quick-row',form).before($('.q-model-context',form));
-  directorPanel(ta,form);
+  // 서버에 direct-preview가 배포되기 전에는 숨긴다 (테스트: localStorage vstudio.dirPreview)
+  if(DIRV1.on||ls('vstudio.dirPreview'))directorPanel(ta,form);
   $('.q-model-tools',form).after(modelPicker());
   attachMics(root);
   var controls=h('<div class="voice-entry-controls"></div>'),keyMic=$('.mic',form);

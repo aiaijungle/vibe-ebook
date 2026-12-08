@@ -239,6 +239,7 @@ async function catalog() {
     });
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
     if (!opts.intro) page.addInitScript(() => sessionStorage.setItem('vstudio.entered', '1'));
+    page.addInitScript(() => localStorage.setItem('vstudio.dirPreview', '1'));
     if (!opts.genConfirm) page.addInitScript(() => { window.__genConfirmSkip = true; });
     if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
     if (!opts.doneSheet) page.addInitScript(() => localStorage.setItem('vstudio.noDoneSheet', '1'));
