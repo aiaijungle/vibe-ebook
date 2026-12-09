@@ -1036,6 +1036,39 @@ async function catalog() {
       assert.equal(c.params.tracks[0].type, 'image'); assert.equal(c.params.tracks[0].keyframes.length, 4); assert.equal(sst.uploads, 4);
       assert.equal(c.params.tracks[1].type, 'audio');
     });
+    await step('remake one cut: the old cut and the joined video stay until the new cut is open and picked', async () => {
+      const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const rst = mock(rp, { credits: 500 }); let mode = 'ok', sent = 0;
+      const img = (c) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="' + c + '"/></svg>');
+      const J0 = (id, type, url) => ({ id, kind: type, model: type === 'video' ? 'compose' : 'flux-dev', input: { prompt: id }, status: 'COMPLETED', output: { type, url }, cost: 1, created_at: new Date().toISOString() });
+      rst.jobs = [J0('old0', 'image', img('red')), J0('old1', 'image', img('blue')), J0('fin', 'video', 'http://127.0.0.1:8000/tests/none.mp4')];
+      await rp.route('**/functions/v1/studio', async (r) => {
+        const b = r.request().method() === 'POST' ? JSON.parse(r.request().postData()) : {};
+        if (b.action === 'status' && mode === 'hold') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"jobs":[]}' });
+        if (b.action !== 'generate') return r.fallback();
+        sent++;
+        if (mode === 'error') return r.fulfill({ status: 502, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"provider_error"}' });
+        if (mode === 'lost') return r.abort();
+        if (mode === 'cut') { rst.jobs.unshift({ id: 'cutjob', kind: 'image', model: b.model, input: b.params, status: 'IN_QUEUE', cost: 1, created_at: new Date().toISOString() }); return r.abort(); }
+        return r.fallback();
+      });
+      await rp.goto(URL0 + '#/make');
+      await rp.evaluate(() => localStorage.setItem('vstudio.projects.u1', JSON.stringify([{ id: 'pr1', kind: 'lecture', title: 'T', topic: 'T', n: 4, aspect: '16:9', style: 'clean', bg: 'ai', narr: false, scenes: [{ v: 'a', l: '', t: 'A' }, { v: 'b', l: '', t: 'B' }], jobs: { s0: 'old0', s1: 'old1' }, final: 'fin' }])));
+      const open = async () => { await rp.goto(URL0 + '#/make/lecture/pr1'); await rp.reload(); await rp.waitForSelector('.mk-scene .mk-th img'); await rp.waitForSelector('.mk-out video'); };
+      const proj = async () => { await rp.waitForTimeout(450); return rp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u1'))[0]); };
+      const kept = async (why) => { const p = await proj(); assert.deepEqual([p.jobs.s0, p.jobs.s1, p.final], ['old0', 'old1', 'fin'], why); assert(await rp.isVisible('.mk-out video'), why); return p; };
+      const re = '.mk-scene:nth-child(1) [data-a="re"]';
+      rst.credits = 0; await open(); await rp.click(re); await rp.waitForSelector('.mk-gnote a[href="#/credits"]'); await kept('short credits'); assert.equal(sent, 0);
+      rst.credits = 500; await open(); mode = 'error'; await rp.click(re); await rp.waitForFunction(() => !document.querySelector('.mk-scene [data-a="re"]').disabled && document.querySelector('.mk-gnote').textContent); await kept('server error'); assert.equal(sent, 1);
+      mode = 'lost'; await rp.click(re); await rp.waitForSelector('.mk-gnote a[href="#/jobs"]'); await kept('no answer'); assert.equal(sent, 2, 'never resent by itself');
+      mode = 'cut'; await rp.click(re); mode = 'cut'; await rp.waitForSelector('.mk-redo'); assert.equal((await kept('answer lost but job found')).redo.s0, 'cutjob'); assert.equal(sent, 3);
+      await rp.waitForSelector('.mk-redo [data-a="keep"]', { timeout: 20000 }); await rp.click('.mk-redo [data-a="keep"]'); assert.equal((await kept('keep the old cut')).redo.s0, undefined);
+      mode = 'hold'; await rp.click(re); await rp.waitForSelector('.mk-redo'); assert(await rp.isDisabled(re), 'no second request while one is running'); await kept('while making');
+      await open(); await rp.waitForSelector('.mk-redo'); assert(await rp.isDisabled(re)); await kept('reload while making');
+      mode = 'ok'; await rp.waitForSelector('.mk-redo [data-a="use"]:not([disabled])', { timeout: 20000 }); await open(); await rp.waitForSelector('.mk-redo [data-a="use"]:not([disabled])'); const c = (await kept('made but not picked')).redo.s0;
+      assert(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (SHOTS) await rp.locator('.mk-scene').first().screenshot({ path: path.join(SHOTS, 'redo-cut.png') });
+      await rp.click('.mk-redo [data-a="use"]'); const p = await proj(); assert.deepEqual([p.jobs.s0, p.jobs.s1, p.final, p.prev], [c, 'old1', null, 'fin']);
+      assert.match(await rp.textContent('.mk-old'), /이전 내보내기/); assert(await rp.isVisible('.mk-final .go')); assert.equal(sent, 4); await rp.close();
+    });
     await step('themes: senior and science recipes, filtered on the hub', async () => {
       await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-themes');
       await sp.click('.mk-themes .chip[data-th="senior"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
