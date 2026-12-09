@@ -1599,6 +1599,12 @@ function num(n){return Number(n).toLocaleString(LANG);}
 
 
 function kindLabel(k){return t('kind.'+k);}
+// 서버가 비공개 저장을 확인할 수 없어 새 제작을 차감 전에 막은 경우(503 private_intake_paused). 자동 재시도 없음.
+Object.assign(I18N.ko,{'err.private_intake_paused':'새 제작을 잠시 멈췄어요. 크레딧은 빠지지 않았어요. 이미 만든 결과는 그대로 볼 수 있어요.'});
+Object.assign(I18N.en,{'err.private_intake_paused':'New creations are paused for a moment. No credits were used, and your existing results are still available.'});
+Object.assign(I18N.ja,{'err.private_intake_paused':'新しい制作を一時停止しています。クレジットは使われていません。作成済みの結果はそのまま見られます。'});
+Object.assign(I18N.zh,{'err.private_intake_paused':'新的创作暂时停止。未扣除积分，已生成的结果仍可查看。'});
+Object.assign(I18N.es,{'err.private_intake_paused':'Las nuevas creaciones están en pausa. No se usaron créditos y tus resultados siguen disponibles.'});
 function errText(c){if(!c)return '';if(I18N.en['err.'+c])return t('err.'+c);if(/^missing_/.test(c))return t('err.missing');if(/^invalid_/.test(c))return t('err.invalid');return t('err.network');}
 function ago(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);if(s<60)return t('ago.s',{n:s});if(s<3600)return t('ago.m',{n:s/60|0});if(s<86400)return t('ago.h',{n:s/3600|0});return t('ago.d',{n:s/86400|0});}
 function applyStatic(){
@@ -1890,6 +1896,9 @@ var SRCK='vstudio.src';
   if(TRACK.ga4){var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(TRACK.ga4);document.head.appendChild(gs);
     window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',TRACK.ga4);}
 })();
+// 같은 주문의 구매 분석은 이 기기에서 한 번만 보낸다(재확인·already 응답·새로고침 때 중복 방지). 적립 원장과는 별개.
+function trackPurchaseOnce(key,data){var K='vstudio.purchased',l=[];try{l=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(l))l=[];}catch(e){l=[];}
+  key=String(key||'');if(!key||l.indexOf(key)>=0)return false;l.push(key);try{localStorage.setItem(K,JSON.stringify(l.slice(-50)));}catch(e){}track('purchase',data);return true;}
 function track(ev,data){try{
   if(window.fbq){var m={signup:'CompleteRegistration',purchase:'Purchase',checkout:'InitiateCheckout'}[ev];if(m)window.fbq('track',m,data||{});}
   if(window.gtag){window.gtag('event',{signup:'sign_up',purchase:'purchase',checkout:'begin_checkout'}[ev]||ev,data||{});}
@@ -4915,7 +4924,7 @@ function tossBox(state,msg){
 function tossConfirm(p){if(tossBusy)return Promise.resolve();tossBusy=true;
   ls(TOSS_PEND,{paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount,at:p.at||Date.now()});   // 확인이 끝날 때까지 보관
   var body={action:'toss-confirm',paymentKey:p.paymentKey,orderId:p.orderId,amount:p.amount};tossBox('checking',lpick(TOSS_TXT.checking));
-  return fn('studio-pay',body).then(function(d){lsDel(TOSS_PEND);lsDel(TOSS_START);tossBox(null);track('purchase',{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));})
+  return fn('studio-pay',body).then(function(d){lsDel(TOSS_PEND);lsDel(TOSS_START);tossBox(null);trackPurchaseOnce('toss:'+body.orderId,{value:Number(body.amount)||0,currency:'KRW'});toast(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny'));})
     .catch(function(e){var c=e&&e.code;
       if(TOSS_FINAL[c]){lsDel(TOSS_PEND);lsDel(TOSS_START);tossBox('fail',errText(c)||lpick(TOSS_TXT.fail));}
       else if(c==='login_required'||c==='unauthorized'){tossBox('login',lpick(TOSS_TXT.relogin));}
@@ -4939,7 +4948,7 @@ function handlePaymentReturn(){
   if(session&&!pend&&ls(TOSS_START))return tossCheckStart();
   if(hq.get('stripe')&&session){
     var sid=hq.get('stripe');history.replaceState(null,'',location.pathname+location.search+'#/credits');
-    return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){track('purchase',{});toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})
+    return fn('studio-pay',{action:'stripe-confirm',sessionId:sid}).then(function(d){trackPurchaseOnce('stripe:'+sid,{});toast(d.subscription?t('sub.started'):(d.credits?t('cr.done',{n:num(d.credits)}):t('cr.doneAny')));})
       .catch(function(e){toast(errText(e.code));}).then(function(){return new Promise(function(r){setTimeout(r,1500);});}).then(loadCredits).then(resumePending);
   }
   return Promise.resolve();

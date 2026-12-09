@@ -93,6 +93,7 @@ async function catalog() {
           if (opts.privDeny) return J({ error: 'not_found' }, 404);
           return r.fulfill({ status: 200, contentType: 'video/mp4', headers: { 'cache-control': 'private, no-store' }, body: require('fs').readFileSync(require('path').join(__dirname, 'private-2s.mp4')) }); }
         if (body.action === 'media') { st.media = (st.media || []).concat([body.ids]); return J({ urls: Object.fromEntries(body.ids.filter((i) => i.startsWith('a1')).map((i) => [i, 'http://127.0.0.1:8000/tests/priv.png?token=t3600'])) }); }
+        if (body.action === 'generate' && opts.genPaused) { st.genCalls = (st.genCalls || 0) + 1; return J({ error: 'private_intake_paused' }, 503); }
         if (body.action === 'generate') {
           const mdl = CAT.models.find((x) => x.id === body.model);
           const cost = mdl.perSecond ? mdl.credits * Number(body.params.duration) : mdl.credits;
@@ -915,6 +916,24 @@ async function catalog() {
       assert.equal(qs.tossConfirms, 2); assert.equal(qs.payCalls.filter((c) => c.action === 'toss-create').length, 0, 'no new order');
       assert.deepEqual(qs.payCalls.filter((c) => c.action === 'toss-confirm').map((c) => c.orderId), ['o_q', 'o_q']);
       await qp.close();
+    });
+    await step('purchase analytics: the same Toss order is reported once even when confirmed again', async () => {
+      const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gs = mock(gp, {});
+      await gp.addInitScript(() => { window.gtag = function (a, b) { if (b === 'purchase') { const n = Number(localStorage.getItem('__gtagPurchase') || 0) + 1; localStorage.setItem('__gtagPurchase', String(n)); } }; });
+      await gp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_d&orderId=o_dup&amount=8900'); await gp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
+      await gp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_d&orderId=o_dup&amount=8900'); await gp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
+      assert.equal(gs.tossConfirms, 2, 'server asked twice'); assert.equal(await gp.evaluate(() => localStorage.getItem('__gtagPurchase')), '1', 'purchase reported once');
+      await gp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_e&orderId=o_new&amount=8900'); for (let i = 0; i < 40 && gs.tossConfirms < 3; i++) await gp.waitForTimeout(100);
+      await gp.waitForTimeout(500); assert.equal(await gp.evaluate(() => localStorage.getItem('__gtagPurchase')), '2', 'a different order is reported');
+      await gp.close();
+    });
+    await step('private intake paused: generation stopped before charging says so, sends once, keeps credits', async () => {
+      const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { credits: 20, genPaused: true });
+      await ip.goto(URL0 + '?lang=ko#/image'); await ip.waitForSelector('#f_prompt'); await ip.fill('#f_prompt', '바다 위 노을');
+      await ip.click('#view .go'); if (await ip.isVisible('#genModal')) await ip.click('#genModal [data-g="ok"]');
+      await ip.waitForFunction(() => /새 제작을 잠시 멈췄어요. 크레딧은 빠지지 않았어요/.test(document.body.innerText), null, { timeout: 8000 });
+      await ip.waitForTimeout(1500); assert.equal(is.genCalls, 1, 'no automatic retry'); assert.equal(is.credits, 20);
+      await ip.close();
     });
     await step('private delivery: a job being saved privately says so instead of "generating"', async () => {
       const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(sp, { saving: true });
