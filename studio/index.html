@@ -4918,7 +4918,10 @@ function tossCheckStart(){var st=ls(TOSS_START);if(!st||!st.orderId||!session)re
 addEventListener('pageshow',function(e){if(e.persisted)tossCheckStart();});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&ls(TOSS_START)&&!new URLSearchParams(location.search).get('toss'))tossCheckStart();});
 // 확정된 실패(주문 없음·금액 불일치·미완료 결제)만 보관을 지운다. 네트워크·서버 오류·로그인 만료는 보관 → '다시 확인'
-var TOSS_FINAL={invalid_request:1,not_found:1,amount_mismatch:1,payment_not_completed:1};
+var TOSS_FINAL={invalid_request:1,not_found:1,amount_mismatch:1,payment_not_completed:1,payment_not_pending:1};
+// 이미 끝난(취소·환불된) 주문: 다시 승인하지 않는다. 승인 대기(503 payment_confirmation_pending·409 payment_status_pending)는 같은 주문으로 '다시 확인'.
+(function(){var M={ko:'이 주문은 이미 끝났어요(취소·환불 등). 다시 승인하지 않고, 크레딧도 새로 들어오지 않아요. 결제 내역을 확인해 주세요.',en:'This order is already closed (canceled or refunded). It will not be approved again and no new credits are added. Please check your payment history.',ja:'この注文はすでに終了しています（取消・返金など）。再承認されず、クレジットも追加されません。決済履歴をご確認ください。',zh:'该订单已结束（已取消或退款），不会再次确认，也不会新增积分。请查看支付记录。',es:'Este pedido ya está cerrado (cancelado o reembolsado). No se aprobará de nuevo ni se añadirán créditos. Revisa tu historial de pagos.'};
+  Object.keys(M).forEach(function(l){if(I18N[l])I18N[l]['err.payment_not_pending']=M[l];});})();
 function tossBox(state,msg){
   var b=document.getElementById('tossBox');
   if(!state){if(b)b.parentNode.removeChild(b);return;}

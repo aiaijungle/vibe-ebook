@@ -917,6 +917,17 @@ async function catalog() {
       assert.deepEqual(qs.payCalls.filter((c) => c.action === 'toss-confirm').map((c) => c.orderId), ['o_q', 'o_q']);
       await qp.close();
     });
+    await step('toss: 503 confirmation pending keeps the same order; a closed order (409 payment_not_pending) stops without a new order', async () => {
+      const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { tossFail: [[503, 'payment_confirmation_pending'], [409, 'payment_not_pending']] });
+      await cp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_c&orderId=o_c&amount=8900'); await cp.waitForSelector('#tossBox.retry');
+      assert.equal(JSON.parse(await cp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).orderId, 'o_c', 'pending kept for the same order');
+      await cp.click('#tossBox [data-t="again"]'); await cp.waitForSelector('#tossBox.fail');
+      assert.match(await cp.textContent('#tossBox'), /이미 끝났어요/);
+      assert.equal(await cp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null, 'closed order is not retried');
+      assert.equal(cs.tossConfirms, 2); assert.equal(cs.payCalls.filter((c) => c.action === 'toss-create').length, 0, 'no new order');
+      await cp.reload(); await cp.waitForTimeout(500); assert.equal(cs.tossConfirms, 2, 'not confirmed again after reload');
+      await cp.close();
+    });
     await step('purchase analytics: the same Toss order is reported once even when confirmed again', async () => {
       const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gs = mock(gp, {});
       await gp.addInitScript(() => { window.gtag = function (a, b) { if (b === 'purchase') { const n = Number(localStorage.getItem('__gtagPurchase') || 0) + 1; localStorage.setItem('__gtagPurchase', String(n)); } }; });
