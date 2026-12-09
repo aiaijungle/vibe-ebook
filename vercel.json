@@ -8,6 +8,28 @@
   ],
   "redirects": [
     {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/llms.txt",
+      "permanent": false
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "rhemastudio.ai"
+        }
+      ],
+      "destination": "/studio/llms.txt",
+      "permanent": false
+    },
+    {
       "source": "/sitemap.xml",
       "has": [
         {
