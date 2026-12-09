@@ -66,12 +66,12 @@ node tests/studio-e2e.cjs              # 브라우저 31개 (한·영·일)
 
 ## 4-1. API·MCP (Claude·ChatGPT 연결)
 
-스튜디오 화면 **AI 연결 (API·MCP)** 에서 키를 만들면 앱별 연결 방법과 키가 채워진 주소가 나온다. 
+스튜디오 화면 **AI 연결 (API·MCP)** 에서 키를 만들고, 키는 인증 헤더로만 보낸다. 키를 주소에 넣는 연결(`/mcp/<키>`)은 쓰지 않는다(주소는 기록·공유 과정에서 새기 쉽다).
+고객용 유료 API·MCP는 아직 열지 않는다. 표준 OAuth·기능별 권한, 서버의 최대 크레딧 강제와 같은 요청 1회 차감, 권한 있는 사용자만 결과 파일 받기를 검증한 뒤 제한 베타로 연다. Claude·ChatGPT 커넥터는 OAuth 준비 전까지 '준비 중'.
 
 | 용도 | 주소 |
 |---|---|
-| MCP (Claude·ChatGPT 커넥터) | `https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/mcp/<API키>` |
-| MCP (헤더 인증) | `…/functions/v1/studio/mcp` + `Authorization: Bearer <API키>` |
+| MCP (헤더 인증, 내부 시험용) | `https://hzobwciaqtbfaxxvcots.supabase.co/functions/v1/studio/mcp` + `Authorization: Bearer <API키>` |
 | REST API | `…/functions/v1/studio/api/v1` (`/models` `/credits` `/estimate` `/generate` `/jobs` `/jobs/{id}` `/uploads`) |
 | OpenAPI (GPT 액션) | `…/functions/v1/studio/openapi.json` |
 
