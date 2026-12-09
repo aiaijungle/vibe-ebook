@@ -615,26 +615,32 @@ async function catalog() {
     assert(st.payCalls.some((c) => c.action === 'stripe-confirm' && c.sessionId === 'cs_test_returnedsession'));
     assert(!page.url().includes('stripe='), 'return params cleaned');
   });
-  await step('AI 연결: key shown once and filled into Claude/ChatGPT/API snippets', async () => {
-    await page.goto(URL0 + '#/connect'); await page.waitForSelector('.keyform');
-    assert.match(await page.textContent('.cn-body'), /키를 만들면/);
-    await page.fill('.keyform input', 'Claude Desktop'); await page.click('.keyform button');
-    await page.waitForSelector('.newkey code'); assert.match(await page.textContent('.newkey code'), /^vs_a{40}$/);
-    await page.waitForSelector('.keyrow:has-text("Claude Desktop")');
-    const urls = await page.locator('.cn-body code').allTextContents();
+  await step('AI 연결: before the limited beta only admins make keys; key shown once and filled into Claude/ChatGPT/API snippets', async () => {
+    // 제한 베타 전: 일반 계정은 메뉴·설정 카드·새 키 만들기가 없고 안내만, 이미 만든 키는 보고 폐기할 수 있다
+    await page.goto(URL0 + '#/connect'); await page.waitForSelector('.cn-beta'); await page.waitForSelector('.keys');
+    assert(!(await page.$('.keyform')), 'no new keys before the limited beta'); assert(await page.isHidden('#connectLink'));
+    assert.match(await page.textContent('.cn-beta'), /제한 베타/);
+    await page.goto(URL0 + '#/settings'); await page.waitForSelector('.langs .chip'); await page.waitForTimeout(300); assert(!(await page.$('a[href="#/connect"].btn')));
+    const cp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(cp, { admin: true, credits: 600 });
+    await cp.goto(URL0 + '#/connect'); await cp.waitForSelector('.keyform'); assert(!(await cp.$('.cn-beta'))); await cp.waitForSelector('#connectLink:not([hidden])', { state: 'attached' });
+    assert.match(await cp.textContent('.cn-body'), /키를 만들면/);
+    await cp.fill('.keyform input', 'Claude Desktop'); await cp.click('.keyform button');
+    await cp.waitForSelector('.newkey code'); assert.match(await cp.textContent('.newkey code'), /^vs_a{40}$/);
+    await cp.waitForSelector('.keyrow:has-text("Claude Desktop")');
+    const urls = await cp.locator('.cn-body code').allTextContents();
     assert(!urls.some((u) => /\/mcp\/vs_/.test(u)), 'no connection URL with the key inside: ' + urls.join('|'));
-    assert.match(await page.textContent('.cn-body .cn-soon'), /OAuth/);
-    assert.match(await page.textContent('.cn-body'), /claude mcp add --transport http rhema .*\/studio\/mcp --header "Authorization: Bearer vs_a{40}"/);
-    await page.click('.cn-tabs button:has-text("ChatGPT")');
-    assert.match(await page.textContent('.cn-body'), /openapi\.json/); assert.match(await page.textContent('.cn-body'), /legal\.html/);
-    assert.doesNotMatch(await page.textContent('.cn-body'), /\/mcp\/vs_/); assert.match(await page.textContent('.cn-body .cn-soon'), /ChatGPT/);
-    for (const tab of await page.locator('.cn-tabs button').allTextContents()) { await page.click('.cn-tabs button:has-text("' + tab + '")'); assert.doesNotMatch(await page.textContent('.cn-body'), /\/mcp\/vs_/, tab); }
-    await page.click('.cn-tabs button:has-text("ChatGPT")');
-    await page.click('.cn-tabs button:has-text("REST API")');
-    assert.match(await page.textContent('.cn-body pre'), /curl -X POST .*\/api\/v1\/generate/);
-    assert.equal(await page.locator('.cn-list li').count(), 4);
-    await page.click('.cn-tabs button:has-text("Claude")'); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'connect.png'), fullPage: true });
-    await page.goto(URL0 + '#/settings'); await page.waitForSelector('a[href="#/connect"].btn');
+    assert.match(await cp.textContent('.cn-body .cn-soon'), /OAuth/);
+    assert.match(await cp.textContent('.cn-body'), /claude mcp add --transport http rhema .*\/studio\/mcp --header "Authorization: Bearer vs_a{40}"/);
+    await cp.click('.cn-tabs button:has-text("ChatGPT")');
+    assert.match(await cp.textContent('.cn-body'), /openapi\.json/); assert.match(await cp.textContent('.cn-body'), /legal\.html/);
+    assert.doesNotMatch(await cp.textContent('.cn-body'), /\/mcp\/vs_/); assert.match(await cp.textContent('.cn-body .cn-soon'), /ChatGPT/);
+    for (const tab of await cp.locator('.cn-tabs button').allTextContents()) { await cp.click('.cn-tabs button:has-text("' + tab + '")'); assert.doesNotMatch(await cp.textContent('.cn-body'), /\/mcp\/vs_/, tab); }
+    await cp.click('.cn-tabs button:has-text("ChatGPT")');
+    await cp.click('.cn-tabs button:has-text("REST API")');
+    assert.match(await cp.textContent('.cn-body pre'), /curl -X POST .*\/api\/v1\/generate/);
+    assert.equal(await cp.locator('.cn-list li').count(), 4);
+    await cp.click('.cn-tabs button:has-text("Claude")'); if (SHOTS) await cp.screenshot({ path: path.join(SHOTS, 'connect.png'), fullPage: true });
+    await cp.goto(URL0 + '#/settings'); await cp.waitForSelector('a[href="#/connect"].btn'); await cp.close();
   });
   await step('canvas layout syncs to server', async () => {
     await page.goto(URL0 + '#/canvas'); await page.waitForSelector('.node');
