@@ -14,6 +14,11 @@ const run = async (url, ua) => { const r = { h: {}, setHeader(k, v) { this.h[k] 
   reply = { ok: true, kind: 'video', url: PUB + 'u/a.mp4', prompt: null }; r = await run('/api/s?id=abc1234567', KAKAO); assert(r.body.includes('AI로 만든 영상')); assert(r.body.includes('bloom-share.jpg'));
   reply.poster = PUB + 'u/a-poster.jpg'; r = await run('/api/s?id=abc1234567', KAKAO); assert(r.body.includes('a-poster.jpg'));
   reply.poster = 'https://evil.test/x.jpg'; r = await run('/api/s?id=abc1234567', KAKAO); assert(!r.body.includes('evil.test'), '우리 저장소 그림만 쓴다');
+  const CARD = 'https://rhemastudio.ai/api/share-poster/abc1234567';
+  reply = { ok: true, kind: 'video', url: null, poster: PUB + 'u/a-poster.jpg', card_image: CARD }; r = await run('/api/s?id=abc1234567', KAKAO); assert(r.body.includes('og:image" content="' + CARD + '"'), '카드 그림 주소를 먼저 쓴다');
+  for (const bad of ['https://rhemastudio.ai/api/share-poster/zzz9999999', 'https://evil.test/api/share-poster/abc1234567', CARD + '?x=1', CARD + '"><b>', 'http://rhemastudio.ai/api/share-poster/abc1234567', null]) {
+    reply = { ok: true, kind: 'video', url: null, card_image: bad }; r = await run('/api/s?id=abc1234567', KAKAO); assert(r.body.includes('bloom-share.jpg'), '다른 작품·도메인·꼬리표가 붙은 주소는 받지 않는다: ' + bad); }
+  reply = { ok: false, card_image: CARD }; r = await run('/api/s?id=abc1234567', KAKAO); assert(!r.body.includes('share-poster'), '공유가 꺼지면 카드 그림 주소도 쓰지 않는다');
   for (const x of [{ ok: false }, 'down']) { reply = x; r = await run('/api/s?id=abc1234567', KAKAO); assert.equal(r.statusCode, 200); assert(r.body.includes('말하면, 장면이 됩니다')); }
   console.log('ok - share preview: people go to the work, bots get its card, private or broken falls back, no injection');
 })().catch((e) => { console.error(e); process.exit(1); });

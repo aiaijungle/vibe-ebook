@@ -31,8 +31,10 @@ module.exports = async (req, res) => {
   // 카드 제목에는 프롬프트를 넣지 않는다: 카카오 등은 카드를 따로 저장해 두어 공유를 꺼도 이미 받은 카드는 남는다
   const title = on ? (video ? 'AI로 만든 영상을 보여 드릴게요' : 'AI로 만든 그림을 보여 드릴게요') : '레마스 AI | 쇼츠·릴스·광고 영상 제작';
   const desc = on ? '레마스AI로 만든 작품이에요 (AI 생성). 보고 나도 만들어 보세요.' : '말하면, 장면이 됩니다.';
-  // 그림 작품은 그 그림을, 영상은 서버가 대표 장면(poster)을 주면 그것을 쓴다
-  const img = (on && (media(g.poster) || (!video && media(g.url)))) || COVER;
+  // 서버가 공유 중에만 주는 카드 그림(card_image)은 이 작품 번호의 정해진 주소일 때만 쓴다(시황 합의 12/9)
+  // 없으면 그림 작품은 그 그림을, 영상은 대표 장면(poster)을 쓴다
+  const card = on && g.card_image === SITE + '/api/share-poster/' + id ? g.card_image : '';
+  const img = card || (on && (media(g.poster) || (!video && media(g.url)))) || COVER;
   const m = (p, c) => '<meta property="' + p + '" content="' + esc(c) + '">';
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
