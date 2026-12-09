@@ -3901,6 +3901,11 @@ en:{bad:'The new cut could not be played. Your current cut is unchanged.',now:'N
 ja:{bad:'新しいカットを再生できませんでした。今のカットはそのままです。',now:'新しいカット',making:'新しいカットを作っています。今のカットはそのままです。',use:'新しいカットに替える',keep:'今のカットを残す',fail:'新しいカットを作れませんでした。今のカットはそのままです。',wait:'新しいカットを読み込んでいます。',prev:'前回の書き出し',unsure:'リクエストが届いたか確認できませんでした。もう一度押す前に、作業一覧とクレジットを確認してください。'},
 zh:{bad:'新镜头无法播放，当前镜头保持不变。',now:'新镜头',making:'正在生成新镜头，当前镜头保持不变。',use:'换成新镜头',keep:'保留当前镜头',fail:'新镜头生成失败，当前镜头保持不变。',wait:'正在加载新镜头。',prev:'上一次导出',unsure:'无法确认请求是否已提交。再次点击前，请先查看任务列表和积分。'},
 es:{bad:'No se pudo reproducir la toma nueva. La actual no cambia.',now:'Toma nueva',making:'Creando una toma nueva. La actual no cambia.',use:'Usar la toma nueva',keep:'Conservar la actual',fail:'No se pudo crear la toma nueva. La actual no cambia.',wait:'Cargando la toma nueva.',prev:'Exportación anterior',unsure:'No pudimos confirmar la solicitud. Revisa tus trabajos y créditos antes de intentarlo de nuevo.'}};
+var NR_T={ko:{long:'내레이션({a}초)이 영상({b}초)보다 길어 끝이 잘려요. 내레이션을 줄이거나 컷을 늘린 뒤 다시 합쳐 주세요. 크레딧은 쓰지 않았고 만든 컷은 그대로예요.',unknown:'내레이션 길이를 확인하지 못했어요. 잠시 뒤 다시 합쳐 주세요. 크레딧은 쓰지 않았어요.'},
+en:{long:'The narration ({a}s) is longer than the video ({b}s), so its ending would be cut. Shorten the narration or add cuts, then merge again. No credits were used and your cuts are unchanged.',unknown:'We could not read the narration length. Please try merging again shortly. No credits were used.'},
+ja:{long:'ナレーション（{a}秒）が映像（{b}秒）より長く、最後が切れてしまいます。ナレーションを短くするかカットを増やしてから、もう一度まとめてください。クレジットは使っておらず、カットはそのままです。',unknown:'ナレーションの長さを確認できませんでした。少し待ってからもう一度まとめてください。クレジットは使っていません。'},
+zh:{long:'旁白（{a}秒）比视频（{b}秒）长，结尾会被截断。请缩短旁白或增加镜头后再合成。未扣积分，已做好的镜头保持不变。',unknown:'无法读取旁白长度，请稍后再合成。未扣积分。'},
+es:{long:'La narración ({a} s) dura más que el video ({b} s) y su final se cortaría. Acórtala o añade tomas y vuelve a unir. No se usaron créditos y tus tomas no cambian.',unknown:'No pudimos leer la duración de la narración. Vuelve a unir en un momento. No se usaron créditos.'}};
 function makeEditor(v,kind,pid){
   var S=SOLS[kind],p=null;
   if(pid)p=getProjects().filter(function(x){return x.id===pid&&x.kind===kind;})[0]||null;
@@ -4117,7 +4122,7 @@ function makeEditor(v,kind,pid){
     $('.go',b).onclick=function(){var btn=this;btn.disabled=true;fnote.textContent=t('mk.preparing');
       composeTracks(p,fnote).then(function(tracks){return fn('studio',{action:'generate',model:'compose',params:{tracks:tracks}});})
         .then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);wantSheet[d.job.id]=1;p.final=d.job.id;save();fnote.textContent='';paintFinal();})
-        .catch(function(e){btn.disabled=false;fnote.textContent=e&&e.code?errText(e.code):t('mk.composeFail');});};
+        .catch(function(e){btn.disabled=false;var nt=NR_T[LANG]||NR_T.en;fnote.textContent=e&&e.code==='narr_long'?nt.long.replace('{a}',e.a).replace('{b}',e.b):e&&e.code==='narr_unknown'?nt.unknown:e&&e.code?errText(e.code):t('mk.composeFail');});};
   }
   function showFiles(files){
     var g=h('<div class="mk-files"></div>');
@@ -4218,7 +4223,10 @@ function composeTracks(p,note){
   p.scenes.forEach(function(_,i){var j=jobById(p.jobs['s'+i]);if(!urls[i])return;var du=Math.round((Number(j&&j.input&&j.input.duration)||5)*1000);kf.push({url:urls[i],timestamp:ts,duration:du});ts+=du;});
   if(!kf.length)return Promise.reject({code:'invalid_tracks'});
   var tr=[{type:'video',keyframes:kf}],adds=[];
-  if(narr)adds.push(audioSeconds(narr).then(function(s){tr.push({type:'audio',keyframes:[{url:narr,timestamp:0,duration:Math.round(Math.min(ts,s>0?s*1000:ts))}]});}));
+  if(narr)adds.push(audioSeconds(narr).then(function(s){
+    if(!(s>0))throw {code:'narr_unknown'};
+    if(s*1000>ts)throw {code:'narr_long',a:Math.ceil(s),b:Math.floor(ts/1000)};
+    tr.push({type:'audio',keyframes:[{url:narr,timestamp:0,duration:Math.round(s*1000)}]});}));
   if(music)adds.push(audioSeconds(music).then(function(s){tr.push({type:'audio',keyframes:[{url:music,timestamp:0,duration:Math.round(Math.min(ts,s>0?s*1000:ts))}]});}));
   return Promise.all(adds).then(function(){return tr;});
 }
