@@ -793,6 +793,7 @@ h1,h2,h3{text-wrap:balance}
 .mp-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg-2);color:var(--text);min-height:44px}
 .mp-row b{font-weight:600;font-size:14px;overflow-wrap:anywhere;min-width:0}.mp-pub{color:var(--muted);grid-column:1}.mp-st{grid-column:2;grid-row:1/3;align-self:center;color:var(--quiet);text-align:right;max-width:140px}.mp-st.ok{color:#34d399}
 .mp-row[aria-pressed=true]{border-color:var(--g1);background:var(--panel-2)}.mp-row:focus-visible,.mp-tabs button:focus-visible{outline:2px solid var(--g1);outline-offset:2px}
+.mp-h{margin:0 0 6px;color:var(--muted)}.mp-note{margin:0 0 8px;color:var(--muted)}.mp-stale{color:var(--text)}.mp-retry{min-height:36px;padding:6px 10px}.mp-ok{max-height:none;margin-top:0}.mp-more{margin-top:6px}.mp-more>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted);font-size:13px}.mp-more>summary:focus-visible{outline:2px solid var(--g1);outline-offset:2px}.mp-cat .mp-row{background:transparent;color:var(--muted)}.mk-llm{margin:8px 0 0;color:var(--muted)}
 .mp-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.mp-count{margin:0;color:var(--muted);text-align:center}.mp-sum{margin:10px 0 4px;color:var(--text)}.mp-off{margin:0;color:var(--quiet)}
 @media(max-width:360px){.mp-row{grid-template-columns:1fr}.mp-st{grid-column:1;grid-row:auto;text-align:left;max-width:none}}
 .pr-st{margin:6px 0 14px;padding:10px 12px;border:1px dashed var(--border-2);border-radius:10px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pr-st[data-st=fail]{border-style:solid;border-color:#ff7a7a}
@@ -1840,8 +1841,8 @@ function captchaUsed(){captchaToken='';if(window.turnstile&&captchaId!==null)try
 var catalog=null, catalogConfigured=true, jobs=[], credits=0, characters=null;
 var BY={};
 function loadCatalog(){
-  return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';RDAY=d.rhemasDay||null;rdayPeek=true;paintRday();if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
-    .catch(function(){catalog=catalog||[];});
+  return fn('studio').then(function(d){planTake(d);catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';RDAY=d.rhemasDay||null;rdayPeek=true;paintRday();if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
+    .catch(function(){catalog=catalog||[];if(PLAN_ST!=='ok'){PLAN_ST='fail';planPing();}});
 }
 function balNow(){return credits;}
 function setCredits(n){credits=n;$('#creditNum').textContent=num(credits);paintNudges();if(intro)intro.refresh();}
@@ -3155,39 +3156,68 @@ function refsPanel(S,getBoard){
   box.reset=function(b){urls.forEach(function(u){URL.revokeObjectURL(u);});urls=[];ul.replaceChildren();note.textContent='';file.value='';rights.checked=false;box.hidden=!b;};
   return box;
 }
-// 디렉터 모델 고르기 (LLM·보이스). 목록은 director-models.json(시황 카탈로그 내보내기). 실행·과금은 꺼 둔 상태라 고르기만 저장한다
-var MP_TXT={ko:{h:'모델 고르기',tab:{llm:'LLM · 대본과 연출',voice:'보이스 · 내레이션'},q:'모델 검색',all:'모든 공급사',pub:'공급사',count:'{n}개 · {p}/{m}쪽',prev:'이전',next:'다음',none:'찾는 모델이 없어요.',sum:'선택',unset:'고르지 않음',st:{verified:'사용 가능',fal_documented:'준비 중',openrouter_candidate:'준비 중'},off:'지금은 고른 모델만 저장돼요. 실행과 과금은 준비가 끝나면 켜집니다.',load:'모델 목록을 불러오는 중…',fail:'모델 목록을 불러오지 못했어요.'},
- en:{h:'Choose models',tab:{llm:'LLM · Script and direction',voice:'Voice · Narration'},q:'Search models',all:'All providers',pub:'Provider',count:'{n} · page {p}/{m}',prev:'Previous',next:'Next',none:'No matching models.',sum:'Selected',unset:'Not chosen',st:{verified:'Available',fal_documented:'Coming soon',openrouter_candidate:'Coming soon'},off:'Only your choice is saved for now. Running and billing turn on after per-account checks.',load:'Loading models…',fail:'Could not load the model list.'}};
-function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};var M=MP_TXT[LANG]||MP_TXT.en,K='rh.dirModels',rows=[],kind='llm',page=0,SIZE=24,sel={};
-  try{sel=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){sel={};}
+// 디렉터 모델 고르기. '사용 가능'은 서버(studio GET planModels)가 확인한 대본·연출 모델만. 카탈로그(director-models.json)는 접어 둔 둘러보기 전용
+var MP_TXT={ko:{h:'모델 고르기',tab:{llm:'LLM · 대본과 연출',voice:'보이스 · 내레이션'},q:'모델 검색',all:'모든 공급사',pub:'공급사',count:'{n}개 · {p}/{m}쪽',prev:'이전',next:'다음',none:'찾는 모델이 없어요.',sum:'선택',avail:'사용 가능',soon:'준비 중',def:'기본 모델',defRow:'기본 모델로 콘티 만들기',defVoice:'기본 보이스',more:'추가 모델 준비 중이에요. 확인이 끝난 모델부터 여기에 열려요.',voiceOff:'보이스는 서버 확인이 끝나면 고를 수 있어요. 지금은 기본 보이스로 만들어요.',browse:'준비 중인 모델 둘러보기 · 아직 고를 수 없어요',off:'콘티(AI로 장면 나누기)는 여기서 고른 모델로 만들어요. 크레딧은 모델 옆 숫자만큼 써요.',load:'모델 목록을 불러오는 중…',fail:'모델 목록을 불러오지 못했어요.',planFail:'사용 가능한 모델을 확인하지 못했어요. 지금은 기본 모델만 쓸 수 있어요.',retry:'다시 불러오기',stale:'고른 모델({m})은 지금 쓸 수 없어 기본 모델로 바꿨어요.',cr:'{n} 크레딧',
+  use:'모델: {m} · {c}',ran:'모델: {m} · {c} 사용',diff:'요청한 모델과 다른 모델로 응답했어요. 결과를 확인해 주세요.',gone:'고른 모델({m})을 지금 쓸 수 없어 콘티를 만들지 않았어요. 기본 모델로 바꿨으니, 다시 누르면 기본 모델로 만들어요.',noList:'모델 목록을 확인하지 못해 고른 모델({m})로 만들 수 없어요. 잠시 뒤 다시 눌러 주세요.'},
+ en:{h:'Choose models',tab:{llm:'LLM · Script and direction',voice:'Voice · Narration'},q:'Search models',all:'All providers',pub:'Provider',count:'{n} · page {p}/{m}',prev:'Previous',next:'Next',none:'No matching models.',sum:'Selected',avail:'Available',soon:'Coming soon',def:'Default model',defRow:'Plan scenes with the default model',defVoice:'Default voice',more:'More models are coming. Each opens here once it is checked.',voiceOff:'Voices can be chosen once the server checks them. For now the default voice is used.',browse:'Browse upcoming models · not selectable yet',off:'Scene plans (split into scenes with AI) use the model chosen here. Credits used are shown next to each model.',load:'Loading models…',fail:'Could not load the model list.',planFail:'Could not check available models. Only the default model can be used now.',retry:'Reload',stale:'Your model ({m}) is not available now, so it was switched to the default model.',cr:'{n} credits',
+  use:'Model: {m} · {c}',ran:'Model: {m} · {c} used',diff:'The reply came from a different model than requested. Please check the result.',gone:'Your model ({m}) is not available now, so no plan was made. It was switched to the default model; press again to use it.',noList:'Could not check the model list, so your model ({m}) cannot be used. Please try again shortly.'}};
+// 서버가 확인한 대본·연출 모델. PLAN_ST: loading | ok | fail. 기본 모델은 llm을 보내지 않는다(1 크레딧)
+var PLAN_MODELS=[],PLAN_ST='loading',PLAN_K='rh.dirModels',PLAN_DEF_CR=1;
+function planTake(d){PLAN_MODELS=(d&&Array.isArray(d.planModels)?d.planModels:[]).filter(function(m){return m&&typeof m.id==='string'&&m.id&&m.kind==='llm'&&m.status==='available'&&Number(m.credits)>0;})
+  .map(function(m){return {id:m.id.slice(0,120),label:String(m.label||m.id).slice(0,120),publisher:String(m.publisher||'').slice(0,40),credits:Math.round(Number(m.credits))};});PLAN_ST='ok';planPing();}
+function planPing(){try{document.dispatchEvent(new Event('rh:planmodel'));}catch(e){}}
+function planSaved(){try{return JSON.parse(localStorage.getItem(PLAN_K)||'{}')||{};}catch(e){return {};}}
+function planSel(){var v=planSaved().llm;return typeof v==='string'?v:'';}
+function planSet(id){var s=planSaved();delete s.voice;if(id)s.llm=id;else delete s.llm;try{localStorage.setItem(PLAN_K,JSON.stringify(s));}catch(e){}planPing();}
+function planModel(id){return id?PLAN_MODELS.filter(function(m){return m.id===id;})[0]||null:null;}
+function planTxt(){return MP_TXT[LANG]||MP_TXT.en;}
+function planCr(n){return planTxt().cr.replace('{n}',num(n));}
+function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};var M=planTxt(),rows=[],kind='llm',page=0,SIZE=24,catSt='loading';
   var box=el('section','mp');box.setAttribute('aria-labelledby','mpH');var hh=el('h3',null,M.h);hh.id='mpH';
   var tl=el('div','mp-tabs');tl.setAttribute('role','tablist');var tabs={};
   ['llm','voice'].forEach(function(k){var b=el('button',null,M.tab[k]);b.type='button';b.id='mpT-'+k;b.setAttribute('role','tab');b.setAttribute('aria-controls','mpP');
     b.onclick=function(){kind=k;page=0;q.value='';pub.value='all';fillPub();draw();};
     b.onkeydown=function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var o=tabs[k==='llm'?'voice':'llm'];o.focus();o.click();e.preventDefault();}};tabs[k]=b;tl.append(b);});
   var panel=el('div','mp-p');panel.id='mpP';panel.setAttribute('role','tabpanel');
+  var av=el('div','mp-av'),avH=el('p','mp-h small',M.avail),avList=el('ul','mp-list mp-ok'),avNote=el('p','mp-note small');avNote.setAttribute('aria-live','polite');av.append(avH,avList,avNote);
+  var more=el('details','mp-more'),ms=el('summary',null,M.browse);
   var bar=el('div','mp-bar'),q=document.createElement('input');q.type='search';q.placeholder=M.q;q.setAttribute('aria-label',M.q);
   var pub=document.createElement('select');pub.setAttribute('aria-label',M.pub);bar.append(q,pub);
-  var cnt=el('p','mp-count small'),list=el('ul','mp-list'),nav=el('div','mp-nav'),pv=el('button','btn ghost',M.prev),nx=el('button','btn ghost',M.next);pv.type=nx.type='button';nav.append(pv,cnt,nx);
+  var cnt=el('p','mp-count small'),list=el('ul','mp-list mp-cat'),nav=el('div','mp-nav'),pv=el('button','btn ghost',M.prev),nx=el('button','btn ghost',M.next);pv.type=nx.type='button';nav.append(pv,cnt,nx);
+  more.append(ms,bar,list,nav);
   var sum=el('p','mp-sum small'),off=el('p','mp-off small',M.off);sum.setAttribute('aria-live','polite');
-  panel.append(bar,list,nav);box.append(hh,tl,panel,sum,off);
+  panel.append(av,more);box.append(hh,tl,panel,sum,off);
+  var staleMsg='';
   function fillPub(){pub.replaceChildren(new Option(M.all,'all'));rows.filter(function(r){return r.kind===kind;}).map(function(r){return r.publisher;}).filter(function(v,i,a){return v&&a.indexOf(v)===i;}).sort().forEach(function(v){pub.add(new Option(v,v));});}
-  function name(id){var r=rows.find(function(x){return x.id===id;});return r?r.name:M.unset;}
-  function paintSum(){sum.textContent=M.sum+' · '+M.tab.llm.split(' · ')[0]+': '+name(sel.llm)+' · '+M.tab.voice.split(' · ')[0]+': '+name(sel.voice);}
+  function cur(){var id=planSel();if(id&&PLAN_ST==='ok'&&!planModel(id)){staleMsg=M.stale.replace('{m}',id);planSet('');return null;}return planModel(id);}
+  function paintSum(){var m=cur(),id=planSel();sum.textContent=M.sum+' · '+M.tab.llm.split(' · ')[0]+': '+(m?m.label+' ('+planCr(m.credits)+')':id?id:M.def+' ('+planCr(PLAN_DEF_CR)+')')+' · '+M.tab.voice.split(' · ')[0]+': '+M.defVoice;}
+  function row(name,pubTxt,st,ok,pressed,on){var li=el('li'),b=el(on?'button':'div','mp-row');if(on){b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=on;}
+    b.append(el('b',null,name),el('span','mp-pub small',pubTxt||''),el('span','mp-st small'+(ok?' ok':''),st));li.append(b);return li;}
+  function drawAv(){avList.replaceChildren();var m=cur(),sel=m?m.id:'';
+    if(kind==='voice'){avH.hidden=true;avList.append(row(M.defVoice,'',M.avail,true,true,null));avNote.textContent=M.voiceOff;return;}
+    avH.hidden=false;
+    avList.append(row(M.defRow,'',planCr(PLAN_DEF_CR),true,!sel,function(){staleMsg='';planSet('');}));
+    PLAN_MODELS.forEach(function(x){avList.append(row(x.label,x.publisher,M.avail+' · '+planCr(x.credits),true,sel===x.id,function(){staleMsg='';planSet(x.id);}));});
+    avNote.replaceChildren();
+    var msg=PLAN_ST==='loading'?M.load:PLAN_ST==='fail'?M.planFail:PLAN_MODELS.length?'':M.more;
+    if(staleMsg)avNote.append(el('span','mp-stale',staleMsg+' '));if(msg)avNote.append(el('span',null,msg));
+    if(PLAN_ST==='fail'){var rb=el('button','btn ghost mp-retry',M.retry);rb.type='button';rb.onclick=function(){PLAN_ST='loading';drawAv();loadCatalog();};avNote.append(' ',rb);}}
   function draw(){Object.keys(tabs).forEach(function(k){tabs[k].setAttribute('aria-selected',String(k===kind));tabs[k].tabIndex=k===kind?0:-1;});panel.setAttribute('aria-labelledby','mpT-'+kind);
+    drawAv();paintSum();
+    if(catSt!=='ok'){cnt.textContent=catSt==='fail'?M.fail:M.load;pv.disabled=nx.disabled=true;return;}
     var terms=q.value.toLocaleLowerCase().split(/\s+/).filter(Boolean),p=pub.value;
     var res=rows.filter(function(r){return r.kind===kind&&(p==='all'||r.publisher===p)&&terms.every(function(t){return [r.name,r.publisher,r.id].some(function(v){return String(v||'').toLocaleLowerCase().indexOf(t)>=0;});});});
     var max=Math.max(0,Math.ceil(res.length/SIZE)-1);page=Math.min(page,max);
     cnt.textContent=M.count.replace('{n}',num(res.length)).replace('{p}',page+1).replace('{m}',max+1);pv.disabled=page===0;nx.disabled=page>=max;
     list.replaceChildren();if(!res.length)list.append(el('li','mp-none small',M.none));
-    res.slice(page*SIZE,(page+1)*SIZE).forEach(function(r){var li=el('li'),b=el('button','mp-row');b.type='button';b.setAttribute('aria-pressed',String(sel[kind]===r.id));
-      b.append(el('b',null,r.name),el('span','mp-pub small',r.publisher||''),el('span','mp-st small'+(r.status==='verified'?' ok':''),M.st[r.status]||M.st.openrouter_candidate));
-      b.onclick=function(){sel[kind]=r.id;try{localStorage.setItem(K,JSON.stringify(sel));}catch(e){}draw();};li.append(b);list.append(li);});paintSum();}
+    // 둘러보기 전용: 서버가 확인한 대본 모델만 '사용 가능', 나머지(보이스 포함)는 모두 '준비 중'
+    res.slice(page*SIZE,(page+1)*SIZE).forEach(function(r){var ok=r.kind==='llm'&&!!planModel(r.id);list.append(row(r.name,r.publisher,ok?M.avail:M.soon,ok,false,null));});}
   pv.onclick=function(){page--;draw();};nx.onclick=function(){page++;draw();};q.oninput=function(){page=0;draw();};pub.onchange=function(){page=0;draw();};
-  cnt.textContent=M.load;
+  document.addEventListener('rh:planmodel',function(){if(box.isConnected)draw();});
+  draw();
   fetch('director-models.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
-    rows=(d&&Array.isArray(d.rows)?d.rows:[]).filter(function(r){return r&&typeof r.id==='string'&&(r.kind==='llm'||r.kind==='voice');}).map(function(r){return {id:r.id,name:String(r.name||r.id).slice(0,120),kind:r.kind,publisher:String(r.publisher||'').slice(0,40),status:r.status};});
-    fillPub();draw();}).catch(function(){cnt.textContent=M.fail;pv.disabled=nx.disabled=true;});
+    rows=(d&&Array.isArray(d.rows)?d.rows:[]).filter(function(r){return r&&typeof r.id==='string'&&(r.kind==='llm'||r.kind==='voice');}).map(function(r){return {id:r.id,name:String(r.name||r.id).slice(0,120),kind:r.kind,publisher:String(r.publisher||'').slice(0,40)};});
+    catSt='ok';fillPub();draw();}).catch(function(){catSt='fail';draw();});
   return box;}
 function storyboard(sec,ta){
   var S=SB_TXT[LANG]||SB_TXT.en,preset='ad',board=null,busy=false,reqId=null,prevs={};
@@ -3977,19 +4007,36 @@ function makeEditor(v,kind,pid){
   }
 
   // AI 기획
+  // 대본·연출 모델: 서버가 확인한 모델만 llm으로 보낸다. 거절되거나 목록을 모르면 다른 모델로 몰래 돌리지 않는다
+  var llmLine=document.createElement('p');llmLine.className='mk-llm small';$('.mk-pnote',root).before(llmLine);
+  function planNow(){var id=planSel(),m=planModel(id);return {id:id,m:m,cost:m?m.credits:PLAN_DEF_CR,label:m?m.label:planTxt().def};}
+  function paintLlm(){var P=planNow(),M=planTxt(),bt=t('mk.plan').replace(/\d+/,String(P.cost));if(LANG==='en'&&P.cost!==1)bt=bt.replace(/credit\)/,'credits)');
+    $('.mk-plan',root).textContent=bt;llmLine.textContent=M.use.replace('{m}',P.id&&!P.m?P.id:P.label).replace('{c}',planCr(P.cost));}
+  paintLlm();document.addEventListener('rh:planmodel',function(){if(root.isConnected)paintLlm();});
   $('.mk-plan',root).onclick=function(){
     if(!session){openLogin(t('login.needGen'));return;}
     if(!p.topic.trim()){pnote.textContent=t('mk.needTopic');$('#mkTopic',root).focus();return;}
     if(p.scenes.some(function(s){return s.v;})&&!confirm(t('mk.replace')))return;
-    var b=this;b.disabled=true;pnote.textContent=t('mk.planning');
-    var ctx=p.topic.trim()+(TONE_HINT[p.tone]?'\n'+TONE_HINT[p.tone]:'')+(p.series&&p.prevSum?'\nThis is episode '+p.series.ep+' of a series. Previous episode: '+p.prevSum:'')+(p.look?'\nMain character look: '+p.look:'');
-    fn('studio',{action:'plan',kind:kind,topic:ctx.slice(0,2000),scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description}).then(function(d){
-      setCredits(d.balance);p.scenes=d.plan.scenes.map(function(x){return {v:x.visual,l:x.line,t:x.text};});
-      if(d.plan.title&&!p.title){p.title=d.plan.title;$('#mkTitle',root).value=p.title;}
-      if(d.plan.music)p.musicPrompt=d.plan.music;p.jobs={};p.redo={};dropFinal();save();
-      pnote.textContent=t('mk.planned',{n:p.scenes.length});paintScenes();paintFinal();
-    }).catch(function(e){pnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')pnote.innerHTML=t('gen.short',{need:1,have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';})
-      .then(function(){b.disabled=false;});
+    var b=this,M=planTxt();b.disabled=true;
+    var ready=planSel()&&PLAN_ST!=='ok'?loadCatalog():Promise.resolve();
+    ready.then(function(){var P=planNow();
+      if(P.id&&!P.m){if(PLAN_ST!=='ok'){pnote.textContent=M.noList.replace('{m}',P.id);}else{planSet('');pnote.textContent=M.gone.replace('{m}',P.id);}b.disabled=false;return;}
+      pnote.textContent=t('mk.planning')+' · '+M.use.replace('{m}',P.label).replace('{c}',planCr(P.cost));
+      var ctx=p.topic.trim()+(TONE_HINT[p.tone]?'\n'+TONE_HINT[p.tone]:'')+(p.series&&p.prevSum?'\nThis is episode '+p.series.ep+' of a series. Previous episode: '+p.prevSum:'')+(p.look?'\nMain character look: '+p.look:'');
+      var body={action:'plan',kind:kind,topic:ctx.slice(0,2000),scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description};if(P.m)body.llm=P.m.id;
+      return fn('studio',body).then(function(d){
+        setCredits(d.balance);p.scenes=d.plan.scenes.map(function(x){return {v:x.visual,l:x.line,t:x.text};});
+        if(d.plan.title&&!p.title){p.title=d.plan.title;$('#mkTitle',root).value=p.title;}
+        if(d.plan.music)p.musicPrompt=d.plan.music;p.jobs={};p.redo={};dropFinal();save();
+        var used=typeof d.llm==='string'&&d.llm?d.llm:(P.m?'':null),um=planModel(used),cost=Number(d.cost)>=0&&d.cost!=null?Number(d.cost):null;
+        var tail=used===null?M.ran.replace('{m}',M.def):used?M.ran.replace('{m}',um?um.label:P.m?used:M.def+' ('+used+')'):'';
+        if(tail)tail=cost==null?tail.replace(/ · [^·]*$/,''):tail.replace('{c}',planCr(cost));
+        pnote.textContent=t('mk.planned',{n:p.scenes.length})+(tail?' '+tail+'.':'')+(P.m&&used!==P.m.id?' '+M.diff:'');paintScenes();paintFinal();
+      }).catch(function(e){
+        if(e.code==='plan_model_unavailable'){planSet('');pnote.textContent=M.gone.replace('{m}',P.label);loadCatalog();return;}
+        pnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')pnote.innerHTML=t('gen.short',{need:P.cost,have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';})
+        .then(function(){b.disabled=false;});
+    });
   };
   function addScene(){p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var all=$$('.mk-scene textarea',root);if(all.length)all[all.length-1].focus();}
   $('.mk-add',root).onclick=function(){if(!p.scenes.length)for(var i=0;i<p.n;i++)p.scenes.push({v:'',l:'',t:''});else p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var f=$('.mk-scene textarea',root);if(f)f.focus();};

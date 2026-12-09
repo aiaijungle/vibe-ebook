@@ -69,7 +69,7 @@ async function catalog() {
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
-      if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
+      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
@@ -106,7 +106,7 @@ async function catalog() {
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
-        if (body.action === 'plan') { st.planBody = body; st.credits -= 1; return J({ plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits, cost: 1 }); }
+        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
@@ -1720,30 +1720,74 @@ async function catalog() {
     await op.close();
     pass++; console.log('ok - director step 1: preset storyboard saves, one-shot edit keeps others, survives reload, stale tab and other account handled');
   }
-  { // 디렉터 모델 고르기: LLM·보이스 탭, 검색·공급사, 쪽 넘김, 선택 저장, 실행 미검증 표시, 280px, 목록 실패
+  { // 디렉터 모델 고르기 (목 응답: planModels는 테스트용 가짜 목록). 서버 목록만 '사용 가능', 빈 목록·목록 실패·오래된 선택·409 거절은 다른 모델로 몰래 돌리지 않는다
     const rows = Array.from({ length: 30 }, (_, i) => ({ id: 'test/llm-' + i, name: 'Test LLM ' + i, kind: 'llm', publisher: i % 2 ? 'alpha' : 'beta', status: 'openrouter_candidate' }))
       .concat([{ id: 'fal/voice-a', name: 'Test Voice A', kind: 'voice', publisher: 'gamma', status: 'fal_documented' }, { id: 'fal/voice-b', name: 'Test Voice B', kind: 'voice', publisher: 'delta', status: 'verified' }]);
-    const mp = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(mp, { dirStore: { boards: {} } });
-    await mp.route('**/director-models.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ rows }) }));
-    await mp.goto(URL0 + '?dirv1=1'); await mp.waitForSelector('.mp .mp-row');
-    assert.equal(await mp.getAttribute('#mpT-llm', 'aria-selected'), 'true');
-    assert.equal(await mp.locator('.mp-row').count(), 24); assert.match(await mp.textContent('.mp-count'), /30개 · 1\/2쪽/);
-    assert.match(await mp.textContent('.mp-row >> nth=0'), /준비 중/); assert.match(await mp.textContent('.mp-off'), /과금/);
-    await mp.click('.mp-nav button >> nth=1'); assert.equal(await mp.locator('.mp-row').count(), 6);
-    await mp.fill('.mp-bar input', 'llm 27'); assert.equal(await mp.locator('.mp-row').count(), 1);
-    await mp.click('.mp-row'); assert.equal(await mp.getAttribute('.mp-row', 'aria-pressed'), 'true'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27/);
-    await mp.fill('.mp-bar input', ''); await mp.selectOption('.mp-bar select', 'beta'); assert.equal(await mp.locator('.mp-row').count(), 15);
-    await mp.focus('#mpT-llm'); await mp.keyboard.press('ArrowRight'); assert.equal(await mp.getAttribute('#mpT-voice', 'aria-selected'), 'true');
-    assert.equal(await mp.locator('.mp-row').count(), 2); assert.match(await mp.textContent('.mp-list'), /사용 가능/);
-    await mp.click('.mp-row >> nth=1'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27.*Test Voice B/);
-    await mp.reload(); await mp.waitForSelector('.mp .mp-row'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27.*Test Voice B/, 'choice survives reload');
-    await mp.setViewportSize({ width: 280, height: 900 }); assert(await mp.evaluate(() => document.documentElement.scrollWidth <= 281), 'no overflow at 280px');
-    await mp.close();
-    const fp = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(fp, { dirStore: { boards: {} } });
-    await fp.route('**/director-models.json', (r) => r.fulfill({ status: 404, body: '' }));
-    await fp.goto(URL0 + '?dirv1=1'); await fp.waitForFunction(() => /불러오지 못했어요/.test((document.querySelector('.mp-count') || {}).textContent || ''));
-    await fp.close();
-    pass++; console.log('ok - director model picker: LLM/voice tabs, search, provider, paging, saved choice, unverified label, 280px, load failure');
+    const PM2 = [{ id: 'mock/flash', label: 'Mock Flash', publisher: 'mockco', credits: 2, kind: 'llm', status: 'available' }, { id: 'mock/mini', label: 'Mock Mini', publisher: 'mockco', credits: 3, kind: 'llm', status: 'available' }];
+    const catRoute = (pg) => pg.route('**/director-models.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ rows }) }));
+    const noOverflow = async (pg, w) => { await pg.setViewportSize({ width: w, height: 900 }); assert(await pg.evaluate((x) => document.documentElement.scrollWidth <= x + 1, w), 'no overflow at ' + w + 'px'); };
+    // 0개: 기본 모델 + '추가 모델 준비 중', 카탈로그는 접혀 있고 고를 수 없다
+    const z = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(z, { dirStore: { boards: {} } }); await catRoute(z);
+    await z.addInitScript(() => localStorage.setItem('rh.dirModels', JSON.stringify({ voice: 'fal/voice-b' })));
+    await z.goto(URL0 + '?dirv1=1'); await z.waitForFunction(() => /추가 모델 준비 중/.test((document.querySelector('.mp-note') || {}).textContent || ''));
+    assert.equal(await z.locator('.mp-ok .mp-row').count(), 1); assert.match(await z.textContent('.mp-ok'), /기본 모델로 콘티 만들기/);
+    assert.equal(await z.getAttribute('.mp-ok .mp-row', 'aria-pressed'), 'true'); assert.equal(await z.locator('.mp-more[open]').count(), 0, 'catalog folded');
+    await z.click('.mp-more > summary'); await z.waitForSelector('.mp-cat .mp-row');
+    assert.equal(await z.locator('.mp-cat button').count(), 0, 'catalog rows are not selectable'); assert.equal(await z.locator('.mp-cat .mp-row').count(), 24);
+    assert.doesNotMatch(await z.textContent('.mp-cat'), /사용 가능/); assert.match(await z.textContent('.mp-count'), /30개 · 1\/2쪽/);
+    await z.click('.mp-nav button >> nth=1'); assert.equal(await z.locator('.mp-cat .mp-row').count(), 6);
+    await z.fill('.mp-bar input', 'llm 27'); assert.equal(await z.locator('.mp-cat .mp-row').count(), 1);
+    await z.fill('.mp-bar input', ''); await z.selectOption('.mp-bar select', 'beta'); assert.equal(await z.locator('.mp-cat .mp-row').count(), 15);
+    await z.focus('#mpT-llm'); await z.keyboard.press('ArrowRight'); assert.equal(await z.getAttribute('#mpT-voice', 'aria-selected'), 'true');
+    assert.doesNotMatch(await z.textContent('.mp-cat'), /사용 가능/, 'verified voice in catalog is not shown as available'); assert.match(await z.textContent('.mp-note'), /서버 확인/);
+    assert.match(await z.textContent('.mp-sum'), /기본 모델.*기본 보이스/);
+    for (const w of [320, 390, 1280]) await noOverflow(z, w);
+    await z.close();
+    // 1개·2개: 서버 목록만 사용 가능, 고르면 견적·버튼·요청 llm·결과 모델 이름이 같다
+    for (const list of [PM2.slice(0, 1), PM2]) {
+      const o = await browser.newPage({ viewport: { width: 390, height: 900 } }); const st = mock(o, { dirStore: { boards: {} }, planModels: list }); await catRoute(o);
+      await o.goto(URL0 + '?dirv1=1'); await o.waitForSelector('.mp-ok .mp-row >> nth=' + list.length);
+      assert.equal(await o.locator('.mp-ok .mp-row').count(), list.length + 1); assert.doesNotMatch(await o.textContent('.mp-note'), /준비 중/);
+      const last = list[list.length - 1];
+      await o.click('.mp-ok .mp-row >> nth=' + list.length); assert.equal(await o.getAttribute('.mp-ok .mp-row >> nth=' + list.length, 'aria-pressed'), 'true');
+      assert.match(await o.textContent('.mp-sum'), new RegExp(last.label + ' \\(' + last.credits + ' 크레딧\\)'));
+      await o.click('.mp-more > summary'); await o.fill('.mp-bar input', 'llm 3'); assert.doesNotMatch(await o.textContent('.mp-cat'), /사용 가능/);
+      for (const w of [320, 1280]) await noOverflow(o, w);
+      await o.setViewportSize({ width: 390, height: 900 });
+      await o.goto(URL0 + '#/make/shorts'); await o.waitForSelector('.mk-plan');
+      assert.match(await o.textContent('.mk-plan'), new RegExp('\\(' + last.credits + ' 크레딧\\)')); assert.match(await o.textContent('.mk-llm'), new RegExp(last.label));
+      await o.fill('#mkTopic', '모델 테스트'); await o.click('.mk-plan'); await o.waitForSelector('.mk-scene');
+      assert.equal(st.planBody.llm, last.id); assert.match(await o.textContent('.mk-pnote'), new RegExp('모델: ' + last.label + ' · ' + last.credits + ' 크레딧 사용'));
+      await o.close();
+    }
+    // 오래된 선택: 서버 목록에 없으면 기본 모델로 바꾸고 눈에 보이게 알린다 (요청은 보내지 않음)
+    const s = await browser.newPage({ viewport: { width: 390, height: 900 } }); const ss = mock(s, { dirStore: { boards: {} }, planModels: PM2.slice(0, 1) }); await catRoute(s);
+    await s.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mock/retired' })); } });
+    await s.goto(URL0 + '#/make/shorts'); await s.waitForSelector('.mk-plan'); await s.fill('#mkTopic', '오래된 선택'); await s.click('.mk-plan');
+    await s.waitForFunction(() => /mock\/retired.*콘티를 만들지 않았어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.equal(ss.plans || 0, 0, 'no plan request for a stale model');
+    await s.click('.mk-plan'); await s.waitForSelector('.mk-scene'); assert.equal(ss.planBody.llm, undefined, 'second press uses the default model on purpose');
+    assert.match(await s.textContent('.mk-pnote'), /모델: 기본 모델/);
+    await s.close();
+    // 서버가 409 plan_model_unavailable로 거절: 다른 모델로 다시 보내지 않는다
+    const g = await browser.newPage({ viewport: { width: 390, height: 900 } }); const gs = mock(g, { dirStore: { boards: {} }, planModels: PM2, planGone: ['mock/mini'] }); await catRoute(g);
+    await g.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mock/mini' })); } });
+    await g.goto(URL0 + '#/make/shorts'); await g.waitForSelector('.mk-plan'); await g.fill('#mkTopic', '거절'); await g.click('.mk-plan');
+    await g.waitForFunction(() => /Mock Mini.*콘티를 만들지 않았어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.equal(gs.plans, 1); assert.equal(gs.planBody.llm, 'mock/mini'); assert.equal(await g.locator('.mk-scene').count(), 0);
+    assert.equal(await g.evaluate(() => JSON.parse(localStorage.getItem('rh.dirModels')).llm), undefined);
+    await g.close();
+    // 목록 실패: 사용 가능 확인 실패 + 다시 불러오기, 고른 모델이 있으면 콘티를 만들지 않는다. 카탈로그 실패도 표시
+    const f = await browser.newPage({ viewport: { width: 390, height: 900 } }); const fs = mock(f, { dirStore: { boards: {} }, catFail: true });
+    await f.route('**/director-models.json', (r) => r.fulfill({ status: 404, body: '' }));
+    await f.addInitScript(() => localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mock/flash' })));
+    await f.goto(URL0 + '?dirv1=1'); await f.waitForFunction(() => /확인하지 못했어요/.test((document.querySelector('.mp-note') || {}).textContent || ''));
+    assert.equal(await f.locator('.mp-retry').count(), 1); assert.match(await f.textContent('.mp-count'), /불러오지 못했어요/);
+    await f.goto(URL0 + '#/make/shorts'); await f.waitForSelector('.mk-plan'); await f.fill('#mkTopic', '목록 실패'); await f.click('.mk-plan');
+    await f.waitForFunction(() => /mock\/flash.*만들 수 없어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.equal(fs.plans || 0, 0);
+    await f.close();
+    pass++; console.log('ok - director model picker (mock): only server planModels selectable, 0/1/2 models, folded catalog, no voice available, stale choice, 409 no fallback, load failure, 320/390/PC');
   }
   { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다
     const v = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(v, { login: false });
