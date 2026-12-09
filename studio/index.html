@@ -3882,11 +3882,11 @@ function viewMake(v){
 }
 
 // '다시 만들기' 문구: 새 컷은 고를 때까지 따로 두고 기존 컷·합본은 그대로 둔다
-var RD_T={ko:{now:'새 컷',making:'새 컷을 만드는 중이에요. 기존 컷은 그대로 있어요.',use:'새 컷으로 바꾸기',keep:'기존 컷 유지',fail:'새 컷을 만들지 못했어요. 기존 컷은 그대로 있어요.',wait:'새 컷을 불러오는 중이에요.',prev:'이전 내보내기',unsure:'요청이 접수됐는지 확인하지 못했어요. 다시 누르기 전에 작업 목록과 크레딧을 확인해 주세요.'},
-en:{now:'New cut',making:'Making a new cut. Your current cut is unchanged.',use:'Use the new cut',keep:'Keep the current cut',fail:'The new cut could not be made. Your current cut is unchanged.',wait:'Loading the new cut.',prev:'Previous export',unsure:'We could not confirm the request. Check your jobs and credits before trying again.'},
-ja:{now:'新しいカット',making:'新しいカットを作っています。今のカットはそのままです。',use:'新しいカットに替える',keep:'今のカットを残す',fail:'新しいカットを作れませんでした。今のカットはそのままです。',wait:'新しいカットを読み込んでいます。',prev:'前回の書き出し',unsure:'リクエストが届いたか確認できませんでした。もう一度押す前に、作業一覧とクレジットを確認してください。'},
-zh:{now:'新镜头',making:'正在生成新镜头，当前镜头保持不变。',use:'换成新镜头',keep:'保留当前镜头',fail:'新镜头生成失败，当前镜头保持不变。',wait:'正在加载新镜头。',prev:'上一次导出',unsure:'无法确认请求是否已提交。再次点击前，请先查看任务列表和积分。'},
-es:{now:'Toma nueva',making:'Creando una toma nueva. La actual no cambia.',use:'Usar la toma nueva',keep:'Conservar la actual',fail:'No se pudo crear la toma nueva. La actual no cambia.',wait:'Cargando la toma nueva.',prev:'Exportación anterior',unsure:'No pudimos confirmar la solicitud. Revisa tus trabajos y créditos antes de intentarlo de nuevo.'}};
+var RD_T={ko:{bad:'새 컷을 재생하지 못했어요. 기존 컷은 그대로 있어요.',now:'새 컷',making:'새 컷을 만드는 중이에요. 기존 컷은 그대로 있어요.',use:'새 컷으로 바꾸기',keep:'기존 컷 유지',fail:'새 컷을 만들지 못했어요. 기존 컷은 그대로 있어요.',wait:'새 컷을 불러오는 중이에요.',prev:'이전 내보내기',unsure:'요청이 접수됐는지 확인하지 못했어요. 다시 누르기 전에 작업 목록과 크레딧을 확인해 주세요.'},
+en:{bad:'The new cut could not be played. Your current cut is unchanged.',now:'New cut',making:'Making a new cut. Your current cut is unchanged.',use:'Use the new cut',keep:'Keep the current cut',fail:'The new cut could not be made. Your current cut is unchanged.',wait:'Loading the new cut.',prev:'Previous export',unsure:'We could not confirm the request. Check your jobs and credits before trying again.'},
+ja:{bad:'新しいカットを再生できませんでした。今のカットはそのままです。',now:'新しいカット',making:'新しいカットを作っています。今のカットはそのままです。',use:'新しいカットに替える',keep:'今のカットを残す',fail:'新しいカットを作れませんでした。今のカットはそのままです。',wait:'新しいカットを読み込んでいます。',prev:'前回の書き出し',unsure:'リクエストが届いたか確認できませんでした。もう一度押す前に、作業一覧とクレジットを確認してください。'},
+zh:{bad:'新镜头无法播放，当前镜头保持不变。',now:'新镜头',making:'正在生成新镜头，当前镜头保持不变。',use:'换成新镜头',keep:'保留当前镜头',fail:'新镜头生成失败，当前镜头保持不变。',wait:'正在加载新镜头。',prev:'上一次导出',unsure:'无法确认请求是否已提交。再次点击前，请先查看任务列表和积分。'},
+es:{bad:'No se pudo reproducir la toma nueva. La actual no cambia.',now:'Toma nueva',making:'Creando una toma nueva. La actual no cambia.',use:'Usar la toma nueva',keep:'Conservar la actual',fail:'No se pudo crear la toma nueva. La actual no cambia.',wait:'Cargando la toma nueva.',prev:'Exportación anterior',unsure:'No pudimos confirmar la solicitud. Revisa tus trabajos y créditos antes de intentarlo de nuevo.'}};
 function makeEditor(v,kind,pid){
   var S=SOLS[kind],p=null;
   if(pid)p=getProjects().filter(function(x){return x.id===pid&&x.kind===kind;})[0]||null;
@@ -4012,9 +4012,13 @@ function makeEditor(v,kind,pid){
     if(jobBusy(cj.id)){b.appendChild(h('<span>'+esc(RD.making)+'</span>'));return b;}
     if(cj.status==='FAILED'){b.appendChild(h('<span class="st-err">'+esc(RD.fail)+'</span>'));return b;}
     var ok=h('<button type="button" class="btn" data-a="use" disabled>'+esc(RD.use)+'</button>'),no=h('<button type="button" class="btn ghost" data-a="keep">'+esc(RD.keep)+'</button>');
-    if(u){var th=h('<div class="mk-th">'+(cj.output.type==='video'?'<video muted playsinline loop preload="metadata" controls></video>':'<img alt="">')+'</div>'),m=th.firstChild;
-      m.onload=m.onloadedmetadata=function(){ok.disabled=false;};m.src=u;b.appendChild(th);}
-    else b.appendChild(h('<span>'+esc(RD.wait)+'</span>'));
+    // 바꾸기 버튼은 새 컷의 첫 화면이 실제로 보일 수 있을 때만 켠다(영상은 첫 프레임 데이터, 그림은 크기 확인). 못 열면 꺼진 채 기존 컷 유지
+    var wt=h('<span>'+esc(RD.wait)+'</span>');b.appendChild(wt);
+    if(u){var vid=cj.output.type==='video',th=h('<div class="mk-th">'+(vid?'<video muted playsinline loop preload="auto" controls></video>':'<img alt="">')+'</div>'),m=th.firstChild;
+      var ready=function(){if(vid?m.readyState>=2&&m.videoWidth>0:m.naturalWidth>0){ok.disabled=false;wt.remove();}};
+      if(vid)m.onloadeddata=ready;else m.onload=ready;
+      m.onerror=function(){ok.disabled=true;wt.className='st-err';wt.textContent=RD.bad;};
+      m.src=u;b.insertBefore(th,wt);}
     ok.onclick=function(){p.jobs[key]=cj.id;delete p.redo[key];dropFinal();save();paintScenes();paintFinal();};
     no.onclick=function(){delete p.redo[key];save();paintScenes();};
     b.appendChild(ok);b.appendChild(no);return b;
@@ -4030,14 +4034,12 @@ function makeEditor(v,kind,pid){
     send(tk).then(function(id){pumping=false;var n=p.scenes.indexOf(sc);if(n>=0)p.redo['s'+n]=id;save();gnote.textContent=t('mk.sent');paintScenes();})
       .catch(function(e){pumping=false;sendFail(e);});
   }
-  // 응답이 끊겨 접수 여부를 모르면 작업 기록에서 방금 보낸 작업을 찾아 잇고, 없으면 다시 보내지 않고 알린다
+  // 응답이 끊겨 접수 여부를 모르면 다시 보내지도, 문구가 같은 다른 작업을 붙이지도 않는다.
+  // 작업 목록·크레딧만 새로 읽고 사용자가 확인하게 한다. 정확한 요청 번호(action_id)로 잇는 것은 서버가 그 번호를 받게 된 뒤에.
   function send(tk){
-    var had=jobs.length,before={};jobs.forEach(function(j){before[j.id]=1;});
     return fn('studio',{action:'generate',model:tk[1],params:tk[2]}).then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);return d.job.id;},function(e){
       if(e&&e.code&&(e.error||e.code!=='unavailable'))throw e;
-      return loadJobs().then(function(){loadCredits();
-        var j=had&&jobs.filter(function(x){return !before[x.id]&&x.model===tk[1]&&x.input&&x.input.prompt&&x.input.prompt===tk[2].prompt;})[0];
-        if(j)return j.id;throw {code:'unsure'};});
+      return loadJobs().then(function(){loadCredits();throw {code:'unsure'};},function(){loadCredits();throw {code:'unsure'};});
     });
   }
   function sendFail(e){

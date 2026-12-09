@@ -1060,14 +1060,21 @@ async function catalog() {
       rst.credits = 0; await open(); await rp.click(re); await rp.waitForSelector('.mk-gnote a[href="#/credits"]'); await kept('short credits'); assert.equal(sent, 0);
       rst.credits = 500; await open(); mode = 'error'; await rp.click(re); await rp.waitForFunction(() => !document.querySelector('.mk-scene [data-a="re"]').disabled && document.querySelector('.mk-gnote').textContent); await kept('server error'); assert.equal(sent, 1);
       mode = 'lost'; await rp.click(re); await rp.waitForSelector('.mk-gnote a[href="#/jobs"]'); await kept('no answer'); assert.equal(sent, 2, 'never resent by itself');
-      mode = 'cut'; await rp.click(re); mode = 'cut'; await rp.waitForSelector('.mk-redo'); assert.equal((await kept('answer lost but job found')).redo.s0, 'cutjob'); assert.equal(sent, 3);
-      await rp.waitForSelector('.mk-redo [data-a="keep"]', { timeout: 20000 }); await rp.click('.mk-redo [data-a="keep"]'); assert.equal((await kept('keep the old cut')).redo.s0, undefined);
+      // 응답이 끊긴 뒤 같은 문구의 작업이 목록에 보여도 붙이지 않는다(정확한 요청 번호가 없으므로)
+      mode = 'cut'; await rp.click(re); await rp.waitForSelector('.mk-gnote a[href="#/jobs"]'); assert(!(await rp.$('.mk-redo')), 'a job with the same text is not attached'); assert.equal(((await kept('answer lost, same-text job not attached')).redo || {}).s0, undefined); assert.equal(sent, 3);
+      await open(); assert(!(await rp.$('.mk-redo'))); rst.jobs = rst.jobs.filter((j) => j.id !== 'cutjob');
       mode = 'hold'; await rp.click(re); await rp.waitForSelector('.mk-redo'); assert(await rp.isDisabled(re), 'no second request while one is running'); await kept('while making');
       await open(); await rp.waitForSelector('.mk-redo'); assert(await rp.isDisabled(re)); await kept('reload while making');
       mode = 'ok'; await rp.waitForSelector('.mk-redo [data-a="use"]:not([disabled])', { timeout: 20000 }); await open(); await rp.waitForSelector('.mk-redo [data-a="use"]:not([disabled])'); const c = (await kept('made but not picked')).redo.s0;
       assert(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (SHOTS) await rp.locator('.mk-scene').first().screenshot({ path: path.join(SHOTS, 'redo-cut.png') });
       await rp.click('.mk-redo [data-a="use"]'); const p = await proj(); assert.deepEqual([p.jobs.s0, p.jobs.s1, p.final, p.prev], [c, 'old1', null, 'fin']);
-      assert.match(await rp.textContent('.mk-old'), /이전 내보내기/); assert(await rp.isVisible('.mk-final .go')); assert.equal(sent, 4); await rp.close();
+      assert.match(await rp.textContent('.mk-old'), /이전 내보내기/); assert(await rp.isVisible('.mk-final .go')); assert.equal(sent, 4);
+      // 새 영상 컷이 재생되지 않으면(파일 없음) 바꾸기 버튼은 꺼진 채이고 기존 컷이 남는다
+      rst.jobs.unshift({ id: 'vbad', kind: 'video', model: 'kling', input: { prompt: 'b' }, status: 'COMPLETED', output: { type: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4' }, cost: 1, created_at: new Date().toISOString() });
+      await rp.evaluate(() => { const a = JSON.parse(localStorage.getItem('vstudio.projects.u1')); a[0].redo = { s1: 'vbad' }; localStorage.setItem('vstudio.projects.u1', JSON.stringify(a)); });
+      await rp.reload(); await rp.waitForSelector('.mk-scene:nth-child(2) .mk-redo .st-err', { timeout: 20000 });
+      assert(await rp.isDisabled('.mk-scene:nth-child(2) .mk-redo [data-a="use"]'), 'no swap before the first frame can show');
+      assert.equal((await proj()).jobs.s1, 'old1'); await rp.close();
     });
     await step('themes: senior and science recipes, filtered on the hub', async () => {
       await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-themes');
