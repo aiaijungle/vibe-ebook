@@ -40,6 +40,11 @@ async function catalog() {
       st.jobs = [{ id: 'c3333333-3333-4333-8333-333333333333', kind: 'video', model: 'kling', input: { prompt: '비공개 영상' }, status: 'COMPLETED', cost: 40, created_at: at,
         output: { bucket: 'studio-private-media', object_key: 'results/u1/c3333333-3333-4333-8333-333333333333.mp4', type: 'video' } }];
     }
+    if (opts.saving) {   // 공급사는 끝났지만 서버가 비공개 저장소로 옮기는 중
+      const at = new Date().toISOString();
+      st.jobs = [{ id: 'd4444444-4444-4444-8444-444444444444', kind: 'video', model: 'kling', input: { prompt: '저장 중 영상' }, status: 'IN_PROGRESS', delivery: 'saving', cost: 40, created_at: at },
+        { id: 'e5555555-5555-4555-8555-555555555555', kind: 'video', model: 'kling', input: { prompt: '만드는 중 영상' }, status: 'IN_PROGRESS', cost: 40, created_at: at }];
+    }
     if (opts.xss) {
       const at = new Date().toISOString();
       st.jobs = [{ id: crypto.randomUUID(), kind: 'image', model: X, input: { prompt: X, aspect: X }, status: 'FAILED', error: X, cost: 1, refunded: true, created_at: at },
@@ -70,7 +75,7 @@ async function catalog() {
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
-        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck' });
+        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck', ...(opts.tossIds ? { tossPackageIds: opts.tossIds } : {}) });
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
@@ -96,6 +101,7 @@ async function catalog() {
           const job = { id: crypto.randomUUID(), kind: mdl.kind, model: body.model, input: { ...body.params, image: body.params.image ? '(업로드)' : undefined }, status: 'IN_QUEUE', cost, created_at: new Date().toISOString() };
           st.jobs.unshift(job); st.lastGenerate = body; return J({ job, balance: st.credits });
         }
+        if (body.action === 'status' && opts.saving) return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)) });
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
@@ -894,6 +900,28 @@ async function catalog() {
       assert.equal(await rp.evaluate(() => localStorage.getItem('vstudio.tossPending')), null);
       await rp.reload(); await rp.waitForTimeout(500); assert.equal(rs.tossConfirms, 3, 'not confirmed again after reload');
       await rp.close();
+    });
+    await step('toss: server allow-list disables other KRW packs; payment_status_pending checks the same order again', async () => {
+      const ap = await browser.newPage({ viewport: { width: 390, height: 844 } }); const as = mock(ap, { tossIds: ['starter'] });
+      await ap.goto(URL0 + '?lang=ko#/credits'); await ap.click('.methods .chip >> text=카드'); await ap.waitForSelector('.topup .pack');
+      const packs = await ap.$$eval('.topup .pack', (els) => els.map((e) => [e.disabled, e.textContent]));
+      assert.equal(packs.length, 2); assert.equal(packs[0][0], false); assert.equal(packs[1][0], true); assert.match(packs[1][1], /원화 결제 준비 중/);
+      await ap.click('.topup .pack >> nth=1', { force: true }); await ap.waitForTimeout(200); assert.equal((as.payCalls || []).filter((c) => c.action === 'toss-create').length, 0, 'disabled pack makes no order');
+      await ap.close();
+      const qp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const qs = mock(qp, { tossFail: [[409, 'payment_status_pending']] });
+      await qp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_q&orderId=o_q&amount=8900'); await qp.waitForSelector('#tossBox.retry');
+      assert.equal(JSON.parse(await qp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).orderId, 'o_q', 'same order kept');
+      await qp.click('#tossBox [data-t="again"]'); await qp.waitForFunction(() => /300/.test(document.querySelector('#toastText').textContent));
+      assert.equal(qs.tossConfirms, 2); assert.equal(qs.payCalls.filter((c) => c.action === 'toss-create').length, 0, 'no new order');
+      assert.deepEqual(qs.payCalls.filter((c) => c.action === 'toss-confirm').map((c) => c.orderId), ['o_q', 'o_q']);
+      await qp.close();
+    });
+    await step('private delivery: a job being saved privately says so instead of "generating"', async () => {
+      const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(sp, { saving: true });
+      await sp.goto(URL0 + '?lang=ko#/jobs'); await sp.waitForSelector('.screen .state');
+      const txt = await sp.$$eval('.screen .state span', (els) => els.map((e) => e.textContent).join('|'));
+      assert.match(txt, /안전하게 저장 중/); assert.match(txt, /생성 중/);
+      await sp.close();
     });
     await step('toss: session expired during confirm keeps the order and asks to sign in; wrong amount clears it', async () => {
       const lp2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ls2 = mock(lp2, { tossFail: [[401, 'login_required']] });

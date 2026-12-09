@@ -2313,7 +2313,11 @@ function go(path,data){handoff=data||null;if(location.hash==='#/'+path)route();e
 // 로그아웃·계정 전환·삭제 시 진행 중 요청을 취소하고 Blob 주소를 해제한다.
 var PRIV_T={ko:{note:'비공개 결과 · 본인만 볼 수 있어요',play:'재생',dl:'다운로드',load:'불러오는 중…',fail:'열지 못했어요. 다시 눌러 주세요.'},
   en:{note:'Private result · only you can see it',play:'Play',dl:'Download',load:'Loading…',fail:'Could not open it. Please try again.'},
-  ja:{note:'非公開の結果 · 本人だけが見られます',play:'再生',dl:'ダウンロード',load:'読み込み中…',fail:'開けませんでした。もう一度押してください。'}};
+  ja:{note:'非公開の結果 · 本人だけが見られます',play:'再生',dl:'ダウンロード',load:'読み込み中…',fail:'開けませんでした。もう一度押してください。'},
+  zh:{note:'私密结果 · 仅你本人可见',play:'播放',dl:'下载',load:'加载中…',fail:'无法打开，请再点一次。'},
+  es:{note:'Resultado privado · solo tú puedes verlo',play:'Reproducir',dl:'Descargar',load:'Cargando…',fail:'No se pudo abrir. Vuelve a intentarlo.'}};
+// 서버가 결과를 비공개 저장소로 옮기는 중(delivery=saving·awaiting_playback_link)이면 '생성 중' 대신 이 문구.
+var SAVE_T={ko:'안전하게 저장 중',en:'Saving privately',ja:'安全に保存中',zh:'正在安全保存',es:'Guardando de forma privada'};
 var privCache=new Map();
 function privRelease(id){var c=privCache.get(id);if(!c)return;privCache.delete(id);if(c.ctrl)try{c.ctrl.abort();}catch(e){}if(c.url)URL.revokeObjectURL(c.url);(c.views||[]).forEach(function(f){try{f();}catch(e){}});}
 function privReleaseAll(){Array.from(privCache.keys()).forEach(privRelease);}
@@ -2355,7 +2359,8 @@ function screenHtml(j){
     return '<div class="screen"><img src="'+u+'" alt="'+esc(jobPrompt(j).slice(0,120))+'" loading="lazy"></div>';
   }
   if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">'+t('job.failed')+' · '+esc(errText(j.error)||t('err.generic'))+'</div></div>';
-  return '<div class="screen"><div class="state"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
+  var saving=j.status==='IN_PROGRESS'&&(j.delivery==='saving'||j.delivery==='awaiting_playback_link');
+  return '<div class="screen"><div class="state"><span>'+(saving?esc(SAVE_T[LANG]||SAVE_T.en):j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
 }
 function elapsed(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
 // ── 결과 확인: '완료'는 처리가 끝났다는 뜻일 뿐, 요청과 맞는지는 사람이 본다.
@@ -4507,6 +4512,9 @@ function methodsFor(info){
 // 한국어 화면에서 해외 결제(PayPal·Stripe)가 꺼져 있으면 원화 1회 충전만 보여 준다 (토스 심사 전에도 원화 가격이 보이게)
 function krwOnly(info){var m=info&&info.methods;return LANG==='ko'&&!!m&&!m.paypal&&!m.stripe;}
 function packCurOf(info){var m=info&&info.methods;return m&&(krwOnly(info)||(methodsFor(info).indexOf('toss')>=0&&(LANG==='ko'||!(m.paypal||m.stripe))))?'KRW':'USD';}
+// 서버가 원화 결제를 허용한 상품 목록(tossPackageIds)을 주면 그 밖의 원화 상품은 누를 수 없게. 목록이 없으면 지금처럼.
+var TOSS_OFF={ko:'원화 결제 준비 중',en:'KRW payment coming soon',ja:'ウォン決済は準備中',zh:'韩元支付准备中',es:'Pago en KRW próximamente'};
+function tossAllowed(p,cur){var ids=payInfo&&payInfo.tossPackageIds;return cur!=='KRW'||!Array.isArray(ids)||ids.indexOf(p.id)>=0;}
 function currencyOf(method){return method==='toss'?'KRW':method==='paypal'?'USD':(LANG==='ja'?'JPY':'USD');}
 // 크레딧으로 무엇을 만들 수 있는지 (카탈로그 단가 기준)
 function eqLine(cr){
@@ -4755,6 +4763,7 @@ function viewCredits(v){
     var box=$('.topup',root);box.innerHTML='';if(!payInfo||!method){slideRail(box,t('cr.topup'),-1);return;}   // 구독 카드(.subsec .packs)를 덮어쓰지 않게 충전 칸만
     var cur=currencyOf(method);
     payInfo.packages.forEach(function(p){var price=p.price[cur];if(!price)return;
+      if(!tossAllowed(p,cur)){var off=h('<button type="button" class="pack" disabled aria-disabled="true"><small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span><span class="small">'+esc(TOSS_OFF[LANG]||TOSS_OFF.en)+'</span></button>');box.appendChild(off);return;}
       var b=h('<button type="button" class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](price)+'</span>'+eqLine(p.credits)+perLine(price,p.credits,cur)+'</button>');
       b.setAttribute('aria-pressed',String(sel===p.id));b.onclick=function(){sel=p.id;box.querySelectorAll('.pack').forEach(function(el){el.setAttribute('aria-pressed',String(el===b));});mountPay(p,cur);};box.appendChild(b);});
     slideRail(box,t('cr.topup'),Array.from(box.children).findIndex(function(x){return x.getAttribute('aria-pressed')==='true';}));
@@ -4764,6 +4773,7 @@ function viewCredits(v){
     var sum=function(){return '<div class="paysum"><b>'+esc(t('pack.'+p.id))+' · '+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span></div>';};
     zone.innerHTML=sum();
     if(!methodsFor(payInfo).length){zone.appendChild(h('<button class="go" type="button" disabled>'+esc(PAY_SOON[LANG]||PAY_SOON.en)+'</button>'));note.textContent=t('pay.none');return;}
+    if(!tossAllowed(p,cur)){zone.appendChild(h('<button class="go" type="button" disabled>'+esc(TOSS_OFF[LANG]||TOSS_OFF.en)+'</button>'));return;}
     setTimeout(function(){try{zone.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}},50);
     if(method==='paypal'){
       if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]);
