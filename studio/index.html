@@ -1349,8 +1349,8 @@ function pickLang(){
   // 한국 서비스: 기기 언어 목록 어디에든 한국어가 있으면 한국어 (카카오톡 안 브라우저 등에서 일본어가 앞에 오는 경우)
   var codes=[];for(var i=0;i<nav.length;i++)codes.push(String(nav[i]).slice(0,2).toLowerCase());
   if(codes.indexOf('ko')>=0)return 'ko';
-  // 기기 언어에 한국어가 없어도 한국 시간대면 한국어 (휴대폰·카카오톡이 일본어만 알려 주는 경우). 바꾸려면 첫 화면 언어 선택
-  try{if(Intl.DateTimeFormat().resolvedOptions().timeZone==='Asia/Seoul')return 'ko';}catch(e){}
+  // 휴대폰·카카오톡이 일본어만 알려 줘도 한국 시간대면 한국어. 영어·중국어 기기는 그대로 둔다. 바꾸려면 첫 화면 언어 선택
+  try{if(codes[0]==='ja'&&Intl.DateTimeFormat().resolvedOptions().timeZone==='Asia/Seoul')return 'ko';}catch(e){}
   for(var j=0;j<codes.length;j++)if(LANGS[codes[j]])return codes[j];
   return 'en';
 }
@@ -2233,7 +2233,7 @@ function micReview(ta,b,base,txt,note){
 // 카카오톡·인스타 같은 앱 안에서는 마이크가 막히거나 로그인 메일이 다른 브라우저에서 열려 녹음을 잇지 못한다 → 먼저 안내
 var MIC_APP=/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|\bLine\//i.test(navigator.userAgent);
 function micDenied(){if(!MIC_APP){sheetState('');toast(t('mic.denied'));return;}
-  sheetState('app',{title:t('mic.appT'),text:t('mic.appD'),okT:t('mic.copy'),ok:function(){var u=location.origin+location.pathname;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast(t('set.copied'));}).catch(function(){$('.mshint',micSheet()).textContent=u;});}});}
+  sheetState('app',{title:t('mic.appT'),text:t('mic.appD'),okT:t('mic.copy'),ok:function(){var u=location.origin+location.pathname+'?lang='+LANG+(/^(make|image|video|audio|tools|characters|canvas)$/.test(current)?'#/'+current:'');(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast(t('set.copied'));}).catch(function(){$('.mshint',micSheet()).textContent=u;});}});}
 // 안드로이드 크롬은 같은 문장을 조금씩 늘려 여러 번 준다("빵집"·"빵집 광고") → 앞 결과를 이어 쓴 것이면 바꿔 넣는다
 function srJoin(rs){var out=[],and=/Android/i.test(navigator.userAgent);for(var i=0;i<rs.length;i++){var x=String(rs[i][0].transcript||'').replace(/\s+/g,' ').trim(),p=out[out.length-1];if(!x)continue;
     if(and&&p&&x.indexOf(p)===0)out[out.length-1]=x;else out.push(x);}return out.join(' ');}

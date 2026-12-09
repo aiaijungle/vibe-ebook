@@ -467,7 +467,7 @@ async function catalog() {
   }
 
   {   // 기기 언어: 목록에 한국어가 있으면 일본어가 앞에 있어도 한국어, 한국어가 없으면 첫 지원 언어
-    for (const [langs, tz, want] of [[['ja-JP', 'ko-KR'], 'Asia/Tokyo', 'ko'], [['ja-JP', 'en-US'], 'Asia/Tokyo', 'ja'], [['ja-JP'], 'Asia/Seoul', 'ko']]) {
+    for (const [langs, tz, want] of [[['ja-JP', 'ko-KR'], 'Asia/Tokyo', 'ko'], [['ja-JP', 'en-US'], 'Asia/Tokyo', 'ja'], [['ja-JP'], 'Asia/Seoul', 'ko'], [['en-US'], 'Asia/Seoul', 'en']]) {
       const lp = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: tz }); mock(lp, { login: false, lang: null });
       await lp.addInitScript((l) => Object.defineProperty(navigator, 'languages', { get: () => l }), langs);
       await step('language: device list ' + langs.join(',') + ' in ' + tz + ' opens in ' + want, async () => {
@@ -1739,6 +1739,12 @@ async function catalog() {
     const kk = await browser.newPage({ ...ARGS, userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36 KAKAOTALK 11.0' }); mock(kk, { login: false, intro: true }); await kk.addInitScript(recorder, 0.3);
     await step('voice: inside an app browser a guest is guided to Chrome or Safari before recording', async () => {
       await kk.goto(URL0 + '?lang=ko'); await kk.click('#intro .mic:visible'); await kk.waitForSelector('#micSheet[data-st="app"]'); assert.match(await kk.textContent('#micSheet'), /크롬이나 사파리/); assert(!(await kk.isVisible('#loginModal'))); await shot(kk, 'voice-app');
+    });
+    await step('voice: the copied address keeps the language and screen but no other parameters', async () => {
+      for (const [from, btn, want] of [['?lang=ko&x=secret', '#intro .mic:visible', '?lang=ko'], ['?lang=ko&x=secret2#/video?token=secret', '#view .mic:visible', '?lang=ko#/video']]) {
+        await kk.goto(URL0 + from); await kk.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (x) => { window.__copied = x; return Promise.resolve(); } } }));
+        await kk.click(btn); await kk.click('#micSheet .ms-ok'); assert.equal(await kk.evaluate(() => window.__copied), URL0.replace(/[?#].*$/, '') + want);
+      }
     });
     await kk.close();
     for (const [ua, want] of [['Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36', '빵집 광고 세로로 만들어 줘'], [undefined, '빵집 빵집 광고 빵집 광고 세로로 만들어 줘']]) {
