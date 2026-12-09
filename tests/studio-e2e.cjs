@@ -1857,6 +1857,43 @@ async function catalog() {
     await hp.reload(); await hp.waitForSelector('#intro .in-box textarea:visible');
     await hp.close();
   });
+  await step('device sweep: phone mic clears the prompt, gone-share button, remix pill and refund link fit', async () => {
+    const dp = await browser.newPage({ viewport: { width: 344, height: 882 } }); mock(dp, { login: false });
+    await dp.goto(URL0 + '?lang=ko#/video'); await dp.waitForSelector('.micwrap .mic:visible');
+    const gap = await dp.evaluate(() => { const mic = [...document.querySelectorAll('.micwrap .mic')].find((x) => x.offsetWidth); const ta = mic.parentElement.querySelector('textarea'); const cs = getComputedStyle(ta);
+      const c = document.createElement('div'); c.style.cssText = 'position:absolute;visibility:hidden;white-space:pre-wrap;word-break:' + cs.wordBreak + ';font:' + cs.font + ';line-height:' + cs.lineHeight + ';width:' + (ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) + 'px';
+      c.textContent = ta.placeholder; document.body.appendChild(c); const bottom = ta.getBoundingClientRect().top + parseFloat(cs.paddingTop) + c.offsetHeight; c.remove(); return mic.getBoundingClientRect().top - bottom; });
+    assert(gap >= 8, 'mic covers the placeholder: ' + gap);
+    await dp.goto(URL0 + '?lang=ko#/s/zzzzzzzzzz'); await dp.waitForSelector('.empty a.btn');
+    const gone = await dp.evaluate(() => { const a = document.querySelector('.empty a.btn'); const r = document.createRange(); r.selectNodeContents(a.parentElement.firstChild); return a.getBoundingClientRect().top - r.getBoundingClientRect().bottom; });
+    assert(gone >= 8, 'gone-share button overlaps the text: ' + gone);
+    await dp.goto(URL0 + '?lang=ko#/credits'); await dp.waitForSelector('.trust a');
+    const tap = await dp.locator('.trust a').boundingBox(); assert(tap.height >= 40 && tap.width >= 44, 'refund link tap area ' + JSON.stringify(tap));
+    await dp.close();
+    for (const w of [344, 1366]) {
+      const op = await browser.newPage({ viewport: { width: w, height: 882 } }); mock(op, { credits: 50 });
+      await op.goto(URL0 + '?lang=ko#/originals'); await op.waitForSelector('.or-il .remix');
+      await op.waitForFunction(() => document.querySelector('.or-il').getBoundingClientRect().width > 0);
+      const pill = await op.locator('.or-il .remix').evaluateAll((a) => a.map((e) => e.scrollWidth - e.clientWidth)); assert(pill.every((d) => d <= 1), w + ' remix pill text overflows: ' + pill);
+      await op.close();
+    }
+  });
+  await step('merge: narration longer than the video stops before compose; shorter keeps its full length; music may be trimmed', async () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
+    const body = src.slice(src.indexOf('function composeTracks(p,note){'), src.indexOf('function solStrip(){'));
+    const run = async (narrSec, musicSec) => {
+      const jobs = [{ id: 'a', status: 'COMPLETED', output: { url: 'v1' }, input: { duration: 10 } }, { id: 'b', status: 'COMPLETED', output: { url: 'v2' }, input: { duration: 10 } },
+        { id: 'n', status: 'COMPLETED', output: { url: 'narr' } }, { id: 'm', status: 'COMPLETED', output: { url: 'music' } }];
+      const jobById = (id) => jobs.find((j) => j.id === id) || null; const jobUrl = (id) => { const j = jobById(id); return j ? j.output.url : null; };
+      const audioSeconds = (u) => Promise.resolve(u === 'narr' ? narrSec : musicSec);
+      const f = new Function('jobById', 'jobUrl', 'audioSeconds', 't', body + '; return composeTracks;')(jobById, jobUrl, audioSeconds, (k) => k);
+      return f({ kind: 'shorts', scenes: [{}, {}], jobs: { s0: 'a', s1: 'b', narr: 'n', music: musicSec == null ? null : 'm' } }, { textContent: '' }).then((tr) => ({ tr }), (e) => ({ e }));
+    };
+    for (const s of [22, 20.001, 0, NaN]) { const r = await run(s, null); assert(r.e && /^narr_(long|unknown)$/.test(r.e.code), 'should stop at ' + s); }
+    const long = await run(22, null); assert.equal(long.e.code, 'narr_long'); assert.equal(long.e.a, 22); assert.equal(long.e.b, 20);
+    for (const s of [19.7, 20]) { const r = await run(s, null); assert(r.tr, 'should keep ' + s); assert.equal(r.tr[1].keyframes[0].duration, Math.round(s * 1000)); }
+    const m = await run(19.7, 45); assert.equal(m.tr[2].keyframes[0].duration, 20000, 'music trimmed to the video');
+  });
   // 첫 화면 채팅
   {
     const shot = async (pg, n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, n + '.png') }); };
