@@ -2342,21 +2342,38 @@ function privRelease(id){var c=privCache.get(id);if(!c)return;privCache.delete(i
 function privReleaseAll(){Array.from(privCache.keys()).forEach(privRelease);}
 window.__privOpen=function(){return privCache.size;};
 function privUid(){return session&&session.user&&session.user.id||null;}
-function privBlob(id){var uid=privUid();if(!uid)return Promise.reject({code:'login_required'});
+// 영상은 R-05 계약대로 같은 요청에 Range(최대 2MiB)를 붙여 조각으로 받는다. 서버가 Range를 모르면(200·CORS 거절) Range 없이 한 번에 받는다.
+var PRIV_SLICE=2*1024*1024;
+function privReq(id,tk,ctrl,range){var hd={apikey:ANON,Authorization:'Bearer '+tk,'Content-Type':'application/json'};if(range)hd.Range=range;
+  return fetch(SB_URL+'/functions/v1/studio',{method:'POST',headers:hd,body:JSON.stringify({action:'private-media',id:id}),
+    signal:ctrl?ctrl.signal:undefined,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});}
+function privType(r){var ct=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();if(!/^(video|image|audio)\//.test(ct))throw {code:'unavailable'};return ct;}
+function privBlob(id,kind,prog){var uid=privUid();if(!uid)return Promise.reject({code:'login_required'});
   var c=privCache.get(id);if(c&&c.owner===uid)return c.p;if(c)privRelease(id);
   var ctrl=typeof AbortController==='function'?new AbortController():null;c={owner:uid,ctrl:ctrl,url:null,views:[]};privCache.set(id,c);
-  c.p=token().then(function(tk){if(!tk)throw {code:'login_required'};
-    return fetch(SB_URL+'/functions/v1/studio',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({action:'private-media',id:id}),
-      signal:ctrl?ctrl.signal:undefined,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});})
-    .then(function(r){var ct=(r.headers.get('content-type')||'').split(';')[0].trim();if(!r.ok||!/^(video|image|audio)\//.test(ct))throw {code:'unavailable'};return r.blob();})
-    .then(function(b){if(privCache.get(id)!==c||privUid()!==uid)throw {code:'stale'};c.url=URL.createObjectURL(b);c.type=b.type;c.ctrl=null;return c.url;})
+  function live(){if(privCache.get(id)!==c||privUid()!==uid)throw {code:'stale'};}
+  function whole(){return token().then(function(tk){live();if(!tk)throw {code:'login_required'};return privReq(id,tk,ctrl,null);})
+    .then(function(r){if(!r.ok)throw {code:'unavailable',status:r.status};var ct=privType(r);return r.blob().then(function(b){return b.type?b:new Blob([b],{type:ct});});});}
+  function chunks(){var parts=[],total=null,ct='';
+    function next(start){return token().then(function(tk){live();if(!tk)throw {code:'login_required'};var end=total==null?PRIV_SLICE-1:Math.min(total-1,start+PRIV_SLICE-1);return privReq(id,tk,ctrl,'bytes='+start+'-'+end);})
+      .then(function(r){live();
+        if(r.status===200&&start===0){ct=privType(r);return r.blob().then(function(b){return b.type?b:new Blob([b],{type:ct});});}  // Range를 모르는 서버: 전체 파일
+        var m=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(r.headers.get('content-range')||'');
+        if(r.status!==206||!m||Number(m[1])!==start)throw {code:r.status===401?'login_required':'unavailable',status:r.status};
+        var t=privType(r);if(ct&&t!==ct)throw {code:'unavailable'};ct=t;total=Number(m[3]);
+        return r.arrayBuffer().then(function(buf){live();if(buf.byteLength!==Number(m[2])-start+1)throw {code:'unavailable'};parts.push(buf);var got=Number(m[2])+1;
+          if(prog)try{prog(got,total);}catch(e){}
+          return got>=total?new Blob(parts,{type:ct}):next(got);});});}
+    return next(0).catch(function(e){if(e&&e.name==='TypeError'&&!parts.length){return whole();}throw e;});}  // Range 헤더가 막힌 서버(CORS)면 Range 없이 한 번
+  c.p=(kind==='video'?chunks():whole())
+    .then(function(b){live();c.url=URL.createObjectURL(b);c.type=b.type;c.ctrl=null;return c.url;})
     .catch(function(e){if(privCache.get(id)===c){privCache.delete(id);if(c.url)URL.revokeObjectURL(c.url);}throw e;});
   return c.p;}
 function privScreen(j){var P=PRIV_T[LANG]||PRIV_T.en;return '<div class="screen"><div class="state priv-st">'+esc(P.note)+'</div></div>';}
 function privWire(el,j){var P=PRIV_T[LANG]||PRIV_T.en,screen=el.querySelector('.screen');
   function reset(){if(!el.isConnected)return;var v=screen.querySelector('video,audio,img');if(v&&v.pause)v.pause();screen.replaceChildren(h('<div class="state priv-st">'+esc(P.note)+'</div>'));}
   function run(b,work){var uid=privUid();if(!uid){openLogin();return;}b.disabled=true;var lbl=b.textContent;b.textContent=P.load;
-    privBlob(j.id).then(function(url){if(!el.isConnected||privUid()!==uid)return;var c=privCache.get(j.id);if(c&&c.views.indexOf(reset)<0)c.views.push(reset);work(url);})
+    privBlob(j.id,j._priv,function(got,total){if(b.isConnected&&total>0)b.textContent=P.load+' '+Math.min(99,Math.floor(got*100/total))+'%';}).then(function(url){if(!el.isConnected||privUid()!==uid)return;var c=privCache.get(j.id);if(c&&c.views.indexOf(reset)<0)c.views.push(reset);work(url);})
       .catch(function(e){if(e&&e.code==='stale')return;if(el.isConnected&&privUid()===uid)toast(P.fail);})
       .then(function(){b.disabled=false;b.textContent=lbl;});}
   var pb=el.querySelector('[data-a="pplay"]'),db=el.querySelector('[data-a="pdl"]');

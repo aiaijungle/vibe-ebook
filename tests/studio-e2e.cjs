@@ -26,6 +26,9 @@ async function catalog() {
   const errors = []; let pass = 0;
   const step = async (name, f) => { await f(); pass++; console.log('ok -', name); };
 
+  // 5MB 합성 MP4: 2초 원본 뒤에 표준 'free' 상자를 붙여 크기만 키운다(재생 가능, 조각 3개)
+  let PRIV_BIG = null;
+  function privBig() { if (PRIV_BIG) return PRIV_BIG; const src = require('fs').readFileSync(require('path').join(__dirname, 'private-2s.mp4')); const n = 5243003 - src.length; const box = Buffer.alloc(n); box.writeUInt32BE(n, 0); box.write('free', 4, 'ascii'); return (PRIV_BIG = Buffer.concat([src, box])); }
   function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
     // 스크립트 주입 시험: 사용자·외부가 넣을 수 있는 모든 글자 자리에 공격 문구를 넣는다
@@ -91,6 +94,15 @@ async function catalog() {
       if (p === '/functions/v1/studio') {
         if (body.action === 'private-media') { st.pm = (st.pm || 0) + 1; st.pmAuth = r.request().headers().authorization;
           if (opts.privDeny) return J({ error: 'not_found' }, 404);
+          if (opts.privRange) {   // R-05 v20 계약 흉내: Range는 bytes=a-b, 최대 2MiB, 206 + Content-Range. 잘못된 범위 400, 끝 넘음 416
+            const rg = r.request().headers().range; (st.ranges = st.ranges || []).push(rg || null); const B = privBig();
+            if (st.loggedOut) return J({ error: 'login_required' }, 401);
+            if (!rg) return r.fulfill({ status: 200, contentType: 'video/mp4', headers: { 'cache-control': 'private, no-store' }, body: B });
+            const m = /^bytes=(\d+)-(\d+)$/.exec(rg); if (!m || +m[2] < +m[1] || +m[2] - +m[1] + 1 > 2097152) return J({ error: 'invalid_range' }, 400);
+            if (+m[1] >= B.length) return J({ error: 'range_outside_file' }, 416);
+            const a = +m[1], b = Math.min(+m[2], B.length - 1);
+            if (opts.privSlow && st.ranges.length > 1) await new Promise((ok) => setTimeout(ok, 800));
+            return r.fulfill({ status: 206, contentType: 'video/mp4', headers: { 'content-range': 'bytes ' + a + '-' + b + '/' + B.length, 'cache-control': 'private, no-store', 'access-control-expose-headers': 'Content-Range' }, body: B.subarray(a, b + 1) }); }
           return r.fulfill({ status: 200, contentType: 'video/mp4', headers: { 'cache-control': 'private, no-store' }, body: require('fs').readFileSync(require('path').join(__dirname, 'private-2s.mp4')) }); }
         if (body.action === 'media') { st.media = (st.media || []).concat([body.ids]); return J({ urls: Object.fromEntries(body.ids.filter((i) => i.startsWith('a1')).map((i) => [i, 'http://127.0.0.1:8000/tests/priv.png?token=t3600'])) }); }
         if (body.action === 'generate' && opts.genPaused) { st.genCalls = (st.genCalls || 0) + 1; return J({ error: 'private_intake_paused' }, 503); }
@@ -1560,6 +1572,23 @@ async function catalog() {
     await np.goto(URL0 + '?lang=ko#/jobs'); await np.waitForSelector('.grid .job [data-a="pplay"]'); await np.click('.grid .job [data-a="pplay"]');
     await np.waitForFunction(() => /열지 못했어요/.test(document.body.innerText)); assert.equal(await np.locator('.grid .job video').count(), 0); assert.equal(ns.pm, 1);
     assert.equal(await np.evaluate(() => window.__privOpen()), 0); await np.close();
+    // R-05 v20: 2MiB 조각 3개로 받아 원본과 같은 바이트, 탐색·다운로드 동작, 조각마다 새 토큰 요청
+    const rp = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const rs = mock(rp, { privVid: true, privRange: true });
+    await rp.goto(URL0 + '?lang=ko#/jobs'); await rp.click('.grid .job [data-a="pplay"]'); await rp.waitForSelector('.grid .job video');
+    assert.deepEqual(rs.ranges, ['bytes=0-2097151', 'bytes=2097152-4194303', 'bytes=4194304-5243002']);
+    await rp.waitForFunction(() => { const v = document.querySelector('.grid .job video'); return v && v.readyState >= 1 && v.duration > 1; });
+    assert.ok(await rp.evaluate(() => new Promise((ok) => { const v = document.querySelector('.grid .job video'); v.onseeked = () => ok(true); v.currentTime = 1.2; })), 'seek after chunked load');
+    const [rdl] = await Promise.all([rp.waitForEvent('download'), rp.click('.grid .job [data-a="pdl"]')]);
+    const h = (b) => require('crypto').createHash('sha256').update(b).digest('hex');
+    assert.equal(h(require('fs').readFileSync(await rdl.path())), h(privBig()), 'downloaded bytes equal the source'); assert.equal(rs.ranges.length, 3);
+    await rp.close();
+    // 받는 도중 로그아웃: 남은 조각을 요청하지 않고 플레이어를 만들지 않는다
+    const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ss = mock(sp, { privVid: true, privRange: true, privSlow: true });
+    await sp.goto(URL0 + '?lang=ko#/jobs'); await sp.click('.grid .job [data-a="pplay"]');
+    await sp.waitForFunction(() => /불러오는 중… \d+%/.test((document.querySelector('.grid .job [data-a="pplay"]') || {}).textContent || ''));
+    await sp.evaluate(() => document.getElementById('logoutBtn').click()); ss.loggedOut = true; await sp.waitForTimeout(1500);
+    assert(ss.ranges.length <= 2, 'no more chunks after logout: ' + ss.ranges.length); assert.equal(await sp.locator('.grid .job video').count(), 0);
+    assert.equal(await sp.evaluate(() => window.__privOpen()), 0); await sp.close();
   });
   await step('private storage: my results get signed links, a failed save shows no link, shared links fetch a short link and stop after sharing is off', async () => {
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ps = mock(pp, { priv: true });
