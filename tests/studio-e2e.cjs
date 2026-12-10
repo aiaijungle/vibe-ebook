@@ -389,7 +389,7 @@ async function catalog() {
     });
     await step('try: making it with my product asks for sign-in only then, keeping just the picked sample', async () => {
       await tp.click('.try-go'); await tp.waitForSelector('#loginModal', { state: 'visible' });
-      assert.match(await tp.textContent('#loginTitle'), /내 상품으로 첫 영상 만들기/); assert.match(await tp.textContent('#loginForm p'), /선택한 샘플로 돌아옵니다/);
+      assert.match(await tp.textContent('#loginTitle'), /내 상품으로 첫 영상 만들기/); assert.ok(!/선택한 샘플로 돌아옵니다/.test(await tp.textContent('#loginForm p')), 'no return promise before device QA');
       assert(!(await tp.isVisible('#mktChk')), 'no marketing checkbox');
       const it = JSON.parse(await tp.evaluate(() => localStorage.getItem('vstudio.intent')));
       assert.deepEqual(Object.keys(it).sort(), ['at', 'src', 'v']); assert.equal(it.v, 'b'); assert.equal(it.src, 'threads');
@@ -450,9 +450,30 @@ async function catalog() {
       await ip.goto(URL0 + '?lang=ko#/try?src=instagram'); await ip.waitForSelector('.try-tile'); await ip.click('.try-tile.a .try-see'); await ip.click('.try-go');
       await ip.waitForSelector('#loginModal', { state: 'visible' }); await ip.waitForSelector('[data-provider="facebook"]:visible');
       assert(!(await ip.isVisible('[data-provider="google"]')), 'Google refuses in-app browsers');
+      assert.match(await ip.textContent('#loginInApp'), /브라우저에서 열기/); assert(await ip.isVisible('#loginInApp'));
       if (await ip.isVisible('#emailAlt')) await ip.click('#emailAlt'); assert(await ip.isVisible('#loginEmail'));
     });
     await ip.close();
+    const sp = await browser.newPage({ viewport: { width: 320, height: 700 } }); mock(sp, { login: false, providers: ['apple', 'kakao', 'google'] });
+    await step('login: Google then Kakao come first as large buttons, email stays below, fits 320px', async () => {
+      await sp.goto(URL0 + '?lang=ko#/credits'); await sp.waitForSelector('.social:not([hidden])', { state: 'attached' });
+      await sp.evaluate(() => document.querySelector('#loginBtn').click()); await sp.waitForSelector('#loginModal', { state: 'visible' });
+      const order = await sp.$$eval('.social [data-provider]', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.provider)); assert.deepEqual(order.slice(0, 2), ['google', 'kakao']);
+      const hs = await sp.$$eval('.social [data-provider]', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height)); assert(hs.every((x) => x >= 48), 'touch targets ≥48px');
+      assert(!(await sp.isVisible('#loginInApp'))); assert(await sp.isVisible('#emailAlt'));
+      assert(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 320px');
+    });
+    await sp.close();
+    const lp2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp2, { login: false, providers: ['google'] });
+    await lp2.route('**/auth/v1/settings', async (r) => { await new Promise((res) => setTimeout(res, 1500)); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ external: { email: true, google: true } }) }); });
+    await step('login: provider settings arriving late do not hide the email the user is typing', async () => {
+      await lp2.goto(URL0 + '?lang=ko#/credits'); await lp2.evaluate(() => document.querySelector('#loginBtn').click());
+      await lp2.waitForSelector('#loginEmail:visible'); await lp2.fill('#loginEmail', 'me@ex.com');
+      await lp2.waitForSelector('.social:not([hidden])', { state: 'attached', timeout: 5000 }); await lp2.waitForTimeout(100);
+      assert(await lp2.isVisible('#loginEmail'), 'email field kept'); assert.equal(await lp2.inputValue('#loginEmail'), 'me@ex.com');
+      assert(await lp2.isVisible('[data-provider="google"]'), 'Google still offered');
+    });
+    await lp2.close();
   }
   {   // 한국어로 길게 말하기: 중간에 쉬어도 끊기지 않고, '말하기 완료' 뒤 마지막 문장까지 확인·수정
     const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(vp, { credits: 50 });

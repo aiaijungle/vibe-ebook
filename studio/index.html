@@ -314,8 +314,9 @@ td.num{font-family:var(--mono);text-align:right}
 html:lang(ko) body{word-break:keep-all}
 html:lang(ja) body{line-break:strict}
 .social{display:grid;gap:8px;margin-bottom:12px}
-.social button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border-2);background:var(--panel-2);border-radius:10px;padding:10px;font-size:14px}
-.social .kakao{background:#fee500;color:#191919;border-color:#fee500}
+.social button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border-2);background:var(--panel-2);border-radius:10px;padding:10px;font-size:14px;min-height:48px}
+.social .kakao{background:#fee500;color:#191919;border-color:#fee500;font-weight:600;font-size:15px}
+.login-inapp{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .social .apple{background:#fff;color:#000;border-color:#fff}.social .facebook{background:#1877f2;color:#fff;border-color:#1877f2}
 .social .x{background:#000;color:#fff;border-color:#3a3a3a}.social .github{background:#24292f;color:#fff;border-color:#24292f}
 .social-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.social-row:not(:has(button:not([hidden]))){display:none}
@@ -1122,9 +1123,10 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
     <div class="rday" hidden role="note"><b></b><span></span><em hidden></em></div>
     <h2 id="loginTitle" data-i18n="login.title"></h2>
     <p data-i18n-html="login.body"></p>
+    <p class="login-inapp" id="loginInApp" hidden></p>
     <div class="social" hidden><button type="button" data-provider="google"><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i18n="login.google"></span></button>
-      <button type="button" class="apple" data-provider="apple"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.6zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span data-i18n="login.apple"></span></button>
       <button type="button" class="kakao" data-provider="kakao"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg><span data-i18n="login.kakao"></span></button>
+      <button type="button" class="apple" data-provider="apple"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.4-.9-2.4-3.6zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span data-i18n="login.apple"></span></button>
       <button type="button" class="facebook" data-provider="facebook"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span data-i18n="login.facebook"></span></button>
       <div class="social-row"><button type="button" class="x" data-provider="twitter"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.3 5.5-6.3zm-1.2 17.9h1.9L7.1 4.2H5.1l11.9 16z"/></svg><span data-i18n="login.twitter"></span></button>
       <button type="button" class="github" data-provider="github"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="login.github"></span></button></div></div>
@@ -1341,7 +1343,7 @@ var FIELD_T={
 };
 // v2 문구 (결제 수단·구독·설정·API 키·관리자·약관)
 Object.assign(I18N.ko,{
-  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속하기','login.kakao':'카카오로 계속','login.apple':'Apple로 계속','login.facebook':'Facebook(메타)로 계속','login.twitter':'X로 계속','login.github':'GitHub로 계속',
+  'nav.settings':'설정','nav.admin':'관리자','login.or':'또는','login.google':'Google로 계속하기','login.kakao':'카카오로 계속하기','login.apple':'Apple로 계속','login.facebook':'Facebook(메타)로 계속','login.twitter':'X로 계속','login.github':'GitHub로 계속',
   'legal.terms':'이용약관','legal.privacy':'개인정보처리방침','legal.refund':'환불 정책',
   'pay.method':'결제 수단','pay.toss':'카드 (원화)','pay.stripe':'카드 (Stripe)','pay.paypal':'PayPal','pay.buy':'{price} 결제하기','pay.redirect':'결제 페이지로 이동 중…',
   'pay.none':'아직 사용할 수 있는 결제 수단이 없습니다.','pay.failed':'결제가 취소되었거나 실패했습니다.','pay.pick':'먼저 패키지를 고르세요.',
@@ -1788,7 +1790,10 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
   var ext=d&&d.external||{},shown=0;
   $$('.social [data-provider]').forEach(function(b){var on=!!ext[b.dataset.provider]&&!(IN_APP&&/^(google|kakao)$/.test(b.dataset.provider));b.hidden=!on;if(on){shown++;authWays.push(b.dataset.provider);}});
   $$('.g-cta .ways').forEach(function(x){x.textContent=waysText();});
+  var em=$('#loginEmail'),busy=!$('#loginModal').hidden&&(document.activeElement===em||!!em.value.trim());
   $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;$('#emailAlt').hidden=!shown;$('#emailAlt').textContent=t('login.emailAlt');$('#loginForm').classList.toggle('soc-first',!!shown);
+  if(shown&&busy)$('#loginForm').classList.add('email-open');
+  if(IN_APP&&(ext.google||ext.kakao)){var ia=$('#loginInApp');ia.textContent=lpick({ko:'이 앱 안에서는 Google·카카오 로그인이 열리지 않을 수 있어요. 아래 이메일로 계속하거나, 오른쪽 위 메뉴(⋯)에서 \'브라우저에서 열기\'를 누른 뒤 로그인해 주세요.',en:'Google and Kakao sign-in may not open inside this app. Continue with email below, or use the menu (⋯) to open this page in your browser first.'});ia.hidden=false;}
 }).catch(function(){$('.social').hidden=true;$('#loginForm .or').hidden=true;});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 // Esc: 열린 창(로그인·공유·결제)을 닫는다. 포커스가 창 밖에 있어도 동작
@@ -3147,7 +3152,7 @@ function viewTry(v){
     if(!pick){st.textContent=L({ko:'먼저 A나 B 중 마음에 드는 구성을 골라 주세요.',en:'Pick A or B first.'});$('.try-tile .try-see',root).focus();return;}
     if(!session){ls(TRY_KEY,{v:pick,src:q.src,at:Date.now()});history.replaceState(null,'',tryHash(pick,q.src));openLogin();
       $('#loginTitle').textContent=L({ko:'내 상품으로 첫 영상 만들기',en:'Make your first video with your product'});
-      $('#loginForm p').textContent=L({ko:'선택한 샘플로 돌아옵니다. 가입할 때 쓴 이메일로 계속하세요. 레마스 비밀번호는 필요 없어요.',en:'You will come back to the sample you picked. Continue with the email you signed up with. No RHEMAS password needed.'});return;}
+      return;}
     lsDel(TRY_KEY);var p=tryProject(pick);location.hash='#/make/shorts/'+p.id;};
   v.appendChild(root);paint();
   if(it){st.textContent=L({ko:'로그인했어요. 고른 '+TRY_SAMPLES[it.v].n.ko+' 구성으로 이어서 만들 수 있어요.',en:'Signed in. Continue with '+TRY_SAMPLES[it.v].n.en+'.'});setTimeout(function(){$('.try-go',root).focus();},0);}
