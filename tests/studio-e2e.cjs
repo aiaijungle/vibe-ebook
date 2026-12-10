@@ -106,7 +106,8 @@ async function catalog() {
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
-        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
+        if (body.action === 'plan-status') { st.statusCalls = (st.statusCalls || 0) + 1; st.statusBody = body; if (opts.statusMode === 'unsupported') return J({ error: 'invalid_request' }, 400); const done = (st.planStore || {})[body.requestId]; return J(done ? { status: 'done', ...done } : { status: 'none' }); }
+        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.requestId] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
@@ -1787,7 +1788,30 @@ async function catalog() {
     await f.waitForFunction(() => /mock\/flash.*만들 수 없어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
     assert.equal(fs.plans || 0, 0);
     await f.close();
-    pass++; console.log('ok - director model picker (mock): only server planModels selectable, 0/1/2 models, folded catalog, no voice available, stale choice, 409 no fallback, load failure, 320/390/PC');
+    // 응답이 끊김(502, 목): 같은 요청 ID로 결과만 확인, 새 콘티 요청·차감 없음, 새로고침해도 유지
+    const l = await browser.newPage({ viewport: { width: 390, height: 900 } }); const ls2 = mock(l, { dirStore: { boards: {} }, planModels: PM2, planLost: 1 }); await catRoute(l);
+    await l.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mock/flash' })); } });
+    await l.goto(URL0 + '#/make/shorts'); await l.waitForSelector('.mk-plan'); await l.fill('#mkTopic', '끊김'); await l.click('.mk-plan');
+    await l.waitForFunction(() => /새로 요청하지 않았어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    const rid = ls2.planBody.requestId; assert(rid && rid.length >= 8, 'plan carries a request id'); assert.equal(ls2.plans, 1);
+    assert.match(await l.textContent('.mk-plan'), /결과 확인/); assert(await l.isVisible('.mk-fresh'));
+    await l.reload(); await l.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
+    await l.click('.mk-plan'); await l.waitForSelector('.mk-scene');
+    assert.equal(ls2.plans, 1, 'no second plan request'); assert.equal(ls2.statusBody.requestId, rid, 'same request id after reload');
+    assert.match(await l.textContent('.mk-pnote'), /Mock Flash · 2 크레딧 사용/); assert.equal(await l.locator('.mk-scene').count(), 2);
+    assert(!(await l.isVisible('.mk-fresh'))); assert.doesNotMatch(await l.textContent('.mk-plan'), /결과 확인/);
+    await l.close();
+    // 서버가 결과 확인을 아직 모름: 안내만, 새로 만들기는 확인창을 거쳐야 새 ID로 요청
+    const u = await browser.newPage({ viewport: { width: 390, height: 900 } }); const us = mock(u, { dirStore: { boards: {} }, planLost: 1, statusMode: 'unsupported' }); await catRoute(u);
+    await u.goto(URL0 + '#/make/shorts'); await u.waitForSelector('.mk-plan'); await u.fill('#mkTopic', '미지원'); await u.click('.mk-plan');
+    await u.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
+    const first = us.planBody.requestId; await u.click('.mk-plan');
+    await u.waitForFunction(() => /지원하지 않아요/.test((document.querySelector('.mk-pnote') || {}).textContent || '')); assert.equal(us.plans, 1);
+    u.once('dialog', (d) => d.dismiss()); await u.click('.mk-fresh'); assert.equal(us.plans, 1, 'dismissed confirm sends nothing');
+    u.once('dialog', (d) => d.accept()); await u.click('.mk-fresh'); await u.waitForSelector('.mk-scene');
+    assert.equal(us.plans, 2); assert.notEqual(us.planBody.requestId, first, 'new plan gets a new id');
+    await u.close();
+    pass++; console.log('ok - director model picker (mock): only server planModels selectable, 0/1/2 models, folded catalog, no voice available, stale choice, 409 no fallback, load failure, 320/390/PC, lost reply keeps request id and checks instead of re-planning');
   }
   { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다
     const v = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(v, { login: false });
