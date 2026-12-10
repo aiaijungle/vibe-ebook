@@ -420,6 +420,28 @@ async function catalog() {
       assert.equal(await tp.locator('.try-tile.on').count(), 0); assert.equal(await tp.evaluate(() => localStorage.getItem('vstudio.intent')), null);
     });
     await tp.close();
+    const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(rp, { login: false });
+    await step('rates: guests see per-model credits from the server catalog, grouped and filterable, without status claims', async () => {
+      await rp.goto(URL0 + '?lang=ko#/credits'); await rp.waitForSelector('.rates-link'); await rp.click('.rates-link');
+      await rp.waitForSelector('.rates-t'); assert.equal(await rp.evaluate(() => location.hash), '#/rates');
+      const shown = CAT.models.filter((m) => !m.hidden && m.enabled !== false);
+      assert.equal(await rp.locator('.rates-t tbody tr').count(), shown.length, 'every listed model, none hidden');
+      assert.equal(await rp.locator('tr[data-id="compose"]').count(), 0, 'hidden model not shown');
+      const sp = await rp.textContent('tr[data-id="seedance-pro"]'); assert.match(sp, /480p 18/); assert.match(sp, /1080p 91/); assert.match(sp, /초당/); assert.match(sp, /5초 90~455/);
+      assert.match(await rp.textContent('tr[data-id="kling"]'), /소리 포함 23/);
+      assert.match(await rp.textContent('tr[data-id="flux-dev"]'), /4개 16/);
+      assert.doesNotMatch(await rp.textContent('.rates'), /사용 가능|무제한|Unlimited/);
+      await rp.click('.rates-tabs [data-k="video"]'); assert.equal(await rp.locator('.rates-sec').count(), 1); assert.equal(await rp.getAttribute('.rates-tabs [data-k="video"]', 'aria-pressed'), 'true');
+      assert(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px');
+      await rp.setViewportSize({ width: 360, height: 740 }); assert(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 360px');
+    });
+    await rp.close();
+    const rf = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(rf, { login: false, catFail: true });
+    await step('rates: when the catalog fails, it says so with a retry instead of showing numbers', async () => {
+      await rf.goto(URL0 + '?lang=ko#/rates'); await rf.waitForFunction(() => /불러오지 못했어요/.test((document.querySelector('.rates-list') || {}).textContent || ''));
+      assert.equal(await rf.locator('.rates-t').count(), 0); assert(await rf.isVisible('.rates-list button'));
+    });
+    await rf.close();
     const ip = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0' });
     mock(ip, { login: false, providers: ['google', 'facebook'] });
     await step('try: inside the Instagram app Google is hidden and email stays available', async () => {
