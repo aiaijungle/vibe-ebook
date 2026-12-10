@@ -3125,7 +3125,7 @@ function viewTry(v){
     $('.try-see',tile).onclick=function(){pick=pick===k?'':k;paint();history.replaceState(null,'',pick?tryHash(pick,q.src):'#/try'+(q.src!=='direct'?'?src='+q.src:''));};
     grid.appendChild(tile);});
   $('.try-go',root).onclick=function(){
-    if(!pick){pick='a';paint();}
+    if(!pick){st.textContent=L({ko:'먼저 A나 B 중 마음에 드는 구성을 골라 주세요.',en:'Pick A or B first.'});$('.try-tile .try-see',root).focus();return;}
     if(!session){ls(TRY_KEY,{v:pick,src:q.src,at:Date.now()});history.replaceState(null,'',tryHash(pick,q.src));openLogin();
       $('#loginTitle').textContent=L({ko:'내 상품으로 첫 영상 만들기',en:'Make your first video with your product'});
       $('#loginForm p').textContent=L({ko:'선택한 샘플로 돌아옵니다. 가입할 때 쓴 이메일로 계속하세요. 레마스 비밀번호는 필요 없어요.',en:'You will come back to the sample you picked. Continue with the email you signed up with. No RHEMAS password needed.'});return;}

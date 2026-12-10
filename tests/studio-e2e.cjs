@@ -379,6 +379,9 @@ async function catalog() {
       assert.match(await tp.textContent('.try h2'), /같은 제품, 다른 첫 장면/); assert.equal(await tp.locator('.try-tile').count(), 2);
       assert.match(await tp.textContent('.try-note'), /샘플 구성 시안 · 실제 영상이나 광고 성과 아님/);
       await tp.waitForTimeout(2900); assert(!(await tp.isVisible('#loginModal')), 'no welcome popup on the sample page');
+      await tp.click('.try-go'); assert(!(await tp.isVisible('#loginModal')), 'no sign-in before a sample is picked');
+      assert.match(await tp.textContent('.try-st'), /골라 주세요/); assert.equal(await tp.evaluate(() => document.activeElement.getAttribute('aria-controls')), 'try-a');
+      await tp.setViewportSize({ width: 360, height: 740 }); assert(await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 360px'); await tp.setViewportSize({ width: 390, height: 844 });
       await tp.click('.try-tile.b .try-see'); assert(await tp.isVisible('#try-b')); assert(!(await tp.isVisible('#try-a')));
       assert.match(await tp.textContent('#try-b'), /이 제형 먼저 보세요/); assert.equal(await tp.getAttribute('.try-tile.b .try-see', 'aria-expanded'), 'true');
       assert.equal(await tp.evaluate(() => location.hash), '#/try?src=threads&v=b');
@@ -420,7 +423,7 @@ async function catalog() {
     const ip = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0' });
     mock(ip, { login: false, providers: ['google', 'facebook'] });
     await step('try: inside the Instagram app Google is hidden and email stays available', async () => {
-      await ip.goto(URL0 + '?lang=ko#/try?src=instagram'); await ip.waitForSelector('.try-tile'); await ip.click('.try-go');
+      await ip.goto(URL0 + '?lang=ko#/try?src=instagram'); await ip.waitForSelector('.try-tile'); await ip.click('.try-tile.a .try-see'); await ip.click('.try-go');
       await ip.waitForSelector('#loginModal', { state: 'visible' }); await ip.waitForSelector('[data-provider="facebook"]:visible');
       assert(!(await ip.isVisible('[data-provider="google"]')), 'Google refuses in-app browsers');
       if (await ip.isVisible('#emailAlt')) await ip.click('#emailAlt'); assert(await ip.isVisible('#loginEmail'));
