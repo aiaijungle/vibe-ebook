@@ -69,7 +69,7 @@ async function catalog() {
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
-      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
+      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.planReqId ? { planRequestId: true } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
@@ -106,8 +106,8 @@ async function catalog() {
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
-        if (body.action === 'plan-status') { st.statusCalls = (st.statusCalls || 0) + 1; st.statusBody = body; if (opts.statusMode === 'unsupported') return J({ error: 'invalid_request' }, 400); const done = (st.planStore || {})[body.request_id || body.requestId]; if (opts.statusMode === 'db') { if (opts.pendingOnce && st.statusCalls === 1) return J({ state: 'processing' }); return J(done ? { state: 'completed', result: done } : { state: 'not_found' }); } return J(done ? { status: 'done', ...done } : { status: 'none' }); }
-        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.requestId] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
+        if (body.action === 'plan-status') { st.statusCalls = (st.statusCalls || 0) + 1; st.statusBody = body; if (opts.statusMode === 'unsupported') return J({ error: 'invalid_request' }, 400); if (opts.statusMode === '404') return J({ error: 'not_found' }, 404); if (body.requestId) return J({ error: 'invalid_plan_request_id_field' }, 400); const done = (st.planStore || {})[body.request_id]; if (opts.statusMode === 'db') { if (opts.pendingOnce && st.statusCalls === 1) return J({ state: 'processing' }); return J(done ? { state: 'completed', result: done } : { state: 'not_found' }); } return J(done ? { status: 'done', ...done } : { status: 'none' }); }
+        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.requestId) return J({ error: 'invalid_plan_request_id_field' }, 400); if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.request_id] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
@@ -1789,23 +1789,23 @@ async function catalog() {
     assert.equal(fs.plans || 0, 0);
     await f.close();
     // 응답이 끊김(502, 목): 같은 요청 ID로 결과만 확인, 새 콘티 요청·차감 없음, 새로고침해도 유지
-    const l = await browser.newPage({ viewport: { width: 390, height: 900 } }); const ls2 = mock(l, { dirStore: { boards: {} }, planModels: PM2, planLost: 1 }); await catRoute(l);
+    const l = await browser.newPage({ viewport: { width: 390, height: 900 } }); const ls2 = mock(l, { dirStore: { boards: {} }, planModels: PM2, planLost: 1, planReqId: true }); await catRoute(l);
     await l.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mock/flash' })); } });
     await l.goto(URL0 + '#/make/shorts'); await l.waitForSelector('.mk-plan'); await l.fill('#mkTopic', '끊김'); await l.click('.mk-plan');
     await l.waitForFunction(() => /새로 요청하지 않았어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
-    const rid = ls2.planBody.requestId; assert(rid && rid.length >= 8, 'plan carries a request id'); assert.equal(ls2.plans, 1);
+    const rid = ls2.planBody.request_id; assert(rid && rid.length >= 8, 'plan carries a request id'); assert.equal(ls2.planBody.requestId, undefined, 'only request_id'); assert.equal(ls2.plans, 1);
     assert.match(await l.textContent('.mk-plan'), /결과 확인/); assert(await l.isVisible('.mk-fresh'));
     await l.reload(); await l.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
     await l.click('.mk-plan'); await l.waitForSelector('.mk-scene');
-    assert.equal(ls2.plans, 1, 'no second plan request'); assert.equal(ls2.statusBody.requestId, rid, 'same request id after reload');
+    assert.equal(ls2.plans, 1, 'no second plan request'); assert.equal(ls2.statusBody.request_id, rid, 'same request id after reload'); assert.equal(ls2.statusBody.requestId, undefined);
     assert.match(await l.textContent('.mk-pnote'), /Mock Flash · 2 크레딧 사용/); assert.equal(await l.locator('.mk-scene').count(), 2);
     assert(!(await l.isVisible('.mk-fresh'))); assert.doesNotMatch(await l.textContent('.mk-plan'), /결과 확인/);
     await l.close();
     // 서버 DB 모양({state, result}): 처음엔 processing → 기다림 안내, 다음엔 completed → 같은 결과 복구. 요청 ID는 UUID
-    const q = await browser.newPage({ viewport: { width: 390, height: 900 } }); const qs = mock(q, { dirStore: { boards: {} }, planLost: 1, statusMode: 'db', pendingOnce: true }); await catRoute(q);
+    const q = await browser.newPage({ viewport: { width: 390, height: 900 } }); const qs = mock(q, { dirStore: { boards: {} }, planLost: 1, statusMode: 'db', pendingOnce: true, planReqId: true }); await catRoute(q);
     await q.goto(URL0 + '#/make/shorts'); await q.waitForSelector('.mk-plan'); await q.fill('#mkTopic', 'DB 모양'); await q.click('.mk-plan');
     await q.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
-    assert.match(qs.planBody.request_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(qs.planBody.requestId, qs.planBody.request_id);
+    assert.match(qs.planBody.request_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(qs.planBody.requestId, undefined);
     await q.click('.mk-plan'); await q.waitForFunction(() => /아직 만드는 중/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
     await q.click('.mk-plan'); await q.waitForSelector('.mk-scene'); assert.equal(qs.plans, 1); assert.equal(qs.statusCalls, 2);
     assert.match(await q.textContent('.mk-pnote'), /기본 모델 \(mock\/default\) · 1 크레딧 사용/);
@@ -1814,12 +1814,35 @@ async function catalog() {
     const u = await browser.newPage({ viewport: { width: 390, height: 900 } }); const us = mock(u, { dirStore: { boards: {} }, planLost: 1, statusMode: 'unsupported' }); await catRoute(u);
     await u.goto(URL0 + '#/make/shorts'); await u.waitForSelector('.mk-plan'); await u.fill('#mkTopic', '미지원'); await u.click('.mk-plan');
     await u.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
-    const first = us.planBody.requestId; await u.click('.mk-plan');
-    await u.waitForFunction(() => /지원하지 않아요/.test((document.querySelector('.mk-pnote') || {}).textContent || '')); assert.equal(us.plans, 1);
+    assert.equal(us.planBody.request_id, undefined, 'no request_id without server flag'); await u.click('.mk-plan');
+    await u.waitForFunction(() => /지원하지 않아요/.test((document.querySelector('.mk-pnote') || {}).textContent || '')); assert.equal(us.plans, 1); assert.equal(us.statusCalls || 0, 0);
     u.once('dialog', (d) => d.dismiss()); await u.click('.mk-fresh'); assert.equal(us.plans, 1, 'dismissed confirm sends nothing');
     u.once('dialog', (d) => d.accept()); await u.click('.mk-fresh'); await u.waitForSelector('.mk-scene');
-    assert.equal(us.plans, 2); assert.notEqual(us.planBody.requestId, first, 'new plan gets a new id');
+    assert.equal(us.plans, 2);
     await u.close();
+    // 편집 보존: 응답 끊김 뒤 장면을 직접 고치면, 복구 결과가 와도 자동 교체하지 않고 미리보기 + 명시 선택만
+    for (const choice of ['keep', 'use']) {
+      const v = await browser.newPage({ viewport: { width: 390, height: 900 } }); const vs = mock(v, { dirStore: { boards: {} }, planLost: 1, statusMode: 'db', planReqId: true }); await catRoute(v);
+      await v.goto(URL0 + '#/make/shorts'); await v.waitForSelector('.mk-plan'); await v.fill('#mkTopic', '편집 보존'); await v.click('.mk-plan');
+      await v.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
+      await v.click('.mk-add'); await v.waitForSelector('.mk-scene textarea'); await v.fill('.mk-scene textarea >> nth=0', '내가 고친 장면'); await v.waitForTimeout(400);
+      await v.reload(); await v.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
+      const before = await v.locator('.mk-scene').count();
+      await v.click('.mk-plan'); await v.waitForSelector('.mk-draft:not([hidden])');
+      assert.equal(vs.plans, 1); assert.match(await v.textContent('.mk-draft'), /2장면/); assert.equal(await v.locator('.mk-scene').count(), before, 'edits not replaced');
+      assert.equal(await v.inputValue('.mk-scene textarea >> nth=0'), '내가 고친 장면');
+      if (choice === 'keep') { await v.click('.mk-keep'); assert(await v.locator('.mk-draft[hidden]').count()); assert.equal(await v.inputValue('.mk-scene textarea >> nth=0'), '내가 고친 장면'); }
+      else { v.once('dialog', (d) => d.accept()); await v.click('.mk-use-draft'); await v.waitForFunction(() => document.querySelectorAll('.mk-scene').length === 2); assert(await v.evaluate(() => [...document.querySelectorAll('.mk-scene textarea')].some((t) => t.value === 'kept 1')), 'recovered plan applied'); assert(await v.evaluate(() => ![...document.querySelectorAll('.mk-scene textarea')].some((t) => t.value === '내가 고친 장면'))); }
+      assert.doesNotMatch(await v.textContent('.mk-plan'), /결과 확인/);
+      await v.close();
+    }
+    // 그 요청이 서버에 없음(404)은 ID를 비우고, 연결 실패와 구분한다
+    const n = await browser.newPage({ viewport: { width: 390, height: 900 } }); const ns = mock(n, { dirStore: { boards: {} }, planLost: 1, statusMode: '404', planReqId: true }); await catRoute(n);
+    await n.goto(URL0 + '#/make/shorts'); await n.waitForSelector('.mk-plan'); await n.fill('#mkTopic', '404'); await n.click('.mk-plan');
+    await n.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || '')); await n.click('.mk-plan');
+    await n.waitForFunction(() => /서버에 이 요청이 없어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.doesNotMatch(await n.textContent('.mk-plan'), /결과 확인/); assert.equal(ns.plans, 1);
+    await n.close();
     pass++; console.log('ok - director model picker (mock): only server planModels selectable, 0/1/2 models, folded catalog, no voice available, stale choice, 409 no fallback, load failure, 320/390/PC, lost reply keeps request id and checks instead of re-planning');
   }
   { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다
