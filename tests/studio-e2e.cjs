@@ -106,7 +106,7 @@ async function catalog() {
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
-        if (body.action === 'plan-status') { st.statusCalls = (st.statusCalls || 0) + 1; st.statusBody = body; if (opts.statusMode === 'unsupported') return J({ error: 'invalid_request' }, 400); const done = (st.planStore || {})[body.requestId]; return J(done ? { status: 'done', ...done } : { status: 'none' }); }
+        if (body.action === 'plan-status') { st.statusCalls = (st.statusCalls || 0) + 1; st.statusBody = body; if (opts.statusMode === 'unsupported') return J({ error: 'invalid_request' }, 400); const done = (st.planStore || {})[body.request_id || body.requestId]; if (opts.statusMode === 'db') { if (opts.pendingOnce && st.statusCalls === 1) return J({ state: 'processing' }); return J(done ? { state: 'completed', result: done } : { state: 'not_found' }); } return J(done ? { status: 'done', ...done } : { status: 'none' }); }
         if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.requestId] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
@@ -1801,6 +1801,15 @@ async function catalog() {
     assert.match(await l.textContent('.mk-pnote'), /Mock Flash · 2 크레딧 사용/); assert.equal(await l.locator('.mk-scene').count(), 2);
     assert(!(await l.isVisible('.mk-fresh'))); assert.doesNotMatch(await l.textContent('.mk-plan'), /결과 확인/);
     await l.close();
+    // 서버 DB 모양({state, result}): 처음엔 processing → 기다림 안내, 다음엔 completed → 같은 결과 복구. 요청 ID는 UUID
+    const q = await browser.newPage({ viewport: { width: 390, height: 900 } }); const qs = mock(q, { dirStore: { boards: {} }, planLost: 1, statusMode: 'db', pendingOnce: true }); await catRoute(q);
+    await q.goto(URL0 + '#/make/shorts'); await q.waitForSelector('.mk-plan'); await q.fill('#mkTopic', 'DB 모양'); await q.click('.mk-plan');
+    await q.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
+    assert.match(qs.planBody.request_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(qs.planBody.requestId, qs.planBody.request_id);
+    await q.click('.mk-plan'); await q.waitForFunction(() => /아직 만드는 중/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    await q.click('.mk-plan'); await q.waitForSelector('.mk-scene'); assert.equal(qs.plans, 1); assert.equal(qs.statusCalls, 2);
+    assert.match(await q.textContent('.mk-pnote'), /기본 모델 \(mock\/default\) · 1 크레딧 사용/);
+    await q.close();
     // 서버가 결과 확인을 아직 모름: 안내만, 새로 만들기는 확인창을 거쳐야 새 ID로 요청
     const u = await browser.newPage({ viewport: { width: 390, height: 900 } }); const us = mock(u, { dirStore: { boards: {} }, planLost: 1, statusMode: 'unsupported' }); await catRoute(u);
     await u.goto(URL0 + '#/make/shorts'); await u.waitForSelector('.mk-plan'); await u.fill('#mkTopic', '미지원'); await u.click('.mk-plan');
