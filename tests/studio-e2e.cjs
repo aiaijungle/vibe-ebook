@@ -285,7 +285,7 @@ async function catalog() {
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /로그인 링크/.test(document.querySelector('#loginNote').textContent));
+      await page.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
       assert.equal(st.otp.email, 'a@b.c'); assert(!st.otp.gotrue_meta_security, 'no captcha token without a site key');
     });
     await step('email link returns with a session and signs in', async () => {
@@ -302,7 +302,7 @@ async function catalog() {
     await step('CAPTCHA: Turnstile token rides along with the email code request, fresh token per send', async () => {
       await cp.click('#loginBtn'); await cp.waitForFunction(() => window.__ts && window.__ts.renders === 1);
       await cp.fill('#loginEmail', 'c@d.e'); await cp.click('#loginForm button[type=submit]');
-      await cp.waitForFunction(() => /로그인 링크/.test(document.querySelector('#loginNote').textContent));
+      await cp.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
       assert.deepEqual(cst.otp.gotrue_meta_security, { captcha_token: 'tok-1' });
       await cp.waitForFunction(() => window.__ts.n >= 2);
     });
@@ -369,6 +369,63 @@ async function catalog() {
       assert.match(await cp.textContent('#loginNote'), /취소됐어요/); assert.equal(await cp.evaluate(() => location.hash), '#/image'); assert.equal(await cp.evaluate(() => localStorage.getItem('vstudio.session')), null);
     });
     await cp.close();
+  }
+
+  // 가입은 뒤로, 결과는 앞으로: SNS 유입이 가입 없이 첫 장면 A/B를 비교하고, '내 상품으로 만들기'에서만 로그인한 뒤 고른 샘플로 돌아온다
+  {
+    const tp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ts = mock(tp, { login: false, providers: ['google'] });
+    await step('try: guests compare two first scenes without a sign-up popup', async () => {
+      await tp.goto(URL0 + '?lang=ko#/try?src=threads'); await tp.waitForSelector('.try-tile');
+      assert.match(await tp.textContent('.try h2'), /같은 제품, 다른 첫 장면/); assert.equal(await tp.locator('.try-tile').count(), 2);
+      assert.match(await tp.textContent('.try-note'), /샘플 구성 시안 · 실제 영상이나 광고 성과 아님/);
+      await tp.waitForTimeout(2900); assert(!(await tp.isVisible('#loginModal')), 'no welcome popup on the sample page');
+      await tp.click('.try-tile.b .try-see'); assert(await tp.isVisible('#try-b')); assert(!(await tp.isVisible('#try-a')));
+      assert.match(await tp.textContent('#try-b'), /이 제형 먼저 보세요/); assert.equal(await tp.getAttribute('.try-tile.b .try-see', 'aria-expanded'), 'true');
+      assert.equal(await tp.evaluate(() => location.hash), '#/try?src=threads&v=b');
+      assert(await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px');
+    });
+    await step('try: making it with my product asks for sign-in only then, keeping just the picked sample', async () => {
+      await tp.click('.try-go'); await tp.waitForSelector('#loginModal', { state: 'visible' });
+      assert.match(await tp.textContent('#loginTitle'), /내 상품으로 첫 영상 만들기/); assert.match(await tp.textContent('#loginForm p'), /선택한 샘플로 돌아옵니다/);
+      assert(!(await tp.isVisible('#mktChk')), 'no marketing checkbox');
+      const it = JSON.parse(await tp.evaluate(() => localStorage.getItem('vstudio.intent')));
+      assert.deepEqual(Object.keys(it).sort(), ['at', 'src', 'v']); assert.equal(it.v, 'b'); assert.equal(it.src, 'threads');
+      if (await tp.isVisible('#emailAlt')) await tp.click('#emailAlt');
+      await tp.fill('#loginEmail', 'a@b.c'); await tp.click('#loginForm button[type=submit]');
+      await tp.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
+      assert(!/a@b\.c/.test(await tp.evaluate(() => localStorage.getItem('vstudio.intent'))), 'intent holds no email');
+    });
+    await step('try: the email link brings the user back to the picked sample, then into a prefilled product short', async () => {
+      await tp.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await tp.waitForFunction(() => location.hash === '#/try?src=threads&v=b'); await tp.waitForSelector('.try-tile.b.on');
+      await tp.waitForFunction(() => /로그인했어요/.test(document.querySelector('.try-st').textContent));
+      assert.match(await tp.textContent('.try-st'), /B · 사용하는 장면/);
+      await tp.click('.try-go'); await tp.waitForFunction(() => /^#\/make\/shorts\/p/.test(location.hash));
+      assert.equal(await tp.evaluate(() => localStorage.getItem('vstudio.intent')), null, 'intent used once');
+      const pj = await tp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.projects.u9'))[0]);
+      assert.equal(pj.kind, 'shorts'); assert.equal(pj.style, 'product'); assert.equal(pj.aspect, '9:16'); assert.equal(pj.scenes.length, 4);
+      assert.match(pj.topic, /제형과 발림/); assert.equal(pj.scenes[0].l, '이 제형 먼저 보세요');
+      assert(!ts.lastGenerate, 'nothing generated or charged automatically');
+    });
+    await step('try: a stale or tampered intent is dropped', async () => {
+      await tp.evaluate(() => localStorage.setItem('vstudio.intent', JSON.stringify({ v: 'b', src: 'threads', at: Date.now() - 16 * 60 * 1000 })));
+      await tp.goto(URL0 + '?lang=ko#/try'); await tp.waitForSelector('.try-tile');
+      assert.equal(await tp.textContent('.try-st'), ''); assert.equal(await tp.locator('.try-tile.on').count(), 0);
+      assert.equal(await tp.evaluate(() => localStorage.getItem('vstudio.intent')), null);
+      await tp.evaluate(() => localStorage.setItem('vstudio.intent', JSON.stringify({ v: '__proto__', src: 'x', at: Date.now() })));
+      await tp.goto(URL0 + '?lang=ko#/try?v=zzz&src=evil'); await tp.waitForSelector('.try-tile');
+      assert.equal(await tp.locator('.try-tile.on').count(), 0); assert.equal(await tp.evaluate(() => localStorage.getItem('vstudio.intent')), null);
+    });
+    await tp.close();
+    const ip = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0' });
+    mock(ip, { login: false, providers: ['google', 'facebook'] });
+    await step('try: inside the Instagram app Google is hidden and email stays available', async () => {
+      await ip.goto(URL0 + '?lang=ko#/try?src=instagram'); await ip.waitForSelector('.try-tile'); await ip.click('.try-go');
+      await ip.waitForSelector('#loginModal', { state: 'visible' }); await ip.waitForSelector('[data-provider="facebook"]:visible');
+      assert(!(await ip.isVisible('[data-provider="google"]')), 'Google refuses in-app browsers');
+      if (await ip.isVisible('#emailAlt')) await ip.click('#emailAlt'); assert(await ip.isVisible('#loginEmail'));
+    });
+    await ip.close();
   }
   {   // 한국어로 길게 말하기: 중간에 쉬어도 끊기지 않고, '말하기 완료' 뒤 마지막 문장까지 확인·수정
     const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(vp, { credits: 50 });
@@ -1294,15 +1351,14 @@ async function catalog() {
       await gp.waitForFunction(() => /Kakao/.test(document.querySelector('.g-cta .ways').textContent));
       await gp.click('.g-cta .go'); await gp.waitForSelector('#loginModal', { state: 'visible' });
       assert(!(await gp.isVisible('#mktChk')), 'marketing consent is not part of the first (social) step');
-      await gp.click('#emailAlt'); assert.equal(await gp.isChecked('#mktChk'), false, 'marketing consent must start unchecked');
-      await gp.check('#mktChk');
+      await gp.click('#emailAlt'); assert(await gp.isVisible('#loginEmail')); assert(!(await gp.isVisible('#mktChk')), 'no marketing consent during sign-in (asked later in settings)');
       assert.deepEqual(JSON.parse(await gp.evaluate(() => localStorage.getItem('vstudio.src'))).utm_source, 'instagram');
     });
     await step('ads: after sign-in, consent and first-touch source are saved once', async () => {
       await gp.fill('#loginEmail', 'n@b.c'); await gp.click('#loginForm button[type=submit]'); for (let i = 0; i < 50 && !gst.otp; i++) await gp.waitForTimeout(100); assert(gst.otp, 'sign-in link requested');
       await gp.goto(URL0 + '?via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
       await gp.waitForFunction(() => !!localStorage.getItem('vstudio.srcSent.u9'));
-      assert.equal(gst.mkt.p_on, true); assert.equal(gst.src.p_src.utm_campaign, 'dec');
+      assert(!gst.mkt, 'no marketing consent call from sign-in'); assert.equal(gst.src.p_src.utm_campaign, 'dec');
       await gp.goto(URL0 + '#/'); await gp.waitForTimeout(300); assert.equal(await gp.locator('.g-cta').count(), 0, 'no banner once signed in');
     });
     await gp.close();
