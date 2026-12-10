@@ -428,6 +428,8 @@ async function catalog() {
       assert.equal(await rp.locator('.rates-t tbody tr').count(), shown.length, 'every listed model, none hidden');
       assert.equal(await rp.locator('tr[data-id="compose"]').count(), 0, 'hidden model not shown');
       const sp = await rp.textContent('tr[data-id="seedance-pro"]'); assert.match(sp, /480p 18/); assert.match(sp, /1080p 91/); assert.match(sp, /초당/); assert.match(sp, /5초 90~455/);
+      const veo = await rp.textContent('tr[data-id="veo"]'); assert.match(veo, /4초 80 크레딧 · 6초 120 크레딧/); assert.ok(!/5초|10초/.test(veo), 'veo example uses only allowed lengths');
+      const intro = await rp.textContent('.rates'); assert.match(intro, /작업 내역에서 복구 상태/); assert.match(intro, /카탈로그에 표시된 모델별 기준 크레딧/); assert.ok(!/자동으로 환불|연결된 모델/.test(intro));
       assert.match(await rp.textContent('tr[data-id="kling"]'), /소리 포함 23/);
       assert.match(await rp.textContent('tr[data-id="flux-dev"]'), /4개 16/);
       assert.doesNotMatch(await rp.textContent('.rates'), /사용 가능|무제한|Unlimited/);
@@ -1700,6 +1702,7 @@ async function catalog() {
     const failedId = crypto.randomUUID();
     hs.jobs = [{ id: failedId, kind: 'video', model: 'kling', input: { prompt: '고래' }, status: 'FAILED', error: 'timeout', cost: 40, refunded: true, created_at: new Date().toISOString() }];
     await hp.goto(URL0 + '#/jobs'); await hp.waitForSelector('.job [data-a="help"]');
+    assert.match(await hp.textContent('.job .tags'), /크레딧 복구 완료/, 'refunded failure says credits restored');
     await hp.click('.job [data-a="help"]'); await hp.waitForSelector('.hp-f');
     assert.equal(await hp.inputValue('.hp-f select[name="job"]'), failedId, 'failed job is preselected');
     assert.equal(await hp.inputValue('.hp-f select[name="cat"]'), 'generation');
@@ -2145,7 +2148,7 @@ async function catalog() {
     const hp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(hp, { intro: true });
     await hp.goto(URL0 + '?lang=ko#/credits'); await hp.waitForSelector('.rh-wordmark-top:visible'); assert.equal(await hp.locator('#intro').count(), 0);
     await hp.click('.rh-wordmark-top'); await hp.waitForSelector('#intro .in-box textarea:visible'); assert.match(await hp.evaluate(() => location.hash), /^#?\/?$/);
-    await hp.waitForTimeout(200); assert(await hp.isVisible('#intro')); await hp.fill('#intro .in-box textarea', '노란 우산'); await hp.click('.in-all'); await hp.waitForSelector('.quick textarea:visible');
+    await hp.waitForTimeout(200); assert(await hp.isVisible('#intro')); await hp.fill('#intro .in-box textarea', '노란 우산'); await hp.click('button.in-all'); await hp.waitForSelector('.quick textarea:visible');
     assert.equal(await hp.inputValue('.quick textarea'), '노란 우산'); await hp.click('.rh-wordmark-top'); assert.equal(await hp.inputValue('#intro .in-box textarea'), '노란 우산');
     await hp.reload(); await hp.waitForSelector('#intro .in-box textarea:visible');
     await hp.close();
@@ -2238,7 +2241,7 @@ async function catalog() {
     await step('intro: full menu and every feature open the existing screens with the text', async () => {
       const ip = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(ip, { intro: true });
       await ip.goto(URL0); await ip.waitForFunction(() => /50/.test(document.querySelector('.in-gift').textContent));
-      await ip.fill('.in-box textarea', '파란 우산'); await ip.click('.in-all'); await ip.waitForSelector('.quick textarea'); assert.equal(await ip.inputValue('.quick textarea[maxlength="20000"]'), '파란 우산'); assert(await ip.isVisible('#side'));
+      await ip.fill('.in-box textarea', '파란 우산'); await ip.click('button.in-all'); await ip.waitForSelector('.quick textarea'); assert.equal(await ip.inputValue('.quick textarea[maxlength="20000"]'), '파란 우산'); assert(await ip.isVisible('#side'));
       await ip.reload(); await ip.waitForSelector('.hero'); assert.equal(await ip.locator('#intro').count(), 0, 'shown once per visit');
       for (const f of ['video', 'image', 'make', 'audio', 'tools', 'characters', 'originals', 'jobs', 'credits', 'gift', 'help']) {
         await ip.evaluate(() => sessionStorage.removeItem('vstudio.entered')); await ip.goto(URL0 + '?x=' + f); await ip.waitForSelector('.in-box');
