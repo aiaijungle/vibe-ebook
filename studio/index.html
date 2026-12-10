@@ -1038,7 +1038,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
 .login-help{margin:4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.login-help summary{cursor:pointer;color:var(--text,#f0eef7);padding:7px 0}.login-help div{margin:2px 0 8px}
 </style>
 <style>
-.rfilm{margin:28px 0 22px;padding:clamp(13px,3vw,28px);min-width:0;border:1px solid #504064;border-radius:20px;background:radial-gradient(ellipse at top left,#271f39,#15131e 70%);color:#f9f5ff}.rfilm h2{margin:4px 0 3px;font-size:clamp(22px,4vw,35px);line-height:1.16;letter-spacing:-.03em}.rfilm-intro,.rfilm-grid p{color:#d3cde1;font-size:13px;line-height:1.5;margin:0}.rfilm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rfilm-grid article{border:1px solid #514462;background:#191623;border-radius:12px;overflow:hidden;min-width:0}.rfilm-feature{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}.rfilm-grid video,.rfilm-flower img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0d0b13}.rfilm-grid article>div:not(.rfilm-flower){padding:11px 13px}.rfilm-grid h3{margin:0 0 4px;color:#fff;font-size:16px;line-height:1.4}.rfilm-grid button{margin-top:9px;min-height:44px;max-width:100%;white-space:normal}.rfilm-grid button:focus-visible,.rfilm-grid video:focus-visible{outline:2px solid #dfc4ff;outline-offset:-3px}@media(max-width:580px){.rfilm-grid{grid-template-columns:minmax(0,1fr)}}
+.rfilm{margin:28px 0 22px;padding:clamp(13px,3vw,28px);min-width:0;border:1px solid #504064;border-radius:20px;background:radial-gradient(ellipse at top left,#271f39,#15131e 70%);color:#f9f5ff}.rfilm h2{margin:4px 0 3px;font-size:clamp(22px,4vw,35px);line-height:1.16;letter-spacing:-.03em}.rfilm-intro,.rfilm-grid p{color:#d3cde1;font-size:13px;line-height:1.5;margin:0}.rfilm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.rfilm-grid article{border:1px solid #514462;background:#191623;border-radius:12px;overflow:hidden;min-width:0}.rfilm-feature{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}.rfilm-grid video,.rfilm-flower img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0d0b13}.rfilm-grid article>div:not(.rfilm-flower){padding:11px 13px}.rfilm-grid h3{margin:0 0 4px;color:#fff;font-size:16px;line-height:1.4}.rfilm-grid button{margin-top:9px;min-height:44px;max-width:100%;white-space:normal}.rfilm-grid button:focus-visible,.rfilm-grid video:focus-visible{outline:2px solid #dfc4ff;outline-offset:-3px}#kling4-sample video{aspect-ratio:9/16;max-height:440px;background:#161514}@media(max-width:580px){.rfilm-grid{grid-template-columns:minmax(0,1fr)}#kling4-sample video{max-height:none}}
 </style>
 <style>.quick-extra-help{margin:10px 0 0}.quick-extra-help summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--muted);font-weight:600}.quick-extra-help summary:focus-visible{outline:2px solid #dcbcff;outline-offset:2px}.quick-extra-help .voice-hint{margin-top:4px}</style>
 <style>.reba-lead{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "demo" "actions";max-width:100%;justify-items:start}.voice-entry .bloom-loop{display:block;min-width:0;width:100%;max-width:960px;aspect-ratio:16/9;height:auto;object-fit:contain;margin:10px 0 12px}.reba-lead .reba-copy h2{margin-bottom:5px}</style>
@@ -3586,6 +3586,14 @@ function seedanceFilmGallery(){
   });
   var product=h('<article><video controls playsinline preload="none" width="854" height="480" aria-label="Hailuo H3 · RHEMAS AI" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4"></video><div><h3>Hailuo H3</h3><p>RHEMAS AI</p></div></article>');
   var productPlayer=$('video',product);players.push(productPlayer);productPlayer.addEventListener('play',function(){players.forEach(function(v){if(v!==productPlayer&&!v.paused)v.pause();});});grid.append(product);
+  var sandCopy=({ko:['모래 신호','Kling 4.0 Flash · 이미지→영상 · 5초','보호 환경에서 만든 공개 샘플입니다. 이 모델은 아직 스튜디오에서 선택할 수 없습니다.'],en:['Sand Signal','Kling 4.0 Flash · Image to video · 5s','Made in a protected test environment. This model is not yet selectable in Studio.'],ja:['砂の信号','Kling 4.0 Flash · 画像から動画 · 5秒','保護されたテスト環境で制作したサンプルです。このモデルはまだスタジオで選択できません。'],zh:['沙海信号','Kling 4.0 Flash · 图生视频 · 5秒','此样片来自受保护的测试环境。工作室暂未开放此模型。'],es:['Señal de arena','Kling 4.0 Flash · De imagen a vídeo · 5 s','Muestra creada en un entorno de pruebas protegido. El modelo aún no se puede seleccionar en Studio.']})[LANG];
+  var sand=h('<article id="kling4-sample" tabindex="-1"><video controls muted playsinline preload="none" width="720" height="1280" aria-label="'+esc(sandCopy[0]+' · Kling 4.0 Flash')+'" poster="showcase/sand-signal-kling4-flash.jpg" src="showcase/sand-signal-kling4-flash.mp4"></video><div><h3>'+esc(sandCopy[0])+'</h3><p>'+esc(sandCopy[1])+'</p><p>'+esc(sandCopy[2])+'</p></div></article>');
+  var sandPlayer=$('video',sand);players.push(sandPlayer);
+  sandPlayer.addEventListener('play',function(){players.forEach(function(v){if(v!==sandPlayer&&!v.paused)v.pause();});});
+  grid.insertBefore(sand,grid.firstChild);
+  if(new URLSearchParams(location.search).get('sample')==='kling4'){
+    requestAnimationFrame(function(){sand.scrollIntoView({block:'center'});sand.focus({preventScroll:true});});
+  }
   return section;
 }
 function quickCompatible(k,mode){
@@ -5713,7 +5721,7 @@ function introOpen(saved){
     '<div class="in-row"><button type="button" class="in-btn in-photo">'+esc(T.photo)+'</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="sp"></span>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></div><div class="note" role="status"></div></form>'+
     '<div class="in-ex">'+T.ex.map(function(x,i){return '<button type="button" data-ex="'+i+'">'+esc(x[0])+'</button>';}).join('')+'</div></main>'+
     '<section class="in-chat" hidden><div class="in-log" aria-live="polite"></div><div class="in-dock"><div class="in-feats" role="group" aria-label="'+esc(T.fs)+'"></div><form class="in-bar"><textarea rows="1" maxlength="20000" aria-label="'+esc(T.more)+'" placeholder="'+esc(T.more)+'"></textarea>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></form></div></section>'+
-    '<div class="in-end"><button type="button" class="in-all">'+esc(T.all)+'</button><select class="in-lang" aria-label="'+esc(t('top.lang'))+'">'+Object.keys(LANGS).map(function(c){return '<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+LANGS[c]+'</option>';}).join('')+'</select></div></div><footer class="in-foot"><p>'+$('#legalLinks').innerHTML+'</p></footer></div>');
+    '<div class="in-end"><a class="in-all" style="text-decoration:underline" href="?sample=kling4&amp;lang='+encodeURIComponent(LANG)+'">'+esc(({ko:"영상 보기",en:"Watch the sample",ja:"サンプルを見る",zh:"观看样片",es:"Ver la muestra"})[LANG]||"Watch the sample")+' · Kling 4.0 Flash</a><button type="button" class="in-all">'+esc(T.all)+'</button><select class="in-lang" aria-label="'+esc(t('top.lang'))+'">'+Object.keys(LANGS).map(function(c){return '<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+LANGS[c]+'</option>';}).join('')+'</select></div></div><footer class="in-foot"><p>'+$('#legalLinks').innerHTML+'</p></footer></div>');
   $('.in-foot',el).appendChild($('.copy',bigFooter()));   // 사업자 정보는 첫 화면에도 그대로 둔다
   document.body.insertBefore(el,document.body.firstChild);document.body.classList.add('intro-on');
   var box=$('.in-box',el),bar=$('.in-bar',el),log=$('.in-log',el),first=$('textarea',box),more=$('textarea',bar),file=$('input',box),note=$('.note',box);
@@ -5803,7 +5811,7 @@ function introOpen(saved){
   file.onchange=function(){readFile(file.files[0],['image/png','image/jpeg','image/webp'],function(d){introShrink(d).then(function(u){file.value='';if(!u){note.textContent=t('form.badType');return;}note.textContent='';s.image=u;pic();first.focus();});},note);};
   $('.in-pic button',el).onclick=function(){s.image=undefined;pic();};
   $$('[data-ex]',el).forEach(function(b){b.onclick=function(){first.value=T.ex[b.dataset.ex][1];grow(first);first.focus();};});
-  $('.in-all',el).onclick=$('.in-menu',el).onclick=function(){leave('');};
+  $('.in-end button.in-all',el).onclick=$('.in-menu',el).onclick=function(){leave('');};
   $('.in-lang',el).onchange=function(){var x=first.value,im=s.image;setLang(this.value);introOpen({image:im});intro.refresh();var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));};   // 적던 글과 사진은 그대로 둔다
   if(s.image&&!s.text)pic();
   $('.in-top .rh-wordmark',el).onclick=function(){intro.back();};
@@ -5821,7 +5829,7 @@ $$('a.rh-wordmark').forEach(function(a){a.addEventListener('click',function(e){i
   $('#side').classList.remove('open');if(!/^#?\/?$/.test(location.hash))location.hash='#/';introOpen();intro.refresh();if(x){var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));}});});
 // 홈으로 바로 들어온 첫 방문에서만. 결제·로그인 복귀와 다른 화면 주소는 그대로 연다
 function introMaybe(){var q=new URLSearchParams(location.search);
-  if(introEntered()||!/^#?\/?$/.test(location.hash)||['code','error','error_description','toss','paypal','stripe','paymentKey'].some(function(k){return q.has(k);}))return;
+  if(q.get('sample')==='kling4'||introEntered()||!/^#?\/?$/.test(location.hash)||['code','error','error_description','toss','paypal','stripe','paymentKey'].some(function(k){return q.has(k);}))return;
   introOpen();}
 
 // ── 시작 ──────────────────────────────────────────────
