@@ -1034,7 +1034,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
 .qc-bad{padding:8px 12px 0;font-size:12.5px;line-height:1.5;opacity:.9}
 .tags .tag-bad{background:#5a1d1d;color:#ffd7d7}
 .ds-qc{justify-content:center;padding:4px 0 10px}
-#loginForm.soc-first:not(.email-open) #loginEmail,#loginForm.soc-first:not(.email-open) .login-help,#loginForm.soc-first:not(.email-open) #mktRow,#loginForm.soc-first:not(.email-open) #captchaBox,#loginForm.soc-first:not(.email-open) button[type="submit"]{display:none}
+#loginForm.soc-first:not(.email-open) #loginEmail,#loginForm.soc-first:not(.email-open) .login-help,#loginForm.soc-first:not(.email-open) #captchaBox,#loginForm.soc-first:not(.email-open) button[type="submit"]{display:none}
 .email-alt{min-height:46px;width:100%;margin:0 0 4px}#loginForm.email-open .email-alt{display:none}.social button[data-provider="google"]{padding:13px;font-size:15px}
 .login-help{margin:4px 0 2px;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.login-help summary{cursor:pointer;color:var(--text,#f0eef7);padding:7px 0}.login-help div{margin:2px 0 8px}
 </style>
@@ -1134,7 +1134,6 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
     <button type="button" class="btn ghost email-alt" id="emailAlt" hidden></button>
     <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
     <details class="login-help"><summary data-i18n="login.noPassTitle"></summary><div data-i18n="login.noPassBody"></div></details>
-    <label class="today mkt" id="mktRow" style="display:none"><input type="checkbox" id="mktChk"> <span data-i18n="login.mkt"></span></label>
     <div id="captchaBox" class="captcha"></div>
     <div class="note" id="loginNote" role="status"></div>
     <label class="today" id="loginToday" hidden><input type="checkbox" id="todayChk"> <span data-i18n="login.today"></span></label>
@@ -1757,15 +1756,6 @@ function openLogin(msg,welcome){
   if(soc&&!$('#loginForm').classList.contains('email-open'))$('#loginForm p').innerHTML=lpick({ko:'아래에서 바로 시작하세요. 처음 가입하면 <b>20 크레딧</b>을 드립니다.',en:'Start right below. New members get <b>20 credits</b>.',ja:'下からすぐに始められます。初めての登録で<b>20クレジット</b>を差し上げます。',zh:'从下方直接开始。首次注册可得<b>20积分</b>。',es:'Empieza aquí abajo. Al registrarte recibes <b>20 créditos</b>.'});
   $('#loginModal').hidden=false;loadRday();if(!soc||$('#loginForm').classList.contains('email-open'))captchaMount();loginLinkPainting();var g=$('.social [data-provider]:not([hidden])');(soc&&g&&!$('#loginForm').classList.contains('email-open')?g:$('#loginEmail')).focus();
 }
-// 처음 온 손님에게 가입 혜택 안내 (오늘 하루 보지 않기)
-function maybeWelcome(){
-  if(session||intro)return;var day=new Date().toISOString().slice(0,10);
-  try{if(ls('vstudio.welcome')===day||sessionStorage.getItem('vstudio.welcomed'))return;}catch(e){return;}
-  // 자랑·선물 페이지는 영상을 먼저 보여 준다 (페이지 안에 가입 안내가 따로 있다)
-  // 말하는 중이거나 다른 창이 열려 있거나 글을 쓰는 중이면 띄우지 않는다 (포커스를 뺏지 않게)
-  setTimeout(function(){if(session||intro||/^#\/(s|gift)\/|^#\/try(\?|$)/.test(location.hash)||/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)||[].some.call(document.querySelectorAll('[role="dialog"]'),function(d){return d.getClientRects().length;}))return;
-    try{sessionStorage.setItem('vstudio.welcomed','1');}catch(e){}openLogin('',true);},2500);
-}
 $('#todayChk').onchange=function(){if(this.checked){ls('vstudio.welcome',new Date().toISOString().slice(0,10));$('#loginModal').hidden=true;}};
 $('#loginBtn').onclick=function(){openLogin();};
 // 소셜 로그인: PKCE(코드 교환). 돌아올 주소는 이 페이지로 고정하고, 로그인 전에 보던 화면은 따로 기억했다가 복귀한다.
@@ -1780,7 +1770,6 @@ $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
 };});
 $('#emailAlt').onclick=function(){$('#loginForm').classList.add('email-open');$('#loginForm p').innerHTML=t('login.body');captchaMount();$('#loginEmail').focus();};
 $('#loginCancel').onclick=function(){$('#loginModal').hidden=true;};
-$('#mktChk').onchange=function(){ls('vstudio.mktWant',this.checked?1:0);};
 // 켜진 소셜 로그인 이름 (가입 안내 문구에 쓴다)
 var authWays=[];
 // 인스타·쓰레드·페이스북·카카오 앱 안 브라우저: 구글은 앱 안 로그인을 막으므로 버튼을 숨긴다 (이메일 링크로 진행)
@@ -1957,16 +1946,15 @@ function track(ev,data){try{
   if(window.fbq){var m={signup:'CompleteRegistration',purchase:'Purchase',checkout:'InitiateCheckout'}[ev];if(m)window.fbq('track',m,data||{});}
   if(window.gtag){window.gtag('event',{signup:'sign_up',purchase:'purchase',checkout:'begin_checkout'}[ev]||ev,data||{});}
 }catch(e){}}
-// 로그인 직후: 새 가입이면 전환 기록, 가입 때 고른 수신 동의 저장, 유입 경로 저장
+// 로그인 직후: 새 가입 전환 및 유입 경로 기록. 소식 수신 동의는 로그인 후 설정에서만 변경.
 var myProfile=null;
 function afterLogin(){
   if(!session||!session.user)return Promise.resolve();var uid=session.user.id;
   return rest('studio_profiles?select=created_at,marketing_opt_in,marketing_at').then(function(rows){myProfile=rows&&rows[0]||null;
     var nk='vstudio.seen.'+uid;
     if(!ls(nk)){ls(nk,1);if(myProfile&&Date.now()-new Date(myProfile.created_at).getTime()<30*60000)track('signup');}
-    var want=ls('vstudio.mktWant');lsDel('vstudio.mktWant');
+    lsDel('vstudio.mktWant');
     var jobs=[];
-    if(want===1&&!(myProfile&&myProfile.marketing_opt_in))jobs.push(rest('rpc/studio_set_marketing',{method:'POST',body:{p_on:true}}).then(function(d){if(myProfile){myProfile.marketing_opt_in=true;myProfile.marketing_at=d.at;}}));
     var src=ls(SRCK),sk='vstudio.srcSent.'+uid;
     if(src&&!ls(sk))jobs.push(rest('rpc/studio_set_source',{method:'POST',body:{p_src:src}}).then(function(){ls(sk,1);}));
     return Promise.all(jobs);
@@ -5836,7 +5824,7 @@ $$('a.rh-wordmark').forEach(function(a){a.addEventListener('click',function(e){i
   $('#side').classList.remove('open');if(!/^#?\/?$/.test(location.hash))location.hash='#/';introOpen();intro.refresh();if(x){var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));}});});
 // 홈으로 바로 들어온 첫 방문에서만. 결제·로그인 복귀와 다른 화면 주소는 그대로 연다
 function introMaybe(){var q=new URLSearchParams(location.search);
-  if(q.get('sample')==='kling4'||introEntered()||!/^#?\/?$/.test(location.hash)||['code','error','error_description','toss','paypal','stripe','paymentKey'].some(function(k){return q.has(k);}))return;
+  if(q.get('sample')==='kling4'||q.get('login')==='1'||introEntered()||!/^#?\/?$/.test(location.hash)||['code','error','error_description','toss','paypal','stripe','paymentKey'].some(function(k){return q.has(k);}))return;
   introOpen();}
 
 // ── 시작 ──────────────────────────────────────────────
@@ -5865,7 +5853,7 @@ var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
 mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 
 applyStatic();renderAuth();introMaybe();
-consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){checkAdmin();if(current!=='admin')route();poll();helpBadge();if(session){if(micHeld()&&!ls(PENDING))resumeMic();else resumePending();}else maybeWelcome();});
+consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){checkAdmin();if(current!=='admin')route();poll();helpBadge();if(session){if(micHeld()&&!ls(PENDING))resumeMic();else resumePending();}else if(new URLSearchParams(location.search).get('login')==='1')openLogin();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);
 })();

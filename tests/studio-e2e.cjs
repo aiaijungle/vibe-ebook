@@ -327,13 +327,8 @@ async function catalog() {
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(page, { login: false });
     await page.goto(URL0); await page.waitForSelector('.hero');
-    await step('guest sees sign-up offer once; "not today" remembers', async () => {
-      await page.waitForSelector('#loginModal', { state: 'visible', timeout: 6000 });
-      assert.match(await page.textContent('#loginTitle'), /가입하면/); assert(await page.isVisible('#loginToday'));
-      await page.check('#todayChk'); await page.waitForSelector('#loginModal', { state: 'hidden' });
-      assert(await page.evaluate(() => localStorage.getItem('vstudio.welcome')));
-      await page.reload(); await page.waitForSelector('.hero'); await page.waitForTimeout(3200);
-      assert(!(await page.isVisible('#loginModal')));
+    await step('guest sees examples first: no automatic sign-up popup', async () => {
+      await page.waitForTimeout(3200); assert(!(await page.isVisible('#loginModal')));
     });
     await page.close();
   }
@@ -2072,20 +2067,20 @@ async function catalog() {
   {   // 비로그인으로 제작 화면에 바로 들어와 말하는 동안 자동 가입창이 끼어들지 않는다
     const wp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(wp, { login: false, intro: true });
     await wp.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1');
-      const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => ms === 2500 ? (window.__welcome = f, 0) : st(f, ms, ...a);   // 2.5초 타이머를 시험이 직접 울린다
+      const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, ms, ...a);   // 2.5초 타이머를 시험이 직접 울린다
       class FakeSR { start() { if (window.__said) return; window.__said = 1; st(() => this.onresult && this.onresult({ results: [Object.assign([{ transcript: '승마장에서 말을 타는 여성.' }], { isFinal: true })], resultIndex: 0 }), 30); }
         stop() { st(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
       window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; });
     await step('guest voice on a direct link: the automatic sign-up offer never interrupts speaking or editing', async () => {
-      await wp.goto(URL0 + '?lang=ko#/video'); await wp.waitForFunction(() => window.__welcome); await wp.click('.mic:visible');
+      await wp.goto(URL0 + '?lang=ko#/video'); await wp.waitForSelector('.mic:visible'); await wp.click('.mic:visible');
       await wp.waitForFunction(() => /승마장/.test(document.querySelector('#micSheet .mstx').textContent));
-      await wp.evaluate(() => window.__welcome()); assert.equal(await wp.isVisible('#loginModal'), false);
+      await wp.waitForTimeout(2700); assert.equal(await wp.isVisible('#loginModal'), false);
       await wp.click('#micSheet .ms-ok'); await wp.waitForSelector('#micSheet .msedit:visible'); await wp.fill('#micSheet .msedit', '승마장에서 말을 타는 여성, 실사.');
-      await wp.evaluate(() => window.__welcome()); assert.equal(await wp.isVisible('#loginModal'), false);
+      assert.equal(await wp.isVisible('#loginModal'), false);
       assert.equal(await wp.evaluate(() => document.activeElement.classList.contains('msedit')), true);
       await wp.click('#micSheet .ms-ok'); await wp.waitForSelector('#micSheet', { state: 'hidden' });
       assert((await wp.$$eval('textarea', a => a.map(x => x.value))).some(v => /여성, 실사\.$/.test(v)));
-      await wp.evaluate(() => { document.activeElement.blur(); window.__welcome(); }); assert.equal(await wp.isVisible('#loginModal'), true);   // 아무것도 안 할 때는 그대로 안내
+      await wp.evaluate(() => document.activeElement.blur()); await wp.waitForTimeout(2700); assert.equal(await wp.isVisible('#loginModal'), false);   // 자동 가입창은 없다
     });
     await wp.close();
   }
