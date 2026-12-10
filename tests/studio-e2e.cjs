@@ -69,7 +69,7 @@ async function catalog() {
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
-      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.planReqId ? { planRequestId: true } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
+      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.planReqId ? { planRequestId: true } : {}), ...(opts.dLlm ? { directorLlm: opts.dLlm } : {}), ...(opts.dVoices ? { directorVoices: opts.dVoices } : {}), ...(opts.dVoiceSel ? { directorVoiceSelect: true } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
@@ -107,6 +107,14 @@ async function catalog() {
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
         if (body.action === 'plan-status') { st.statusCalls = (st.statusCalls || 0) + 1; st.statusBody = body; if (opts.statusMode === 'unsupported') return J({ error: 'invalid_request' }, 400); if (opts.statusMode === '404') return J({ error: 'not_found' }, 404); if (body.requestId) return J({ error: 'invalid_plan_request_id_field' }, 400); const done = (st.planStore || {})[body.request_id]; if (opts.statusMode === 'db') { if (opts.pendingOnce && st.statusCalls === 1) return J({ state: 'processing' }); return J(done ? { state: 'completed', result: done } : { state: 'not_found' }); } return J(done ? { status: 'done', ...done } : { status: 'none' }); }
+        // 견적 경로(시황 director-llm 계약의 목): 견적은 차감 0, 만들기는 quote_id·max_credits·request_id가 맞을 때만
+        if (body.action === 'director-llm-quote') { (st.dq = st.dq || []).push(body); const price = opts.dqPrice ? opts.dqPrice(st.dq.length) : 4; if (opts.dqErr) return J({ error: opts.dqErr }, 409); return J({ quote_id: 'q-' + st.dq.length, model_id: body.modelId, credits: price, expires_at: new Date(Date.now() + 600000).toISOString(), charged_credits: 0 }); }
+        if (body.action === 'director-llm-plan') { st.dpBody = body; st.dplans = (st.dplans || 0) + 1; const lq = st.dq[st.dq.length - 1]; const price = opts.dqPrice ? opts.dqPrice(st.dq.length) : 4;
+          if (body.quote_id !== 'q-' + st.dq.length || (opts.dpChanged && st.dplans === 1)) return J({ error: 'quote_changed' }, 409); if (price > body.max_credits) return J({ error: 'credit_cap_exceeded', credits: price }, 409);
+          const res = { plan: { title: '견적 콘티', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'q shot ' + (i + 1), line: '대사', text: '' })) }, model_id: body.modelId, model_observed: body.modelId, cost: price };
+          st.credits -= price; if (opts.dp202 && st.dplans === 1) { (st.dStore = st.dStore || {})[body.request_id] = { result: res, balance: st.credits }; return J({ state: lq && opts.dpRecon ? 'reconciliation_required' : 'processing', request_id: body.request_id }, 202); }
+          return J({ result: res, balance: st.credits }); }
+        if (body.action === 'director-llm-status') { st.dsBody = body; st.dsCalls = (st.dsCalls || 0) + 1; const v = (st.dStore || {})[body.request_id]; if (opts.dpRecon && st.dsCalls === 1) return J({ state: 'reconciliation_required', request_id: body.request_id }, 202); return v ? J(v) : J({ error: 'request_not_found' }, 404); }
         if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.requestId) return J({ error: 'invalid_plan_request_id_field' }, 400); if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.request_id] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
@@ -1843,6 +1851,51 @@ async function catalog() {
     await n.waitForFunction(() => /서버에 이 요청이 없어요/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
     assert.doesNotMatch(await n.textContent('.mk-plan'), /결과 확인/); assert.equal(ns.plans, 1);
     await n.close();
+    {
+    // 견적 경로(목): 첫 클릭은 견적만(차감 0), 두 번째 클릭에 quote_id·max_credits·request_id로 만든다. 가격이 바뀌면 비교만 보여주고 자동 재제출하지 않는다
+    const DL = [{ model_id: 'mockco/quote-llm', name: 'Mock Quote LLM with a really long model name for fold screens', developer: 'mockco', state: 'verified' }, { model_id: 'mockco/cand', name: 'Candidate', developer: 'mockco', state: 'candidate' }];
+    const DV = [{ id: 'xai-tts', name: 'xAI TTS', languages: ['ko', 'en', 'ja', 'zh'], status: 'available' }, { id: 'kokoro-japanese', name: 'Kokoro Japanese', languages: ['ja'], status: 'available' }, { id: 'minimax-speech-28-hd', name: 'MiniMax 2.8 HD', languages: ['ko', 'en'], status: 'verification_pending' }];
+    const qp = await browser.newPage({ viewport: { width: 390, height: 900 } }); const qs = mock(qp, { dirStore: { boards: {} }, dLlm: DL, dVoices: DV, dqPrice: (n) => (n >= 2 ? 6 : 4), dpChanged: true }); await catRoute(qp);
+    await qp.goto(URL0 + '?dirv1=1'); await qp.waitForSelector('.mp-ok .mp-row >> nth=1');
+    assert.equal(await qp.locator('.mp-ok .mp-row').count(), 2, 'only verified model selectable'); assert.match(await qp.textContent('.mp-ok'), /견적 후 표시/); assert.doesNotMatch(await qp.textContent('.mp-ok'), /Candidate/);
+    const nb = await qp.evaluate(() => { const b = document.querySelectorAll('.mp-ok .mp-row b')[1]; return Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight)); }); assert(nb <= 2, 'long name wraps to at most 2 lines');
+    await qp.click('#mpT-voice'); const vt = await qp.textContent('.mp-ok');
+    assert.match(vt, /xAI TTS/); assert.match(vt, /ja 전용/); assert.match(vt, /검증 중/); assert.equal(await qp.locator('.mp-ok button.mp-row').count(), 1, 'voices browse-only until server opens selection');
+    await qp.click('#mpT-llm'); await qp.click('.mp-ok .mp-row >> nth=1');
+    for (const w of [320, 1280]) await noOverflow(qp, w);
+    await qp.setViewportSize({ width: 390, height: 900 }); await qp.goto(URL0 + '#/make/shorts'); await qp.waitForSelector('.mk-plan');
+    assert.match(await qp.textContent('.mk-plan'), /가격 확인/); await qp.fill('#mkTopic', '견적 테스트'); await qp.click('.mk-plan');
+    await qp.waitForFunction(() => /이 작업 4 크레딧 · 보유 50 크레딧 · \d\d:\d\d까지/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.equal(qs.credits, 50, 'quote charges nothing'); assert.equal(qs.dq[0].modelId, 'mockco/quote-llm'); assert.equal(qs.dq[0].scenes > 0, true);
+    assert.match(await qp.textContent('.mk-plan'), /4 크레딧로 콘티 만들기/);
+    await qp.click('.mk-plan'); await qp.waitForFunction(() => /4 크레딧 → 6 크레딧/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.equal(qs.dplans, 1, 'no automatic resubmit after price change'); assert.equal(qs.dpBody.quote_id, 'q-1'); assert.equal(qs.dpBody.max_credits, 4); assert.match(qs.dpBody.request_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4/);
+    assert.equal(await qp.locator('.mk-scene').count(), 0); assert.match(await qp.textContent('.mk-plan'), /6 크레딧로 콘티 만들기/);
+    await qp.click('.mk-plan'); await qp.waitForSelector('.mk-scene');
+    assert.equal(qs.dplans, 2); assert.equal(qs.dpBody.quote_id, 'q-2'); assert.equal(qs.dpBody.max_credits, 6); assert.equal(qs.credits, 44);
+    assert.match(await qp.textContent('.mk-pnote'), /Mock Quote LLM/); assert.match(await qp.textContent('.mk-plan'), /가격 확인/, 'quote used once');
+    await qp.close();
+    // 202 → 새로 만들지 않고 director-llm-status로 확인(정산 확인 중 한 번 → 완료)
+    const r2 = await browser.newPage({ viewport: { width: 390, height: 900 } }); const rs = mock(r2, { dirStore: { boards: {} }, dLlm: DL, dp202: true, dpRecon: true }); await catRoute(r2);
+    await r2.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mockco/quote-llm' })); } });
+    await r2.goto(URL0 + '#/make/shorts'); await r2.waitForSelector('.mk-plan'); await r2.fill('#mkTopic', '202'); await r2.click('.mk-plan');
+    await r2.waitForFunction(() => /크레딧로 콘티 만들기/.test((document.querySelector('.mk-plan') || {}).textContent || '')); await r2.click('.mk-plan');
+    await r2.waitForFunction(() => /결과를 확인하는 중인 요청/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    const rid2 = rs.dpBody.request_id; assert.match(await r2.textContent('.mk-plan'), /결과 확인/);
+    await r2.reload(); await r2.waitForFunction(() => /결과 확인/.test((document.querySelector('.mk-plan') || {}).textContent || ''));
+    await r2.click('.mk-plan'); await r2.waitForFunction(() => /결과를 확인하는 중인 요청/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    await r2.click('.mk-plan'); await r2.waitForSelector('.mk-scene');
+    assert.equal(rs.dplans, 1, 'no second plan'); assert.equal(rs.dsBody.request_id, rid2); assert.equal(rs.dsCalls, 2);
+    await r2.close();
+    // 견적 거절: 가격 확인 중(pricing_unverified)은 다른 모델로 바꾸지 않고 그대로 알린다
+    const u = await browser.newPage({ viewport: { width: 390, height: 900 } }); const us = mock(u, { dirStore: { boards: {} }, dLlm: DL, dqErr: 'pricing_unverified' }); await catRoute(u);
+    await u.addInitScript(() => localStorage.setItem('rh.dirModels', JSON.stringify({ llm: 'mockco/quote-llm' })));
+    await u.goto(URL0 + '#/make/shorts'); await u.waitForSelector('.mk-plan'); await u.fill('#mkTopic', 'x'); await u.click('.mk-plan');
+    await u.waitForFunction(() => /가격을 확인하는 중입니다/.test((document.querySelector('.mk-pnote') || {}).textContent || ''));
+    assert.equal(us.plans || 0, 0); assert.equal(us.dplans || 0, 0); assert.match(await u.textContent('.mk-llm'), /Mock Quote LLM/);
+    await u.close();
+    pass++; console.log('ok - director quote flow (mock): verified LLM only, quote first (no charge), plan sends quote_id/max_credits/request_id, price change compared without resubmit, 202/reconciliation checked by status after reload, voice list browse-only with language/verification status');
+    }
     pass++; console.log('ok - director model picker (mock): only server planModels selectable, 0/1/2 models, folded catalog, no voice available, stale choice, 409 no fallback, load failure, 320/390/PC, lost reply keeps request id and checks instead of re-planning');
   }
   { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다

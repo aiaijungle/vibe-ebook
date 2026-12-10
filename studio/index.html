@@ -794,11 +794,11 @@ h1,h2,h3{text-wrap:balance}
 .mp-bar{display:flex;gap:8px;flex-wrap:wrap}.mp-bar input,.mp-bar select{box-sizing:border-box;min-height:40px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:14px}.mp-bar input::placeholder{color:var(--quiet)}.mp-bar input{flex:1 1 180px;min-width:0}.mp-bar select{flex:0 1 160px;min-width:0;max-width:100%}
 .mp-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px;max-height:360px;overflow:auto}
 .mp-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--bg-2);color:var(--text);min-height:44px}
-.mp-row b{font-weight:600;font-size:14.5px;line-height:1.35;letter-spacing:-.015em;overflow-wrap:anywhere;min-width:0}.mp-pub{color:var(--muted);grid-column:1;font-size:12.5px;line-height:1.4;letter-spacing:0}.mp-st{grid-column:2;grid-row:1/3;align-self:center;color:var(--quiet);text-align:right;max-width:140px;font-size:12px;font-weight:500;letter-spacing:0;border:1px solid var(--border);border-radius:999px;padding:2px 9px;white-space:nowrap}.mp-st.ok{color:#34d399;border-color:rgba(52,211,153,.35)}
+.mp-row b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:14.5px;line-height:1.35;letter-spacing:-.015em;overflow-wrap:anywhere;min-width:0}.mp-pub{color:var(--muted);grid-column:1;font-size:12.5px;line-height:1.4;letter-spacing:0}.mp-st{grid-column:2;grid-row:1/3;align-self:center;color:var(--quiet);text-align:right;max-width:140px;font-size:12px;font-weight:500;letter-spacing:0;border:1px solid var(--border);border-radius:999px;padding:2px 9px;white-space:nowrap}.mp-st.ok{color:#34d399;border-color:rgba(52,211,153,.35)}
 .mp-row[aria-pressed=true]{border-color:var(--g1);background:var(--panel-2)}.mp-row:focus-visible,.mp-tabs button:focus-visible{outline:2px solid var(--g1);outline-offset:2px}
 .mp-h{margin:0 0 6px;color:var(--muted)}.mp-note{margin:0 0 8px;color:var(--muted)}.mp-stale{color:var(--text)}.mp-retry{min-height:36px;padding:6px 10px}.mp-ok{max-height:none;margin-top:0}.mp-more{margin-top:6px}.mp-more>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--muted);font-size:13px}.mp-more>summary:focus-visible{outline:2px solid var(--g1);outline-offset:2px}.mp-cat .mp-row{background:transparent;color:var(--muted)}.mk-llm{margin:8px 0 0;color:var(--muted)}.mk-draft{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-2)}.mk-draft p{margin:0 0 6px}.mk-draft ol{margin:0 0 4px;padding-left:20px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .mp-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.mp-count{margin:0;color:var(--muted);text-align:center}.mp-sum{margin:10px 0 4px;color:var(--text)}.mp-off{margin:0;color:var(--quiet)}
-@media(max-width:360px){.mp-row{grid-template-columns:1fr}.mp-st{grid-column:1;grid-row:auto;text-align:left;max-width:none}}
+.mp-row{grid-template-columns:1fr}.mp-st{grid-column:1;grid-row:auto;text-align:left;max-width:none}div.mp-row{opacity:.72}
 .pr-st{margin:6px 0 14px;padding:10px 12px;border:1px dashed var(--border-2);border-radius:10px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pr-st[data-st=fail]{border-style:solid;border-color:#ff7a7a}
 .gift-sum{margin:14px 0 8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-2);font-size:13px}.gift-sum dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0}.gift-sum dt{color:var(--muted)}.gift-sum dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .gift-ok{display:flex;gap:8px;align-items:flex-start;margin:6px 0 12px;font-size:14px;min-height:32px}
@@ -3160,22 +3160,34 @@ function refsPanel(S,getBoard){
   return box;
 }
 // 디렉터 모델 고르기. '사용 가능'은 서버(studio GET planModels)가 확인한 대본·연출 모델만. 카탈로그(director-models.json)는 접어 둔 둘러보기 전용
-var MP_TXT={ko:{h:'모델 고르기',tab:{llm:'LLM · 대본과 연출',voice:'보이스 · 내레이션'},q:'모델 검색',all:'모든 공급사',pub:'공급사',count:'{n}개 · {p}/{m}쪽',prev:'이전',next:'다음',none:'찾는 모델이 없어요.',sum:'선택',avail:'사용 가능',soon:'준비 중',def:'기본 모델',defRow:'기본 모델로 콘티 만들기',defVoice:'기본 보이스',more:'추가 모델 준비 중이에요. 확인이 끝난 모델부터 여기에 열려요.',voiceOff:'보이스는 서버 확인이 끝나면 고를 수 있어요. 지금은 기본 보이스로 만들어요.',browse:'준비 중인 모델 둘러보기 · 아직 고를 수 없어요',off:'콘티(AI로 장면 나누기)는 여기서 고른 모델로 만들어요. 크레딧은 모델 옆 숫자만큼 써요.',load:'모델 목록을 불러오는 중…',fail:'모델 목록을 불러오지 못했어요.',planFail:'사용 가능한 모델을 확인하지 못했어요. 지금은 기본 모델만 쓸 수 있어요.',retry:'다시 불러오기',stale:'고른 모델({m})은 지금 쓸 수 없어 기본 모델로 바꿨어요.',cr:'{n} 크레딧',
+var MP_TXT={ko:{h:'모델 고르기',tab:{llm:'LLM · 대본과 연출',voice:'보이스 · 내레이션'},q:'모델 검색',all:'모든 공급사',pub:'공급사',count:'{n}개 · {p}/{m}쪽',prev:'이전',next:'다음',none:'찾는 모델이 없어요.',sum:'선택',avail:'사용 가능',soon:'준비 중',def:'기본 모델',defRow:'기본 모델로 콘티 만들기',defVoice:'기본 보이스',more:'추가 모델 준비 중이에요. 확인이 끝난 모델부터 여기에 열려요.',voiceOff:'보이스는 서버 확인이 끝나면 고를 수 있어요. 지금은 기본 보이스로 만들어요.',browse:'준비 중인 모델 둘러보기 · 아직 고를 수 없어요',off:'콘티(AI로 장면 나누기)는 여기서 고른 모델로 만들어요. 크레딧은 모델 옆 숫자만큼 써요.',load:'모델 목록을 불러오는 중…',fail:'모델 목록을 불러오지 못했어요.',planFail:'사용 가능한 모델을 확인하지 못했어요. 지금은 기본 모델만 쓸 수 있어요.',later:'견적 후 표시',pend:'검증 중',only:'{l} 전용',vNote:'보이스는 서버가 확인한 것만 고를 수 있어요. 다른 언어 보이스로 자동으로 바꾸지 않아요.',vSoon:'보이스 선택은 서버 연결 후 열려요. 지금은 기본 보이스로 만들어요.',retry:'다시 불러오기',stale:'고른 모델({m})은 지금 쓸 수 없어 기본 모델로 바꿨어요.',cr:'{n} 크레딧',
   use:'모델: {m} · {c}',ran:'모델: {m} · {c} 사용',diff:'요청한 모델과 다른 모델로 응답했어요. 결과를 확인해 주세요.',gone:'고른 모델({m})을 지금 쓸 수 없어 콘티를 만들지 않았어요. 기본 모델로 바꿨으니, 다시 누르면 기본 모델로 만들어요.',noList:'모델 목록을 확인하지 못해 고른 모델({m})로 만들 수 없어요. 잠시 뒤 다시 눌러 주세요.'},
- en:{h:'Choose models',tab:{llm:'LLM · Script and direction',voice:'Voice · Narration'},q:'Search models',all:'All providers',pub:'Provider',count:'{n} · page {p}/{m}',prev:'Previous',next:'Next',none:'No matching models.',sum:'Selected',avail:'Available',soon:'Coming soon',def:'Default model',defRow:'Plan scenes with the default model',defVoice:'Default voice',more:'More models are coming. Each opens here once it is checked.',voiceOff:'Voices can be chosen once the server checks them. For now the default voice is used.',browse:'Browse upcoming models · not selectable yet',off:'Scene plans (split into scenes with AI) use the model chosen here. Credits used are shown next to each model.',load:'Loading models…',fail:'Could not load the model list.',planFail:'Could not check available models. Only the default model can be used now.',retry:'Reload',stale:'Your model ({m}) is not available now, so it was switched to the default model.',cr:'{n} credits',
+ en:{h:'Choose models',tab:{llm:'LLM · Script and direction',voice:'Voice · Narration'},q:'Search models',all:'All providers',pub:'Provider',count:'{n} · page {p}/{m}',prev:'Previous',next:'Next',none:'No matching models.',sum:'Selected',avail:'Available',soon:'Coming soon',def:'Default model',defRow:'Plan scenes with the default model',defVoice:'Default voice',more:'More models are coming. Each opens here once it is checked.',voiceOff:'Voices can be chosen once the server checks them. For now the default voice is used.',browse:'Browse upcoming models · not selectable yet',off:'Scene plans (split into scenes with AI) use the model chosen here. Credits used are shown next to each model.',load:'Loading models…',fail:'Could not load the model list.',planFail:'Could not check available models. Only the default model can be used now.',later:'Priced on quote',pend:'Being verified',only:'{l} only',vNote:'Only server-checked voices can be chosen. A voice for another language is never swapped in.',vSoon:'Voice choice opens once the server is connected. The default voice is used for now.',retry:'Reload',stale:'Your model ({m}) is not available now, so it was switched to the default model.',cr:'{n} credits',
   use:'Model: {m} · {c}',ran:'Model: {m} · {c} used',diff:'The reply came from a different model than requested. Please check the result.',gone:'Your model ({m}) is not available now, so no plan was made. It was switched to the default model; press again to use it.',noList:'Could not check the model list, so your model ({m}) cannot be used. Please try again shortly.'}};
 // 서버가 확인한 대본·연출 모델. PLAN_ST: loading | ok | fail. 기본 모델은 llm을 보내지 않는다(1 크레딧)
-var PLAN_REQID=false,PLAN_MODELS=[],PLAN_ST='loading',PLAN_K='rh.dirModels',PLAN_DEF_CR=1;
+var PLAN_REQID=false,VOICES=null,VOICE_SEL=false,PLAN_MODELS=[],PLAN_ST='loading',PLAN_K='rh.dirModels',PLAN_DEF_CR=1;
 function planTake(d){PLAN_REQID=!!(d&&d.planRequestId===true);PLAN_MODELS=(d&&Array.isArray(d.planModels)?d.planModels:[]).filter(function(m){return m&&typeof m.id==='string'&&m.id&&m.kind==='llm'&&m.status==='available'&&Number(m.credits)>0;})
-  .map(function(m){return {id:m.id.slice(0,120),label:String(m.label||m.id).slice(0,120),publisher:String(m.publisher||'').slice(0,40),credits:Math.round(Number(m.credits))};});PLAN_ST='ok';planPing();}
+  .map(function(m){return {id:m.id.slice(0,120),label:String(m.label||m.id).slice(0,120),publisher:String(m.publisher||'').slice(0,40),credits:Math.round(Number(m.credits)),via:'plan'};});
+  // 견적 경로(director-llm-*): 서버가 verified로 준 모델만. 가격은 견적을 받아야 안다
+  (d&&Array.isArray(d.directorLlm)?d.directorLlm:[]).forEach(function(m){if(!m||typeof m.model_id!=='string'||!/^[a-z0-9][a-z0-9.-]*\/[a-z0-9][a-z0-9._-]*$/.test(m.model_id)||m.state!=='verified')return;
+    if(PLAN_MODELS.some(function(x){return x.id===m.model_id;}))return;
+    PLAN_MODELS.push({id:m.model_id,label:String(m.name||m.model_id).slice(0,140),publisher:String(m.developer||m.model_id.split('/')[0]).slice(0,40),credits:null,via:'dllm'});});
+  VOICE_SEL=!!(d&&d.directorVoiceSelect===true);VOICES=d&&Array.isArray(d.directorVoices)?d.directorVoices.filter(function(v){return v&&typeof v.id==='string'&&/^[a-z0-9-]{2,60}$/.test(v.id)&&Array.isArray(v.languages);})
+    .map(function(v){return {id:v.id,name:String(v.name||v.id).slice(0,120),languages:v.languages.filter(function(l){return typeof l==='string';}).slice(0,8),ok:v.status==='available'};}):null;
+  PLAN_ST='ok';planPing();}
+
 function uuid4(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();var b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;var h=[].map.call(b,function(x){return (x+256).toString(16).slice(1);}).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}
 function planPing(){try{document.dispatchEvent(new Event('rh:planmodel'));}catch(e){}}
 function planSaved(){try{return JSON.parse(localStorage.getItem(PLAN_K)||'{}')||{};}catch(e){return {};}}
 function planSel(){var v=planSaved().llm;return typeof v==='string'?v:'';}
-function planSet(id){var s=planSaved();delete s.voice;if(id)s.llm=id;else delete s.llm;try{localStorage.setItem(PLAN_K,JSON.stringify(s));}catch(e){}planPing();}
+function planSet(id){var s=planSaved();if(id)s.llm=id;else delete s.llm;try{localStorage.setItem(PLAN_K,JSON.stringify(s));}catch(e){}planPing();}
+// 보이스: 서버 목록에서 사용 가능 + 지금 언어를 지원하는 것만 유효. 아니면 기본 보이스(기존 TTS)
+function voiceOk(v){return VOICE_SEL&&!!v&&v.ok&&v.languages.indexOf(LANG)>=0;}
+function voiceSel(){var id=planSaved().voice,v=(VOICES||[]).filter(function(x){return x.id===id;})[0];return voiceOk(v)?v:null;}
+function voiceSet(id){var s=planSaved();if(id)s.voice=id;else delete s.voice;try{localStorage.setItem(PLAN_K,JSON.stringify(s));}catch(e){}planPing();}
 function planModel(id){return id?PLAN_MODELS.filter(function(m){return m.id===id;})[0]||null:null;}
 function planTxt(){return MP_TXT[LANG]||MP_TXT.en;}
-function planCr(n){return planTxt().cr.replace('{n}',num(n));}
+function planCr(n){return n==null?planTxt().later:planTxt().cr.replace('{n}',num(n));}
 function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};var M=planTxt(),rows=[],kind='llm',page=0,SIZE=24,catSt='loading';
   var box=el('section','mp');box.setAttribute('aria-labelledby','mpH');var hh=el('h3',null,M.h);hh.id='mpH';
   var tl=el('div','mp-tabs');tl.setAttribute('role','tablist');var tabs={};
@@ -3194,11 +3206,18 @@ function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if
   var staleMsg='';
   function fillPub(){pub.replaceChildren(new Option(M.all,'all'));rows.filter(function(r){return r.kind===kind;}).map(function(r){return r.publisher;}).filter(function(v,i,a){return v&&a.indexOf(v)===i;}).sort().forEach(function(v){pub.add(new Option(v,v));});}
   function cur(){var id=planSel();if(id&&PLAN_ST==='ok'&&!planModel(id)){staleMsg=M.stale.replace('{m}',id);planSet('');return null;}return planModel(id);}
-  function paintSum(){var m=cur(),id=planSel();sum.textContent=M.sum+' · '+M.tab.llm.split(' · ')[0]+': '+(m?m.label+' ('+planCr(m.credits)+')':id?id:M.def+' ('+planCr(PLAN_DEF_CR)+')')+' · '+M.tab.voice.split(' · ')[0]+': '+M.defVoice;}
+  function paintSum(){var m=cur(),id=planSel();var vs=voiceSel();sum.textContent=M.sum+' · '+M.tab.llm.split(' · ')[0]+': '+(m?m.label+' ('+planCr(m.credits)+')':id?id:M.def+' ('+planCr(PLAN_DEF_CR)+')')+' · '+M.tab.voice.split(' · ')[0]+': '+(vs?vs.name:M.defVoice);}
   function row(name,pubTxt,st,ok,pressed,on){var li=el('li'),b=el(on?'button':'div','mp-row');if(on){b.type='button';b.setAttribute('aria-pressed',String(pressed));b.onclick=on;}
     b.append(el('b',null,name),el('span','mp-pub small',pubTxt||''),el('span','mp-st small'+(ok?' ok':''),st));li.append(b);return li;}
   function drawAv(){avList.replaceChildren();var m=cur(),sel=m?m.id:'';
-    if(kind==='voice'){avH.hidden=true;avList.append(row(M.defVoice,'',M.avail,true,true,null));avNote.textContent=M.voiceOff;return;}
+    if(kind==='voice'){
+      if(!VOICES){avH.hidden=true;avList.append(row(M.defVoice,'',M.avail,true,true,null));avNote.textContent=M.voiceOff;return;}
+      avH.hidden=false;var vs=voiceSel();
+      avList.append(row(M.defVoice,'',M.avail,true,!vs,function(){voiceSet('');}));
+      VOICES.forEach(function(v){var lang=v.languages.join('·');
+        if(voiceOk(v))avList.append(row(v.name,lang,M.avail,true,!!vs&&vs.id===v.id,function(){voiceSet(v.id);}));
+        else avList.append(row(v.name,lang,!v.ok?M.pend:v.languages.indexOf(LANG)<0?M.only.replace('{l}',lang):M.avail,v.ok&&v.languages.indexOf(LANG)>=0,false,null));});
+      avNote.textContent=VOICE_SEL?M.vNote:M.vSoon;return;}
     avH.hidden=false;
     avList.append(row(M.defRow,'',planCr(PLAN_DEF_CR),true,!sel,function(){staleMsg='';planSet('');}));
     PLAN_MODELS.forEach(function(x){avList.append(row(x.label,x.publisher,M.avail+' · '+planCr(x.credits),true,sel===x.id,function(){staleMsg='';planSet(x.id);}));});
@@ -3215,7 +3234,7 @@ function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if
     cnt.textContent=M.count.replace('{n}',num(res.length)).replace('{p}',page+1).replace('{m}',max+1);pv.disabled=page===0;nx.disabled=page>=max;
     list.replaceChildren();if(!res.length)list.append(el('li','mp-none small',M.none));
     // 둘러보기 전용: 서버가 확인한 대본 모델만 '사용 가능', 나머지(보이스 포함)는 모두 '준비 중'
-    res.slice(page*SIZE,(page+1)*SIZE).forEach(function(r){var ok=r.kind==='llm'&&!!planModel(r.id);list.append(row(r.name,r.publisher,ok?M.avail:M.soon,ok,false,null));});}
+    res.slice(page*SIZE,(page+1)*SIZE).forEach(function(r){var ok=r.kind==='llm'?!!planModel(r.id):!!(VOICES||[]).filter(function(v){return v.id===r.id&&v.ok;}).length;list.append(row(r.name,r.publisher,ok?M.avail:M.soon,ok,false,null));});}
   pv.onclick=function(){page--;draw();};nx.onclick=function(){page++;draw();};q.oninput=function(){page=0;draw();};pub.onchange=function(){page=0;draw();};
   document.addEventListener('rh:planmodel',function(){if(box.isConnected)draw();});
   draw();
@@ -4015,11 +4034,21 @@ function makeEditor(v,kind,pid){
   var llmLine=document.createElement('p');llmLine.className='mk-llm small';$('.mk-pnote',root).before(llmLine);
   function planNow(){var id=planSel(),m=planModel(id);return {id:id,m:m,cost:m?m.credits:PLAN_DEF_CR,label:m?m.label:planTxt().def};}
   function paintLlm(){var P=planNow(),M=planTxt(),bt=t('mk.plan').replace(/\d+/,String(P.cost));if(LANG==='en'&&P.cost!==1)bt=bt.replace(/credit\)/,'credits)');
+    if(P.m&&P.m.via==='dllm'&&DQ){var q=dq&&dq.q.model_id===P.m.id&&dqLive(dq.q)?dq.q:null;bt=q?DQ.go.replace('{c}',planCr(q.credits)):DQ.getq;}
     $('.mk-plan',root).textContent=bt;llmLine.textContent=M.use.replace('{m}',P.id&&!P.m?P.id:P.label).replace('{c}',planCr(P.cost));}
   paintLlm();document.addEventListener('rh:planmodel',function(){if(root.isConnected)paintLlm();});
   // 콘티 요청 ID(p.planReq)는 새로고침해도 남는다. 응답이 끊기면(5xx·연결 끊김) 새로 만들지 않고 같은 ID로 결과만 확인한다
   var PR_TXT={ko:{lost:'응답이 끊겼어요. 콘티가 이미 만들어졌을 수 있어 새로 요청하지 않았어요. \'결과 확인\'을 누르면 같은 요청의 결과를 확인해요(추가 차감 없음).',check:'결과 확인 (추가 차감 없음)',checking:'같은 요청의 결과를 확인하는 중…',pending:'아직 만드는 중이에요. 잠시 뒤 다시 확인해 주세요.',none:'서버에 이 요청의 기록이 없어요. 다시 누르면 새로 만들어요.',unsupported:'지금은 결과 확인을 지원하지 않아요. 작업 기록과 잔액을 확인한 뒤, 필요하면 \'새로 만들기\'를 눌러 주세요.',fresh:'새로 만들기',freshAsk:'이전 요청이 이미 처리됐다면 크레딧이 한 번 더 쓰일 수 있어요. 새로 만들까요?',failed:'이전 요청은 콘티를 만들지 못했어요.',gone404:'서버에 이 요청이 없어요. 다시 누르면 새로 만들어요.',draft:'응답이 늦게 와서 복구한 콘티({n}장면 · {m})가 있어요. 그사이 편집한 내용이 있어 자동으로 바꾸지 않았어요.',useDraft:'복구본으로 바꾸기',keepMine:'지금 편집 유지',useAsk:'지금 장면과 만든 영상 연결이 복구본으로 바뀌어요. 바꿀까요?',kept:'지금 편집을 유지했어요. 복구본은 버렸어요.',conflict:'같은 요청 ID에 다른 내용이 기록돼 있어요. \'결과 확인\'으로 이전 결과를 보거나 \'새로 만들기\'를 눌러 주세요.'},
     en:{lost:'The reply was cut off. The plan may already exist, so no new request was sent. Press \'Check result\' to look up the same request (no extra charge).',check:'Check result (no extra charge)',checking:'Checking the same request…',pending:'Still being made. Please check again shortly.',none:'The server has no record of this request. Press again to make a new one.',unsupported:'Checking results is not available yet. Check your jobs and balance, then press \'New plan\' if needed.',fresh:'New plan',freshAsk:'If the earlier request already went through, credits may be used again. Make a new plan?',failed:'The earlier request did not produce a plan.',gone404:'The server has no such request. Press again to make a new one.',draft:'A plan arrived late ({n} scenes · {m}). You edited since, so nothing was replaced.',useDraft:'Use recovered plan',keepMine:'Keep my edits',useAsk:'Your scenes and their made clips will be replaced by the recovered plan. Continue?',kept:'Kept your edits and discarded the recovered plan.',conflict:'This request ID already holds different content. Check the earlier result or press \'New plan\'.'}};
+  // 견적 경로(director-llm-*): 먼저 가격을 받고(차감 0), 같은 입력·유효한 견적일 때만 그 가격 상한으로 만든다. 가격이 바뀌면 비교만 보여주고 자동으로 다시 보내지 않는다
+  var DQ_TXT={ko:{getq:'가격 확인 (차감 없음)',go:'{c}로 콘티 만들기',quote:'이 작업 {c} · 보유 {h} · {t}까지 이 가격',checking:'가격을 확인하는 중입니다',changed:'가격이 바뀌었어요: {a} → {b}. 새 가격이 맞으면 다시 눌러 주세요.',expired:'견적 시간이 지나 새 가격을 받았어요.',recon:'처리 결과를 확인하는 중인 요청이에요. 새로 만들지 않고 이 요청만 확인해요(추가 차감 없음).',notReady:'이 모델은 지금 쓸 수 없어요. 다른 모델로 바꾸지 않았어요.',unverified:'가격을 확인하는 중입니다. 잠시 뒤 다시 눌러 주세요.',budget:'지금은 사용 한도에 닿았어요. 잠시 뒤 다시 시도해 주세요.',blocked:'입력에 쓸 수 없는 내용이 있어요. 주제나 스타일을 고쳐 주세요.',big:'입력이 너무 길어요. 주제를 줄여 주세요.',off:'이 모델로 만드는 기능은 아직 열리지 않았어요.'},
+    en:{getq:'Check price (no charge)',go:'Make plan for {c}',quote:'This job {c} · balance {h} · price held until {t}',checking:'Checking the price',changed:'The price changed: {a} → {b}. Press again if the new price is fine.',expired:'The quote expired, so a new price was fetched.',recon:'This request is being reconciled. No new request is made; only this one is checked (no extra charge).',notReady:'This model is not available now. No other model was used.',unverified:'Checking the price. Please try again shortly.',budget:'The usage limit was reached. Please try again later.',blocked:'The input has content that cannot be used. Please edit the topic or style.',big:'The input is too long. Please shorten the topic.',off:'Making plans with this model is not open yet.'}};
+  var DQ=DQ_TXT[LANG]||DQ_TXT.en,dq=null;
+  paintLlm();
+  function dqLive(q){var t=Date.parse(q&&q.expires_at);return !!q&&isFinite(t)&&t-Date.now()>5000;}
+  function hhmm(iso){var d=new Date(iso);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+  function dqLine(q){return DQ.quote.replace('{c}',planCr(q.credits)).replace('{h}',planCr(credits)).replace('{t}',hhmm(q.expires_at));}
+  function dqErr(e){var c=e&&e.code;return c==='model_not_ready'?DQ.notReady:c==='pricing_unverified'||c==='price_unavailable'?DQ.unverified:c==='budget_limit'||c==='budget_reached'?DQ.budget:c==='blocked_content'?DQ.blocked:c==='input_too_large'?DQ.big:c==='not_configured'||c==='unknown_action'?DQ.off:errText(c);}
   var PR=PR_TXT[LANG]||PR_TXT.en,fresh=document.createElement('button');fresh.type='button';fresh.className='btn mk-fresh';fresh.textContent=PR.fresh;fresh.hidden=true;$('.mk-add',root).after(fresh);
   function paintReq(){var on=!!p.planReq;fresh.hidden=!on;if(on)$('.mk-plan',root).textContent=PR.check;else paintLlm();}
   function keepReq(r){p.planReq=r;saveProject(p);if(location.hash!=='#/make/'+kind+'/'+p.id)history.replaceState(null,'','#/make/'+kind+'/'+p.id);paintReq();}
@@ -4047,16 +4076,19 @@ function makeEditor(v,kind,pid){
     pnote.textContent=t('mk.planned',{n:p.scenes.length})+(tail?' '+tail+'.':'')+(P.m&&used!==P.m.id?' '+M.diff:'');paintScenes();paintFinal();}
   // 서버 응답 정리: {status|state, plan|result.plan, ...}. 완료·진행 중·기록 없음·실패 네 가지로만 본다
   function planState(d,id){d=d||{};var r=d.result&&typeof d.result==='object'?d.result:d,st=String(d.status||d.state||(r.plan?'completed':''));
+    if(r!==d&&r.balance==null&&d.balance!=null)r.balance=d.balance;if(!r.llm&&typeof r.model_id==='string')r.llm=r.model_id;
+    if(st==='reconciliation_required'||st==='needs_reconciliation')return {k:'recon'};
     var echo=d.request_id||r.request_id;if(id&&echo&&echo!==id)return {k:'unknown'};
     if((st==='done'||st==='completed')&&r.plan&&Array.isArray(r.plan.scenes))return {k:'done',d:r};
     if(st==='pending'||st==='processing'||st==='claimed')return {k:'pending'};
     if(st==='none'||st==='not_found')return {k:'none'};
     if(st==='failed')return {k:'failed',code:r.error||'plan_failed'};
     return {k:'unknown'};}
-  function checkReq(b){var r=p.planReq,P={m:planModel(r.llm),id:r.llm||''};
-    if(!PLAN_REQID){pnote.textContent=PR.unsupported;b.disabled=false;return;}
+  function checkReq(b){var r=p.planReq,P={m:planModel(r.llm),id:r.llm||''},dl=r.mode==='dllm';
+    if(!dl&&!PLAN_REQID){pnote.textContent=PR.unsupported;b.disabled=false;return;}
     pnote.textContent=PR.checking;
-    return fn('studio',{action:'plan-status',request_id:r.id}).then(function(d){var x=planState(d,r.id);
+    return fn('studio',{action:dl?'director-llm-status':'plan-status',request_id:r.id}).then(function(d){var x=planState(d,r.id);
+      if(x.k==='recon'){pnote.textContent=DQ.recon;return;}
       if(x.k==='done')return applyPlan(x.d,P);
       if(x.k==='pending'){pnote.textContent=PR.pending;return;}
       if(x.k==='none'){keepReq(null);pnote.textContent=PR.none;return;}
@@ -4067,6 +4099,32 @@ function makeEditor(v,kind,pid){
       if(e.status===409){pnote.textContent=PR.conflict;return;}
       pnote.textContent=lost(e)?PR.lost:PR.unsupported;})
       .then(function(){b.disabled=false;});}
+  function dllm(P,ctx){var b=$('.mk-plan',root),inp={modelId:P.m.id,kind:kind,lang:LANG,scenes:p.n,topic:ctx.slice(0,2000),style:String(STYLE_P[p.style]||'').slice(0,300),character:String(p.char&&p.char.description||'').slice(0,600)},key=JSON.stringify(inp);
+    function done(){b.disabled=false;paintReq();}
+    function quote(prev,why){pnote.textContent=DQ.checking;
+      return fn('studio',Object.assign({action:'director-llm-quote'},inp)).then(function(d){
+        if(!d||typeof d.quote_id!=='string'||!(Number(d.credits)>0)||d.model_id!==P.m.id||!dqLive(d)){dq=null;pnote.textContent=DQ.unverified;return;}
+        dq={q:{quote_id:d.quote_id,credits:Math.round(Number(d.credits)),expires_at:d.expires_at,model_id:d.model_id},key:key};
+        var a=prev!=null?prev:null;
+        pnote.textContent=(a!=null&&a!==dq.q.credits?DQ.changed.replace('{a}',planCr(a)).replace('{b}',planCr(dq.q.credits))+' ':why?why+' ':'')+dqLine(dq.q);
+      }).catch(function(e){dq=null;if(e.code==='login_required')saveSession(null);pnote.textContent=lost(e)&&!e.code?PR.lost:dqErr(e);});}
+    // 견적이 없거나, 입력이 바뀌었거나, 시간이 지났으면 견적만 받는다(차감 0)
+    if(!dq||dq.key!==key||dq.q.model_id!==P.m.id||!dqLive(dq.q)){var old=dq&&dq.q.model_id===P.m.id?dq.q.credits:null,exp=!!dq&&dq.key===key&&!dqLive(dq.q);
+      return quote(old,exp?DQ.expired:'').then(done);}
+    var q=dq.q,rid=uuid4();keepReq({id:rid,at:Date.now(),llm:P.m.id,fp:boardFp(),mode:'dllm'});pnote.textContent=t('mk.planning')+' · '+P.m.label+' · '+planCr(q.credits);
+    return fn('studio',Object.assign({action:'director-llm-plan'},inp,{quote_id:q.quote_id,request_id:rid,max_credits:q.credits})).then(function(d){var x=planState(d,rid);
+      if(x.k==='done'){dq=null;return applyPlan(x.d,P);}
+      if(x.k==='recon'){pnote.textContent=DQ.recon;return;}
+      pnote.textContent=x.k==='pending'?PR.pending:PR.lost;
+    }).catch(function(e){
+      if(lost(e)&&e.code!=='not_configured'&&e.code!=='reservation_unavailable'){pnote.textContent=PR.lost;return;}
+      if(e.code==='request_id_conflict'){pnote.textContent=PR.conflict;return;}
+      keepReq(null);if(e.code==='login_required'){saveSession(null);pnote.textContent=errText(e.code);return;}
+      if(e.code==='quote_changed'||e.code==='credit_cap_exceeded'){var a=q.credits;dq=null;if(e.credits>0&&e.credits!==a){pnote.textContent=DQ.changed.replace('{a}',planCr(a)).replace('{b}',planCr(e.credits));return;}return quote(a,'');}
+      if(e.code==='insufficient_credits'){pnote.innerHTML=t('gen.short',{need:e.credits>0?e.credits:q.credits,have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';return;}
+      if(e.code==='model_not_ready')dq=null;
+      pnote.textContent=dqErr(e);
+    }).then(done);}
   fresh.onclick=function(){if(!p.planReq||!confirm(PR.freshAsk))return;keepReq(null);pnote.textContent='';$('.mk-plan',root).click();};
   $('.mk-plan',root).onclick=function(){
     if(!session){openLogin(t('login.needGen'));return;}
@@ -4079,6 +4137,7 @@ function makeEditor(v,kind,pid){
       if(P.id&&!P.m){if(PLAN_ST!=='ok'){pnote.textContent=M.noList.replace('{m}',P.id);}else{planSet('');pnote.textContent=M.gone.replace('{m}',P.id);}b.disabled=false;return;}
       pnote.textContent=t('mk.planning')+' · '+M.use.replace('{m}',P.label).replace('{c}',planCr(P.cost));
       var ctx=p.topic.trim()+(TONE_HINT[p.tone]?'\n'+TONE_HINT[p.tone]:'')+(p.series&&p.prevSum?'\nThis is episode '+p.series.ep+' of a series. Previous episode: '+p.prevSum:'')+(p.look?'\nMain character look: '+p.look:'');
+      if(P.m&&P.m.via==='dllm')return dllm(P,ctx);
       var rid=uuid4();
       keepReq({id:rid,at:Date.now(),llm:P.m?P.m.id:'',fp:boardFp()});
       var body={action:'plan',kind:kind,topic:ctx.slice(0,2000),scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description};if(P.m)body.llm=P.m.id;if(PLAN_REQID)body.request_id=rid;
