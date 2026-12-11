@@ -250,7 +250,7 @@ async function catalog() {
         return J(st.chars);
       }
       if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
-      if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
+      if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), naver: on.includes('naver'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
       if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
       if (p === '/auth/v1/token' && u.searchParams.get('grant_type') === 'pkce') { st.pkce = body;
         if (opts.pkceFail) return J({ error: 'invalid_grant' }, 400);
@@ -314,8 +314,11 @@ async function catalog() {
     await gp.goto(URL0 + '?lang=ko'); await gp.waitForSelector('.hero');
     await step('Google login: button shows once the provider is on and starts OAuth back to the studio', async () => {
       await gp.click('#loginBtn'); await gp.waitForSelector('[data-provider="google"]:visible');
+      assert(await gp.isVisible('.login-more summary'), 'other sign-in options shown when any is on');
+      assert(!(await gp.isVisible('[data-provider="facebook"]')), 'Facebook stays folded under other options');
+      assert.equal(await gp.textContent('.login-more summary'), '다른 로그인 방법'); await gp.click('.login-more summary');
       for (const on of ['facebook', 'apple']) assert(await gp.isVisible('[data-provider="' + on + '"]'), on + ' shows when on');
-      for (const off of ['kakao', 'twitter', 'github']) assert(!(await gp.isVisible('[data-provider="' + off + '"]')), off + ' stays hidden while off');
+      for (const off of ['kakao', 'naver', 'twitter', 'github']) assert(!(await gp.isVisible('[data-provider="' + off + '"]')), off + ' stays hidden while off');
       assert(!(await gp.isVisible('.social-row')), 'empty X/GitHub row is hidden');
       assert.match(await gp.textContent('[data-provider="facebook"]'), /Facebook\(메타\)로 계속/);
       await gp.click('[data-provider="google"]'); await gp.waitForURL(/\/auth\/v1\/authorize/);
@@ -443,18 +446,19 @@ async function catalog() {
     mock(ip, { login: false, providers: ['google', 'facebook'] });
     await step('try: inside the Instagram app Google is hidden and email stays available', async () => {
       await ip.goto(URL0 + '?lang=ko#/try?src=instagram'); await ip.waitForSelector('.try-tile'); await ip.click('.try-tile.a .try-see'); await ip.click('.try-go');
-      await ip.waitForSelector('#loginModal', { state: 'visible' }); await ip.waitForSelector('[data-provider="facebook"]:visible');
+      await ip.waitForSelector('#loginModal', { state: 'visible' }); await ip.waitForSelector('[data-provider="facebook"]:visible'); assert(await ip.$eval('.login-more', (d) => d.open), 'opens when it is the only choice');
       assert(!(await ip.isVisible('[data-provider="google"]')), 'Google refuses in-app browsers');
       assert.match(await ip.textContent('#loginInApp'), /브라우저에서 열기/); assert(await ip.isVisible('#loginInApp'));
       if (await ip.isVisible('#emailAlt')) await ip.click('#emailAlt'); assert(await ip.isVisible('#loginEmail'));
     });
     await ip.close();
-    const sp = await browser.newPage({ viewport: { width: 320, height: 700 } }); mock(sp, { login: false, providers: ['apple', 'kakao', 'google'] });
-    await step('login: Google then Kakao come first as large buttons, email stays below, fits 320px', async () => {
+    const sp = await browser.newPage({ viewport: { width: 320, height: 700 } }); mock(sp, { login: false, providers: ['apple', 'naver', 'kakao', 'google', 'github'] });
+    await step('login: Google, Kakao, Naver come first as large buttons, email stays below, fits 320px', async () => {
       await sp.goto(URL0 + '?lang=ko#/credits'); await sp.waitForSelector('.social:not([hidden])', { state: 'attached' });
       await sp.evaluate(() => document.querySelector('#loginBtn').click()); await sp.waitForSelector('#loginModal', { state: 'visible' });
-      const order = await sp.$$eval('.social [data-provider]', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.provider)); assert.deepEqual(order.slice(0, 2), ['google', 'kakao']);
-      const hs = await sp.$$eval('.social [data-provider]', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height)); assert(hs.every((x) => x >= 48), 'touch targets ≥48px');
+      const order = await sp.$$eval('.social [data-provider]', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.dataset.provider)); assert.deepEqual(order, ['google', 'kakao', 'naver'], 'Apple/GitHub folded away: ' + order);
+      assert.match(await sp.textContent('[data-provider="naver"]'), /네이버로 계속하기/); assert(await sp.isVisible('.login-more summary'));
+      const hs = await sp.$$eval('.social [data-provider]', (bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().height)); assert(hs.every((x) => x >= 48), 'touch targets ≥48px');
       assert(!(await sp.isVisible('#loginInApp'))); assert(await sp.isVisible('#emailAlt'));
       assert(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 320px');
     });
