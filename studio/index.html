@@ -1787,7 +1787,7 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
   var em=$('#loginEmail'),busy=!$('#loginModal').hidden&&(document.activeElement===em||!!em.value.trim());
   $('.social').hidden=!shown;$('#loginForm .or').hidden=!shown;$('#emailAlt').hidden=!shown;$('#emailAlt').textContent=t('login.emailAlt');$('#loginForm').classList.toggle('soc-first',!!shown);
   if(shown&&busy)$('#loginForm').classList.add('email-open');
-  if(IN_APP&&(ext.google||ext.kakao||ext.naver)){var ia=$('#loginInApp');ia.textContent=lpick({ko:'이 앱 안에서는 Google·카카오·네이버 로그인이 열리지 않을 수 있어요. 아래 이메일로 계속하거나, 오른쪽 위 메뉴(⋯)에서 \'브라우저에서 열기\'를 누른 뒤 로그인해 주세요.',en:'Google, Kakao and Naver sign-in may not open inside this app. Continue with email below, or use the menu (⋯) to open this page in your browser first.'});ia.hidden=false;}
+  if(IN_APP&&(ext.google||ext.kakao||ext.naver)){var ia=$('#loginInApp');ia.textContent=lpick({ko:'이 앱 안에서는 Google·카카오·네이버 로그인이 열리지 않을 수 있어요. 아래 이메일로 계속하거나, 오른쪽 위 메뉴(⋯)에서 \'브라우저에서 열기\'를 누른 뒤 로그인해 주세요.',en:'Google, Kakao and Naver sign-in may not open inside this app. Continue with email below, or use the menu (⋯) to open this page in your browser first.',ja:'このアプリ内ではGoogle・Kakao・NAVERのログインが開かない場合があります。下のメールで続けるか、右上のメニュー（⋯）から「ブラウザで開く」を選んでからログインしてください。',zh:'在此应用内可能无法打开 Google、Kakao、NAVER 登录。请用下方邮箱继续，或点右上角菜单（⋯）选择“在浏览器中打开”后再登录。',es:'Es posible que Google, Kakao y NAVER no abran dentro de esta app. Sigue con tu correo abajo o abre esta página en el navegador desde el menú (⋯).'});ia.hidden=false;}
 }).catch(function(){$('.social').hidden=true;$('#loginForm .or').hidden=true;});
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 // Esc: 열린 창(로그인·공유·결제)을 닫는다. 포커스가 창 밖에 있어도 동작
