@@ -3483,7 +3483,9 @@ function viewHome(v){
   }).join('')+'</div></section>');
   var show=$('.showslot',root);
 
-  show.before(rebaMore,compare);
+  var snowHomeCopy=rcText({ko:'레마스 걸스 · 첫눈 버튼',en:'RHEMAS GIRLS · First Snow Button',ja:'RHEMAS GIRLS · 初雪ボタン',zh:'RHEMAS GIRLS · 初雪按钮',es:'RHEMAS GIRLS · Botón de nieve'});
+  var snowHome=h('<section id="rhema-home-first-snow" class="panel" style="margin:16px 0;padding:18px" aria-labelledby="rhema-home-first-snow-title"><h2 id="rhema-home-first-snow-title">'+esc(snowHomeCopy)+'</h2><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:min(100%,280px);height:auto;aspect-ratio:9/16;margin:12px auto 0;border-radius:16px;background:var(--bg)" aria-label="'+esc(snowHomeCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></section>');
+  show.before(snowHome,rebaMore,compare);
   v.appendChild(root);
   function $copyGuest(){firstHero.after(guestCta());}
   $('.reba-product',root).addEventListener('click',function(e){
@@ -4365,10 +4367,10 @@ function startComicWith(rc){var np=newProject('comic',rc);saveProject(np);locati
 var RHEMA_LATEST_ROWS=[["rhemas-girls-first-snow-dance","첫눈 버튼","First Snow Button","Kling 3.0 Pro","15",true],["rhemas-girls-summer-dance","여름 한 스푼","Summer Scoop","Kling 3.0 Pro","10",true],["rainy-city-study","비 오는 도시","Rainy City","Seedance 2.0 Fast","5",false],["game-taxi-window","택시 창문 청소","Taxi Window Cleanup","Seedance 2.0 Fast","15",true],["game-silver-car","잠깐, 그 차 내 건데?","Wait, That’s My Car","Seedance 2.0 Fast","6",true],["game-taxi-drive","손님, 이번엔 운전 좀","Your Turn to Drive","Seedance 2.0 Fast","6",true]];
 function nativeLatestText(ko,en,ja,zh,es){return rcText({ko:ko,en:en,ja:ja,zh:zh,es:es});}
 function nativeLatestStudioMusic(){
-  var sec=h('<section class="panel or-sec rnl" id="rnl-audio-examples"><h2>'+esc(nativeLatestText('노래 만들기 · 제작 사례','Song creation examples','楽曲制作の例','歌曲制作示例','Ejemplos de creación musical'))+'</h2><p class="mut">'+esc(nativeLatestText('레마스 걸스의 여름·겨울곡 15초를 들어보세요. MiniMax로 별도 생성한 제작 사례이며, 이 화면에서는 노래를 생성하지 않습니다.','Listen to two 15-second RHEMAS GIRLS examples made separately with MiniMax. This panel does not generate songs.','MiniMaxで別途制作したレマスガールズの15秒版を試聴できます。この画面では楽曲を生成しません。','试听使用 MiniMax 单独制作的两首 15 秒作品。此面板不会生成歌曲。','Escucha dos muestras de 15 s hechas por separado con MiniMax. Este panel no genera canciones.'))+'</p><div class="rnl-grid"></div><p><a class="btn" href="#/originals">'+esc(nativeLatestText('뮤직비디오 보기','Watch music videos','MVを見る','观看音乐视频','Ver videos musicales'))+'</a></p></section>');
+  var sec=h('<section class="panel or-sec rnl" id="rnl-audio-examples"><h2>'+esc(nativeLatestText('노래 만들기 · 제작 사례','Song creation examples','楽曲制作の例','歌曲制作示例','Ejemplos de creación musical'))+'</h2><p class="mut">'+esc(nativeLatestText('레마스 걸스의 뮤직비디오 두 편과 15초 음원 샘플입니다. 음악은 MiniMax로 별도 제작했으며, 이 화면에서는 새 곡을 생성하지 않습니다.','Listen to two 15-second RHEMAS GIRLS examples made separately with MiniMax. This panel does not generate songs.','MiniMaxで別途制作したレマスガールズの15秒版を試聴できます。この画面では楽曲を生成しません。','试听使用 MiniMax 单独制作的两首 15 秒作品。此面板不会生成歌曲。','Escucha dos muestras de 15 s hechas por separado con MiniMax. Este panel no genera canciones.'))+'</p><div class="rnl-grid"></div><p><a class="btn" href="#/originals">'+esc(nativeLatestText('뮤직비디오 보기','Watch music videos','MVを見る','观看音乐视频','Ver videos musicales'))+'</a></p></section>');
   var media=ORIG_DIR+'20261213/';
-  [['첫눈 버튼','First Snow Button','first-snow-button-hook.mp3','rhemas-girls-winter.webp'],['여름 한 스푼','Summer Scoop','summer-scoop-hook.mp3','rhemas-girls-summer.png']].forEach(function(e){
-   var title=LANG==='ko'?e[0]:e[1], card=h('<article class="rnl-card"><img class="rnl-cover" loading="lazy" alt="'+esc(title)+'" src="'+media+e[3]+'"><h3>'+esc(title)+'</h3><audio controls preload="none" aria-label="'+esc(title)+'" src="'+media+e[2]+'"></audio></article>');$('.rnl-grid',sec).appendChild(card);
+  [['첫눈 버튼','First Snow Button','first-snow-button-hook.mp3','rhemas-girls-first-snow-dance'],['여름 한 스푼','Summer Scoop','summer-scoop-hook.mp3','rhemas-girls-summer-dance']].forEach(function(e){
+   var title=LANG==='ko'?e[0]:e[1], card=h('<article class="rnl-card"><video class="rnl-player" controls playsinline preload="none" width="720" height="1280" aria-label="'+esc(title)+'" poster="'+media+e[3]+'.jpg" src="'+media+e[3]+'.mp4"></video><h3>'+esc(title)+'</h3><audio controls preload="none" aria-label="'+esc(title)+'" src="'+media+e[2]+'"></audio></article>');$('.rnl-grid',sec).appendChild(card);
   });return sec;
 }
 function nativeLatestOriginals(){
@@ -5450,6 +5452,8 @@ function introOpen(saved){
     '<div class="in-ex">'+T.ex.map(function(x,i){return '<button type="button" data-ex="'+i+'">'+esc(x[0])+'</button>';}).join('')+'</div></main>'+
     '<section class="in-chat" hidden><div class="in-log" aria-live="polite"></div><div class="in-dock"><div class="in-feats" role="group" aria-label="'+esc(T.fs)+'"></div><form class="in-bar"><textarea rows="1" maxlength="20000" aria-label="'+esc(T.more)+'" placeholder="'+esc(T.more)+'"></textarea>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></form></div></section>'+
     '<div class="in-end"><button type="button" class="in-all">'+esc(T.all)+'</button><select class="in-lang" aria-label="'+esc(t('top.lang'))+'">'+Object.keys(LANGS).map(function(c){return '<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+LANGS[c]+'</option>';}).join('')+'</select></div></div><footer class="in-foot"><p>'+$('#legalLinks').innerHTML+'</p></footer></div>');
+  var introSnowCopy=rcText({ko:'레마스 걸스 · 첫눈 버튼',en:'RHEMAS GIRLS · First Snow Button',ja:'RHEMAS GIRLS · 初雪ボタン',zh:'RHEMAS GIRLS · 初雪按钮',es:'RHEMAS GIRLS · Botón de nieve'});
+  $('.in-main',el).appendChild(h('<details id="rhema-intro-first-snow" style="width:min(100%,280px);margin:12px auto 0"><summary style="cursor:pointer;padding:11px 8px;border:1px solid #504946;border-radius:14px">'+esc(introSnowCopy)+'</summary><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:100%;height:auto;aspect-ratio:9/16;margin-top:8px;border-radius:14px" aria-label="'+esc(introSnowCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></details>'));
   $('.in-foot',el).appendChild($('.copy',bigFooter()));   // 사업자 정보는 첫 화면에도 그대로 둔다
   document.body.insertBefore(el,document.body.firstChild);document.body.classList.add('intro-on');
   var box=$('.in-box',el),bar=$('.in-bar',el),log=$('.in-log',el),first=$('textarea',box),more=$('textarea',bar),file=$('input',box),note=$('.note',box);
