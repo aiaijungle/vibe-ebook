@@ -1693,8 +1693,12 @@ function saveSession(s){var was=!!session,oldU=session&&session.user&&session.us
   if(s&&!was&&typeof tossConfirm==='function'){var pd=ls('vstudio.tossPending');if(pd&&pd.paymentKey&&Date.now()-(pd.at||0)<1800000)setTimeout(function(){tossConfirm(pd);},0);}}
 // 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
 var BACK='vstudio.back';
-var BACK_RE=/^#\/[\w\/.-]+(\?[\w=&%.,-]{0,300})?$/;function rememberBack(){var hh=location.hash;if(BACK_RE.test(hh))ls(BACK,{h:hh,at:Date.now()});else lsDel(BACK);}
-function restoreBack(){var b=ls(BACK);lsDel(BACK);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&BACK_RE.test(b.h))history.replaceState(null,'',location.pathname+location.search+b.h);}
+// 만들기 화면에서 쓰던 초안(모델·문구·비율·길이)도 같이 기억했다가, 로그인 뒤 같은 화면에 다시 채운다. 생성은 사용자가 '생성'을 눌러야 시작된다.
+var DRAFT='vstudio.draft',formDraft=null;
+var BACK_RE=/^#\/[\w\/.-]+(\?[\w=&%.,-]{0,300})?$/;function rememberBack(){var hh=location.hash;if(BACK_RE.test(hh))ls(BACK,{h:hh,at:Date.now()});else lsDel(BACK);
+  try{var d=formDraft&&formDraft(),v={};if(d&&BACK_RE.test(hh)&&hh.indexOf(d.path)===0){Object.keys(d.values||{}).forEach(function(k){var x=d.values[k];if(x!=null&&typeof x!=='object'&&(typeof x!=='string'||(x.length<4000&&!/^data:/.test(x))))v[k]=x;});ls(DRAFT,{h:hh,model:d.model,vmode:d.vmode,values:v,at:Date.now()});}else lsDel(DRAFT);}catch(e){lsDel(DRAFT);}}
+function restoreBack(){var b=ls(BACK),dr=ls(DRAFT);lsDel(BACK);lsDel(DRAFT);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&BACK_RE.test(b.h)){history.replaceState(null,'',location.pathname+location.search+b.h);
+  if(dr&&dr.h===b.h&&dr.values&&Date.now()-(dr.at||0)<3600000)handoff={model:dr.model,vmode:dr.vmode,values:dr.values};}}
 function consumeAuthHash(){
   var qs=new URLSearchParams(location.search),isAuth=!qs.get('toss')&&!qs.get('paypal'),code=isAuth&&qs.get('code'),qerr=isAuth&&(qs.get('error_description')||qs.get('error'));
   if(code||qerr){var keep=new URLSearchParams();if(qs.get('lang'))keep.set('lang',qs.get('lang'));var pk=ls('vstudio.pkce');lsDel('vstudio.pkce');
@@ -2210,6 +2214,7 @@ function poll(){
 var current='';
 var stopComparePreview=null,stopCinemaPreview=null,stopNaturePreview=null;
 function route(){
+  formDraft=null;
   if(stopNaturePreview){stopNaturePreview();stopNaturePreview=null;}
   if(stopCinemaPreview){stopCinemaPreview();stopCinemaPreview=null;}
   if(stopComparePreview){stopComparePreview();stopComparePreview=null;}
@@ -2750,6 +2755,7 @@ function viewStudio(kind,v){
     '<section class="panel out"><div class="out-hd"><h2>'+t('studio.results',{kind:kindLabel(kind)})+'</h2><span class="count"></span></div><div class="grid"></div></section></div>');
   v.appendChild(root);
   var form=$('form',root),note=$('.note',root),fields=$('.fields',root),paste=null;
+  formDraft=function(){return {path:'#/'+kind,model:mid,vmode:vmode,values:values};};
   if(!catalogConfigured)note.textContent=t('err.not_configured');
   if(ctxChar){
     var cb=h('<div class="ctx">'+(ctxChar.image_url?'<img alt="" src="'+esc(ctxChar.image_url)+'">':'')+'<span>'+t('studio.char',{name:esc(ctxChar.name)})+'</span><button type="button" aria-label="'+esc(t('studio.charOff'))+'">×</button></div>');

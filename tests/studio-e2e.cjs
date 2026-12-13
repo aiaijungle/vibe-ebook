@@ -388,6 +388,36 @@ async function catalog() {
       });
       await pp.close();
     }
+    {   // 첫눈 '비슷한 영상 만들기': 재생과 분리된 버튼 → 고칠 수 있는 5초 세로 초안. 로그인 왕복 뒤에도 고친 초안 유지, 생성 0건
+      const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const sst = mock(sp, { login: false, providers: ['google'] });
+      const gens = []; sp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData() || '{}'); if (b.action === 'generate') gens.push(b); } });
+      await sp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+      await step('first snow: "make a similar video" opens an editable 5s vertical draft that survives a login round-trip, with no generation', async () => {
+        await sp.goto(URL0 + '?lang=ko#/'); await sp.waitForSelector('#rhema-home-first-snow button');
+        const btn = sp.locator('#rhema-home-first-snow button'); assert.equal((await btn.textContent()).trim(), '비슷한 영상 만들기');
+        assert.equal(await sp.evaluate(() => !!document.querySelector('#rhema-home-first-snow button').closest('video')), false, 'button is outside the player');
+        await sp.evaluate(() => document.querySelector('#rhema-home-first-snow button').click());
+        await sp.waitForFunction(() => location.hash === '#/video' && !!document.querySelector('#f_prompt'));
+        assert.match(await sp.inputValue('#f_prompt'), /snow/i);
+        const model = await sp.evaluate(() => { const b = document.querySelector('.models [aria-pressed="true"]'); return b && b.dataset.model; }); assert(model, 'a catalog model is selected');
+        await sp.fill('#f_prompt', (await sp.inputValue('#f_prompt')) + ' EDITED-DRAFT');
+        await sp.click('#loginBtn'); await sp.waitForSelector('[data-provider="google"]:visible'); await sp.click('[data-provider="google"]'); await sp.waitForURL(/\/auth\/v1\/authorize/);
+        await sp.goto(URL0 + '?lang=ko&code=snow1'); await sp.waitForFunction(() => !!localStorage.getItem('vstudio.session'));
+        await sp.waitForFunction(() => location.hash === '#/video' && /EDITED-DRAFT/.test((document.querySelector('#f_prompt') || {}).value || ''));
+        assert.equal(await sp.evaluate(() => { const b = document.querySelector('.models [aria-pressed="true"]'); return b && b.dataset.model; }), model, 'same model after login');
+        assert.equal(await sp.evaluate(() => localStorage.getItem('vstudio.draft')), null, 'draft is used once');
+        await sp.waitForTimeout(600); assert.equal(gens.length, 0, 'nothing generated until the user presses generate');
+      });
+      await sp.close();
+      const xp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(xp, { login: false, catFail: true });
+      await xp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+      await step('first snow: when the catalog fails, the draft does not offer generation', async () => {
+        await xp.goto(URL0 + '?lang=ko#/'); await xp.waitForSelector('#rhema-home-first-snow button');
+        await xp.evaluate(() => document.querySelector('#rhema-home-first-snow button').click()); await xp.waitForFunction(() => location.hash === '#/video');
+        await xp.waitForSelector('#view .empty'); assert.equal(await xp.locator('#view form .go').count(), 0, 'no generate button without a catalog');
+      });
+      await xp.close();
+    }
     const cp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(cp, { login: false, providers: ['google'] });
     await cp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
     await step('login: canceling Google brings the user back to the same screen with a retry choice', async () => {
