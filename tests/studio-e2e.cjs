@@ -261,6 +261,7 @@ async function catalog() {
         if (opts.refresh === 'invalid') return J({ error: 'invalid_grant' }, 400);
         return J({ access_token: 't2', refresh_token: 'r2', expires_in: 3600 }); }
       if (p === '/auth/v1/user' && opts.userDown) return r.abort('internetdisconnected');
+      if (p === '/auth/v1/user' && opts.userResp) return J(opts.userResp.body, opts.userResp.status);
       if (p === '/auth/v1/user') { const a = (r.request().headers()['authorization'] || ''); return a === 'Bearer tok' ? J({ id: 'u9', email: 'a@b.c' }) : J({ error: 'bad' }, 401); }
       if (p === '/auth/v1/verify') { st.verify = body; return body.token === '123456' ? J({ access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { id: 'u9', email: body.email } }) : J({ error: 'bad' }, 403); }
       return J({ error: 'unmocked ' + p }, 500);
@@ -359,6 +360,34 @@ async function catalog() {
       assert.equal(await gp.evaluate(() => localStorage.getItem('vstudio.pkce')), null);
     });
     await gp.close();
+    // PKCE를 만들거나 저장하지 못하면 소셜 이동 0건, 이메일 폼으로 안내
+    for (const [name, init] of [['no subtle', () => { Object.defineProperty(window.crypto, 'subtle', { get: () => undefined }); }],
+      ['digest fails', () => { const d = crypto.subtle; Object.defineProperty(window.crypto, 'subtle', { get: () => ({ digest: () => Promise.reject(new Error('x')) }) }); }],
+      ['storage fails', () => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'vstudio.pkce') throw new Error('quota'); return o.call(this, k, v); }; }]]) {
+      const fp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const fst = mock(fp, { login: false, providers: ['google'] });
+      await fp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10)))); await fp.addInitScript(init);
+      await step('login: PKCE failure (' + name + ') stops social and offers email', async () => {
+        await fp.goto(URL0 + '?lang=ko#/video'); await fp.waitForSelector('#f_prompt'); await fp.click('#loginBtn'); await fp.waitForSelector('[data-provider="google"]:visible');
+        await fp.click('[data-provider="google"]'); await fp.waitForTimeout(600);
+        assert.equal(fst.authorize, undefined, 'no redirect to the auth provider'); assert.doesNotMatch(fp.url(), /authorize/);
+        assert(await fp.isVisible('#loginEmail'), 'email form shown'); assert.match(await fp.textContent('#loginForm p'), /이메일로 계속/);
+        assert.equal(await fp.evaluate(() => localStorage.getItem('vstudio.pkce')), null);
+      });
+      await fp.close();
+    }
+    // 운영 주소: 출시 허용 목록에 없는 소셜은 서버가 켜도 숨김 (이메일만)
+    {
+      const pp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(pp, { login: false, providers: ['google', 'kakao', 'naver', 'github'] });
+      await pp.route('https://rhemastudio.ai/**', async (r) => { const u = new URL(r.request().url()); const res = await fetch('http://127.0.0.1:8000' + u.pathname + u.search);
+        return r.fulfill({ status: res.status, headers: { 'content-type': res.headers.get('content-type') || 'text/html' }, body: Buffer.from(await res.arrayBuffer()) }); });
+      await step('login: production shows only released social providers (none yet), email stays', async () => {
+        await pp.goto('https://rhemastudio.ai/studio/?lang=ko#/video'); await pp.waitForSelector('#f_prompt'); await pp.click('#loginBtn'); await pp.waitForSelector('#loginModal', { state: 'visible' });
+        await pp.waitForTimeout(800);
+        const vis = await pp.evaluate(() => [...document.querySelectorAll('[data-provider]')].filter((b) => b.checkVisibility()).map((b) => b.dataset.provider));
+        assert.deepEqual(vis, [], 'no unreleased social on production'); assert(await pp.isVisible('#loginEmail'), 'email login available');
+      });
+      await pp.close();
+    }
     const cp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(cp, { login: false, providers: ['google'] });
     await cp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
     await step('login: canceling Google brings the user back to the same screen with a retry choice', async () => {
@@ -1121,15 +1150,27 @@ async function catalog() {
       if (mode === 'ok') assert.equal(JSON.parse(s).access_token, 't2');
       await lp3.close();
     }
-    // 메일 링크를 여는 순간 연결이 끊겨도 로그인은 유지(서명 정보에서 계정 확인)
+    // 메일 링크 복귀: 서버가 유효한 사용자 ID를 준 뒤에만 새 세션 저장. 장애·오프라인이면 저장 0, 결제 재개 0, 기존 세션 유지, '다시 확인' 안내
     const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const jwt = b64({ alg: 'HS256' }) + '.' + b64({ sub: 'u9', email: 'a@b.c', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.sig';
-    const ep = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(ep, { login: false, userDown: true });
-    await ep.goto(URL0 + '?lang=ko#access_token=' + jwt + '&refresh_token=ref&expires_in=3600&type=magiclink');
-    await ep.waitForFunction(() => !!localStorage.getItem('vstudio.session'));
-    assert.equal(JSON.parse(await ep.evaluate(() => localStorage.getItem('vstudio.session'))).user.id, 'u9');
-    assert.doesNotMatch(ep.url(), /access_token/);
-    await ep.close();
+    const cases = [['200', { status: 200, body: { id: 'u9', email: 'a@b.c' } }, true], ['200-no-id', { status: 200, body: { email: 'a@b.c' } }, false], ['200-blank-id', { status: 200, body: { id: '  ' } }, false],
+      ['401', { status: 401, body: { error: 'x' } }], ['403', { status: 403, body: { error: 'x' } }], ['429', { status: 429, body: { error: 'x' } }], ['500', { status: 500, body: {} }], ['503', { status: 503, body: {} }], ['offline', null]];
+    for (const [name, resp, good] of cases) for (const had of good === undefined ? [false, true] : [false]) {
+      const ep = await browser.newPage({ viewport: { width: 390, height: 844 } }); const est = mock(ep, { login: false, userDown: !resp, userResp: resp || undefined });
+      await ep.addInitScript((had) => { if (sessionStorage.getItem('_init')) return; sessionStorage.setItem('_init', '1');
+        if (!had) localStorage.setItem('vstudio.tossPending', JSON.stringify({ paymentKey: 'pk_auth', orderId: 'vs' + 'b'.repeat(32), amount: '8900', at: Date.now() }));
+        if (had) localStorage.setItem('vstudio.session', JSON.stringify({ access_token: 'old', refresh_token: 'r0', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u_old', email: 'o@b.c' } })); }, had);
+      await ep.goto(URL0 + '?lang=ko#access_token=' + jwt + '&refresh_token=ref&expires_in=3600&type=magiclink');
+      await ep.waitForFunction(() => !/access_token/.test(location.hash)); await ep.waitForTimeout(700);
+      const sess = JSON.parse(await ep.evaluate(() => localStorage.getItem('vstudio.session')) || 'null');
+      if (good) { assert.equal(sess && sess.user.id, 'u9', name + ': session saved after server check'); }
+      else {
+        if (had) assert.equal(sess && sess.access_token, 'old', name + ': existing session untouched'); else assert.equal(sess, null, name + ': no new session');
+        if (!had) assert.equal(est.tossConfirms || 0, 0, name + ': payment resume not called');
+        if (!had) { await ep.waitForSelector('#loginModal', { state: 'visible' }); assert.match(await ep.textContent('#loginNote'), /다시 확인/, name + ': recheck notice'); }
+      }
+      await ep.close();
+    }
   });
   // 약관 페이지
   {
