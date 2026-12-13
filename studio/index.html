@@ -3391,6 +3391,22 @@ function seedanceFilmGallery(){
   var sandPlayer=$('video',sand);players.push(sandPlayer);
   sandPlayer.addEventListener('play',function(){players.forEach(function(v){if(v!==sandPlayer&&!v.paused)v.pause();});});
   grid.insertBefore(sand,grid.firstChild);
+  // A single muted preview when this sample enters view; let the viewer keep control.
+  var sandReduce=matchMedia('(prefers-reduced-motion: reduce)');
+  if('IntersectionObserver' in window&&!sandReduce.matches&&!(navigator.connection&&navigator.connection.saveData)){
+    var sandTried=false;
+    var sandObserver=new IntersectionObserver(function(records){
+      if(!sandPlayer.isConnected){sandObserver.disconnect();return;}
+      var inView=records[0]&&records[0].isIntersecting&&records[0].intersectionRatio>=0.35;
+      if(!inView){if(sandTried){if(!sandPlayer.paused)sandPlayer.pause();sandObserver.disconnect();}return;}
+      if(sandTried||sandReduce.matches)return;
+      sandTried=true;
+      if(!sandPlayer.paused||sandPlayer.currentTime>0||!sandPlayer.muted)return;
+      sandPlayer.play().catch(function(){sandObserver.disconnect();});
+    },{threshold:[0,0.35]});
+    sandPlayer.addEventListener('ended',function(){sandObserver.disconnect();},{once:true});
+    sandObserver.observe(sandPlayer);
+  }
   if(new URLSearchParams(location.search).get('sample')==='kling4'){
     requestAnimationFrame(function(){sand.scrollIntoView({block:'center'});sand.focus({preventScroll:true});});
   }
