@@ -1685,7 +1685,7 @@ async function catalog() {
     const x = await sp.getAttribute('#shareGrid a:has-text("X")', 'href');
     assert(decodeURIComponent(x).includes('studio/?utm_source=x&utm_medium=share#/s/abc1234567'), 'utm goes before the hash: ' + decodeURIComponent(x));
     assert(await sp.isVisible('#shareGrid a:has-text("Telegram")'));
-    assert.deepEqual(await sp.locator('.sh-app').allTextContents(), ['Instagram', 'TikTok', 'YouTube Shorts']);
+    assert.deepEqual(await sp.locator('.sh-app').allTextContents(), ['Instagram', 'TikTok', '저장 후 YouTube에 올리기']);
     assert(await sp.isVisible('#shareGrid .sh-save'));
     await sp.check('#shPrompt'); await sp.waitForFunction(() => document.querySelector('.toast') && /프롬프트/.test(document.body.innerText));
     assert.equal(ss.shareCalls[1].p_prompt, true);

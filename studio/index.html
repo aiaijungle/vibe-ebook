@@ -2125,7 +2125,7 @@ function openShare(opt){
     $('#shareSub').textContent=opt.needLink?t('sv.mkD'):opt.job?t('sh.subJob'):t('sh.sub');
     $('#shareClose').textContent=t('sh.close');$('#shareCopy').textContent=t('sh.copy');$('#shareUrl').value=url;
     var g=$('#shareGrid');g.innerHTML='';
-    if(opt.fileUrl){g.appendChild(h('<div class="sh-apps wide">'+Object.keys(APPS).map(function(k){return '<button type="button" class="sh-app sh-'+k+'" data-s="app" data-app="'+k+'">'+APPS[k][0]+'</button>';}).join('')+'</div>'));
+    if(opt.fileUrl){g.appendChild(h('<div class="sh-apps wide">'+Object.keys(APPS).map(function(k){return '<button type="button" class="sh-app sh-'+k+'" data-s="app" data-app="'+k+'">'+esc(k==='yt'?lpick({ko:'저장 후 YouTube에 올리기',en:'Save, then upload to YouTube',ja:'保存してYouTubeにアップロード',zh:'保存后上传到 YouTube',es:'Guardar y subir a YouTube'}):APPS[k][0])+'</button>';}).join('')+'</div>'));
       g.appendChild(h('<button type="button" class="wide sh-save" data-s="save">'+t('sv.save')+'</button>'));}
     if(opt.fileUrl&&navigator.canShare)g.appendChild(h('<button type="button" class="wide" data-s="file">'+t('sh.file')+'</button>'));
     $('#shareUrl').parentNode.hidden=!!opt.needLink;
@@ -3663,11 +3663,11 @@ function viewHome(v){
   if(quickDraft)quickDraft.fromCredits=false;
   var tiles=[['image','nav.image'],['video','nav.video'],['audio','nav.audio'],['tools','nav.tools'],['characters','nav.characters'],['canvas','nav.canvas']];
   var lead={
-    ko:['레마스AI','말하면 영상이 됩니다','Seedance 2.0 Fast · 나무가 자라는 순간','내 상품으로 만들기','가입 보너스 크레딧은 이미지 생성에도 쓸 수 있어요.','간편 생성'],
-    en:['RHEMAS AI','Turn a sentence into a video','Seedance 2.0 Fast · A Tree Takes Root','Make with my product','Signup credits can also be used for images.','Quick create'],
-    ja:['RHEMAS AI','ひと言から動画を生成','Seedance 2.0 Fast · 木が育つ瞬間','自分の商品で作る','登録特典のクレジットは画像にも利用できます。','かんたん生成'],
-    zh:['RHEMAS AI','一句话生成视频','Seedance 2.0 Fast · 树木生长的瞬间','用我的商品制作','注册赠送的积分也可用于图片。','快速生成'],
-    es:['RHEMAS AI','Una frase se convierte en un vídeo','Seedance 2.0 Fast · Un árbol echa raíces','Crear con mi producto','Los créditos de registro también sirven para imágenes.','Creación rápida']
+    ko:['레마스AI','말하면 영상이 됩니다','Seedance 2.0 Fast · 나무가 자라는 순간','내 상품 사진으로 첫 세로 광고 만들기','가입 보너스 크레딧은 이미지 생성에도 쓸 수 있어요.','간편 생성'],
+    en:['RHEMAS AI','Turn a sentence into a video','Seedance 2.0 Fast · A Tree Takes Root','Make my first vertical ad from a product photo','Signup credits can also be used for images.','Quick create'],
+    ja:['RHEMAS AI','ひと言から動画を生成','Seedance 2.0 Fast · 木が育つ瞬間','商品写真で初めての縦型広告を作る','登録特典のクレジットは画像にも利用できます。','かんたん生成'],
+    zh:['RHEMAS AI','一句话生成视频','Seedance 2.0 Fast · 树木生长的瞬间','用商品照片制作第一支竖版广告','注册赠送的积分也可用于图片。','快速生成'],
+    es:['RHEMAS AI','Una frase se convierte en un vídeo','Seedance 2.0 Fast · Un árbol echa raíces','Crea tu primer anuncio vertical con la foto de tu producto','Los créditos de registro también sirven para imágenes.','Creación rápida']
   }[LANG]||[];
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
@@ -3729,7 +3729,7 @@ function viewHome(v){
   $('.reba-product',root).addEventListener('click',function(e){
     e.preventDefault();kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);
     if(!mids.i2v)mids.i2v='seedance-fast';
-    if(!ta.value.trim())ta.value='Create a short product video from the provided photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text or logos.';
+    if(!ta.value.trim())ta.value='Vertical 9:16 short ad from the provided product photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text, logos, prices or claims.';
     paintPresets();paintKind();draft(false);routeComposeScroll();
   });
   $('.showslot',root).replaceWith(showcase());
