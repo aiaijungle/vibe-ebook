@@ -572,6 +572,8 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .hp-faq{display:grid;gap:8px}.hp-faq:empty{min-height:560px}
 .hp-kb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .hp-kb summary{cursor:pointer;font-weight:600}
+.hp-first-video{margin:0 0 14px}.hp-first-video video{display:block;width:min(100%,360px);height:auto;aspect-ratio:9/16;background:#141116;margin:12px auto;border-radius:10px}
+.hp-first-video ol{padding-inline-start:1.35em;line-height:1.65}
 .hp-kb p{margin:8px 0 0;color:var(--muted);line-height:1.6}
 .hp-ask{padding:16px}.hp-ask h3,.hp-mine h3{margin:0 0 6px;font-size:16px}
 .hp-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
@@ -836,6 +838,10 @@ h1,h2,h3{text-wrap:balance}
 .reba-demo,.gal .gal-it.is-product-sample>video,.or-player.or-product>video{display:block;box-sizing:border-box;inline-size:100%;max-inline-size:100%;height:auto;max-height:none;min-inline-size:0;aspect-ratio:960/548;object-fit:contain;object-position:center;background:#101017}
 .gal .gal-it.is-product-sample{grid-column:1/-1;width:100%;max-width:960px;justify-self:center}
 .or-player.or-product{aspect-ratio:auto}
+
+.rnl{margin:0 0 18px}.rnl-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));margin-top:12px}.rnl-card{min-width:0;padding:10px;background:var(--bg2,#191721);border-radius:12px}.rnl-card h3{margin:8px 0 4px;overflow-wrap:anywhere}.rnl-player{display:block;aspect-ratio:9/16;width:min(100%,300px);height:auto;margin:auto;object-fit:contain;background:#15111e;border-radius:9px}.rnl-cover{display:block;aspect-ratio:4/5;width:min(100%,205px);height:auto;margin:auto;object-fit:cover;border-radius:8px}.rnl audio{display:block;width:100%;max-width:100%;height:44px}.rnl .mut{overflow-wrap:anywhere}.rnl-section-title{margin-top:22px}
+.or-case-player{width:min(100%,360px);aspect-ratio:9/16}
+.or-case-player video{object-fit:contain}
 </style>
 <style id="rhemas-review-polish">
 .q-card[data-spot-model="hailuo"] .q-art{aspect-ratio:16/9;inline-size:100%}
@@ -2644,6 +2650,7 @@ var EXAMPLES={
 };
 function seed25AvailabilityLabel(){return ({ko:'준비 중',en:'Coming soon',ja:'準備中',zh:'准备中',es:'Próximamente'})[LANG]||'Coming soon';}
 function viewStudio(kind,v){
+  if(kind==='audio')v.appendChild(nativeLatestStudioMusic());
   var all=(catalog||[]).filter(function(m){return m.kind===kind&&!m.hidden;}),list=all,pick=null;
   var vmode=kind==='video'?(ls('vstudio.vmode')||'t2v'):null;
   if(kind==='video'){
@@ -4354,6 +4361,25 @@ function freeDownload(path,name){
 }
 function startComicWith(rc){var np=newProject('comic',rc);saveProject(np);location.hash='#/make/comic/'+np.id;}
 
+
+var RHEMA_LATEST_ROWS=[["rhemas-girls-first-snow-dance","첫눈 버튼","First Snow Button","Kling 3.0 Pro","15",true],["rhemas-girls-summer-dance","여름 한 스푼","Summer Scoop","Kling 3.0 Pro","10",true],["rainy-city-study","비 오는 도시","Rainy City","Seedance 2.0 Fast","5",false],["game-taxi-window","택시 창문 청소","Taxi Window Cleanup","Seedance 2.0 Fast","15",true],["game-silver-car","잠깐, 그 차 내 건데?","Wait, That’s My Car","Seedance 2.0 Fast","6",true],["game-taxi-drive","손님, 이번엔 운전 좀","Your Turn to Drive","Seedance 2.0 Fast","6",true]];
+function nativeLatestText(ko,en,ja,zh,es){return rcText({ko:ko,en:en,ja:ja,zh:zh,es:es});}
+function nativeLatestStudioMusic(){
+  var sec=h('<section class="panel or-sec rnl" id="rnl-audio-examples"><h2>'+esc(nativeLatestText('노래 만들기 · 제작 사례','Song creation examples','楽曲制作の例','歌曲制作示例','Ejemplos de creación musical'))+'</h2><p class="mut">'+esc(nativeLatestText('레마스 걸스의 여름·겨울곡 15초를 들어보세요. MiniMax로 별도 생성한 제작 사례이며, 이 화면에서는 노래를 생성하지 않습니다.','Listen to two 15-second RHEMAS GIRLS examples made separately with MiniMax. This panel does not generate songs.','MiniMaxで別途制作したレマスガールズの15秒版を試聴できます。この画面では楽曲を生成しません。','试听使用 MiniMax 单独制作的两首 15 秒作品。此面板不会生成歌曲。','Escucha dos muestras de 15 s hechas por separado con MiniMax. Este panel no genera canciones.'))+'</p><div class="rnl-grid"></div><p><a class="btn" href="#/originals">'+esc(nativeLatestText('뮤직비디오 보기','Watch music videos','MVを見る','观看音乐视频','Ver videos musicales'))+'</a></p></section>');
+  var media=ORIG_DIR+'20261213/';
+  [['첫눈 버튼','First Snow Button','first-snow-button-hook.mp3','rhemas-girls-winter.webp'],['여름 한 스푼','Summer Scoop','summer-scoop-hook.mp3','rhemas-girls-summer.png']].forEach(function(e){
+   var title=LANG==='ko'?e[0]:e[1], card=h('<article class="rnl-card"><img class="rnl-cover" loading="lazy" alt="'+esc(title)+'" src="'+media+e[3]+'"><h3>'+esc(title)+'</h3><audio controls preload="none" aria-label="'+esc(title)+'" src="'+media+e[2]+'"></audio></article>');$('.rnl-grid',sec).appendChild(card);
+  });return sec;
+}
+function nativeLatestOriginals(){
+ var rn=h('<section class="panel or-sec rnl" id="rnl-originals"><h2>'+esc(nativeLatestText('레마스 걸스 · 뮤직비디오','RHEMAS GIRLS music videos','レマスガールズのMV','RHEMAS GIRLS 音乐视频','Videos musicales de RHEMAS GIRLS'))+'</h2><p class="mut">'+esc(nativeLatestText('레마스 AI 대표 홍보 AI 걸그룹. 영상은 레마스에서 생성하고 노래를 따로 만들어 편집했습니다.','A fictional AI group for Rhemas AI. Videos were generated in Rhemas and edited with separately created songs.','レマスAIの架空の広報AIグループです。映像と楽曲は別々に制作し、編集で合わせました。','Rhemas AI 的虚拟宣传女团。视频在 Rhemas 生成，歌曲另行制作后剪辑。','Grupo virtual de Rhemas AI. Los videos se generaron en Rhemas y la música se añadió en edición.'))+'</p><div class="rnl-grid" data-group="music"></div><h2 class="rnl-section-title">'+esc(nativeLatestText('게임풍 창작','Game-inspired originals','ゲーム風の創作','游戏风格原创','Originales inspirados en videojuegos'))+'</h2><p class="mut">'+esc(nativeLatestText('실제 게임 플레이가 아닌 레마스 AI 창작 장면입니다.','Original Rhemas AI scenes, not footage from a real game.','実際のゲーム映像ではありません。','非真实游戏画面。','Escenas originales; no son grabaciones de un videojuego real.'))+'</p><div class="rnl-grid" data-group="game"></div></section>');
+ var media=ORIG_DIR+'20261213/';
+ RHEMA_LATEST_ROWS.forEach(function(e,i){
+  var title=LANG==='ko'?e[1]:e[2], meta=e[3]+' · '+e[4]+(LANG==='ko'?'초':'s')+(!e[5]?(LANG==='ko'?' · 무음':' · Silent'):'');
+  var card=h('<article class="rnl-card"><video class="rnl-player" controls playsinline preload="none" width="720" height="1280" aria-label="'+esc(title)+'" poster="'+media+e[0]+'.jpg" src="'+media+e[0]+'.mp4"></video><h3>'+esc(title)+'</h3><p class="mut">'+esc(meta)+'</p></article>');
+  $('[data-group="'+(i<2?'music':'game')+'"]',rn).appendChild(card);
+ });return rn;
+}
 function viewOriginals(v){
   var root=h('<div class="orig">'+
     '<section class="hero or-hero"><h2>'+t('or.title')+'</h2><p>'+t('or.sub')+'</p>'+
@@ -4369,8 +4395,9 @@ function viewOriginals(v){
     '<section class="panel or-sec" id="or-broll"><div class="or-badge">'+t('or.badge3')+'</div><h2>'+t('or.brollT')+'</h2><p class="mut">'+t('or.brollD')+'</p>'+
       '<div class="chips or-cats"></div><div class="or-broll"></div><p class="or-lic">'+t('or.license')+'</p></section></div>');
   v.appendChild(root);
+  $('#or-product-demo',root).after(nativeLatestOriginals());
   // 애니 단편: 자막은 영상에 굽지 않고 화면 언어로 얹는다
-  var vid=$('.or-player video',root),cap=$('.or-cap',root);
+  var vid=$('#or-anime .or-player video',root),cap=$('#or-anime .or-cap',root);
   vid.addEventListener('timeupdate',function(){var s=vid.currentTime,c='';ANIME_CAPS.forEach(function(x){if(s>=x[0]&&s<x[1])c=rcText(x[2]);});if(cap.textContent!==c)cap.textContent=c;});
   $('.or-remake',root).onclick=function(){startComicWith(RECIPES.filter(function(r){return r.id==='am230';})[0]);};
   STYLE_PACK.forEach(function(s){
@@ -5102,6 +5129,25 @@ function helpBadge(){
     a.classList.toggle('has-new',at>(Number(ls(k))||0)&&!/^#\/help/.test(location.hash));
   }).catch(function(){});
 }
+function helpFirstVideo(){
+  var copy={
+    ko:['첫 영상 만들기','영상 스튜디오에 만들고 싶은 장면을 한 문장으로 적으세요.','모델·길이·비율을 고르고, 표시된 예상 크레딧을 확인한 다음 생성하세요.','완료된 결과를 열어 재생하세요. 저장이나 다운로드 버튼이 표시되면 파일로 받을 수 있어요.','영상 스튜디오 열기'],
+    en:['Make your first video','Describe the scene in one sentence in Video Studio.','Choose a model, length, and aspect ratio. Check the displayed credit estimate before generating.','Play the finished video. If a save or download button is shown, use it to get the file.','Open Video Studio'],
+    ja:['初めての動画を作る','動画スタジオで、作りたいシーンを一文で入力します。','モデル・長さ・縦横比を選び、表示されたクレジットの目安を確認してから生成します。','完成した動画を再生します。保存・ダウンロードボタンが表示されていれば、ファイルを取得できます。','動画スタジオを開く'],
+    zh:['制作第一个视频','在视频工作室中用一句话描述想要的场景。','选择模型、时长和宽高比。确认显示的预计点数后再生成。','播放生成的视频。如果有保存或下载按钮，即可获取文件。','打开视频工作室'],
+    es:['Crea tu primer video','Describe la escena en una frase en el estudio de video.','Elige el modelo, la duración y el formato. Revisa la estimación de créditos antes de generar.','Reproduce el resultado. Si aparece un botón para guardar o descargar, úsalo para obtener el archivo.','Abrir el estudio de video']
+  };
+  var c=copy[LANG]||copy.en;
+  var d=h('<details class="hp-kb hp-first-video"><summary>'+esc(c[0])+'</summary><ol></ol><p><a class="btn" href="#/video">'+esc(c[4])+'</a></p></details>');
+  var player=document.createElement('video');
+  player.controls=true;player.playsInline=true;player.preload='none';player.width=720;player.height=1280;
+  var demo={ko:'레마스 튜토리얼 가이드 · 한국어 음성 · 테스트 화면',en:'Rhemas tutorial guide · Korean narration · Test screens',ja:'レマスの使い方 · 韓国語音声 · テスト画面',zh:'Rhemas 使用教程 · 韩语旁白 · 测试画面',es:'Tutorial de Rhemas · narración en coreano · pantallas de prueba'};
+  var label=document.createElement('p');label.textContent=demo[LANG]||demo.en;
+  player.setAttribute('aria-label',label.textContent);player.src='help-media/first-video-ko.mp4';
+  var list=$('ol',d);list.before(label,player);
+  c.slice(1,4).forEach(function(step){var li=document.createElement('li');li.textContent=step;list.appendChild(li);});
+  return d;
+}
 function viewHelp(v){
   var hd=handoff||{};handoff=null;
   var root=h('<div class="helpv"><section class="hero hp-hero"><h2>'+t('hp.title')+'</h2><p>'+t('hp.sub')+'</p>'+
@@ -5111,6 +5157,7 @@ function viewHelp(v){
     '<section class="hp-mine"></section></div>');
   v.appendChild(root);
   var faq=$('.hp-faq',root),timer=null;
+  faq.before(helpFirstVideo());
   function search(q){rest('rpc/studio_kb_search',{method:'POST',anon:true,body:{p_q:q,p_lang:LANG,p_limit:q?6:10}}).then(function(rows){
       rows=rows||[];
       faq.innerHTML=rows.length?rows.map(function(k){return '<details class="hp-kb" data-slug="'+esc(k.slug)+'"><summary>'+esc(k.question)+'</summary><p>'+esc(k.answer)+'</p></details>';}).join('')
@@ -5402,7 +5449,7 @@ function introOpen(saved){
     '<div class="in-row"><button type="button" class="in-btn in-photo">'+esc(T.photo)+'</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="sp"></span>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></div><div class="note" role="status"></div></form>'+
     '<div class="in-ex">'+T.ex.map(function(x,i){return '<button type="button" data-ex="'+i+'">'+esc(x[0])+'</button>';}).join('')+'</div></main>'+
     '<section class="in-chat" hidden><div class="in-log" aria-live="polite"></div><div class="in-dock"><div class="in-feats" role="group" aria-label="'+esc(T.fs)+'"></div><form class="in-bar"><textarea rows="1" maxlength="20000" aria-label="'+esc(T.more)+'" placeholder="'+esc(T.more)+'"></textarea>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></form></div></section>'+
-    '<div class="in-end"><a class="in-all" style="text-decoration:underline" href="?sample=kling4&amp;lang='+encodeURIComponent(LANG)+'">'+esc(({ko:"영상 보기",en:"Watch the sample",ja:"サンプルを見る",zh:"观看样片",es:"Ver la muestra"})[LANG]||"Watch the sample")+' · Kling 4.0 Flash</a><button type="button" class="in-all">'+esc(T.all)+'</button><select class="in-lang" aria-label="'+esc(t('top.lang'))+'">'+Object.keys(LANGS).map(function(c){return '<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+LANGS[c]+'</option>';}).join('')+'</select></div></div><footer class="in-foot"><p>'+$('#legalLinks').innerHTML+'</p></footer></div>');
+    '<div class="in-end"><button type="button" class="in-all">'+esc(T.all)+'</button><select class="in-lang" aria-label="'+esc(t('top.lang'))+'">'+Object.keys(LANGS).map(function(c){return '<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+LANGS[c]+'</option>';}).join('')+'</select></div></div><footer class="in-foot"><p>'+$('#legalLinks').innerHTML+'</p></footer></div>');
   $('.in-foot',el).appendChild($('.copy',bigFooter()));   // 사업자 정보는 첫 화면에도 그대로 둔다
   document.body.insertBefore(el,document.body.firstChild);document.body.classList.add('intro-on');
   var box=$('.in-box',el),bar=$('.in-bar',el),log=$('.in-log',el),first=$('textarea',box),more=$('textarea',bar),file=$('input',box),note=$('.note',box);
