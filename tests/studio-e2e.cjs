@@ -1314,14 +1314,14 @@ async function catalog() {
       await sp.goto(URL0 + '#/make'); assert.match(await sp.textContent('.mk-list'), /2화/);
     });
     await step('originals: anime short with captions, style pack starts a comic in that style, free B-roll downloads', async () => {
-      await sp.goto(URL0 + '#/originals'); await sp.waitForSelector('.or-player video');
+      await sp.goto(URL0 + '#/originals'); await sp.waitForSelector('#or-anime .or-player video');
       assert(await sp.isVisible('.nav a[href="#/originals"]'));
       assert.equal(await sp.locator('.or-st').count(), 4); assert.equal(await sp.locator('.or-bv').count(), 15); assert.equal(await sp.locator('.or-il').count(), 5);
       for (const f of ['anime-230am.mp4', 'style/manga.jpg', 'broll/arch-waterfall.mp4', 'broll/arch-waterfall.jpg']) {
         const r = await sp.request.get(URL0.replace(/\?.*$/, '').replace(/#.*$/, '') + 'originals/' + f); assert.equal(r.status(), 200, f);
       }
-      await sp.evaluate(() => { const v = document.querySelector('.or-player video'); Object.defineProperty(v, 'currentTime', { get: () => 10, configurable: true }); v.dispatchEvent(new Event('timeupdate')); });
-      assert.match(await sp.textContent('.or-cap'), /아침/);
+      await sp.evaluate(() => { const v = document.querySelector('#or-anime .or-player video'); Object.defineProperty(v, 'currentTime', { get: () => 10, configurable: true }); v.dispatchEvent(new Event('timeupdate')); });
+      assert.match(await sp.textContent('#or-anime .or-cap'), /아침/);
       await sp.click('.or-cats .chip:has-text("건축")'); assert.equal(await sp.locator('.or-bv:not([hidden])').count(), 2);
       const [dl] = await Promise.all([sp.waitForEvent('download'), sp.click('.or-bv:not([hidden]) button >> nth=0')]);
       assert.equal(dl.suggestedFilename(), 'rhema-arch-waterfall.mp4');
@@ -1712,8 +1712,8 @@ async function catalog() {
   });
   await step('help center: search the knowledge base, ask, AI answers from my records, rate, hand over to a person, admin inbox', async () => {
     const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp, { login: false });
-    await gp.goto(URL0 + '#/help'); await gp.waitForSelector('.hp-kb');
-    assert.match(await gp.textContent('.hp-kb summary'), /실패했는데 크레딧/);
+    await gp.goto(URL0 + '#/help'); await gp.waitForSelector('.hp-kb:not(.hp-first-video)');
+    assert.match(await gp.textContent('.hp-kb:not(.hp-first-video) summary'), /실패했는데 크레딧/);
     assert(await gp.isVisible('.hp-form #cl'), 'guests are asked to log in to send a message');
     await gp.fill('.hp-q', 'zzz 없는말'); await gp.waitForFunction(() => /맞는 글이 없어요/.test(document.querySelector('.hp-faq').innerText));
     const w = await gp.evaluate(() => document.documentElement.scrollWidth); assert(w <= 390, 'no overflow ' + w);
@@ -2189,6 +2189,7 @@ async function catalog() {
     for (const w of [344, 1366]) {
       const op = await browser.newPage({ viewport: { width: w, height: 882 } }); mock(op, { credits: 50 });
       await op.goto(URL0 + '?lang=ko#/originals'); await op.waitForSelector('.or-il .remix');
+      await op.locator('.or-il').first().scrollIntoViewIfNeeded();
       await op.waitForFunction(() => document.querySelector('.or-il').getBoundingClientRect().width > 0);
       const pill = await op.locator('.or-il .remix').evaluateAll((a) => a.map((e) => e.scrollWidth - e.clientWidth)); assert(pill.every((d) => d <= 1), w + ' remix pill text overflows: ' + pill);
       await op.close();
