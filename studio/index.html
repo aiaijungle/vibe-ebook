@@ -3402,6 +3402,7 @@ function seedanceFilmGallery(){
       if(sandTried||sandReduce.matches)return;
       sandTried=true;
       if(!sandPlayer.paused||sandPlayer.currentTime>0||!sandPlayer.muted)return;
+      sandPlayer.defaultMuted=true;sandPlayer.muted=true;
       sandPlayer.play().catch(function(){sandObserver.disconnect();});
     },{threshold:[0,0.35]});
     sandPlayer.addEventListener('ended',function(){sandObserver.disconnect();},{once:true});
@@ -3501,6 +3502,7 @@ function viewHome(v){
 
   var snowHomeCopy=rcText({ko:'레마스 걸스 · 첫눈 버튼',en:'RHEMAS GIRLS · First Snow Button',ja:'RHEMAS GIRLS · 初雪ボタン',zh:'RHEMAS GIRLS · 初雪按钮',es:'RHEMAS GIRLS · Botón de nieve'});
   var snowHome=h('<section id="rhema-home-first-snow" class="panel" style="margin:16px 0;padding:18px" aria-labelledby="rhema-home-first-snow-title"><h2 id="rhema-home-first-snow-title">'+esc(snowHomeCopy)+'</h2><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:min(100%,280px);height:auto;aspect-ratio:9/16;margin:12px auto 0;border-radius:16px;background:var(--bg)" aria-label="'+esc(snowHomeCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></section>');
+  snowHome.appendChild(rhemaGirlsMakeButton(false));
   show.before(snowHome,rebaMore,compare);
   v.appendChild(root);
   function $copyGuest(){firstHero.after(guestCta());}
@@ -3534,7 +3536,7 @@ function viewHome(v){
     var sample=$('.seed25-featured',filmGallery);if(!sample)return;
     sample.scrollIntoView({block:'start',behavior:'auto'});sample.focus({preventScroll:true});
   };
-  var natureCleanup=[$('.bloom-loop',root),$('.tree-loop',filmGallery),$('.seawall-loop',filmGallery),$('.diamond-loop',root)].map(function(video){return video?watchComparePreview(video):null;});
+  var natureCleanup=new URLSearchParams(location.search).get('sample')==='kling4'?[]:[$('.bloom-loop',root),$('.tree-loop',filmGallery),$('.seawall-loop',filmGallery),$('.diamond-loop',root)].map(function(video){return video?watchComparePreview(video):null;});
   stopNaturePreview=function(){natureCleanup.forEach(function(stop){if(stop)stop();});};
   var examples=$('.ex-row',root),templateLabel=examples.nextElementSibling,templates=templateLabel.nextElementSibling,voiceHint=$('.voice-hint',form);
   var ideaTitle=({ko:'예시와 템플릿 보기',en:'Examples and templates',ja:'例とテンプレート',zh:'示例与模板',es:'Ejemplos y plantillas'})[LANG]||'Examples and templates';
@@ -4382,11 +4384,21 @@ function startComicWith(rc){var np=newProject('comic',rc);saveProject(np);locati
 
 var RHEMA_LATEST_ROWS=[["rhemas-girls-first-snow-dance","첫눈 버튼","First Snow Button","Kling 3.0 Pro","15",true],["rhemas-girls-summer-dance","여름 한 스푼","Summer Scoop","Kling 3.0 Pro","10",true],["rainy-city-study","비 오는 도시","Rainy City","Seedance 2.0 Fast","5",false],["game-taxi-window","택시 창문 청소","Taxi Window Cleanup","Seedance 2.0 Fast","15",true],["game-silver-car","잠깐, 그 차 내 건데?","Wait, That’s My Car","Seedance 2.0 Fast","6",true],["game-taxi-drive","손님, 이번엔 운전 좀","Your Turn to Drive","Seedance 2.0 Fast","6",true]];
 function nativeLatestText(ko,en,ja,zh,es){return rcText({ko:ko,en:en,ja:ja,zh:zh,es:es});}
+function rhemaGirlsMakeButton(summer){
+  var label=nativeLatestText('비슷한 영상 만들기','Make a similar video','似た動画を作る','制作类似视频','Crear un video similar');
+  var btn=h('<button type="button" class="btn ghost" style="display:block;min-height:44px;margin:9px auto 0">'+esc(label)+'</button>');
+  btn.onclick=function(){
+    var prompt=summer?'Original vertical music video in a bright pastel seaside ice-cream shop. Six fictional adult performers in distinct bright outfits, all full bodies visible, do two natural synchronized side steps and finish with a playful pose. Sunny, clean K-pop music video look, original routine, no text or recognizable people.':'Original vertical live-action-style winter music video. Six fictional adult performers with distinct looks, in pastel winter coats and boots, all full bodies in a stable wide frame. Gently falling snow outside a warm seaside ice-cream shop. They cup their hands to catch snow, take two natural synchronized side steps, and finish with a playful snowflake pose. Original routine, no text or recognizable people.';
+    if($('#intro'))introClose();
+    go('video',{model:'kling',vmode:'t2v',values:{prompt:prompt,aspect:'9:16',duration:5}});
+    requestAnimationFrame(function(){var p=$('#f_prompt');if(p)p.focus({preventScroll:true});});
+  };return btn;
+}
 function nativeLatestStudioMusic(){
   var sec=h('<section class="panel or-sec rnl" id="rnl-audio-examples"><h2>'+esc(nativeLatestText('노래 만들기 · 제작 사례','Song creation examples','楽曲制作の例','歌曲制作示例','Ejemplos de creación musical'))+'</h2><p class="mut">'+esc(nativeLatestText('레마스 걸스의 뮤직비디오 두 편과 15초 음원 샘플입니다. 음악은 MiniMax로 별도 제작했으며, 이 화면에서는 새 곡을 생성하지 않습니다.','Listen to two 15-second RHEMAS GIRLS examples made separately with MiniMax. This panel does not generate songs.','MiniMaxで別途制作したレマスガールズの15秒版を試聴できます。この画面では楽曲を生成しません。','试听使用 MiniMax 单独制作的两首 15 秒作品。此面板不会生成歌曲。','Escucha dos muestras de 15 s hechas por separado con MiniMax. Este panel no genera canciones.'))+'</p><div class="rnl-grid"></div><p><a class="btn" href="#/originals">'+esc(nativeLatestText('뮤직비디오 보기','Watch music videos','MVを見る','观看音乐视频','Ver videos musicales'))+'</a></p></section>');
   var media=ORIG_DIR+'20261213/';
   [['첫눈 버튼','First Snow Button','first-snow-button-hook.mp3','rhemas-girls-first-snow-dance'],['여름 한 스푼','Summer Scoop','summer-scoop-hook.mp3','rhemas-girls-summer-dance']].forEach(function(e){
-   var title=LANG==='ko'?e[0]:e[1], card=h('<article class="rnl-card"><video class="rnl-player" controls playsinline preload="none" width="720" height="1280" aria-label="'+esc(title)+'" poster="'+media+e[3]+'.jpg" src="'+media+e[3]+'.mp4"></video><h3>'+esc(title)+'</h3><audio controls preload="none" aria-label="'+esc(title)+'" src="'+media+e[2]+'"></audio></article>');$('.rnl-grid',sec).appendChild(card);
+   var title=LANG==='ko'?e[0]:e[1], card=h('<article class="rnl-card"><video class="rnl-player" controls playsinline preload="none" width="720" height="1280" aria-label="'+esc(title)+'" poster="'+media+e[3]+'.jpg" src="'+media+e[3]+'.mp4"></video><h3>'+esc(title)+'</h3><audio controls preload="none" aria-label="'+esc(title)+'" src="'+media+e[2]+'"></audio></article>');card.appendChild(rhemaGirlsMakeButton(e[0]==='여름 한 스푼'));$('.rnl-grid',sec).appendChild(card);
   });return sec;
 }
 function nativeLatestOriginals(){
@@ -5471,6 +5483,7 @@ function introOpen(saved){
   var introSnowCopy=rcText({ko:'레마스 걸스 · 첫눈 버튼',en:'RHEMAS GIRLS · First Snow Button',ja:'RHEMAS GIRLS · 初雪ボタン',zh:'RHEMAS GIRLS · 初雪按钮',es:'RHEMAS GIRLS · Botón de nieve'});
   $('.in-main',el).appendChild(h('<details id="rhema-intro-first-snow" style="width:min(100%,280px);margin:12px auto 0"><summary style="display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:6px 10px;border:1px solid #504946;border-radius:14px"><img alt="" width="38" height="48" style="flex:none;object-fit:cover;border-radius:8px" src="originals/20261213/rhemas-girls-first-snow-dance.jpg"><span style="flex:1">'+esc(introSnowCopy)+'</span><span aria-hidden="true" style="font-size:15px">▶</span></summary><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:100%;height:auto;aspect-ratio:9/16;margin-top:8px;border-radius:14px" aria-label="'+esc(introSnowCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></details>'));
   var introSnow=$('#rhema-intro-first-snow',el),introSnowVideo=$('video',introSnow);
+  introSnow.appendChild(rhemaGirlsMakeButton(false));
   $('summary',introSnow).addEventListener('click',function(ev){
     ev.preventDefault();
     if(introSnow.open){introSnowVideo.pause();introSnow.open=false;return;}
