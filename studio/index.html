@@ -2585,6 +2585,12 @@ function genConfirm(m,values,c){return new Promise(function(ok){
   md.onclick=function(e){if(e.target===md)done(null);};document.addEventListener('keydown',esc2,true);
   paint();md.hidden=false;$('[data-g="ok"]',md).focus();
 });}
+// 서울 파일럿 세로 고정: 서버가 카탈로그에서 지원을 알릴 때만(imageFraming에 explicit_9_16) 사진+9:16 요청에 image_framing을 붙인다.
+// 지원을 알리지 않으면 기존 요청 그대로 (서버 기본값 꺼짐에서 차단되지 않게). '_'로 시작하는 화면 표시는 서버로 보내지 않는다.
+function framingOn(m){return !!(m&&Array.isArray(m.imageFraming)&&m.imageFraming.indexOf('explicit_9_16')>=0);}
+function genParams(m,v){var o={};Object.keys(v||{}).forEach(function(k){if(k.charAt(0)!=='_')o[k]=v[k];});
+  if(v&&v._pilot&&framingOn(m)&&o.image&&o.aspect==='9:16')o.image_framing='explicit_9_16';else delete o.image_framing;
+  return o;}
 function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드에서 이미 확인하고 누른 경우
   if(!session){try{if(JSON.stringify(values).length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
@@ -2593,7 +2599,7 @@ function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드
   (chat?Promise.resolve({values:values}):genConfirm(m,values,c)).then(function(r){
   if(!r){btn.disabled=false;return;}
   if(r.switchTo==='video'){btn.disabled=false;go('video',{values:{prompt:values.prompt||''}});return;}
-  values=r.values;noteEl.textContent=t('gen.sending');
+  values=genParams(m,r.values);noteEl.textContent=t('gen.sending');
   fn('studio',{action:'generate',model:m.id,params:values,intent:m.kind,expectedCredits:c}).then(function(d){
     jobs.unshift(cleanJob(d.job));setCredits(d.balance);if(d.job&&d.job.kind==='video')wantSheet[d.job.id]=1;
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();if(chat)chat.done(d.job);
@@ -2770,6 +2776,7 @@ function viewStudio(kind,v){
   v.appendChild(root);
   var form=$('form',root),note=$('.note',root),fields=$('.fields',root),paste=null;
   formDraft=function(){return {path:'#/'+kind,model:mid,vmode:vmode,values:values};};
+  if(values._pilot&&kind==='video'&&!framingOn(BY['seedance-fast']))note.textContent=lpick({ko:'사진을 넣으면 지금은 사진 비율에 맞춰 만들어져요. 세로(9:16) 고정은 준비 중입니다.',en:'With a photo, the video currently follows the photo\'s ratio. Fixed vertical 9:16 is coming soon.',ja:'写真を入れると、現在は写真の比率に合わせて作られます。縦(9:16)固定は準備中です。',zh:'添加照片时，目前会按照片比例生成。固定竖版 9:16 即将推出。',es:'Con una foto, el video sigue por ahora la proporción de la foto. El 9:16 vertical fijo llegará pronto.'});
   if(!catalogConfigured)note.textContent=t('err.not_configured');
   if(ctxChar){
     var cb=h('<div class="ctx">'+(ctxChar.image_url?'<img alt="" src="'+esc(ctxChar.image_url)+'">':'')+'<span>'+t('studio.char',{name:esc(ctxChar.name)})+'</span><button type="button" aria-label="'+esc(t('studio.charOff'))+'">×</button></div>');
@@ -3745,7 +3752,7 @@ function viewHome(v){
     e.preventDefault();
     var pm=BY['seedance-fast'];
     if(!pm){kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();return;}
-    var vals={prompt:ta.value.trim()||'Vertical 9:16 short ad from the provided product photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text, logos, prices or claims.',aspect:'9:16',duration:15,resolution:'720p'};
+    var vals={_pilot:true,prompt:ta.value.trim()||'Vertical 9:16 short ad from the provided product photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text, logos, prices or claims.',aspect:'9:16',duration:15,resolution:'720p'};
     if(qPhoto.image)vals.image=qPhoto.image;
     ls('vstudio.vmode','i2v');go('video',{model:'seedance-fast',vmode:'i2v',values:vals});
   });

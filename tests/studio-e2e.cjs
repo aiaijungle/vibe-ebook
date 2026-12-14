@@ -72,7 +72,7 @@ async function catalog() {
       const J = (d, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(d) });
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
-      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.planReqId ? { planRequestId: true } : {}), ...(opts.dLlm ? { directorLlm: opts.dLlm } : {}), ...(opts.dVoices ? { directorVoices: opts.dVoices } : {}), ...(opts.dVoiceSel ? { directorVoiceSelect: true } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
+      if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.framing ? { models: CAT.models.map((mm) => mm.id === 'seedance-fast' ? { ...mm, imageFraming: ['explicit_9_16'] } : mm) } : {}), ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.planReqId ? { planRequestId: true } : {}), ...(opts.dLlm ? { directorLlm: opts.dLlm } : {}), ...(opts.dVoices ? { directorVoices: opts.dVoices } : {}), ...(opts.dVoiceSel ? { directorVoiceSelect: true } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
@@ -462,9 +462,28 @@ async function catalog() {
         await pp.waitForFunction(() => /\d/.test((document.querySelector('.form .cost .cv') || {}).textContent || ''));
         await pp.evaluate(() => { const sec = [...document.querySelectorAll('.form .sec')].find((s) => [...s.querySelectorAll('.chip[aria-pressed="true"]')].some((c) => /^15/.test(c.textContent.trim()))); [...sec.querySelectorAll('.chip')].find((c) => /^5(\D|$)/.test(c.textContent.trim())).click(); });
         assert((await pressed()).some((s) => /^5(\D|$)/.test(s)), 'length stays editable');
+        assert.match(await pp.textContent('.form .note'), /사진 비율에 맞춰/, 'honest note while the server has not enabled fixed 9:16');
+        await pp.waitForTimeout(400); assert.equal(gens.length, 0);
         await pp.waitForTimeout(400); assert.equal(gens.length, 0);
       });
       await pp.close();
+    }
+    // 서울 파일럿 세로 고정 요청: 서버가 지원을 알릴 때만 사진+9:16 파일럿 요청에 image_framing. 화면 전용 표시는 서버로 안 보냄
+    for (const framing of [false, true]) {
+      const fp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const fst = mock(fp, { credits: 2000, framing });
+      await step('seoul pilot: explicit 9:16 framing is sent only when the server supports it (' + framing + ')', async () => {
+        await fp.goto(URL0 + '?lang=ko#/'); await fp.waitForSelector('.reba-product'); await fp.evaluate(() => document.querySelector('.reba-product').click());
+        await fp.waitForFunction(() => location.hash === '#/video' && document.querySelectorAll('.form .chip[aria-pressed="true"]').length >= 3);
+        assert.equal(/사진 비율에 맞춰/.test(await fp.textContent('.form .note')), !framing, 'honest note only while fixed 9:16 is off');
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+        await fp.setInputFiles('.fields input[type=file]', { name: 'p.png', mimeType: 'image/png', buffer: png }); await fp.waitForTimeout(300);
+        await fp.click('#view .go'); await fp.waitForTimeout(800);
+        if (await fp.isVisible('#genModal')) await fp.click('#genModal [data-g="ok"]');
+        await fp.waitForFunction(() => true); for (let k = 0; k < 40 && !fst.lastGenerate; k++) await fp.waitForTimeout(100);
+        const pr = fst.lastGenerate.params; assert.equal(pr._pilot, undefined, 'screen-only key not sent'); assert.equal(pr.aspect, '9:16'); assert.equal(String(pr.duration), '15');
+        assert.equal(pr.image_framing, framing ? 'explicit_9_16' : undefined);
+      });
+      await fp.close();
     }
     {   // 디렉터 쇼츠 완성: MP4가 준비됐을 때만 '자동으로 게시하지 않음 · MP4 저장 → YouTube Studio' 안내
       for (const [st, shown] of [['COMPLETED', true], ['IN_PROGRESS', false], ['FAILED', false]]) {
