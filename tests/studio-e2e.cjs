@@ -78,7 +78,7 @@ async function catalog() {
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
-        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck', ...(opts.tossIds ? { tossPackageIds: opts.tossIds } : {}) });
+        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck', ...(opts.tossNoList ? {} : { tossPackageIds: opts.tossIds || ['starter', 'creator'] }) });
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
@@ -585,6 +585,8 @@ async function catalog() {
       assert.equal(dl.suggestedFilename(), 'rhemas-rehearsal-example.mp4');
       await hp.waitForSelector('.try-rh-steps li[data-s="save"].on'); assert.match(await hp.textContent('.try-rh-st'), /기존 예시라 내 작업 내역에는 남지 않아요/);
       assert(!hs.lastGenerate, 'no generation'); assert.equal(hs.jobs.length, 0, 'no job recorded'); assert.equal(hs.credits, 50, 'no credits charged');
+      await hp.setViewportSize({ width: 360, height: 740 });
+      for (const l of ['ko', 'en', 'ja', 'zh', 'es']) { await hp.goto(URL0 + '?lang=' + l + '#/try'); await hp.waitForSelector('.try-rh video'); assert(await hp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ' fits 360px'); assert((await hp.textContent('.try-rh-tag')).length > 10, l + ' label'); }
     });
     await hp.close();
     // 실패·진행 중 카드: 실패는 '만들어지지 않음'과 크레딧 상태를 따로, 진행 중에는 다시 보내기 버튼이 없다
@@ -1240,6 +1242,16 @@ async function catalog() {
       assert.equal(packs.length, 2); assert.equal(packs[0][0], false); assert.equal(packs[1][0], true); assert.match(packs[1][1], /원화 결제 준비 중/);
       await ap.click('.topup .pack >> nth=1', { force: true }); await ap.waitForTimeout(200); assert.equal((as.payCalls || []).filter((c) => c.action === 'toss-create').length, 0, 'disabled pack makes no order');
       await ap.close();
+      // 서버가 승인 목록을 안 주면(누락·빈 목록) 원화 상품은 모두 준비 중, 신규 주문 0건
+      for (const o of [{ tossNoList: true }, { tossIds: [] }]) {
+        const np = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ns = mock(np, o);
+        await np.goto(URL0 + '?lang=ko#/credits'); await np.click('.methods .chip >> text=카드'); await np.waitForSelector('.topup .pack');
+        const all = await np.$$eval('.topup .pack', (els) => els.map((e) => [e.disabled, e.textContent]));
+        assert.equal(all.length, 2); assert(all.every((x) => x[0] && /원화 결제 준비 중/.test(x[1])), JSON.stringify(o) + ': every KRW pack is off');
+        await np.click('.topup .pack >> nth=0', { force: true }); await np.waitForTimeout(200);
+        assert.equal((ns.payCalls || []).filter((c) => /^toss-/.test(c.action || '')).length, 0, 'no new toss order');
+        await np.close();
+      }
       const qp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const qs = mock(qp, { tossFail: [[409, 'payment_status_pending']] });
       await qp.goto(URL0 + '?lang=ko&toss=success&paymentKey=pk_q&orderId=o_q&amount=8900'); await qp.waitForSelector('#tossBox.retry');
       assert.equal(JSON.parse(await qp.evaluate(() => localStorage.getItem('vstudio.tossPending'))).orderId, 'o_q', 'same order kept');

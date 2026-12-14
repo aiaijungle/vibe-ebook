@@ -2661,7 +2661,7 @@ function openPaywall(m,values,need){
       var c=h('<div class="pack'+(p===pop?' feat':'')+'">'+(p===fit?'<span class="fit">'+t('pw.fit')+'</span>':(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':''))+
         '<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[cur](p.price[cur])+'</span>'+
         '<span class="eq">'+t('pw.after',{n:num(have+p.credits-need)})+'</span><button class="'+(p===fit?'go':'btn')+'" type="button" style="width:100%;margin-top:6px">'+t('pw.go')+'</button></div>');
-      var b=$('button',c);b.disabled=!ready;
+      var b=$('button',c);b.disabled=!ready||!tossAllowed(p,cur);
       b.onclick=function(){
         try{var pv=JSON.stringify(values);if(pv.length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}
         ls(WANT,p.id);$('#payModal').hidden=true;
@@ -4995,9 +4995,9 @@ function methodsFor(info){
 // 한국어 화면에서 해외 결제(PayPal·Stripe)가 꺼져 있으면 원화 1회 충전만 보여 준다 (토스 심사 전에도 원화 가격이 보이게)
 function krwOnly(info){var m=info&&info.methods;return LANG==='ko'&&!!m&&!m.paypal&&!m.stripe;}
 function packCurOf(info){var m=info&&info.methods;return m&&(krwOnly(info)||(methodsFor(info).indexOf('toss')>=0&&(LANG==='ko'||!(m.paypal||m.stripe))))?'KRW':'USD';}
-// 서버가 원화 결제를 허용한 상품 목록(tossPackageIds)을 주면 그 밖의 원화 상품은 누를 수 없게. 목록이 없으면 지금처럼.
+// 원화(토스) 상품은 서버가 명시한 승인 목록(tossPackageIds)에 있을 때만 누를 수 있다. 목록이 없거나 비었거나 배열이 아니면 원화 상품은 모두 '준비 중'(신규 주문 0건). 기존 주문의 승인·환불 확인은 이와 별개.
 var TOSS_OFF={ko:'원화 결제 준비 중',en:'KRW payment coming soon',ja:'ウォン決済は準備中',zh:'韩元支付准备中',es:'Pago en KRW próximamente'};
-function tossAllowed(p,cur){var ids=payInfo&&payInfo.tossPackageIds;return cur!=='KRW'||!Array.isArray(ids)||ids.indexOf(p.id)>=0;}
+function tossAllowed(p,cur){var ids=payInfo&&payInfo.tossPackageIds;return cur!=='KRW'||(Array.isArray(ids)&&ids.indexOf(p.id)>=0);}
 function currencyOf(method){return method==='toss'?'KRW':method==='paypal'?'USD':(LANG==='ja'?'JPY':'USD');}
 // 크레딧으로 무엇을 만들 수 있는지 (카탈로그 단가 기준)
 function eqLine(cr){
