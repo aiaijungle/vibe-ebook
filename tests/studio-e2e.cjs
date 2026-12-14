@@ -249,7 +249,7 @@ async function catalog() {
         if (m === 'POST') { const c = { id: crypto.randomUUID(), ...body }; st.chars.unshift(c); return J([c], 201); }
         return J(st.chars);
       }
-      if (p === '/auth/v1/otp') { st.otp = body; return J({}); }
+      if (p === '/auth/v1/otp') { st.otp = body; st.otpRedirect = u.searchParams.get('redirect_to'); return J({}); }
       if (p === '/auth/v1/settings') { const on = opts.providers || []; return J({ external: { email: true, google: on.includes('google'), kakao: on.includes('kakao'), naver: on.includes('naver'), apple: on.includes('apple'), facebook: on.includes('facebook'), twitter: on.includes('twitter'), github: on.includes('github') } }); }
       if (p === '/auth/v1/authorize') { st.authorize = u.searchParams.toString(); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p>google</p>' }); }
       if (p === '/auth/v1/token' && u.searchParams.get('grant_type') === 'pkce') { st.pkce = body;
@@ -417,6 +417,31 @@ async function catalog() {
         await xp.waitForSelector('#view .empty'); assert.equal(await xp.locator('#view form .go').count(), 0, 'no generate button without a catalog');
       });
       await xp.close();
+    }
+    {   // 서울 가입: 인앱에서 메일 요청 → 메일 앱이 다른(기본) 브라우저로 링크를 열어도 원래 화면 복귀와 첫 유입 꼬리표 유지
+      const ap = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0' });
+      const ast = mock(ap, { login: false, providers: ['google'] });
+      await ap.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+      await step('seoul signup: mail link opened in another browser returns to the same screen and keeps the first UTM, without personal data in the link', async () => {
+        await ap.goto(URL0 + '?lang=ko&utm_source=aihunter&utm_medium=youtube&utm_campaign=seoul_pilot_1214#/video'); await ap.waitForSelector('#f_prompt');
+        await ap.fill('#f_prompt', 'SECRET-PROMPT'); await ap.click('#loginBtn'); await ap.waitForSelector('#loginModal', { state: 'visible' });
+        if (!(await ap.isVisible('#loginEmail'))) await ap.click('#emailAlt');
+        await ap.fill('#loginEmail', 'pilot@example.com'); await ap.click('#loginForm button[type=submit]'); await ap.waitForFunction(() => true); await ap.waitForTimeout(600);
+        const rd = new URL(ast.otpRedirect); assert.equal(rd.searchParams.get('back'), 'video'); assert.equal(rd.searchParams.get('utm_campaign'), 'seoul_pilot_1214'); assert.equal(rd.searchParams.get('lang'), 'ko');
+        assert.doesNotMatch(ast.otpRedirect, /pilot@|example\.com|SECRET|access_token/, 'no email, prompt or token in the link');
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const bp = await ctx.newPage(); mock(bp, { login: false });
+        await bp.goto(ast.otpRedirect + '#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+        await bp.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await bp.waitForFunction(() => location.hash === '#/video');
+        assert.doesNotMatch(bp.url(), /back=|utm_|access_token/, 'address cleaned');
+        const src = JSON.parse(await bp.evaluate(() => localStorage.getItem('vstudio.src'))); assert.equal(src.utm_campaign, 'seoul_pilot_1214'); assert.equal(src.utm_source, 'aihunter');
+        // 다른 브라우저에서 인증 실패: 화면 이동·세션 0
+        const fp = await ctx.newPage(); mock(fp, { login: false, userResp: { status: 503, body: {} } });
+        await fp.evaluate(() => 0).catch(() => {}); await ctx.clearCookies();
+        await fp.goto(ast.otpRedirect.replace('back=video', 'back=credits') + '#access_token=tok2&refresh_token=ref&expires_in=3600');
+        await fp.waitForSelector('#loginModal', { state: 'visible' }); assert.notEqual(await fp.evaluate(() => location.hash), '#/credits', 'no jump on failed sign-in');
+        await ctx.close();
+      });
+      await ap.close();
     }
     const cp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(cp, { login: false, providers: ['google'] });
     await cp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
