@@ -2058,14 +2058,14 @@ function firstDone(j){
 var APPS={ig:['Instagram','https://www.instagram.com/'],tt:['TikTok','https://www.tiktok.com/upload'],yt:['YouTube Shorts','https://www.youtube.com/upload']};
 function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
 // 다른 주소의 파일도 새 탭이 아니라 기기에 바로 저장되게 (안 되면 새 탭으로 연다)
-function saveFile(url,name){
+function saveFile(url,name,options){
   url=safeUrl(url);if(!url)return Promise.resolve(false);
   track('save_file');
   return fetch(url).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(bl){
     var ext=(String(bl.type).split('/')[1]||'').replace('quicktime','mov').replace('jpeg','jpg').replace('mpeg','mp3')||'bin';
     var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;
-  }).catch(function(){window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
+    setTimeout(function(){URL.revokeObjectURL(o);},5000);if(!(options&&options.silent))toast(t('sv.saved'));return true;
+  }).catch(function(){window.open(url,'_blank','noopener');if(!(options&&options.silent))toast(t('sv.openTab'));return false;});
 }
 // 자랑 페이지 주소 만들기 (본인 작업만, 서버가 확인)
 function shareLink(j,withPrompt){
@@ -3212,7 +3212,7 @@ function tryRehearsalWire(root){var R=TRY_RH_T[LANG]||TRY_RH_T.en,box=$('.try-rh
   vid.addEventListener('playing',function(){if(!done.play){done.play=true;track('rehearsal',{step:'play'});paint();}});
   go.onclick=function(){
     if(!session){history.replaceState(null,'',location.hash.split('?')[0]==='#/try'?location.hash:'#/try');openLogin();return;}
-    go.disabled=true;saveFile(new URL(TRY_RH.src,location.href).href,TRY_RH.name).then(function(ok){go.disabled=false;track('rehearsal',{step:ok?'save_start':'save_manual'});st.textContent=ok?R.saved:R.opened;var li=$('.try-rh-steps li[data-s="save"]',box);if(li)li.classList.add('wait');paint();});};
+    go.disabled=true;saveFile(new URL(TRY_RH.src,location.href).href,TRY_RH.name,{silent:true}).then(function(ok){go.disabled=false;track('rehearsal',{step:ok?'save_start':'save_manual'});st.textContent=ok?R.saved:R.opened;var li=$('.try-rh-steps li[data-s="save"]',box);if(li)li.classList.add('wait');paint();});};
   if(session)st.textContent=R.in;
   paint();}
 function viewTry(v){
