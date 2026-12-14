@@ -606,6 +606,7 @@ async function catalog() {
     await step('FAQ: free credits copy makes no unverified video promise and no first-purchase bonus claim', async () => {
       const src = require('fs').readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8'), a2 = src.match(/"faq\.a2": "[^"]*"/g);
       assert.equal(a2.length, 5); for (const x of a2) assert(!/짧은 영상|short video|短い動画|短视频|video corto|20%/.test(x), x.slice(0, 60));
+      for (const [x, re] of a2.map((x, i) => [x, [/사진·로고·인물·음악의 권리/, /rights to any photos, logos, people or music/, /写真・ロゴ・人物・音楽の権利/, /照片、标志、人物、音乐的权利/, /derechos de las fotos, logotipos, personas o música/][i]])) assert(re.test(x), 'commercial-use answer carries the rights caveat: ' + x.slice(0, 40));
     });
     await sp2.close();
     // 실패·진행 중 카드: 실패는 '만들어지지 않음'과 크레딧 상태를 따로, 진행 중에는 다시 보내기 버튼이 없다
