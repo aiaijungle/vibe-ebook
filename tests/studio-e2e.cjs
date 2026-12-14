@@ -586,6 +586,7 @@ async function catalog() {
       // 다운로드 시작은 저장 성공이 아니다: 3단계는 '확인 대기'로만 표시하고, 파일 앱에서 재생을 확인하라고 안내
       await hp.waitForSelector('.try-rh-steps li[data-s="save"].wait'); assert.equal(await hp.locator('.try-rh-steps li[data-s="save"].on').count(), 0, 'download start is not counted as saved');
       assert.match(await hp.textContent('.try-rh-st'), /다운로드를 시작했어요.*재생되면 저장된 거예요.*기존 예시라 내 작업 내역에는 남지 않아요/); assert.doesNotMatch(await hp.textContent('.try-rh-st'), /저장했어요/);
+      assert.doesNotMatch(await hp.textContent('#toastText').catch(() => ''), /저장했어요/, 'no saved toast on download start');
       assert(!hs.lastGenerate, 'no generation'); assert.equal(hs.jobs.length, 0, 'no job recorded'); assert.equal(hs.credits, 50, 'no credits charged');
       await hp.setViewportSize({ width: 360, height: 740 });
       for (const l of ['ko', 'en', 'ja', 'zh', 'es']) { await hp.goto(URL0 + '?lang=' + l + '#/try'); await hp.waitForSelector('.try-rh video'); assert(await hp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ' fits 360px'); assert((await hp.textContent('.try-rh-tag')).length > 10, l + ' label'); }
