@@ -1699,10 +1699,14 @@ var BACK_RE=/^#\/[\w\/.-]+(\?[\w=&%.,-]{0,300})?$/;function rememberBack(){var h
   try{var d=formDraft&&formDraft(),v={};if(d&&BACK_RE.test(hh)&&hh.indexOf(d.path)===0){Object.keys(d.values||{}).forEach(function(k){var x=d.values[k];if(x!=null&&typeof x!=='object'&&(typeof x!=='string'||(x.length<4000&&!/^data:/.test(x))))v[k]=x;});ls(DRAFT,{h:hh,model:d.model,vmode:d.vmode,values:v,at:Date.now()});}else lsDel(DRAFT);}catch(e){lsDel(DRAFT);}}
 function restoreBack(){var b=ls(BACK),dr=ls(DRAFT);lsDel(BACK);lsDel(DRAFT);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&BACK_RE.test(b.h)){history.replaceState(null,'',location.pathname+location.search+b.h);
   if(dr&&dr.h===b.h&&dr.values&&Date.now()-(dr.at||0)<3600000)handoff={model:dr.model,vmode:dr.vmode,values:dr.values};}}
-function authCarry(){var p=new URLSearchParams(),hh=location.hash,src=ls(SRCK)||{};
-  if(BACK_RE.test(hh)&&hh.length<=120)p.set('back',hh.slice(2));
-  ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){var x=src[k];if(typeof x==='string'&&/^[\w.-]{1,60}$/.test(x))p.set(k,x);});
-  var q=p.toString();return q?'&'+q:'';}
+// 허용 URL 패턴을 넓히지 않도록 값 하나(r)로 묶는다: base64url이라 '/'·'.'·'&'가 없다
+var CARRY_UTM=['utm_source','utm_medium','utm_campaign','utm_content'];
+function authCarry(){var o={},hh=location.hash,src=ls(SRCK)||{};
+  if(BACK_RE.test(hh)&&hh.length<=120)o.b=hh.slice(2);
+  CARRY_UTM.forEach(function(k,i){var x=src[k];if(typeof x==='string'&&/^[\w.-]{1,60}$/.test(x))o['u'+i]=x;});
+  if(!Object.keys(o).length)return '';
+  try{return '&r='+btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}catch(e){return '';}}
+function authCarryRead(r){try{if(!r||r.length>600||!/^[A-Za-z0-9_-]+$/.test(r))return null;var o=JSON.parse(atob(r.replace(/-/g,'+').replace(/_/g,'/')));return o&&typeof o==='object'?o:null;}catch(e){return null;}}
 function consumeAuthHash(){
   var qs=new URLSearchParams(location.search),isAuth=!qs.get('toss')&&!qs.get('paypal'),code=isAuth&&qs.get('code'),qerr=isAuth&&(qs.get('error_description')||qs.get('error'));
   if(code||qerr){var keep=new URLSearchParams();if(qs.get('lang'))keep.set('lang',qs.get('lang'));var pk=ls('vstudio.pkce');lsDel('vstudio.pkce');
@@ -1718,9 +1722,10 @@ function consumeAuthHash(){
   if(hs.indexOf('access_token=')<0&&hs.indexOf('error_description=')<0)return Promise.resolve();
   var p=new URLSearchParams(hs.replace(/^#\/?/,''));
   // 다른 브라우저에서 열린 메일 링크: 이 브라우저엔 복귀 기록이 없으니 주소에 실려 온 화면을 쓴다 (로그인 확인 뒤에만 이동)
-  var sq=new URLSearchParams(location.search),bq=sq.get('back');
+  var sq=new URLSearchParams(location.search),co=authCarryRead(sq.get('r'))||{},bq=typeof co.b==='string'?co.b:'';
   if(bq&&!ls(BACK)&&BACK_RE.test('#/'+bq))ls(BACK,{h:'#/'+bq,at:Date.now()});
-  ['back','utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){sq.delete(k);});
+  if(!ls(SRCK)){var su={};CARRY_UTM.forEach(function(k,i){var x=co['u'+i];if(typeof x==='string'&&/^[\w.-]{1,60}$/.test(x))su[k]=x;});if(Object.keys(su).length){su.landing='#/'+(bq||'');ls(SRCK,su);}}
+  sq.delete('r');
   history.replaceState(null,'',location.pathname+(sq.toString()?'?'+sq:'')+'#/');
   if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
   var s={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Math.floor(Date.now()/1000)+Number(p.get('expires_in')||3600)};

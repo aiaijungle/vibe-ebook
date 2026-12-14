@@ -427,17 +427,19 @@ async function catalog() {
         await ap.fill('#f_prompt', 'SECRET-PROMPT'); await ap.click('#loginBtn'); await ap.waitForSelector('#loginModal', { state: 'visible' });
         if (!(await ap.isVisible('#loginEmail'))) await ap.click('#emailAlt');
         await ap.fill('#loginEmail', 'pilot@example.com'); await ap.click('#loginForm button[type=submit]'); await ap.waitForFunction(() => true); await ap.waitForTimeout(600);
-        const rd = new URL(ast.otpRedirect); assert.equal(rd.searchParams.get('back'), 'video'); assert.equal(rd.searchParams.get('utm_campaign'), 'seoul_pilot_1214'); assert.equal(rd.searchParams.get('lang'), 'ko');
+        const rd = new URL(ast.otpRedirect); assert.equal(rd.searchParams.get('lang'), 'ko'); assert.deepEqual([...rd.searchParams.keys()], ['lang', 'r'], 'one extra value only');
+        assert.match(rd.search, /^\?lang=ko&r=[A-Za-z0-9_-]+$/, 'no / . or extra & for the allow-list pattern');
+        const co = JSON.parse(Buffer.from(rd.searchParams.get('r'), 'base64url').toString()); assert.equal(co.b, 'video'); assert.equal(co.u2, 'seoul_pilot_1214');
         assert.doesNotMatch(ast.otpRedirect, /pilot@|example\.com|SECRET|access_token/, 'no email, prompt or token in the link');
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const bp = await ctx.newPage(); mock(bp, { login: false });
         await bp.goto(ast.otpRedirect + '#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
         await bp.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await bp.waitForFunction(() => location.hash === '#/video');
-        assert.doesNotMatch(bp.url(), /back=|utm_|access_token/, 'address cleaned');
+        assert.doesNotMatch(bp.url(), /[?&]r=|utm_|access_token/, 'address cleaned');
         const src = JSON.parse(await bp.evaluate(() => localStorage.getItem('vstudio.src'))); assert.equal(src.utm_campaign, 'seoul_pilot_1214'); assert.equal(src.utm_source, 'aihunter');
         // 다른 브라우저에서 인증 실패: 화면 이동·세션 0
         const fp = await ctx.newPage(); mock(fp, { login: false, userResp: { status: 503, body: {} } });
         await fp.evaluate(() => 0).catch(() => {}); await ctx.clearCookies();
-        await fp.goto(ast.otpRedirect.replace('back=video', 'back=credits') + '#access_token=tok2&refresh_token=ref&expires_in=3600');
+        await fp.goto(URL0 + '?lang=ko&r=' + Buffer.from(JSON.stringify({ b: 'credits' })).toString('base64url') + '#access_token=tok2&refresh_token=ref&expires_in=3600');
         await fp.waitForSelector('#loginModal', { state: 'visible' }); assert.notEqual(await fp.evaluate(() => location.hash), '#/credits', 'no jump on failed sign-in');
         await ctx.close();
       });
