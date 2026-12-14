@@ -537,6 +537,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .try-rh video{display:block;width:100%;max-width:240px;aspect-ratio:9/16;height:auto;margin:0 auto 12px;border-radius:12px;background:#000}
 .try-rh-steps{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:0 0 12px;font-size:13px;color:var(--muted)}
 .try-rh-steps li.on{color:var(--text);font-weight:600}
+.try-rh-steps li.wait{color:var(--text)}
 .try-rh-go{display:block;width:100%;min-height:48px}
 .try-rh-st{text-align:center;min-height:20px;font-size:14px;margin:10px 0 0}
 .job-hold{margin:6px 12px 0;font-size:13px;color:var(--muted)}
@@ -3195,11 +3196,11 @@ function tryProject(v){var S=TRY_SAMPLES[v],p=newProject('shorts',{o:{aspect:'9:
   saveProject(p);return p;}
 // 리허설: 가입 → 재생 → 저장 흐름만 미리 해 본다. 동작이 확인된 기존 공개 예시 영상을 쓰고, 새 생성·차감·작업 기록은 없다.
 var TRY_RH={src:'showcase/sand-signal-kling4-flash.mp4',poster:'showcase/sand-signal-kling4-flash.jpg',name:'rhemas-rehearsal-example'};
-var TRY_RH_T={ko:{h:'가입부터 저장까지 미리 해보기',tag:'리허설 · 기존 예시 영상 · 실제 생성 아님 · 크레딧 차감 없음',s1:'로그인',s2:'재생',s3:'휴대폰에 저장',login:'로그인하고 시작',save:'휴대폰에 저장',saved:'저장했어요. 기존 예시라 내 작업 내역에는 남지 않아요.',opened:'새 탭에서 열었어요. 길게 눌러 저장해 주세요.',in:'로그인했어요. 영상을 재생하고 저장해 보세요.'},
- en:{h:'Try sign-in to save, start to finish',tag:'Rehearsal · existing example video · not a real generation · no credits charged',s1:'Sign in',s2:'Play',s3:'Save to phone',login:'Sign in to start',save:'Save to phone',saved:'Saved. It is an existing example, so it is not added to your jobs.',opened:'Opened in a new tab. Press and hold to save it.',in:'Signed in. Play the video, then save it.'},
- ja:{h:'ログインから保存までを試す',tag:'リハーサル・既存のサンプル動画・実際の生成ではありません・クレジット消費なし',s1:'ログイン',s2:'再生',s3:'スマホに保存',login:'ログインして始める',save:'スマホに保存',saved:'保存しました。既存のサンプルなので作業履歴には残りません。',opened:'新しいタブで開きました。長押しで保存してください。',in:'ログインしました。動画を再生して保存してみてください。'},
- zh:{h:'从登录到保存，先试一遍',tag:'演练 · 现有示例视频 · 非真实生成 · 不扣积分',s1:'登录',s2:'播放',s3:'保存到手机',login:'登录后开始',save:'保存到手机',saved:'已保存。这是现有示例，不会出现在你的任务里。',opened:'已在新标签页打开，长按即可保存。',in:'已登录。播放视频后保存试试。'},
- es:{h:'Prueba de inicio de sesión a guardado',tag:'Ensayo · video de ejemplo existente · no es una generación real · sin cobro de créditos',s1:'Iniciar sesión',s2:'Reproducir',s3:'Guardar en el móvil',login:'Inicia sesión para empezar',save:'Guardar en el móvil',saved:'Guardado. Es un ejemplo existente, así que no se añade a tus trabajos.',opened:'Abierto en una pestaña nueva. Mantén pulsado para guardarlo.',in:'Sesión iniciada. Reproduce el video y guárdalo.'}};
+var TRY_RH_T={ko:{h:'가입부터 저장까지 미리 해보기',tag:'리허설 · 기존 예시 영상 · 실제 생성 아님 · 크레딧 차감 없음',s1:'로그인',s2:'재생',s3:'휴대폰에 저장',login:'로그인하고 시작',save:'휴대폰에 저장',saved:'다운로드를 시작했어요. 파일·다운로드 앱에서 열어 재생되면 저장된 거예요. 기존 예시라 내 작업 내역에는 남지 않아요.',opened:'새 탭에서 열었어요. 길게 눌러 저장해 주세요.',in:'로그인했어요. 영상을 재생하고 저장해 보세요.'},
+ en:{h:'Try sign-in to save, start to finish',tag:'Rehearsal · existing example video · not a real generation · no credits charged',s1:'Sign in',s2:'Play',s3:'Save to phone',login:'Sign in to start',save:'Save to phone',saved:'Download started. Open it from Files or Downloads; if it plays, it is saved. It is an existing example, so it is not added to your jobs.',opened:'Opened in a new tab. Press and hold to save it.',in:'Signed in. Play the video, then save it.'},
+ ja:{h:'ログインから保存までを試す',tag:'リハーサル・既存のサンプル動画・実際の生成ではありません・クレジット消費なし',s1:'ログイン',s2:'再生',s3:'スマホに保存',login:'ログインして始める',save:'スマホに保存',saved:'ダウンロードを開始しました。ファイル／ダウンロードから開いて再生できれば保存完了です。既存のサンプルなので作業履歴には残りません。',opened:'新しいタブで開きました。長押しで保存してください。',in:'ログインしました。動画を再生して保存してみてください。'},
+ zh:{h:'从登录到保存，先试一遍',tag:'演练 · 现有示例视频 · 非真实生成 · 不扣积分',s1:'登录',s2:'播放',s3:'保存到手机',login:'登录后开始',save:'保存到手机',saved:'已开始下载。在文件或下载中打开，能播放就说明已保存。这是现有示例，不会出现在你的任务里。',opened:'已在新标签页打开，长按即可保存。',in:'已登录。播放视频后保存试试。'},
+ es:{h:'Prueba de inicio de sesión a guardado',tag:'Ensayo · video de ejemplo existente · no es una generación real · sin cobro de créditos',s1:'Iniciar sesión',s2:'Reproducir',s3:'Guardar en el móvil',login:'Inicia sesión para empezar',save:'Guardar en el móvil',saved:'Descarga iniciada. Ábrelo desde Archivos o Descargas; si se reproduce, está guardado. Es un ejemplo existente, así que no se añade a tus trabajos.',opened:'Abierto en una pestaña nueva. Mantén pulsado para guardarlo.',in:'Sesión iniciada. Reproduce el video y guárdalo.'}};
 function tryRehearsal(){var R=TRY_RH_T[LANG]||TRY_RH_T.en;
   return '<section class="try-rh" aria-labelledby="tryRhT"><h3 id="tryRhT">'+esc(R.h)+'</h3><p class="try-rh-tag">'+esc(R.tag)+'</p>'+
     '<video controls playsinline muted preload="none" width="720" height="1280" poster="'+TRY_RH.poster+'" src="'+TRY_RH.src+'" aria-label="'+esc(R.tag)+'"></video>'+
@@ -3211,7 +3212,7 @@ function tryRehearsalWire(root){var R=TRY_RH_T[LANG]||TRY_RH_T.en,box=$('.try-rh
   vid.addEventListener('playing',function(){if(!done.play){done.play=true;track('rehearsal',{step:'play'});paint();}});
   go.onclick=function(){
     if(!session){history.replaceState(null,'',location.hash.split('?')[0]==='#/try'?location.hash:'#/try');openLogin();return;}
-    go.disabled=true;saveFile(new URL(TRY_RH.src,location.href).href,TRY_RH.name).then(function(ok){go.disabled=false;done.save=true;track('rehearsal',{step:'save'});st.textContent=ok?R.saved:R.opened;paint();});};
+    go.disabled=true;saveFile(new URL(TRY_RH.src,location.href).href,TRY_RH.name).then(function(ok){go.disabled=false;track('rehearsal',{step:ok?'save_start':'save_manual'});st.textContent=ok?R.saved:R.opened;var li=$('.try-rh-steps li[data-s="save"]',box);if(li)li.classList.add('wait');paint();});};
   if(session)st.textContent=R.in;
   paint();}
 function viewTry(v){
@@ -5146,7 +5147,7 @@ function viewPricingPublic(v){
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
-    var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur='USD',packCur=packCurOf(info),noSubs=krwOnly(info);
+    payInfo=info;var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur='USD',packCur=packCurOf(info),noSubs=krwOnly(info);
     // 한국어 + 해외 결제 꺼짐: 원화 1회 충전만 보인다 (달러 구독·솔루션 숨김)
     if(noSubs){['.subs-h','.swbox','.plans'].forEach(function(q){$(q,root).hidden=true;});prSt($('.plans',root),null);}
     else $('.swbox',root).before(solBlock(info,cur,function(so,pl){ls(WANTSOL,pl.id);openLogin(t('pr.after'));}));
@@ -5155,7 +5156,7 @@ function viewPricingPublic(v){
         if(!subOk)return;box.appendChild(h(planCard(p,info,cur,'<button class="btn primary" type="button" data-start="plan">'+t('pr.pick')+'</button>')));});slideRail(box,t('pr.subs'),0);prSt(box,box.children.length?(ms.length?null:'paySoon'):'subsSoon');}
     if(!noSubs){$('.swbox',root).appendChild(billSwitch(info,draw));draw();}
     (info.packages||[]).forEach(function(p){if(!p.price[packCur])return;
-      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,packCur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
+      $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,packCur)+(ms.length&&tossAllowed(p,packCur)?'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button>':'<button class="btn" type="button" disabled>'+esc(TOSS_OFF[LANG]||TOSS_OFF.en)+'</button>')+'</div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);prSt($('.onetime',root),$('.onetime',root).querySelector('.pack')?(ms.length?null:'paySoon'):'packsSoon');
     // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
     if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;

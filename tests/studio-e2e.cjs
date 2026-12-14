@@ -583,7 +583,9 @@ async function catalog() {
       await hp.evaluate(() => document.querySelector('.try-rh video').dispatchEvent(new Event('playing'))); await hp.waitForSelector('.try-rh-steps li[data-s="play"].on');
       const [dl] = await Promise.all([hp.waitForEvent('download'), hp.click('.try-rh-go')]);
       assert.equal(dl.suggestedFilename(), 'rhemas-rehearsal-example.mp4');
-      await hp.waitForSelector('.try-rh-steps li[data-s="save"].on'); assert.match(await hp.textContent('.try-rh-st'), /기존 예시라 내 작업 내역에는 남지 않아요/);
+      // 다운로드 시작은 저장 성공이 아니다: 3단계는 '확인 대기'로만 표시하고, 파일 앱에서 재생을 확인하라고 안내
+      await hp.waitForSelector('.try-rh-steps li[data-s="save"].wait'); assert.equal(await hp.locator('.try-rh-steps li[data-s="save"].on').count(), 0, 'download start is not counted as saved');
+      assert.match(await hp.textContent('.try-rh-st'), /다운로드를 시작했어요.*재생되면 저장된 거예요.*기존 예시라 내 작업 내역에는 남지 않아요/); assert.doesNotMatch(await hp.textContent('.try-rh-st'), /저장했어요/);
       assert(!hs.lastGenerate, 'no generation'); assert.equal(hs.jobs.length, 0, 'no job recorded'); assert.equal(hs.credits, 50, 'no credits charged');
       await hp.setViewportSize({ width: 360, height: 740 });
       for (const l of ['ko', 'en', 'ja', 'zh', 'es']) { await hp.goto(URL0 + '?lang=' + l + '#/try'); await hp.waitForSelector('.try-rh video'); assert(await hp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ' fits 360px'); assert((await hp.textContent('.try-rh-tag')).length > 10, l + ' label'); }
@@ -1258,6 +1260,18 @@ async function catalog() {
       assert.equal(packs.length, 2); assert.equal(packs[0][0], false); assert.equal(packs[1][0], true); assert.match(packs[1][1], /원화 결제 준비 중/);
       await ap.click('.topup .pack >> nth=1', { force: true }); await ap.waitForTimeout(200); assert.equal((as.payCalls || []).filter((c) => c.action === 'toss-create').length, 0, 'disabled pack makes no order');
       await ap.close();
+      // 공개(비로그인) 가격 화면도 같은 승인 목록을 따른다: 승인 안 된 원화 팩은 '원화 결제 준비 중'이고 눌러도 로그인 안내가 뜨지 않는다
+      for (const [o, want] of [[{ tossIds: [] }, [false, false]], [{ tossNoList: true }, [false, false]], [{ tossIds: ['starter'] }, [true, false]]]) {
+        const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp, { ...o, login: false });
+        await gp.goto(URL0 + '?lang=ko#/credits'); await gp.waitForSelector('.onetime .pack button');
+        const bs = await gp.$$eval('.onetime .pack button', (els) => els.map((e) => [!e.disabled && e.hasAttribute('data-start'), e.textContent]));
+        assert.deepEqual(bs.map((x) => x[0]), want, JSON.stringify(o));
+        bs.forEach((x) => { if (!x[0]) assert.match(x[1], /원화 결제 준비 중/); });
+        const off = bs.findIndex((x) => !x[0]); await gp.click('.onetime .pack button >> nth=' + off, { force: true }); await gp.waitForTimeout(200);
+        assert.equal(await gp.locator('#loginModal').isVisible(), false, 'a locked pack does not ask for sign-in');
+        assert.equal(await gp.evaluate(() => localStorage.getItem('vstudio.wantPack')), null, 'no pack remembered');
+        await gp.close();
+      }
       // 서버가 승인 목록을 안 주면(누락·빈 목록) 원화 상품은 모두 준비 중, 신규 주문 0건
       for (const o of [{ tossNoList: true }, { tossIds: [] }]) {
         const np = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ns = mock(np, o);
