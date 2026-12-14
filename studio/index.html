@@ -2156,6 +2156,7 @@ function openShare(opt){
       // 인스타·틱톡·유튜브는 웹에서 영상을 바로 올리는 주소가 없다: 휴대폰은 파일 공유 창, PC는 저장 후 업로드 안내
       if(k==='app'){var ap=APPS[b.dataset.app];track('share_app_'+b.dataset.app);b.disabled=true;
         var fallback=function(){return saveFile(opt.fileUrl,opt.name).then(function(){toast(t('sv.thenUpload',{app:ap[0]}));});};
+        if(b.dataset.app==='yt')return fallback().then(function(){b.disabled=false;});   // '저장 후 YouTube에 올리기': 공유창이 아니라 실제 저장 → 직접 업로드 안내 (자동 발행 아님)
         var p=navigator.canShare?fetch(opt.fileUrl).then(function(r){return r.blob();}).then(function(bl){
           var ext=(bl.type.split('/')[1]||'bin').replace('quicktime','mov').replace('jpeg','jpg'),f=new File([bl],(opt.name||'rhema')+'.'+ext,{type:bl.type});
           if(!navigator.canShare({files:[f]}))throw new Error('nofile');return navigator.share({files:[f],text:text+' '+cu(b.dataset.app)});}):Promise.reject(new Error('nofile'));
@@ -3734,11 +3735,14 @@ function viewHome(v){
   show.before(snowHome,rebaMore,compare);
   v.appendChild(root);
   function $copyGuest(){firstHero.after(guestCta());}
+  // 서울 파일럿 '내 상품 사진으로 첫 세로 광고': 만들기 화면에서 15초·9:16·720p를 고칠 수 있게 펼치고 견적을 보여 준다. 적어 둔 문구·사진은 덮어쓰지 않는다. 생성은 사용자가 '생성'을 눌러야 시작.
   $('.reba-product',root).addEventListener('click',function(e){
-    e.preventDefault();kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);
-    if(!mids.i2v)mids.i2v='seedance-fast';
-    if(!ta.value.trim())ta.value='Vertical 9:16 short ad from the provided product photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text, logos, prices or claims.';
-    paintPresets();paintKind();draft(false);routeComposeScroll();
+    e.preventDefault();
+    var pm=BY['seedance-fast'];
+    if(!pm){kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();return;}
+    var vals={prompt:ta.value.trim()||'Vertical 9:16 short ad from the provided product photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text, logos, prices or claims.',aspect:'9:16',duration:15,resolution:'720p'};
+    if(qPhoto.image)vals.image=qPhoto.image;
+    ls('vstudio.vmode','i2v');go('video',{model:'seedance-fast',vmode:'i2v',values:vals});
   });
   $('.showslot',root).replaceWith(showcase());
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
@@ -4477,6 +4481,7 @@ function makeEditor(v,kind,pid){
     }
     if(p.final){var fj=jobById(p.final);
       if(fj&&fj.status==='COMPLETED'&&fj.output){fbox.appendChild(h('<div class="mk-out"><video src="'+esc(fj.output.url)+'" controls playsinline preload="metadata"></video><div class="mk-row"><a class="go" href="'+esc(fj.output.url)+'" download target="_blank" rel="noopener">'+t('job.download')+'</a><button type="button" class="btn mk-sh">'+t('job.share')+'</button><button type="button" class="btn mk-again">'+t('mk.recompose')+'</button></div></div>'));
+        if(kind==='shorts'&&LANG==='ko')fbox.appendChild(h('<p class="mut mk-yt">유튜브에 올리기: 레마스는 자동으로 게시하지 않습니다. MP4 저장 → YouTube Studio에서 직접 업로드하세요.</p>'));
         $('.mk-sh',fbox).onclick=function(){openShare({job:true,fileUrl:fj.output.url,text:t('sh.textJob')});};
         $('.mk-again',fbox).onclick=function(){dropFinal();save();paintFinal();};return;}
       if(fj&&(fj.status==='IN_QUEUE'||fj.status==='IN_PROGRESS')){fbox.appendChild(h('<p class="mut">'+t('mk.composing')+'</p>'));return;}

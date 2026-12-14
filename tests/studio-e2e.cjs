@@ -443,6 +443,46 @@ async function catalog() {
       });
       await ap.close();
     }
+    {   // 서울 파일럿: 고칠 수 있는 15초·9:16·720p와 견적, 적어 둔 문구 유지, 생성 0
+      const pp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pp, { login: false });
+      const gens = []; pp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData() || '{}'); if (b.action === 'generate') gens.push(b); } });
+      await pp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+      await step('seoul pilot: product-photo ad opens editable 15s 9:16 720p with a quote and keeps the typed idea', async () => {
+        await pp.goto(URL0 + '?lang=ko#/'); await pp.waitForSelector('.reba-product');
+        assert.equal((await pp.textContent('.reba-product')).trim(), '내 상품 사진으로 첫 세로 광고 만들기');
+        await pp.evaluate(() => { const ta = document.querySelector('form.quick textarea'); ta.value = '우리 가게 수분 크림'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+        await pp.evaluate(() => document.querySelector('.reba-product').click());
+        await pp.waitForFunction(() => location.hash === '#/video' && !!document.querySelector('#f_prompt') && document.querySelectorAll('.form .chip[aria-pressed="true"]').length >= 3);
+        const pressed = () => pp.evaluate(() => [...document.querySelectorAll('.form .chip[aria-pressed="true"]')].map((c) => c.textContent.trim()));
+        const on = await pressed(); assert(on.includes('9:16'), '9:16 ' + on); assert(on.includes('720p'), '720p ' + on); assert(on.some((s) => /^15/.test(s)), '15s ' + on);
+        assert.equal(await pp.evaluate(() => { const b = document.querySelector('.models [aria-pressed="true"]'); return b && b.dataset.model; }), 'seedance-fast');
+        assert.equal(await pp.inputValue('#f_prompt'), '우리 가게 수분 크림', 'typed idea is not overwritten');
+        await pp.waitForFunction(() => /\d/.test((document.querySelector('.form .cost .cv') || {}).textContent || ''));
+        await pp.evaluate(() => { const sec = [...document.querySelectorAll('.form .sec')].find((s) => [...s.querySelectorAll('.chip[aria-pressed="true"]')].some((c) => /^15/.test(c.textContent.trim()))); [...sec.querySelectorAll('.chip')].find((c) => /^5(\D|$)/.test(c.textContent.trim())).click(); });
+        assert((await pressed()).some((s) => /^5(\D|$)/.test(s)), 'length stays editable');
+        await pp.waitForTimeout(400); assert.equal(gens.length, 0);
+      });
+      await pp.close();
+    }
+    {   // 디렉터 쇼츠 완성: MP4가 준비됐을 때만 '자동으로 게시하지 않음 · MP4 저장 → YouTube Studio' 안내
+      for (const [st, shown] of [['COMPLETED', true], ['IN_PROGRESS', false], ['FAILED', false]]) {
+        const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const dst = mock(dp, { credits: 500 });
+        const img = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="32"><rect width="20" height="32" fill="red"/></svg>');
+        const J0 = (id, type, url, status) => ({ id, kind: type, model: type === 'video' ? 'compose' : 'flux-dev', input: { prompt: id }, status: status || 'COMPLETED', output: status && status !== 'COMPLETED' ? null : { type, url }, cost: 1, created_at: new Date().toISOString() });
+        dst.jobs = [J0('s0j', 'image', img), J0('s1j', 'image', img), J0('fin', 'video', 'http://127.0.0.1:8000/tests/none.mp4', st)];
+        await dp.route('**/functions/v1/studio', async (r) => { const bd = r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : {};
+          if (bd.action === 'status') return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"jobs":[]}' }); return r.fallback(); });
+        await dp.goto(URL0 + '?lang=ko#/make');
+        await dp.evaluate(() => localStorage.setItem('vstudio.projects.u1', JSON.stringify([{ id: 'sh1', kind: 'shorts', title: 'T', topic: 'T', n: 2, aspect: '9:16', style: 'clean', bg: 'ai', narr: false, scenes: [{ v: 'a', l: '', t: 'A' }, { v: 'b', l: '', t: 'B' }], jobs: { s0: 's0j', s1: 's1j' }, final: 'fin' }])));
+        await step('director shorts: YouTube manual guide only when the MP4 is ready (' + st + ')', async () => {
+          await dp.goto(URL0 + '?lang=ko#/make/shorts/sh1'); await dp.reload(); await dp.waitForSelector('.mk-final'); await dp.waitForTimeout(900);
+          assert.equal(await dp.locator('.mk-yt').count(), shown ? 1 : 0);
+          if (shown) { const tx = await dp.textContent('.mk-yt'); assert.match(tx, /자동으로 게시하지 않습니다/); assert.match(tx, /MP4 저장 → YouTube Studio/); }
+          assert.doesNotMatch(await dp.textContent('.mk-final'), /자동 발행|자동 업로드/);
+        });
+        await dp.close();
+      }
+    }
     const cp = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(cp, { login: false, providers: ['google'] });
     await cp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
     await step('login: canceling Google brings the user back to the same screen with a retry choice', async () => {
@@ -1711,6 +1751,10 @@ async function catalog() {
     assert(decodeURIComponent(x).includes('studio/?utm_source=x&utm_medium=share#/s/abc1234567'), 'utm goes before the hash: ' + decodeURIComponent(x));
     assert(await sp.isVisible('#shareGrid a:has-text("Telegram")'));
     assert.deepEqual(await sp.locator('.sh-app').allTextContents(), ['Instagram', 'TikTok', '저장 후 YouTube에 올리기']);
+    await sp.evaluate(() => { window.__sh = 0; navigator.share = () => { window.__sh++; return Promise.resolve(); }; navigator.canShare = () => true; });
+    const pages0 = sp.context().pages().length; await sp.click('.sh-yt'); await sp.waitForTimeout(1200);
+    assert.equal(await sp.evaluate(() => window.__sh), 0, 'YouTube button saves the file instead of opening the share sheet');
+    for (const pg of sp.context().pages().slice(pages0)) await pg.close();
     assert(await sp.isVisible('#shareGrid .sh-save'));
     await sp.check('#shPrompt'); await sp.waitForFunction(() => document.querySelector('.toast') && /프롬프트/.test(document.body.innerText));
     assert.equal(ss.shareCalls[1].p_prompt, true);
