@@ -589,6 +589,22 @@ async function catalog() {
       for (const l of ['ko', 'en', 'ja', 'zh', 'es']) { await hp.goto(URL0 + '?lang=' + l + '#/try'); await hp.waitForSelector('.try-rh video'); assert(await hp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ' fits 360px'); assert((await hp.textContent('.try-rh-tag')).length > 10, l + ' label'); }
     });
     await hp.close();
+    // 첫 유입 기록: 메일 복귀 주소의 토큰·출처(웹메일)는 남기지 않고, 들어온 화면은 경로만
+    const sp2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(sp2, { login: false });
+    await step('first source: a mail-link return records nothing; a normal landing keeps only the route', async () => {
+      await sp2.goto(URL0 + '?lang=ko#access_token=tok.abc.def&refresh_token=ref&expires_in=3600&type=magiclink', { referer: 'https://mail.google.com/' });
+      await sp2.waitForFunction(() => !/access_token/.test(location.hash)); await sp2.waitForTimeout(300);
+      const a = await sp2.evaluate(() => localStorage.getItem('vstudio.src')); assert(!a || !/tok|access|mail\.google/.test(a), 'no token or mail host: ' + a);
+      await sp2.evaluate(() => { localStorage.clear(); sessionStorage.setItem('vstudio.entered', '1'); });
+      await sp2.goto(URL0 + '?lang=ko&utm_source=ig&utm_campaign=seoul#/video?model=kling&x=1'); await sp2.waitForTimeout(300);
+      const b = JSON.parse(await sp2.evaluate(() => localStorage.getItem('vstudio.src')));
+      assert.equal(b.utm_source, 'ig'); assert.equal(b.utm_campaign, 'seoul'); assert.equal(b.landing, '#/video');
+    });
+    await step('FAQ: free credits copy makes no unverified video promise and no first-purchase bonus claim', async () => {
+      const src = require('fs').readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8'), a2 = src.match(/"faq\.a2": "[^"]*"/g);
+      assert.equal(a2.length, 5); for (const x of a2) assert(!/짧은 영상|short video|短い動画|短视频|video corto|20%/.test(x), x.slice(0, 60));
+    });
+    await sp2.close();
     // 실패·진행 중 카드: 실패는 '만들어지지 않음'과 크레딧 상태를 따로, 진행 중에는 다시 보내기 버튼이 없다
     const jp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const js = mock(jp, { saving: true });
     await step('jobs: failed cards say not made plus the credit state; running cards cannot be sent again', async () => {
