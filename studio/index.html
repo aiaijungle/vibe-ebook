@@ -531,6 +531,16 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .try-steps li.on{color:var(--text);font-weight:600}
 .try-go{display:block;width:100%;max-width:360px;min-height:48px;margin:0 auto}
 .try-st{text-align:center;min-height:20px;font-size:14px;margin:10px 0 0}
+.try-rh{max-width:420px;margin:28px auto 0;padding:16px;border:1px solid var(--line);border-radius:16px}
+.try-rh h3{margin:0 0 4px;font-size:16px}
+.try-rh-tag{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.try-rh video{display:block;width:100%;max-width:240px;aspect-ratio:9/16;height:auto;margin:0 auto 12px;border-radius:12px;background:#000}
+.try-rh-steps{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.try-rh-steps li.on{color:var(--text);font-weight:600}
+.try-rh-go{display:block;width:100%;min-height:48px}
+.try-rh-st{text-align:center;min-height:20px;font-size:14px;margin:10px 0 0}
+.job-hold{margin:6px 12px 0;font-size:13px;color:var(--muted)}
+.st-err .st-cr{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
 @media (max-width:420px){.try-grid{gap:8px}.try-tile{padding:10px}.try-tile ol{font-size:13px}}
 .ev-banner{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 18px;padding:14px 16px;border-radius:14px;text-decoration:none;color:var(--text);background:linear-gradient(135deg,rgba(255,150,80,.16),rgba(255,178,63,.12));border:1px solid var(--rec)}.ev-banner span{color:var(--muted);font-size:14px;flex:1;min-width:200px}.ev-banner i{font-style:normal;font-weight:700;color:var(--rec)}.ev-hero .rv-badge{margin-bottom:6px}.ev-steps{list-style:none;padding:0;margin:0 auto 16px;max-width:880px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ev-steps li{padding:16px}.ev-steps b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--rec);color:#fff}.ev-steps h3{margin:8px 0 4px;font-size:16px}.ev-steps p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}.ev-wiz,.ev-reward,.ev-rules{max-width:880px;margin:0 auto 16px}.ev-reward,.ev-rules{padding:18px}.ev-reward ul,.ev-rules ul{padding-left:18px;line-height:1.7}.ev-rules summary{cursor:pointer;font-weight:700}.ev-rules li{color:var(--muted);font-size:13.5px}.ev-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.ev-tags code{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:13px}.shopwiz{padding:18px;display:flex;flex-direction:column;gap:8px}.shopwiz h3{margin:4px 0 0}.shopwiz label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}.shopwiz .sw-l{font-size:13px;color:var(--muted);margin-top:4px}.shopwiz .chip{font-family:inherit}.shopwiz .hint{color:var(--muted);font-size:13px;line-height:1.55;margin:0}.sw-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ev-hero h2{white-space:pre-line}@media(max-width:640px){.ev-steps{grid-template-columns:1fr}}
 .micwrap{position:relative}.micwrap textarea{padding-bottom:46px}
@@ -2320,6 +2330,13 @@ function micReview(ta,b,base,txt,note){
     again:function(){micPut(ta,'',base);startMic0(ta,b);}});}
 // 카카오톡·인스타 같은 앱 안에서는 마이크가 막히거나 로그인 메일이 다른 브라우저에서 열려 녹음을 잇지 못한다 → 먼저 안내
 var MIC_APP=/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|\bLine\//i.test(navigator.userAgent);
+var MANUAL_T={ko:{type:'입력칸에 직접 적어 주세요.',gen:'입력은 그대로 남아 있어요. 자동으로 다시 보내지 않아요.',plan:'장면 직접 쓰기'},
+ en:{type:'Type it in the box instead.',gen:'Your input is still here. Nothing is sent again automatically.',plan:'Write scenes yourself'},
+ ja:{type:'入力欄に直接入力してください。',gen:'入力内容はそのまま残っています。自動で再送信はしません。',plan:'シーンを自分で書く'},
+ zh:{type:'请直接在输入框中输入。',gen:'你的输入仍在这里，不会自动重新提交。',plan:'自己写分镜'},
+ es:{type:'Escríbelo directamente en el cuadro.',gen:'Tu texto sigue aquí. No se vuelve a enviar automáticamente.',plan:'Escribir las escenas tú mismo'}};
+function manualT(){return MANUAL_T[LANG]||MANUAL_T.en;}
+function micManual(ta,key){sheetState('');toast(t(key)+' '+manualT().type);try{ta.focus();}catch(e){}}
 function micDenied(){if(!MIC_APP){sheetState('');toast(t('mic.denied'));return;}
   sheetState('app',{title:t('mic.appT'),text:t('mic.appD'),okT:t('mic.copy'),ok:function(){var u=location.origin+location.pathname+'?lang='+LANG+(/^(make|image|video|audio|tools|characters|canvas)$/.test(current)?'#/'+current:'');(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast(t('set.copied'));}).catch(function(){$('.mshint',micSheet()).textContent=u;});}});}
 // 안드로이드 크롬은 같은 문장을 조금씩 늘려 여러 번 준다("빵집"·"빵집 광고") → 앞 결과를 이어 쓴 것이면 바꿔 넣는다
@@ -2360,7 +2377,7 @@ function micConvert(ta,b,base,audio,lang){
   micUi(b,'busy');sheetState('busy',{cancel:function(){gone=true;lsDel(MICK);micUi(b,'');sheetState('');}});var gone=false;
   fn('studio-voice',{audio:audio,lang:lang}).then(function(d){if(gone)return;lsDel(MICK);micUi(b,'');micReview(ta,b,base,String(d.text||'').trim());})
     .catch(function(e){if(gone)return;var c=e&&e.code;if(c==='login_required'){login();return;}
-      if(c==='not_configured'||c==='too_long'||c==='invalid_request'){lsDel(MICK);micUi(b,'');sheetState('');toast(t(c==='not_configured'?'mic.unsup':c==='too_long'?'mic.long':'mic.fail'));return;}
+      if(c==='not_configured'||c==='too_long'||c==='invalid_request'){lsDel(MICK);micUi(b,'');micManual(ta,c==='not_configured'?'mic.unsup':c==='too_long'?'mic.long':'mic.fail');return;}
       micRetry(ta,b,base,audio,lang);});}
 // 로그인하고 돌아오면 남은 녹음을 보여 준다. 변환은 누를 때만 한다.
 function resumeMic(tried){var p=micHeld();if(!p||!session||micNow)return;
@@ -2368,7 +2385,7 @@ function resumeMic(tried){var p=micHeld();if(!p||!session||micNow)return;
   if(!ta){if(!tried){location.hash='#/';setTimeout(function(){resumeMic(true);},600);}return;}
   micRetry(ta,b,ta.value||p.base||'',p.audio,p.lang,true);}
 function recordMic(ta,b,base){if(base==null)base=ta.value;
-  if(!(navigator.mediaDevices&&window.MediaRecorder)){if(MIC_APP)micDenied();else{sheetState('');toast(t('mic.unsup'));}return;}
+  if(!(navigator.mediaDevices&&window.MediaRecorder)){if(MIC_APP)micDenied();else micManual(ta,'mic.unsup');return;}
   if(MIC_APP&&!session){micDenied();return;}
   var gave=false,slow=setTimeout(function(){$('.mshint',micSheet()).textContent=t('mic.openSlow');},6000);
   sheetState('open',{title:t('mic.openT'),text:t('mic.openD'),cancel:function(){gave=true;clearTimeout(slow);sheetState('');}});
@@ -2461,10 +2478,19 @@ function screenHtml(j){
     if(j.output.type==='audio')return '<div class="screen" style="aspect-ratio:16/6"><audio src="'+u+'" controls preload="none"></audio></div>';
     return '<div class="screen"><img src="'+u+'" alt="'+esc(jobPrompt(j).slice(0,120))+'" loading="lazy"></div>';
   }
-  if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">'+t('job.failed')+' · '+esc(errText(j.error)||t('err.generic'))+'</div></div>';
+  if(j.status==='FAILED'){var X=jobX(),cr=Number(j.cost)||0;
+    return '<div class="screen"><div class="state st-err"><span>'+esc(X.fail)+' · '+esc(errText(j.error)||t('err.generic'))+'</span>'+
+      (cr>0?'<small class="st-cr">'+esc(j.refunded?X.back.replace('{n}',num(cr)):X.check)+'</small>':'')+'</div></div>';}
   var saving=j.status==='IN_PROGRESS'&&(j.delivery==='saving'||j.delivery==='awaiting_playback_link');
   return '<div class="screen"><div class="state"><span>'+(saving?esc(SAVE_T[LANG]||SAVE_T.en):j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
 }
+// 실패·진행 중 카드 문구: 실패는 '만들어지지 않음'과 크레딧 상태를 따로 적고, 진행 중에는 다시 보내기 버튼을 숨긴다(중복 차감 방지).
+var JOB_X={ko:{fail:'만들어지지 않았어요',back:'차감된 {n}크레딧을 돌려드렸어요',check:'크레딧 복구를 확인하고 있어요',hold:'아직 만드는 중이에요. 같은 요청을 다시 보내면 크레딧이 또 차감돼요.'},
+ en:{fail:'Not made',back:'{n} credits returned',check:'Checking the credit return',hold:'Still in progress. Sending the same request again would charge credits again.'},
+ ja:{fail:'作成されませんでした',back:'差し引いた{n}クレジットを返しました',check:'クレジットの返却を確認しています',hold:'まだ作成中です。同じリクエストをもう一度送るとクレジットが再び差し引かれます。'},
+ zh:{fail:'未生成',back:'已退回扣除的 {n} 积分',check:'正在确认积分退回',hold:'仍在生成中。再次提交同一请求会再次扣除积分。'},
+ es:{fail:'No se creó',back:'Te devolvimos {n} créditos',check:'Comprobando la devolución de créditos',hold:'Aún en curso. Si envías la misma solicitud otra vez, se cobrarán créditos de nuevo.'}};
+function jobX(){return JOB_X[LANG]||JOB_X.en;}
 function elapsed(ts){var s=Math.max(0,(Date.now()-new Date(ts).getTime())/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0');}
 // ── 결과 확인: '완료'는 처리가 끝났다는 뜻일 뿐, 요청과 맞는지는 사람이 본다.
 // 달라요를 누르면 자랑·선물을 숨기고, 자동으로 다시 만들지 않으며, 고쳐서 다시 만들기·문의로 안내한다.
@@ -2480,12 +2506,13 @@ function jobCard(j){
   var fin=j.status==='COMPLETED'&&(j.output||j._priv),qc=fin?qcGet(j.id):'',bad=qc==='bad',Q=qcT();
   var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
-  if(j.refunded)tags.push('<span class="tag-ok">'+t('job.refunded')+'</span>');else if(j.status==='FAILED'&&Number(j.cost)>0)tags.push('<span>'+t('job.restoring')+'</span>');
+  if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');else if(j.status==='FAILED'&&Number(j.cost)>0)tags.push('<span>'+t('job.restoring')+'</span>');
+  var busy=j.status==='IN_QUEUE'||j.status==='IN_PROGRESS';
   if(bad)tags.push('<span class="tag-bad">'+esc(Q.badTag)+'</span>');
   if(j.shared_at&&j.share_id)tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div>'+
     (fin&&!qc?'<div class="qc"><span>'+esc(Q.q)+'</span><button type="button" data-a="qcok">'+esc(Q.ok)+'</button><button type="button" data-a="qcbad">'+esc(Q.bad)+'</button></div>':'')+
-    (bad?'<p class="qc-bad">'+esc(Q.badNote)+'</p>':'')+'<div class="acts">'+
+    (bad?'<p class="qc-bad">'+esc(Q.badNote)+'</p>':'')+(busy?'<p class="job-hold">'+esc(jobX().hold)+'</p>':'')+'<div class="acts">'+
     (j.status==='COMPLETED'&&j._priv?'<button type="button" data-a="pplay">'+esc((PRIV_T[LANG]||PRIV_T.en).play)+'</button><button type="button" data-a="pdl">'+esc((PRIV_T[LANG]||PRIV_T.en).dl)+'</button>':'')+
     (done?'<button type="button" data-a="save">'+t('sv.save')+'</button>':'')+
     (done&&j.output.type==='image'&&getBrand()&&getBrand().on!==false?'<button type="button" data-a="logo">'+t('brand.save')+'</button>':'')+
@@ -2494,7 +2521,7 @@ function jobCard(j){
     (bad?'<button type="button" data-a="reuse">'+esc(Q.redo)+'</button><button type="button" data-a="help">'+esc(Q.ask)+'</button>':'')+
     (done&&!bad?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
     (done&&!bad&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(!bad&&(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3))?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
-    (bad?'':'<button type="button" data-a="reuse">'+t('job.reuse')+'</button>')+'<button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
+    (bad||busy?'':'<button type="button" data-a="reuse">'+(j.status==='FAILED'?esc(Q.redo):t('job.reuse'))+'</button>')+'<button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
   on('qcok',function(){qcSet(j.id,'ok');toast(Q.thanks);refreshJobViews();});
@@ -2604,7 +2631,7 @@ function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드
     jobs.unshift(cleanJob(d.job));setCredits(d.balance);if(d.job&&d.job.kind==='video')wantSheet[d.job.id]=1;
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();if(chat)chat.done(d.job);
     setTimeout(function(){var o=document.querySelector('#view .out .job');if(o)try{o.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}},80);
-  }).catch(function(e){var G=GEN_T[LANG]||GEN_T.en;noteEl.textContent=e.code==='generation_quote_changed'?G.quote:e.code==='generation_kind_mismatch'?G.kindErr:errText(e.code);if(chat)chat.fail();
+  }).catch(function(e){var G=GEN_T[LANG]||GEN_T.en;noteEl.textContent=e.code==='generation_quote_changed'?G.quote:e.code==='generation_kind_mismatch'?G.kindErr:errText(e.code);if(e.code!=='insufficient_credits'&&e.code!=='login_required')noteEl.textContent+=' '+manualT().gen;if(chat)chat.fail();
     if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else if(e.code==='generation_quote_changed')Promise.all([loadCatalog(),loadCredits()]);else loadCredits();})
     .then(function(){setTimeout(function(){btn.disabled=false;},800);});
   });
@@ -3164,13 +3191,34 @@ function tryIntent(){var x=ls(TRY_KEY);if(!x||!TRY_SAMPLES.hasOwnProperty(x.v)||
 function tryProject(v){var S=TRY_SAMPLES[v],p=newProject('shorts',{o:{aspect:'9:16',n:4,style:'product'},n:{ko:'내 상품 광고 · '+S.n.ko,en:'My product ad · '+S.n.en},
   topic:{ko:'내 상품을 소개하는 15초 세로 광고. 첫 장면: '+S.art.ko+' (상품 이름과 특징을 여기에 적어 주세요)',en:'A 15-second vertical ad for my product. First scene: '+S.art.en+' (add your product name and features here)'},sc:S.sc});
   saveProject(p);return p;}
+// 리허설: 가입 → 재생 → 저장 흐름만 미리 해 본다. 동작이 확인된 기존 공개 예시 영상을 쓰고, 새 생성·차감·작업 기록은 없다.
+var TRY_RH={src:'showcase/sand-signal-kling4-flash.mp4',poster:'showcase/sand-signal-kling4-flash.jpg',name:'rhemas-rehearsal-example'};
+var TRY_RH_T={ko:{h:'가입부터 저장까지 미리 해보기',tag:'리허설 · 기존 예시 영상 · 실제 생성 아님 · 크레딧 차감 없음',s1:'로그인',s2:'재생',s3:'휴대폰에 저장',login:'로그인하고 시작',save:'휴대폰에 저장',saved:'저장했어요. 기존 예시라 내 작업 내역에는 남지 않아요.',opened:'새 탭에서 열었어요. 길게 눌러 저장해 주세요.',in:'로그인했어요. 영상을 재생하고 저장해 보세요.'},
+ en:{h:'Try sign-in to save, start to finish',tag:'Rehearsal · existing example video · not a real generation · no credits charged',s1:'Sign in',s2:'Play',s3:'Save to phone',login:'Sign in to start',save:'Save to phone',saved:'Saved. It is an existing example, so it is not added to your jobs.',opened:'Opened in a new tab. Press and hold to save it.',in:'Signed in. Play the video, then save it.'},
+ ja:{h:'ログインから保存までを試す',tag:'リハーサル・既存のサンプル動画・実際の生成ではありません・クレジット消費なし',s1:'ログイン',s2:'再生',s3:'スマホに保存',login:'ログインして始める',save:'スマホに保存',saved:'保存しました。既存のサンプルなので作業履歴には残りません。',opened:'新しいタブで開きました。長押しで保存してください。',in:'ログインしました。動画を再生して保存してみてください。'},
+ zh:{h:'从登录到保存，先试一遍',tag:'演练 · 现有示例视频 · 非真实生成 · 不扣积分',s1:'登录',s2:'播放',s3:'保存到手机',login:'登录后开始',save:'保存到手机',saved:'已保存。这是现有示例，不会出现在你的任务里。',opened:'已在新标签页打开，长按即可保存。',in:'已登录。播放视频后保存试试。'},
+ es:{h:'Prueba de inicio de sesión a guardado',tag:'Ensayo · video de ejemplo existente · no es una generación real · sin cobro de créditos',s1:'Iniciar sesión',s2:'Reproducir',s3:'Guardar en el móvil',login:'Inicia sesión para empezar',save:'Guardar en el móvil',saved:'Guardado. Es un ejemplo existente, así que no se añade a tus trabajos.',opened:'Abierto en una pestaña nueva. Mantén pulsado para guardarlo.',in:'Sesión iniciada. Reproduce el video y guárdalo.'}};
+function tryRehearsal(){var R=TRY_RH_T[LANG]||TRY_RH_T.en;
+  return '<section class="try-rh" aria-labelledby="tryRhT"><h3 id="tryRhT">'+esc(R.h)+'</h3><p class="try-rh-tag">'+esc(R.tag)+'</p>'+
+    '<video controls playsinline muted preload="none" width="720" height="1280" poster="'+TRY_RH.poster+'" src="'+TRY_RH.src+'" aria-label="'+esc(R.tag)+'"></video>'+
+    '<ol class="try-rh-steps"><li data-s="in">1. '+esc(R.s1)+'</li><li data-s="play">2. '+esc(R.s2)+'</li><li data-s="save">3. '+esc(R.s3)+'</li></ol>'+
+    '<button type="button" class="btn try-rh-go"></button><p class="try-rh-st" role="status" aria-live="polite"></p></section>';}
+function tryRehearsalWire(root){var R=TRY_RH_T[LANG]||TRY_RH_T.en,box=$('.try-rh',root);if(!box)return;
+  var go=$('.try-rh-go',box),st=$('.try-rh-st',box),vid=$('video',box),done={in:!!session};
+  function paint(){$$('.try-rh-steps li',box).forEach(function(li){li.classList.toggle('on',!!done[li.dataset.s]);});go.textContent=session?R.save:R.login;}
+  vid.addEventListener('playing',function(){if(!done.play){done.play=true;track('rehearsal',{step:'play'});paint();}});
+  go.onclick=function(){
+    if(!session){history.replaceState(null,'',location.hash.split('?')[0]==='#/try'?location.hash:'#/try');openLogin();return;}
+    go.disabled=true;saveFile(new URL(TRY_RH.src,location.href).href,TRY_RH.name).then(function(ok){go.disabled=false;done.save=true;track('rehearsal',{step:'save'});st.textContent=ok?R.saved:R.opened;paint();});};
+  if(session)st.textContent=R.in;
+  paint();}
 function viewTry(v){
   var L=lpick,q=tryQuery(),it=session?tryIntent():null,pick=q.v||(it&&it.v)||'';
   var root=h('<div class="try"><section class="hero try-hero"><span class="eb">RHEMAS AI</span><h2>'+L({ko:'같은 제품, 다른 첫 장면',en:'Same product, a different first scene'})+'</h2><p>'+
     L({ko:'고객의 고민을 먼저 보여줄까요, 제품을 쓰는 순간부터 보여줄까요? 회원가입 없이 두 광고의 도입을 비교해 보세요.',en:'Open on the customer\'s problem, or on the product in use? Compare two ad openings without signing up.'})+'</p></section>'+
     '<div class="try-grid"></div><p class="try-note">'+L({ko:'샘플 구성 시안 · 실제 영상이나 광고 성과 아님',en:'Sample outline only · not a real video or ad result'})+'</p>'+
     '<ol class="try-steps"><li class="s1">1. '+L({ko:'예시 보기',en:'See examples'})+'</li><li class="s2">2. '+L({ko:'내 상품으로 만들기',en:'Make it with my product'})+'</li><li class="s3">3. '+L({ko:'첫 결과 저장',en:'Save the first result'})+'</li></ol>'+
-    '<button type="button" class="btn primary try-go">'+L({ko:'내 상품으로 만들기',en:'Make it with my product'})+'</button><p class="try-st" role="status" aria-live="polite"></p></div>');
+    '<button type="button" class="btn primary try-go">'+L({ko:'내 상품으로 만들기',en:'Make it with my product'})+'</button><p class="try-st" role="status" aria-live="polite"></p>'+tryRehearsal()+'</div>');
   var grid=$('.try-grid',root),st=$('.try-st',root);
   function paint(){$$('.try-tile',root).forEach(function(x){var on=x.dataset.v===pick;x.classList.toggle('on',on);$('ol',x).hidden=!on;$('.try-see',x).setAttribute('aria-expanded',on?'true':'false');});
     $('.s1',root).classList.toggle('on',!pick);$('.s2',root).classList.toggle('on',!!pick);}
@@ -3186,7 +3234,7 @@ function viewTry(v){
       $('#loginTitle').textContent=L({ko:'내 상품으로 첫 영상 만들기',en:'Make your first video with your product'});
       return;}
     lsDel(TRY_KEY);var p=tryProject(pick);location.hash='#/make/shorts/'+p.id;};
-  v.appendChild(root);paint();
+  v.appendChild(root);paint();tryRehearsalWire(root);
   if(it){st.textContent=L({ko:'로그인했어요. 고른 '+TRY_SAMPLES[it.v].n.ko+' 구성으로 이어서 만들 수 있어요.',en:'Signed in. Continue with '+TRY_SAMPLES[it.v].n.en+'.'});setTimeout(function(){$('.try-go',root).focus();},0);}
 }
 // ── 모델별 크레딧 표: 서버가 내려준 목록(숨김·꺼짐 제외)과 가격만 보여 준다. 숫자를 지어내지 않는다.
@@ -4306,7 +4354,7 @@ function makeEditor(v,kind,pid){
       if(x.k==='done')return applyPlan(x.d,P);
       if(x.k==='pending'){pnote.textContent=PR.pending;return;}
       if(x.k==='none'){keepReq(null);pnote.textContent=PR.none;return;}
-      if(x.k==='failed'){keepReq(null);pnote.textContent=PR.failed+' '+errText(x.code);return;}
+      if(x.k==='failed'){keepReq(null);pnote.textContent=PR.failed+' '+errText(x.code);planManual();return;}
       pnote.textContent=PR.unsupported;
     }).catch(function(e){if(e.code==='login_required'){saveSession(null);pnote.textContent=errText(e.code);return;}
       if(e.status===404){keepReq(null);pnote.textContent=PR.gone404;return;}
@@ -4357,19 +4405,21 @@ function makeEditor(v,kind,pid){
       var body={action:'plan',kind:kind,topic:ctx.slice(0,2000),scenes:p.n,lang:LANG,style:STYLE_P[p.style],character:p.char&&p.char.description};if(P.m)body.llm=P.m.id;if(PLAN_REQID)body.request_id=rid;
       return fn('studio',body).then(function(d){var x=planState(d,PLAN_REQID?rid:null);
         if(x.k==='done')return applyPlan(x.d,P);
-        if(x.k==='failed'){keepReq(null);pnote.textContent=PR.failed+' '+errText(x.code);return;}
+        if(x.k==='failed'){keepReq(null);pnote.textContent=PR.failed+' '+errText(x.code);planManual();return;}
         pnote.textContent=x.k==='pending'?PR.pending:PR.lost;}).catch(function(e){
         if(lost(e)){pnote.textContent=PR.lost;return;}
         if(e.code==='idempotency_conflict'||(e.status===409&&e.code!=='plan_model_unavailable')){pnote.textContent=PR.conflict;return;}
         keepReq(null);
         if(e.code==='plan_model_unavailable'){planSet('');pnote.textContent=M.gone.replace('{m}',P.label);loadCatalog();return;}
-        pnote.textContent=errText(e.code);if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')pnote.innerHTML=t('gen.short',{need:P.cost,have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';})
+        pnote.textContent=errText(e.code);if(e.code!=='login_required'&&e.code!=='insufficient_credits')planManual();if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')pnote.innerHTML=t('gen.short',{need:P.cost,have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';})
         .then(function(){b.disabled=false;});
     });
   };
   document.addEventListener('rh:planmodel',function(){if(root.isConnected&&p.planReq)paintReq();});
   if(p.planReq){paintReq();pnote.textContent=PR.lost;}
   paintDraft();
+  function planManual(){var b=document.createElement('button');b.type='button';b.className='btn mk-manual';b.textContent=manualT().plan;
+    b.onclick=function(){if(!p.scenes.length)addScene();else{var a=$('.mk-scene textarea',root);if(a)a.focus();}};pnote.appendChild(document.createTextNode(' '));pnote.appendChild(b);}
   function addScene(){p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var all=$$('.mk-scene textarea',root);if(all.length)all[all.length-1].focus();}
   $('.mk-add',root).onclick=function(){if(!p.scenes.length)for(var i=0;i<p.n;i++)p.scenes.push({v:'',l:'',t:''});else p.scenes.push({v:'',l:'',t:''});save();paintScenes();paintFinal();var f=$('.mk-scene textarea',root);if(f)f.focus();};
   $('.mk-add2',root).onclick=addScene;

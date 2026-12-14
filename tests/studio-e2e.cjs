@@ -73,7 +73,7 @@ async function catalog() {
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
       if (p === '/functions/v1/studio' && m === 'GET') return opts.catFail ? J({ error: 'unavailable' }, 503) : J({ ...CAT, ...(opts.framing ? { models: CAT.models.map((mm) => mm.id === 'seedance-fast' ? { ...mm, imageFraming: ['explicit_9_16'] } : mm) } : {}), ...(opts.planModels ? { planModels: opts.planModels } : {}), ...(opts.planReqId ? { planRequestId: true } : {}), ...(opts.dLlm ? { directorLlm: opts.dLlm } : {}), ...(opts.dVoices ? { directorVoices: opts.dVoices } : {}), ...(opts.dVoiceSel ? { directorVoiceSelect: true } : {}), ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
-      if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
+      if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceErr) return J({ error: st.voiceErr }, 400); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
@@ -127,7 +127,7 @@ async function catalog() {
           st.credits -= price; if (opts.dp202 && st.dplans === 1) { (st.dStore = st.dStore || {})[body.request_id] = { result: res, balance: st.credits }; return J({ state: lq && opts.dpRecon ? 'reconciliation_required' : 'processing', request_id: body.request_id }, 202); }
           return J({ result: res, balance: st.credits }); }
         if (body.action === 'director-llm-status') { st.dsBody = body; st.dsCalls = (st.dsCalls || 0) + 1; const v = (st.dStore || {})[body.request_id]; if (opts.dpRecon && st.dsCalls === 1) return J({ state: 'reconciliation_required', request_id: body.request_id }, 202); return v ? J(v) : J({ error: 'request_not_found' }, 404); }
-        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (body.requestId) return J({ error: 'invalid_plan_request_id_field' }, 400); if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.request_id] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
+        if (body.action === 'plan') { st.planBody = body; st.plans = (st.plans || 0) + 1; if (opts.planErr) return J({ error: opts.planErr }, 400); if (body.requestId) return J({ error: 'invalid_plan_request_id_field' }, 400); if (body.llm && (opts.planGone || []).includes(body.llm)) return J({ error: 'plan_model_unavailable' }, 409); const pm = (opts.planModels || []).find((m) => m.id === body.llm); const cost = pm ? pm.credits : 1; st.credits -= cost; if (opts.planLost && st.plans <= opts.planLost) { (st.planStore = st.planStore || {})[body.request_id] = { llm: body.llm || 'mock/default', cost, balance: st.credits, plan: { title: '끊긴 뒤 복구', scenes: [{ visual: 'kept 1', line: '대사', text: '' }, { visual: 'kept 2', line: '대사', text: '' }] } }; return r.fulfill({ status: 502, body: 'Bad Gateway' }); } return J({ llm: body.llm || 'mock/default', cost, plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
@@ -563,6 +563,67 @@ async function catalog() {
       assert.equal(await tp.locator('.try-tile.on').count(), 0); assert.equal(await tp.evaluate(() => localStorage.getItem('vstudio.intent')), null);
     });
     await tp.close();
+    // 서울 리허설: 기존 공개 예시로 로그인 → 재생 → 저장만 해 본다. 새 생성·차감·작업 기록 없음
+    const hp = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const hs = mock(hp, { login: false, providers: ['google'] });
+    await step('rehearsal: guests see an existing example marked as not a real generation, and sign in from it', async () => {
+      await hp.goto(URL0 + '?lang=ko#/try'); await hp.waitForSelector('.try-rh video');
+      assert.match(await hp.textContent('.try-rh-tag'), /리허설 · 기존 예시 영상 · 실제 생성 아님 · 크레딧 차감 없음/);
+      assert.equal(await hp.getAttribute('.try-rh video', 'src'), 'showcase/sand-signal-kling4-flash.mp4'); assert.equal(await hp.getAttribute('.try-rh video', 'preload'), 'none');
+      assert.equal(await hp.textContent('.try-rh-go'), '로그인하고 시작'); assert.equal(await hp.locator('.try-rh-steps li.on').count(), 0);
+      assert(await hp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px');
+      await hp.click('.try-rh-go'); await hp.waitForSelector('#loginModal', { state: 'visible' });
+      if (await hp.isVisible('#emailAlt')) await hp.click('#emailAlt');
+      await hp.fill('#loginEmail', 'a@b.c'); await hp.click('#loginForm button[type=submit]');
+      await hp.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
+    });
+    await step('rehearsal: after the mail link the user plays and saves the example; nothing is generated or recorded', async () => {
+      await hp.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await hp.waitForFunction(() => location.hash === '#/try'); await hp.waitForSelector('.try-rh-steps li[data-s="in"].on');
+      assert.match(await hp.textContent('.try-rh-st'), /로그인했어요/); assert.equal(await hp.textContent('.try-rh-go'), '휴대폰에 저장');
+      await hp.evaluate(() => document.querySelector('.try-rh video').dispatchEvent(new Event('playing'))); await hp.waitForSelector('.try-rh-steps li[data-s="play"].on');
+      const [dl] = await Promise.all([hp.waitForEvent('download'), hp.click('.try-rh-go')]);
+      assert.equal(dl.suggestedFilename(), 'rhemas-rehearsal-example.mp4');
+      await hp.waitForSelector('.try-rh-steps li[data-s="save"].on'); assert.match(await hp.textContent('.try-rh-st'), /기존 예시라 내 작업 내역에는 남지 않아요/);
+      assert(!hs.lastGenerate, 'no generation'); assert.equal(hs.jobs.length, 0, 'no job recorded'); assert.equal(hs.credits, 50, 'no credits charged');
+    });
+    await hp.close();
+    // 실패·진행 중 카드: 실패는 '만들어지지 않음'과 크레딧 상태를 따로, 진행 중에는 다시 보내기 버튼이 없다
+    const jp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const js = mock(jp, { saving: true });
+    await step('jobs: failed cards say not made plus the credit state; running cards cannot be sent again', async () => {
+      const at = new Date().toISOString();
+      js.jobs.push({ id: 'f6666666-6666-4666-8666-666666666666', kind: 'video', model: 'kling', input: { prompt: '환불된 실패' }, status: 'FAILED', error: 'provider_failed', cost: 40, refunded: true, created_at: at },
+        { id: 'f7777777-7777-4777-8777-777777777777', kind: 'video', model: 'kling', input: { prompt: '복구 확인 중 실패' }, status: 'FAILED', error: 'provider_failed', cost: 40, created_at: at });
+      await jp.goto(URL0 + '?lang=ko#/jobs'); await jp.waitForSelector('.job .st-err');
+      const card = (txt) => jp.locator('.job', { hasText: txt });
+      assert.match(await card('환불된 실패').locator('.screen').textContent(), /만들어지지 않았어요[\s\S]*차감된 40크레딧을 돌려드렸어요/);
+      assert.match(await card('복구 확인 중 실패').locator('.screen').textContent(), /만들어지지 않았어요[\s\S]*크레딧 복구를 확인하고 있어요/);
+      assert.equal(await card('환불된 실패').locator('.tag-ok').count(), 0, 'a refund is not shown in the success color');
+      assert.equal(await card('환불된 실패').locator('[data-a="reuse"]').textContent(), '고쳐서 다시 만들기');
+      for (const t of ['저장 중 영상', '만드는 중 영상']) {
+        assert.equal(await card(t).locator('[data-a="reuse"]').count(), 0, t + ': no resend while running');
+        assert.match(await card(t).locator('.job-hold').textContent(), /같은 요청을 다시 보내면 크레딧이 또 차감돼요/);
+      }
+      assert(await jp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px');
+    });
+    await jp.close();
+    // 생성·콘티 실패: 짧은 안내 + 직접 입력으로. 자동 재시도 없음
+    const gfp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gfs = mock(gfp, { genPaused: true, credits: 500 });
+    await step('generation failure keeps the input, says nothing is resent, and does not retry', async () => {
+      await gfp.goto(URL0 + '?lang=ko#/image'); await gfp.waitForSelector('#f_prompt'); await gfp.fill('#f_prompt', '창가의 화분');
+      await gfp.click('#view .go'); if (await gfp.isVisible('#genModal')) await gfp.click('#genModal [data-g="ok"]');
+      await gfp.waitForFunction(() => /자동으로 다시 보내지 않아요/.test(document.querySelector('#view').textContent));
+      assert.equal(await gfp.inputValue('#f_prompt'), '창가의 화분'); await gfp.waitForTimeout(1500); assert.equal(gfs.genCalls, 1, 'one request only');
+    });
+    await gfp.close();
+    const pfp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pfp, { planErr: 'plan_failed' });
+    await step('storyboard failure offers writing the scenes by hand', async () => {
+      await pfp.goto(URL0 + '?lang=ko#/make/shorts'); await pfp.waitForSelector('.mk-plan'); await pfp.fill('#mkTopic', '동네 빵집 소개');
+      await pfp.click('.mk-plan'); await pfp.waitForSelector('.mk-manual'); assert.equal(await pfp.textContent('.mk-manual'), '장면 직접 쓰기');
+      const n0 = await pfp.locator('.mk-scene').count(); await pfp.click('.mk-manual');
+      if (!n0) await pfp.waitForFunction(() => document.querySelectorAll('.mk-scene').length === 1);
+      assert(await pfp.evaluate(() => document.activeElement && document.activeElement.closest('.mk-scene')), 'focus moves into a scene to type');
+    });
+    await pfp.close();
     const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(rp, { login: false });
     await step('rates: guests see per-model credits from the server catalog, grouped and filterable, without status claims', async () => {
       await rp.goto(URL0 + '?lang=ko#/credits'); await rp.waitForSelector('.rates-link'); await rp.click('.rates-link');
@@ -2268,6 +2329,16 @@ async function catalog() {
       await a.click('.ms-ok'); await a.waitForSelector('.msedit:visible'); assert.equal(as.voices.length, 2); assert.equal(as.voices[0], as.voices[1]); assert.match(as.voices[0], /^data:audio\/webm;base64,/);
     });
     await a.close();
+    const vm = await browser.newPage(ARGS); const vms = mock(vm); vms.voiceErr = 'invalid_request'; await vm.addInitScript(recorder, 0.3);
+    await step('voice: a conversion the server cannot do closes the sheet and moves to typing', async () => {
+      await vm.goto(URL0 + '?lang=ko#/'); await vm.fill('.quick textarea', '기존 문장'); await vm.click('.quick .mic'); await vm.waitForSelector('#micSheet[data-st="rec"]');
+      await vm.waitForTimeout(600); await vm.click('.ms-ok');
+      await vm.waitForFunction(() => /직접 적어 주세요/.test((document.querySelector('.toast') || {}).textContent || ''));
+      assert(!(await vm.isVisible('#micSheet .ms-ok')), 'sheet closed'); assert.equal(vms.voices.length, 1, 'sent once');
+      assert(await vm.evaluate(() => document.activeElement && document.activeElement.tagName === 'TEXTAREA'), 'typing box focused');
+      assert.match(await vm.inputValue('.quick textarea'), /기존 문장/);
+    });
+    await vm.close();
     const z = await browser.newPage(ARGS); const zs = mock(z); await z.addInitScript(recorder, 0);
     await step('voice: a silent recording is kept and not sent until the user decides', async () => {
       await z.goto(URL0 + '?lang=ko#/'); await z.click('.quick .mic'); await z.waitForSelector('#micSheet .bars.lvl'); await z.waitForTimeout(400); await z.click('.ms-ok');
