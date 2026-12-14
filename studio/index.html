@@ -4412,6 +4412,7 @@ function viewOriginals(v){
       '<h3 class="or-h3">'+t('or.illustT')+'</h3><p class="mut">'+t('or.illustD')+'</p><div class="or-illust"></div></section>'+
     '<section class="panel or-sec" id="or-broll"><div class="or-badge">'+t('or.badge3')+'</div><h2>'+t('or.brollT')+'</h2><p class="mut">'+t('or.brollD')+'</p>'+
       '<div class="chips or-cats"></div><div class="or-broll"></div><p class="or-lic">'+t('or.license')+'</p></section></div>');
+  root.insertBefore(h('<section class="panel or-sec rnl" id="rnl-winter-promo"><h2>'+esc(nativeLatestText('겨울의 한숨 · 레마스 AI 홍보 영상','A Winter Breath · Rhemas AI promo','冬の吐息・レマスAIのプロモーション映像','冬日气息 · Rhemas AI 宣传视频','Aliento de invierno · Vídeo promocional de Rhemas AI'))+'</h2><p class="mut">'+esc(nativeLatestText('AI 창작 영상. Fal HappyWan으로 생성하고 별도로 편집했습니다.','AI-generated creative. Generated with Fal HappyWan and edited separately.','AI生成映像。Fal HappyWanで生成し、別途編集した作品です。','AI 创作视频。由 Fal HappyWan 生成，另行剪辑。','Vídeo generado con IA. Creado con Fal HappyWan y editado por separado.'))+'</p><div class="rnl-grid"><article class="rnl-card"><video class="rnl-player" controls playsinline preload="none" width="480" height="854" aria-label="'+esc(nativeLatestText('겨울의 한숨','A Winter Breath','冬の吐息','冬日气息','Aliento de invierno'))+'" poster="'+ORIG_DIR+'20261215/winter-breath-promo.jpg" src="'+ORIG_DIR+'20261215/winter-breath-promo.mp4"></video></article></div></section>'),root.children[1]);
   v.appendChild(root);
   $('#or-product-demo',root).after(nativeLatestOriginals());
   // 애니 단편: 자막은 영상에 굽지 않고 화면 언어로 얹는다
