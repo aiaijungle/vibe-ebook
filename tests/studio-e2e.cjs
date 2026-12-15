@@ -603,6 +603,11 @@ async function catalog() {
       const b = JSON.parse(await sp2.evaluate(() => localStorage.getItem('vstudio.src')));
       assert.equal(b.utm_source, 'ig'); assert.equal(b.utm_campaign, 'seoul'); assert.equal(b.landing, '#/video');
     });
+    await step('sign-up copy: no screen promises 20 credits to every new account (the grant has conditions)', async () => {
+      const src = require('fs').readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8');
+      const bad = src.match(/[^"'\n]{0,40}20 *(<\/b>)? *(크레딧|クレジット|free credits|credits|积分|免费积分|créditos)[^"'\n]{0,20}/g) || [];
+      assert.deepEqual(bad, [], 'unconditional sign-up bonus copy remains');
+    });
     await step('FAQ: free credits copy makes no unverified video promise and no first-purchase bonus claim', async () => {
       const src = require('fs').readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8'), a2 = src.match(/"faq\.a2": "[^"]*"/g);
       assert.equal(a2.length, 5); for (const x of a2) assert(!/짧은 영상|short video|短い動画|短视频|video corto|20%/.test(x), x.slice(0, 60));
@@ -2504,7 +2509,7 @@ async function catalog() {
         await ip.fill('.in-box textarea', '비 오는 저녁 창가에 놓인 커피 한 잔'); await ip.click('.in-box .go');
         assert.equal(await ip.locator('.in-feats button').count(), 11);
         await ip.click('.in-opts [data-v="video"]'); await ip.click('.in-opts [data-v="9:16"]'); await ip.click('.in-opts [data-v="real"]');
-        const c = await ip.textContent('.in-card'); assert(/세로/.test(c) && /실사/.test(c) && /75크레딧/.test(c) && /가입하면 20크레딧/.test(c), c);
+        const c = await ip.textContent('.in-card'); assert(/세로/.test(c) && /실사/.test(c) && /75크레딧/.test(c) && /로그인하면 잔액/.test(c) && !/20크레딧/.test(c), c);
         assert(await fits(ip)); assert(!is.lastGenerate); await ip.waitForTimeout(300); await shot(ip, 'chat_' + vw);
         await ip.click('.in-make'); assert(await ip.isVisible('#loginModal')); assert(!is.lastGenerate);
       });
