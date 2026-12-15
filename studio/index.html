@@ -1100,11 +1100,11 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
       <a href="#/characters"><span class="ico">☺</span><span data-i18n="nav.characters"></span></a>
       <a href="#/canvas"><span class="ico">⌗</span><span data-i18n="nav.canvas"></span></a>
       <a href="#/connect" id="connectLink" hidden><span class="ico">⚡</span><span data-i18n="nav.connect"></span></a>
+      <a href="#/gift"><span class="ico">🎁</span><span data-i18n="nav.gift"></span></a>
+      <a href="#/event"><span class="ico">🎉</span><span data-i18n="nav.event"></span></a>
       </div>
       <a href="#/jobs"><span class="ico">≡</span><span data-i18n="nav.jobs"></span></a>
       <a href="#/credits"><span class="ico">₵</span><span data-i18n="nav.credits"></span></a>
-      <a href="#/gift"><span class="ico">🎁</span><span data-i18n="nav.gift"></span></a>
-      <a href="#/event"><span class="ico">🎉</span><span data-i18n="nav.event"></span></a>
       <a href="#/settings"><span class="ico">◎</span><span data-i18n="nav.settings"></span></a>
       <a href="#/help"><span class="ico">?</span><span data-i18n="nav.help"></span></a>
       <a href="#/admin" id="adminLink" hidden><span class="ico">★</span><span data-i18n="nav.admin"></span></a>
@@ -1134,7 +1134,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
 
 <nav class="dock" id="dock" aria-label="quick">
   <a href="#/" data-r="" aria-label="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
-  <a href="#/video" class="plus" data-r="video" aria-label="create"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a href="#/originals" class="plus" data-r="originals" data-first-path aria-label="create"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
   <a href="#/jobs" data-r="jobs" aria-label="me"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
 </nav>
 <div class="modal" id="loginModal" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -2285,6 +2285,9 @@ window.addEventListener('hashchange',route);
 // 모바일 메뉴: 닫혀 있을 땐 화면 밖 링크가 탭 순서·스크린리더에 잡히지 않게 visibility로 숨기고, 열림 상태를 버튼에 알린다
 function sideSync(){var o=$('#side').classList.contains('open');$('#menuBtn').setAttribute('aria-expanded',o?'true':'false');}
 new MutationObserver(sideSync).observe($('#side'),{attributes:true,attributeFilter:['class']});
+// 모바일 ＋와 디렉터 첫 버튼: 홈 첫 버튼과 같은 곳으로
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-first-path],.mk-first');if(!a)return;
+  if(MAKE_OPEN){e.preventDefault();location.hash='#/';return;}openProductExample(e);});
 $('#menuBtn').onclick=function(){var s=$('#side');s.classList.toggle('open');if(s.classList.contains('open')){var f=s.querySelector('a[href],button');if(f)setTimeout(function(){f.focus();},50);}};
 document.addEventListener('click',function(e){var s=$('#side');if(s.classList.contains('open')&&!s.contains(e.target)&&!$('#menuBtn').contains(e.target))s.classList.remove('open');});
 document.addEventListener('keydown',function(e){var s=$('#side');if(e.key==='Escape'&&s.classList.contains('open')){s.classList.remove('open');$('#menuBtn').focus();}});
@@ -3380,6 +3383,15 @@ var DIR_MODES=['film','product','landscape','portrait'];
 // 디렉터 1단계: 3컷 콘티를 서버에 저장하고 컷 하나만 고친다. 크레딧·영상 생성 없음.
 // GPT 백엔드 RPC 이름은 여기 한 곳에서만 맞추면 된다.
 var DIRV1={reserve:'rhemas_director_reserve_ref_v1',uploaded:'rhemas_director_mark_ref_uploaded_v1',create:'rhemas_director_create_v1',get:'rhemas_director_get_v1',edit:'rhemas_director_edit_v1',key:'rh.dirBoard',on:/[?&]dirv1=1(&|$)/.test(location.search)};
+// 첫 고객 단일 경로: 홈 첫 버튼·모바일 ＋·디렉터가 모두 실제 상품 광고 예시(오리지널의 5초 제품 영상)로 간다.
+// 실제 생성·휴대폰 저장이 보호 환경에서 검증되면 MAKE_OPEN을 켜서 '내 사진으로 만들기'로 바꾼다 (테스트: localStorage vstudio.makeOpen=1).
+var MAKE_OPEN=ls('vstudio.makeOpen')===1||ls('vstudio.makeOpen')==='1';
+var FIRST_T={ko:['제작 예시 보기','내 사진으로 만들기'],en:['See a real example','Make with my photo'],ja:['制作例を見る','自分の写真で作る'],zh:['查看制作示例','用我的照片制作'],es:['Ver un ejemplo real','Crear con mi foto']};
+function firstLabel(){return (FIRST_T[LANG]||FIRST_T.en)[MAKE_OPEN?1:0];}
+function openProductExample(e){if(e&&e.preventDefault)e.preventDefault();try{sessionStorage.setItem('vstudio.focus','or-product-demo');}catch(x){}
+  if(location.hash==='#/originals')route();else location.hash='#/originals';}
+function focusOrigTarget(root){var id=null;try{id=sessionStorage.getItem('vstudio.focus');sessionStorage.removeItem('vstudio.focus');}catch(x){}
+  var el=id&&root.querySelector('#'+id);if(!el)return;setTimeout(function(){el.scrollIntoView({block:'start',behavior:'auto'});var vd=el.querySelector('video');if(vd){vd.setAttribute('tabindex','-1');vd.focus({preventScroll:true});}},0);}
 var SB_TXT={ko:{h:'3컷 콘티',p:{ad:'광고',drama:'드라마',explain:'설명'},make:'3컷 콘티 만들기',shot:'컷',save:'이 컷 저장',saved:'저장했어요. 다른 컷은 그대로입니다.',ver:'버전',prev:'이전 버전',login:'콘티 저장은 로그인 후에 할 수 있어요.',busy:'저장 중…',conflict:'다른 탭에서 먼저 바뀌었어요. 최신 내용을 불러왔고, 내가 쓴 내용은 아래에 남겨 두었어요.',mine:'내가 쓴 내용',fail:'저장하지 못했어요. 다시 시도해 주세요.',gone:'이 콘티를 열 수 없어요.',free:'콘티 저장은 크레딧을 쓰지 않아요.',ref:'레퍼런스 사진 (비공개)',refHint:'PNG·JPEG·WebP, 5MB 이하. 나만 볼 수 있어요.',kind:{character:'인물',product:'제품'},view:{primary:'대표',front:'정면',side:'측면',closeup:'클로즈업'},rights:'이 사진을 쓸 권리가 있어요(본인 사진이거나 허락받음).',up:'사진 올리기',upBusy:'올리는 중…',upDone:'업로드됨 · 사용 승인 전',refType:'PNG·JPEG·WebP 사진만 올릴 수 있어요.',refBig:'5MB 이하 사진만 올릴 수 있어요.',refRights:'사진 사용 권리를 확인해 주세요.',refLimit:'이 콘티에는 사진을 12장까지 올릴 수 있어요.',refFail:'사진을 올리지 못했어요. 다시 시도해 주세요.',need:'위 입력칸에 만들 장면을 한 줄 적어 주세요.',use:'이전 버전 쓰기',useNote:'이전 버전을 넣었어요. \'이 컷 저장\'을 눌러야 바뀝니다.'},
  en:{h:'3-shot storyboard',p:{ad:'Ad',drama:'Drama',explain:'Explainer'},make:'Make a 3-shot storyboard',shot:'Shot',save:'Save this shot',saved:'Saved. Other shots are unchanged.',ver:'Version',prev:'Previous version',login:'Sign in to save a storyboard.',busy:'Saving…',conflict:'This changed in another tab. Latest loaded; your text is kept below.',mine:'Your text',fail:'Could not save. Please try again.',gone:'This storyboard cannot be opened.',free:'Saving a storyboard uses no credits.',ref:'Reference photos (private)',refHint:'PNG, JPEG or WebP up to 5MB. Only you can see them.',kind:{character:'Person',product:'Product'},view:{primary:'Main',front:'Front',side:'Side',closeup:'Close-up'},rights:'I have the right to use this photo.',up:'Upload photo',upBusy:'Uploading…',upDone:'Uploaded · not yet approved for use',refType:'Only PNG, JPEG or WebP photos.',refBig:'Photos must be 5MB or smaller.',refRights:'Please confirm you have the right to use this photo.',refLimit:'Up to 12 photos per storyboard.',refFail:'Could not upload. Please try again.',need:'Describe the scene in the box above first.',use:'Use previous version',useNote:'Previous version restored. Press \'Save this shot\' to keep it.'}};
 function dirRpc(name,body){
@@ -3767,7 +3779,7 @@ function viewHome(v){
   if(!lead.length)lead=['RHEMAS AI','Turn a sentence into a video','Real demo, no login required.','Make with my product','Choose a model to see the cost before generating.','Quick create'];
   var root=h('<div><section class="panel reba-lead"><div class="reba-copy"><p class="reba-brand">'+esc(lead[0])+'</p><h2>'+esc(lead[1])+'</h2><p>'+esc(lead[2])+'</p></div>'+
     '<video onerror="vidFail(this)" class="reba-demo bloom-loop" poster="showcase/reba-demo-poster.jpg" controls muted playsinline loop preload="none" width="864" height="496" aria-label="'+esc(lead[2])+'" src="showcase/sample-bloom-home.mp4#t=0.1"></video>'+
-    '<div class="reba-actions"><a class="go reba-product" href="#/video">'+esc(lead[3])+'</a><p>'+esc(lead[4])+'</p></div></section>'+
+    '<div class="reba-actions"><a class="go reba-product" href="'+(MAKE_OPEN?'#/video':'#/originals')+'">'+esc(MAKE_OPEN?lead[3]:firstLabel())+'</a></div></section>'+
     '<section class="hero"><h2>'+esc(lead[5])+'</h2><p>'+t('home.sub')+'</p>'+
     '<ul class="hfeat">'+['f1','f2','f3','f4','f5'].map(function(k){return '<li>'+t('feat.'+k)+'</li>';}).join('')+'</ul>'+
     '<section class="q-spot" aria-label="'+esc(qCopy[0])+'" hidden><div class="q-spot-head"><span class="q-spot-k">'+esc(qCopy[0])+'</span><h3>'+esc(qCopy[1])+'</h3><p>'+esc(qCopy[2])+'</p></div><div class="q-spot-grid"></div></section>'+
@@ -3824,6 +3836,7 @@ function viewHome(v){
   // 서울 파일럿 '내 상품 사진으로 첫 세로 광고': 만들기 화면에서 15초·9:16·720p를 고칠 수 있게 펼치고 견적을 보여 준다. 적어 둔 문구·사진은 덮어쓰지 않는다. 생성은 사용자가 '생성'을 눌러야 시작.
   $('.reba-product',root).addEventListener('click',function(e){
     e.preventDefault();
+    if(!MAKE_OPEN)return openProductExample();
     var pm=BY['seedance-fast'];
     if(!pm){kind='video';inputMode='i2v';preset=null;ls('vstudio.quickKind',kind);paintPresets();paintKind();draft(false);routeComposeScroll();return;}
     var vals={_pilot:true,prompt:ta.value.trim()||'Vertical 9:16 short ad from the provided product photo. Keep the product shape, package, label text and colors faithful to the original. Use soft studio light and restrained camera motion. Do not invent text, logos, prices or claims.',aspect:'9:16',duration:15,resolution:'720p'};
@@ -3834,9 +3847,9 @@ function viewHome(v){
   var shw=$('.show',root),shd=h('<details class="show-more"><summary>'+t('home.moreEx')+'</summary></details>');shw.before(shd);shd.appendChild(shw);
   shd.before(gallery());
   var rv=reviewsBlock();if(rv)shd.before(rv);
-  $('.hero',root).after(solStrip());
+  // 첫 경로에서는 드라마·만화·강의 묶음과 이벤트 배너를 빼고(각 화면·딥링크는 그대로), 메뉴의 '더보기'와 #/make에서 연다
+  if(MAKE_OPEN){$('.hero',root).after(solStrip());$('.mk-strip',root).after(eventBanner());}
   $('.hero',root).before(rdayStrip());
-  $('.mk-strip',root).after(eventBanner());
   root.appendChild(bigFooter());
   var form=$('form.quick',root),ta=$('textarea',form),note=$('.note',form),preset=null,voiceAspect=quickDraft&&quickDraft.voiceAspect||null,convWorking=false;
   $('.quick-row',form).before($('.q-model-context',form));
@@ -4216,7 +4229,7 @@ function projCost(p,onlyTodo){return projTasks(p).filter(function(tk){return !on
 function viewMake(v){
   var parts=location.hash.replace(/^#\/?/,'').split('?')[0].split('/'),kind=parts[1],pid=parts[2];
   if(kind&&SOLS[kind])return makeEditor(v,kind,pid);
-  var root=h('<div class="mk"><section class="hero mk-hero"><h2>'+t('mk.title')+'</h2><p>'+t('mk.sub')+'</p></section>'+
+  var root=h('<div class="mk"><section class="hero mk-hero"><h2>'+t('mk.title')+'</h2><p>'+t('mk.sub')+'</p><a class="go mk-first" href="#/originals">'+esc(firstLabel())+'</a></section>'+
     '<a class="panel or-banner" href="#/originals"><b>'+t('or.bannerT')+'</b><span>'+t('or.bannerD')+'</span><i>'+t('or.go')+' →</i></a><div class="mk-sols"></div><section class="panel mk-sec"><h2>'+t('mk.recipes')+'</h2><p class="mut">'+t('mk.recipesSub')+'</p><div class="mk-recipes"></div></section>'+
     '<section class="panel mk-sec mk-mine" hidden><h2>'+t('mk.mine')+'</h2><div class="mk-list"></div></section></div>');
   if(!session){var signup=guestCta();signup.classList.add('mk-signup');v.appendChild(signup);}
@@ -4858,7 +4871,7 @@ function viewOriginals(v){
     '<section class="panel or-sec" id="or-broll"><div class="or-badge">'+t('or.badge3')+'</div><h2>'+t('or.brollT')+'</h2><p class="mut">'+t('or.brollD')+'</p>'+
       '<div class="chips or-cats"></div><div class="or-broll"></div><p class="or-lic">'+t('or.license')+'</p></section></div>');
   root.insertBefore(h('<section class="panel or-sec rnl" id="rnl-winter-promo"><h2>'+esc(nativeLatestText('겨울의 한숨 · 레마스 AI 홍보 영상','A Winter Breath · Rhemas AI promo','冬の吐息・レマスAIのプロモーション映像','冬日气息 · Rhemas AI 宣传视频','Aliento de invierno · Vídeo promocional de Rhemas AI'))+'</h2><p class="mut">'+esc(nativeLatestText('AI 창작 영상. Fal HappyWan으로 생성하고 별도로 편집했습니다.','AI-generated creative. Generated with Fal HappyWan and edited separately.','AI生成映像。Fal HappyWanで生成し、別途編集した作品です。','AI 创作视频。由 Fal HappyWan 生成，另行剪辑。','Vídeo generado con IA. Creado con Fal HappyWan y editado por separado.'))+'</p><div class="rnl-grid"><article class="rnl-card"><video class="rnl-player" controls playsinline preload="none" width="480" height="854" aria-label="'+esc(nativeLatestText('겨울의 한숨','A Winter Breath','冬の吐息','冬日气息','Aliento de invierno'))+'" poster="'+ORIG_DIR+'20261215/winter-breath-promo.jpg" src="'+ORIG_DIR+'20261215/winter-breath-promo.mp4"></video></article></div></section>'),root.children[1]);
-  v.appendChild(root);
+  v.appendChild(root);focusOrigTarget(root);
   $('#or-product-demo',root).after(nativeLatestOriginals());
   // 애니 단편: 자막은 영상에 굽지 않고 화면 언어로 얹는다
   var vid=$('#or-anime .or-player video',root),cap=$('#or-anime .or-cap',root);

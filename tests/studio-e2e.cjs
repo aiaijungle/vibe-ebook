@@ -448,7 +448,7 @@ async function catalog() {
     {   // 서울 파일럿: 고칠 수 있는 15초·9:16·720p와 견적, 적어 둔 문구 유지, 생성 0
       const pp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pp, { login: false });
       const gens = []; pp.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/functions/v1/studio')) { const b = JSON.parse(r.postData() || '{}'); if (b.action === 'generate') gens.push(b); } });
-      await pp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
+      await pp.addInitScript(() => { localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))); localStorage.setItem('vstudio.makeOpen', '1'); });
       await step('seoul pilot: product-photo ad opens editable 15s 9:16 720p with a quote and keeps the typed idea', async () => {
         await pp.goto(URL0 + '?lang=ko#/'); await pp.waitForSelector('.reba-product');
         assert.equal((await pp.textContent('.reba-product')).trim(), '내 상품 사진으로 첫 세로 광고 만들기');
@@ -470,7 +470,7 @@ async function catalog() {
     }
     // 서울 파일럿 세로 고정 요청: 서버가 지원을 알릴 때만 사진+9:16 파일럿 요청에 image_framing. 화면 전용 표시는 서버로 안 보냄
     for (const framing of [false, true]) {
-      const fp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const fst = mock(fp, { credits: 2000, framing });
+      const fp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const fst = mock(fp, { credits: 2000, framing }); await fp.addInitScript(() => localStorage.setItem('vstudio.makeOpen', '1'));
       await step('seoul pilot: explicit 9:16 framing is sent only when the server supports it (' + framing + ')', async () => {
         await fp.goto(URL0 + '?lang=ko#/'); await fp.waitForSelector('.reba-product'); await fp.evaluate(() => document.querySelector('.reba-product').click());
         await fp.waitForFunction(() => location.hash === '#/video' && document.querySelectorAll('.form .chip[aria-pressed="true"]').length >= 3);
@@ -632,6 +632,32 @@ async function catalog() {
       assert.equal(ok.lock, 0, 'a protected build on a preview address is open'); assert(ok.hits.length > 0 && ok.hits.every((u) => u.startsWith('https://protectedref00000000.supabase.co/')), 'only the protected DB is called: ' + JSON.stringify(ok.hits));
       const wrong = await run('https://rhemastudio.ai', prot);
       assert.equal(wrong.lock, 1, 'a protected build promoted to the production domain is locked'); assert.deepEqual(wrong.hits, []);
+    });
+    await step('first path: home first button, mobile plus and the director all open the real product-ad example; gift/event sit under More; no signup-credit line', async () => {
+      for (const l of ['ko', 'en', 'ja', 'zh', 'es']) {
+        const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pg, { login: false });
+        await pg.goto(URL0 + '?lang=' + l + '#/'); await pg.waitForSelector('.reba-product');
+        assert.equal((await pg.textContent('.reba-product')).trim(), { ko: '제작 예시 보기', en: 'See a real example', ja: '制作例を見る', zh: '查看制作示例', es: 'Ver un ejemplo real' }[l]);
+        assert.equal(await pg.locator('.reba-actions p').count(), 0, 'no signup-credit line under the button');
+        assert.equal(await pg.locator('.ev-banner').count(), 0); assert.equal(await pg.locator('.mk-strip').count(), 0);
+        await pg.click('.reba-product'); await pg.waitForFunction(() => location.hash === '#/originals' && !!document.getElementById('or-product-demo'));
+        await pg.waitForFunction(() => document.activeElement && document.activeElement.closest('#or-product-demo'));
+        assert.match(await pg.getAttribute('#or-product-demo video', 'src'), /rhema-product-demo-5s\.mp4$/);
+        assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l);
+        await pg.close();
+      }
+      const mp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gens = []; mock(mp, { login: false });
+      mp.on('request', (r) => { if (r.method() === 'POST' && /functions\/v1\/studio$/.test(r.url()) && /generate/.test(r.postData() || '')) gens.push(1); });
+      await mp.goto(URL0 + '?lang=ko#/help'); await mp.waitForSelector('#view > *');
+      if (await mp.locator('#dock .plus').isVisible()) { await mp.click('#dock .plus'); await mp.waitForFunction(() => location.hash === '#/originals' && document.activeElement && document.activeElement.closest('#or-product-demo')); }
+      assert.equal(await mp.getAttribute('#dock .plus', 'href'), '#/originals');
+      await mp.goto(URL0 + '?lang=ko#/make'); await mp.waitForSelector('.mk-first'); assert.equal((await mp.textContent('.mk-first')).trim(), '제작 예시 보기');
+      await mp.click('.mk-first'); await mp.waitForFunction(() => location.hash === '#/originals' && document.activeElement && document.activeElement.closest('#or-product-demo'));
+      // 선물·이벤트는 '더보기' 안. 딥링크는 그대로 열린다
+      assert.equal(await mp.locator('#navAdv a[href="#/gift"]').count(), 1); assert.equal(await mp.locator('#navAdv a[href="#/event"]').count(), 1);
+      assert.equal(await mp.locator('.nav > a[href="#/gift"], .nav > a[href="#/event"]').count(), 0);
+      await mp.goto(URL0 + '?lang=ko#/event'); await mp.waitForSelector('.shopwiz');
+      assert.equal(gens.length, 0); await mp.close();
     });
     await step('locked preview: pricing says payments are being set up (no load error, no retry), on a phone and in five languages', async () => {
       const html = fs.readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8');
@@ -1539,7 +1565,10 @@ async function catalog() {
     await step('solutions hub: 4 makers, 8 recipes, linked from home and the menu', async () => {
       assert.equal(await sp.locator('.mk .mk-sols .mk-sol').count(), 4); assert.equal(await sp.locator('.mk-rc').count(), 21); assert(await sp.isVisible('.or-banner'));
       assert(await sp.isVisible('.nav a[href="#/make"]'));
-      await sp.goto(URL0 + '#/'); await sp.waitForSelector('.mk-strip .mk-sol'); assert.equal(await sp.locator('.mk-strip .mk-sol').count(), 4);
+      // 첫 고객 경로에서는 홈에 드라마·만화 묶음이 없다 (MAKE_OPEN 뒤에만)
+      await sp.goto(URL0 + '#/'); await sp.waitForSelector('.reba-product'); assert.equal(await sp.locator('.mk-strip').count(), 0);
+      await sp.evaluate(() => localStorage.setItem('vstudio.makeOpen', '1')); await sp.goto(URL0 + '#/'); await sp.reload(); await sp.waitForSelector('.mk-strip .mk-sol'); assert.equal(await sp.locator('.mk-strip .mk-sol').count(), 4);
+      await sp.evaluate(() => localStorage.removeItem('vstudio.makeOpen'));
     });
     await step('comic recipe: 4 panels made with one click, finished in the browser with speech bubbles', async () => {
       await sp.goto(URL0 + '#/make'); await sp.click('.mk-rc:has-text("월요병")'); await sp.waitForSelector('.mk-scene');
@@ -1881,7 +1910,7 @@ async function catalog() {
 
   // 이벤트·가게 영상 마법사
   {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(page);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(page); await page.addInitScript(() => localStorage.setItem('vstudio.makeOpen', '1'));
     await step('event: home banner opens the challenge; shop wizard opens the video maker with a vertical promo prompt', async () => {
       await page.goto(URL0 + '#/'); await page.waitForSelector('.ev-banner'); await page.click('.ev-banner');
       await page.waitForSelector('.shopwiz'); assert(/#협찬/.test(await page.textContent('.ev-tags')));
