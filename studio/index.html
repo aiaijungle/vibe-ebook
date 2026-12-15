@@ -100,8 +100,8 @@ button{cursor:pointer}
 
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
-  #side{position:fixed;left:0;top:0;z-index:40;width:260px;transform:translateX(-100%);transition:transform .2s}
-  #side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
+  #side{position:fixed;left:0;top:0;z-index:40;width:260px;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  #side.open{transform:none;visibility:visible;transition:transform .2s;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
   .menu-btn{display:inline-flex;align-items:center;justify-content:center}
   .top{padding:0 12px}.view{padding:14px}
   .top h1{font-size:15px}
@@ -1118,7 +1118,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
   <div class="main">
     <a class="promobar" id="promoBar" href="#/credits" hidden></a>
     <header class="top">
-      <button class="menu-btn" id="menuBtn" data-i18n-aria="top.menu">☰</button>
+      <button class="menu-btn" id="menuBtn" type="button" aria-controls="side" aria-expanded="false" data-i18n-aria="top.menu">☰</button>
       <h1 id="title"></h1><a class="rh-wordmark rh-wordmark-top" href="#/" aria-label="RHEMAS AI"><span>RHEMAS</span> <span class="rh-wordmark-ai">AI</span></a>
       <span class="sp"></span>
       <a class="upbtn" href="#/credits" id="upBtn" hidden>✦ <span class="lbl2" data-i18n="nudge.up"></span><span class="lbl3" data-i18n="nudge.upShort"></span></a>
@@ -2282,8 +2282,12 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
-$('#menuBtn').onclick=function(){$('#side').classList.toggle('open');};
-document.addEventListener('click',function(e){var s=$('#side');if(s.classList.contains('open')&&!s.contains(e.target)&&e.target!==$('#menuBtn'))s.classList.remove('open');});
+// 모바일 메뉴: 닫혀 있을 땐 화면 밖 링크가 탭 순서·스크린리더에 잡히지 않게 visibility로 숨기고, 열림 상태를 버튼에 알린다
+function sideSync(){var o=$('#side').classList.contains('open');$('#menuBtn').setAttribute('aria-expanded',o?'true':'false');}
+new MutationObserver(sideSync).observe($('#side'),{attributes:true,attributeFilter:['class']});
+$('#menuBtn').onclick=function(){var s=$('#side');s.classList.toggle('open');if(s.classList.contains('open')){var f=s.querySelector('a[href],button');if(f)setTimeout(function(){f.focus();},50);}};
+document.addEventListener('click',function(e){var s=$('#side');if(s.classList.contains('open')&&!s.contains(e.target)&&!$('#menuBtn').contains(e.target))s.classList.remove('open');});
+document.addEventListener('keydown',function(e){var s=$('#side');if(e.key==='Escape'&&s.classList.contains('open')){s.classList.remove('open');$('#menuBtn').focus();}});
 
 
 // ── 음성 입력: 말하면 글자로 (브라우저 음성인식 → 안 되면 녹음해서 서버 Whisper)
@@ -5152,8 +5156,10 @@ function enterprisePricing(){
 }
 var PR_ST={ko:{load:'상품을 불러오는 중이에요…',fail:'상품을 불러오지 못했어요.',retry:'다시 시도',subsSoon:'구독은 준비 중이에요. 지금은 한 번 충전으로 이용할 수 있어요.',packsSoon:'충전 상품은 결제 준비 중이에요.',paySoon:'결제 준비 중이에요. 상품은 미리 볼 수 있어요.',dfyNote:'제작 대행은 결제창이 아니라 이메일 상담으로 진행돼요.'},
  en:{load:'Loading plans…',fail:'Could not load plans.',retry:'Try again',subsSoon:'Subscriptions are coming soon. You can top up once for now.',packsSoon:'Top-ups are being set up.',paySoon:'Payments are being set up. You can still browse plans.',dfyNote:'Done-for-you is arranged by email, not through checkout.'},
+ zh:{load:'正在加载套餐…',fail:'无法加载套餐。',retry:'重试',subsSoon:'订阅即将开放。目前可以单次充值。',packsSoon:'充值套餐正在准备支付。',paySoon:'支付正在准备中。可以先浏览套餐。',dfyNote:'代制作通过邮件咨询进行，不经过结账页面。'},
+ es:{load:'Cargando planes…',fail:'No se pudieron cargar los planes.',retry:'Reintentar',subsSoon:'Las suscripciones llegarán pronto. Por ahora puedes recargar una vez.',packsSoon:'Las recargas se están preparando.',paySoon:'Los pagos se están preparando. Puedes ver los planes.',dfyNote:'El servicio hecho por nosotros se acuerda por correo, no en el pago.'},
  ja:{load:'商品を読み込んでいます…',fail:'商品を読み込めませんでした。',retry:'再試行',subsSoon:'サブスクは準備中です。今は都度チャージをご利用いただけます。',packsSoon:'チャージ商品は決済準備中です。',paySoon:'決済の準備中です。商品は先にご覧いただけます。',dfyNote:'制作代行は決済ではなくメールでのご相談となります。'}};
-function prSt(box,kind,retry){var P=PR_ST[LANG]||PR_ST.en,n=box._prSt;if(!n){n=box._prSt=document.createElement('p');n.className='pr-st small';n.setAttribute('role','status');box.before(n);}
+function prSt(box,kind,retry){var P=PR_ST[LANG]||PR_ST.en,n=box._prSt;if(kind==='fail'&&BACKEND_LOCK){kind='paySoon';retry=null;}if(!n){n=box._prSt=document.createElement('p');n.className='pr-st small';n.setAttribute('role','status');box.before(n);}
   n.replaceChildren();if(!kind){n.hidden=true;return;}n.hidden=false;n.dataset.st=kind;n.append(P[kind]);
   if(retry){var b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=P.retry;b.onclick=retry;n.append(' ',b);}}
 function viewPricingPublic(v){

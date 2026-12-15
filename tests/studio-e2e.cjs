@@ -633,6 +633,56 @@ async function catalog() {
       const wrong = await run('https://rhemastudio.ai', prot);
       assert.equal(wrong.lock, 1, 'a protected build promoted to the production domain is locked'); assert.deepEqual(wrong.hits, []);
     });
+    await step('locked preview: pricing says payments are being set up (no load error, no retry), on a phone and in five languages', async () => {
+      const html = fs.readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8');
+      const want = { ko: /결제 준비 중이에요/, en: /Payments are being set up/, ja: /決済の準備中/, zh: /支付正在准备中/, es: /Los pagos se están preparando/ };
+      for (const l of Object.keys(want)) {
+        const pg = await browser.newPage({ viewport: { width: 360, height: 780 } }); const hits = [];
+        await pg.route(/\.supabase\.co\//, (r) => { hits.push(1); r.abort(); });
+        await pg.route('https://rhema-preview.vercel.app/**', (r) => { const u = new URL(r.request().url()); if (u.pathname === '/studio/') return r.fulfill({ status: 200, contentType: 'text/html', body: html }); const fp = path.join(ROOT, decodeURIComponent(u.pathname)); return fs.existsSync(fp) && fs.statSync(fp).isFile() ? r.fulfill({ path: fp }) : r.fulfill({ status: 404, body: '' }); });
+        await pg.addInitScript(() => { sessionStorage.setItem('vstudio.entered', '1'); sessionStorage.setItem('vstudio.welcomed', '1'); });
+        await pg.goto('https://rhema-preview.vercel.app/studio/?lang=' + l + '#/credits'); await pg.waitForSelector('.pr-st:not([hidden])');
+        await pg.waitForTimeout(400);
+        const st = await pg.$$eval('.pr-st:not([hidden])', (a) => a.map((x) => x.textContent + '|' + x.querySelectorAll('button').length));
+        assert(st.length && st.every((x) => want[l].test(x) && /\|0$/.test(x)), l + ' ' + JSON.stringify(st));
+        assert.equal(hits.length, 0); assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ' fits 360');
+        await pg.close();
+      }
+    });
+    await step('mobile menu: closed drawer is out of the tab order and hidden from screen readers; button reports open state; Escape closes', async () => {
+      const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pg, { login: false });
+      await pg.goto(URL0 + '#/help'); await pg.waitForSelector('#view > *');
+      assert.equal(await pg.$eval('#side', (e) => getComputedStyle(e).visibility), 'hidden');
+      assert.equal(await pg.getAttribute('#menuBtn', 'aria-expanded'), 'false');
+      // 키보드로 30번 이동해도 닫힌 메뉴 안으로 들어가지 않는다
+      await pg.evaluate(() => document.activeElement && document.activeElement.blur());
+      for (let i = 0; i < 30; i++) { await pg.keyboard.press('Tab'); assert(!(await pg.evaluate(() => !!document.activeElement.closest('#side'))), 'tab ' + i + ' landed in the closed menu'); }
+      await pg.click('#menuBtn'); await pg.waitForFunction(() => getComputedStyle(document.getElementById('side')).visibility === 'visible');
+      assert.equal(await pg.getAttribute('#menuBtn', 'aria-expanded'), 'true');
+      await pg.waitForFunction(() => document.activeElement.closest('#side'));
+      await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.getElementById('side').classList.contains('open'));
+      assert.equal(await pg.getAttribute('#menuBtn', 'aria-expanded'), 'false'); assert.equal(await pg.evaluate(() => document.activeElement.id), 'menuBtn');
+      await pg.click('#menuBtn'); await pg.click('#side a[href="#/originals"]'); await pg.waitForFunction(() => location.hash === '#/originals' && !document.getElementById('side').classList.contains('open'));
+      await pg.close();
+      const pc = await browser.newPage({ viewport: { width: 1440, height: 900 } }); mock(pc, { login: false });
+      await pc.goto(URL0 + '#/help'); await pc.waitForSelector('#view > *'); assert.equal(await pc.$eval('#side', (e) => getComputedStyle(e).visibility), 'visible'); await pc.close();
+    });
+    await step('public videos: every mp4 the site serves is H.264 4:2:0 (plays on iPhone and Android) and starts without downloading the whole file', async () => {
+      const dirs = ['studio/originals', 'studio/showcase', 'studio/help-media']; const files = [];
+      const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).forEach((e) => e.isDirectory() ? walk(d + '/' + e.name) : /\.mp4$/.test(e.name) && files.push(d + '/' + e.name));
+      dirs.forEach(walk); assert(files.length > 40, 'found ' + files.length);
+      const bad = [];
+      for (const f of files) {
+        const b = fs.readFileSync(path.join(ROOT, f)); const top = []; let i = 0;
+        while (i + 8 <= b.length) { let n = b.readUInt32BE(i); const t = b.toString('latin1', i + 4, i + 8); if (n === 1) n = Number(b.readBigUInt64BE(i + 8)); top.push(t); if (n < 8) break; i += n; }
+        if (top.indexOf('moov') < 0 || top.indexOf('moov') > top.indexOf('mdat')) bad.push(f + ' moov after mdat');
+        const a = b.indexOf('avcC'); if (a < 0) { bad.push(f + ' not H.264'); continue; }
+        const prof = b[a + 5]; if (![66, 77, 100].includes(prof)) bad.push(f + ' profile ' + prof);
+        // High(100)일 때 SPS에서 chroma_format_idc를 읽는다 (1 = 4:2:0)
+        if (prof === 100) { const sps = b.subarray(a + 4 + 8 + 1); let bit = 8 * 3; const rd = () => (sps[bit >> 3] >> (7 - (bit++ & 7))) & 1; const ue = () => { let z = 0; while (!rd() && z < 32) z++; let v = 0; for (let k = 0; k < z; k++) v = v * 2 + rd(); return (1 << z) - 1 + v; }; ue(); const cf = ue(); if (cf !== 1) bad.push(f + ' chroma ' + cf); }
+      }
+      assert.deepEqual(bad, []);
+    });
     await step('FAQ: free credits copy makes no unverified video promise and no first-purchase bonus claim', async () => {
       const src = require('fs').readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8'), a2 = src.match(/"faq\.a2": "[^"]*"/g);
       assert.equal(a2.length, 5); for (const x of a2) assert(!/짧은 영상|short video|短い動画|短视频|video corto|20%/.test(x), x.slice(0, 60));
