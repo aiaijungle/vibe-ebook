@@ -608,6 +608,31 @@ async function catalog() {
       const bad = src.match(/[^"'\n]{0,40}20 *(<\/b>)? *(크레딧|クレジット|free credits|credits|积分|免费积分|créditos)[^"'\n]{0,20}/g) || [];
       assert.deepEqual(bad, [], 'unconditional sign-up bonus copy remains');
     });
+    await step('backend lock: a preview address never talks to the production DB, and the production domain never talks to another DB', async () => {
+      const html = fs.readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8');
+      const run = async (origin, src) => {
+        const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const hits = [];
+        await pg.route(/\.supabase\.co\//, (r) => { hits.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+        await pg.route(origin + '/**', (r) => { const u = new URL(r.request().url()); if (u.pathname === '/studio/' || u.pathname === '/studio/index.html') return r.fulfill({ status: 200, contentType: 'text/html', body: src }); const fp = path.join(ROOT, decodeURIComponent(u.pathname)); return fs.existsSync(fp) && fs.statSync(fp).isFile() ? r.fulfill({ path: fp }) : r.fulfill({ status: 404, body: '' }); });
+        await pg.addInitScript(() => { sessionStorage.setItem('vstudio.entered', '1'); sessionStorage.setItem('vstudio.welcomed', '1'); });
+        await pg.goto(origin + '/studio/?lang=ko#/'); await pg.waitForTimeout(1500);
+        const lock = await pg.locator('#backendLock').count(), text = lock ? await pg.textContent('#backendLock') : '';
+        const social = await pg.evaluate(() => typeof window.fetch === 'function'); await pg.close(); return { hits, lock, text, social };
+      };
+      const prev = await run('https://rhema-preview.vercel.app', html);
+      assert.equal(prev.lock, 1, 'preview on the production DB shows the lock'); assert.match(prev.text, /보호 미리보기.*로그인·생성·결제를 꺼 두었어요/);
+      assert.deepEqual(prev.hits, [], 'no request reaches the production DB from a preview address');
+      const prod = await run('https://rhemastudio.ai', html);
+      assert.equal(prod.lock, 0, 'production domain on the production DB is open'); assert(prod.hits.length > 0, 'production talks to its DB');
+      // 보호 빌드는 앱 설정 줄과 CSP connect-src 두 곳을 함께 바꾼다
+      const prot = html.replace("var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';", "var SB_URL='https://protectedref00000000.supabase.co';").replace('https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co', 'https://protectedref00000000.supabase.co wss://protectedref00000000.supabase.co');
+      assert.equal((prot.match(/protectedref00000000/g) || []).length, 3, 'both places replaced');
+      assert.notEqual(prot, html);
+      const ok = await run('https://rhema-preview.vercel.app', prot);
+      assert.equal(ok.lock, 0, 'a protected build on a preview address is open'); assert(ok.hits.length > 0 && ok.hits.every((u) => u.startsWith('https://protectedref00000000.supabase.co/')), 'only the protected DB is called: ' + JSON.stringify(ok.hits));
+      const wrong = await run('https://rhemastudio.ai', prot);
+      assert.equal(wrong.lock, 1, 'a protected build promoted to the production domain is locked'); assert.deepEqual(wrong.hits, []);
+    });
     await step('FAQ: free credits copy makes no unverified video promise and no first-purchase bonus claim', async () => {
       const src = require('fs').readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8'), a2 = src.match(/"faq\.a2": "[^"]*"/g);
       assert.equal(a2.length, 5); for (const x of a2) assert(!/짧은 영상|short video|短い動画|短视频|video corto|20%/.test(x), x.slice(0, 60));

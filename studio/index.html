@@ -1202,6 +1202,25 @@ var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
 var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',try:'nav.try',rates:'nav.rates',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
 var ON_DOMAIN=location.hostname==='rhemastudio.ai'||location.hostname==='www.rhemastudio.ai';
+// ── 백엔드 대상 잠금 ──────────────────────────────────
+// 운영 DB는 운영 주소(도메인·GitHub Pages)와 로컬 테스트에서만 쓴다. 미리보기 빌드는 위 SB_URL·ANON 두 줄과
+// CSP connect-src를 보호 프로젝트(공개 anon 키만)로 함께 바꾼다. 주소와 DB가 어긋나면 백엔드 요청을 모두 막는다:
+// 미리보기에서 운영 가입·차감·발행이 생기거나, 보호 빌드가 운영 도메인에 올라가는 일을 화면 단에서 끊는다.
+var PROD_REF='hzobwciaqtbfaxxvcots';
+var PROD_HOST=ON_DOMAIN||location.hostname==='aiaijungle.github.io';
+var LOCAL_HOST=location.hostname==='127.0.0.1'||location.hostname==='localhost';
+var ON_PROD_DB=SB_URL.indexOf('//'+PROD_REF+'.')>=0;
+var BACKEND_LOCK=PROD_HOST?!ON_PROD_DB:(!LOCAL_HOST&&ON_PROD_DB);
+if(BACKEND_LOCK){
+  var rawFetch=window.fetch.bind(window);
+  window.fetch=function(u,o){var x=String(u&&u.url||u||'');
+    if(x.indexOf(SB_URL)===0||/^https:\/\/[a-z0-9]+\.supabase\.co\//.test(x))return Promise.reject(new Error('backend_locked'));
+    return rawFetch(u,o);};
+  setTimeout(function(){var m=({ko:'보호 미리보기: 이 주소에 맞는 DB가 연결되지 않아 로그인·생성·결제를 꺼 두었어요. 공개 예시만 볼 수 있어요.',en:'Protected preview: no database is approved for this address, so sign-in, generation and payment are off. Public examples only.',ja:'保護プレビュー：このアドレス用のDBが接続されていないため、ログイン・生成・決済はオフです。公開サンプルのみ表示できます。',zh:'受保护预览：此地址未连接对应数据库，登录、生成和支付已关闭，仅可查看公开示例。',es:'Vista previa protegida: esta dirección no tiene una base de datos aprobada, así que el inicio de sesión, la generación y el pago están desactivados. Solo ejemplos públicos.'})[LANG]||'';
+    var b=document.createElement('div');b.id='backendLock';b.setAttribute('role','status');b.textContent=m;
+    b.style.cssText='position:sticky;top:0;z-index:9999;padding:10px 16px;background:#5a1d1d;color:#fff;font-size:13px;line-height:1.5;text-align:center';
+    document.body.insertBefore(b,document.body.firstChild);},0);
+}
 var SITE_URL=ON_DOMAIN?'https://rhemastudio.ai/':'https://aiaijungle.github.io/vibe-ebook/studio/';
 function workUrl(id){return ON_DOMAIN?SITE_URL+'s/'+id:SITE_URL+'#/s/'+id;}   // 도메인에서는 카카오톡 등에 그 작품의 제목·그림이 뜬다(api/s.js)
 var PARENT=ON_DOMAIN?'https://aiaijungle.github.io/vibe-ebook/':'../';
@@ -1802,7 +1821,7 @@ $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
   var stop=function(){lsDel('vstudio.pkce');lsDel(BACK);$('#emailAlt').click();$('#loginForm p').textContent=t('login.pkceFail');};
   var ver;try{var raw=new Uint8Array(32);crypto.getRandomValues(raw);ver=b64url(raw);}catch(e){return stop();}
   var go2=function(ch){if(!ch)return stop();ls('vstudio.pkce',{v:ver,at:Date.now()});var chk=ls('vstudio.pkce');if(!chk||chk.v!==ver)return stop();
-    location.href=SB_URL+'/auth/v1/authorize?provider='+encodeURIComponent(prov)+'&redirect_to='+encodeURIComponent(redirect)+'&code_challenge='+ch+'&code_challenge_method=s256';};
+    if(BACKEND_LOCK)return;location.href=SB_URL+'/auth/v1/authorize?provider='+encodeURIComponent(prov)+'&redirect_to='+encodeURIComponent(redirect)+'&code_challenge='+ch+'&code_challenge_method=s256';};
   try{if(!crypto.subtle||typeof TextEncoder!=='function')return stop();crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)).then(function(d){go2(b64url(d));},stop);}catch(e){stop();}
 };});
 $('#emailAlt').onclick=function(){$('#loginForm').classList.add('email-open');$('#loginForm p').innerHTML=t('login.body');captchaMount();$('#loginEmail').focus();};
