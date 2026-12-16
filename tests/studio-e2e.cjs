@@ -286,7 +286,7 @@ async function catalog() {
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
+      await page.waitForFunction(() => /로그인 메일을 보냈어요/.test(document.querySelector('#loginNote').textContent));
       assert.equal(st.otp.email, 'a@b.c'); assert(!st.otp.gotrue_meta_security, 'no captcha token without a site key');
     });
     await step('email link returns with a session and signs in', async () => {
@@ -303,7 +303,7 @@ async function catalog() {
     await step('CAPTCHA: Turnstile token rides along with the email code request, fresh token per send', async () => {
       await cp.click('#loginBtn'); await cp.waitForFunction(() => window.__ts && window.__ts.renders === 1);
       await cp.fill('#loginEmail', 'c@d.e'); await cp.click('#loginForm button[type=submit]');
-      await cp.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
+      await cp.waitForFunction(() => /로그인 메일을 보냈어요/.test(document.querySelector('#loginNote').textContent));
       assert.deepEqual(cst.otp.gotrue_meta_security, { captcha_token: 'tok-1' });
       await cp.waitForFunction(() => window.__ts.n >= 2);
     });
@@ -538,7 +538,7 @@ async function catalog() {
       assert.deepEqual(Object.keys(it).sort(), ['at', 'src', 'v']); assert.equal(it.v, 'b'); assert.equal(it.src, 'threads');
       if (await tp.isVisible('#emailAlt')) await tp.click('#emailAlt');
       await tp.fill('#loginEmail', 'a@b.c'); await tp.click('#loginForm button[type=submit]');
-      await tp.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
+      await tp.waitForFunction(() => /로그인 메일을 보냈어요/.test(document.querySelector('#loginNote').textContent));
       assert(!/a@b\.c/.test(await tp.evaluate(() => localStorage.getItem('vstudio.intent'))), 'intent holds no email');
     });
     await step('try: the email link brings the user back to the picked sample, then into a prefilled product short', async () => {
@@ -574,7 +574,7 @@ async function catalog() {
       await hp.click('.try-rh-go'); await hp.waitForSelector('#loginModal', { state: 'visible' });
       if (await hp.isVisible('#emailAlt')) await hp.click('#emailAlt');
       await hp.fill('#loginEmail', 'a@b.c'); await hp.click('#loginForm button[type=submit]');
-      await hp.waitForFunction(() => /링크를 보냈어요/.test(document.querySelector('#loginNote').textContent));
+      await hp.waitForFunction(() => /로그인 메일을 보냈어요/.test(document.querySelector('#loginNote').textContent));
     });
     await step('rehearsal: after the mail link the user plays and saves the example; nothing is generated or recorded', async () => {
       await hp.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
@@ -2678,6 +2678,114 @@ async function catalog() {
       await ip.close();
     });
   }
+  const fitsW = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  // 홈 간편 생성 초안: 로그인 전후 같은 문구·모드. 사진은 브라우저 저장소에 남기지 않고, 같은 창(인증번호)에서만 내용이 같은 B를 다시 붙인다.
+  await step('home draft: code login keeps text/mode/photo B in the same window; link login brings text back and asks for the photo; other account and deleted photo stay closed', async () => {
+    const pngOf = async (pg, color) => pg.evaluate((c) => { const k = document.createElement('canvas'); k.width = k.height = 24; const g = k.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 24, 24); return k.toDataURL('image/png'); }, color);
+    const TEXT = '나무 탁자 위 세럼 병, 아침 햇살, 천천히 다가가는 세로 광고 DRAFT-' ;
+    const noMediaStored = (pg) => pg.evaluate(() => { const bad = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), v = localStorage.getItem(k) || ''; if (/data:image|data:video|blob:/.test(v)) bad.push(k); } for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i), v = sessionStorage.getItem(k) || ''; if (/data:image|data:video|blob:/.test(v)) bad.push('s:' + k); } return bad; });
+    async function prep(w, email, opts = {}) {
+      const pg = await browser.newPage({ viewport: { width: w, height: 860 } }); const st = mock(pg, { login: false });
+      const calls = { gen: 0, pay: 0 }; pg.on('request', (r) => { const u = r.url(); if (r.method() !== 'POST') return; if (/functions\/v1\/studio$/.test(u) && /"generate"/.test(r.postData() || '')) calls.gen++; if (/functions\/v1\/studio-pay/.test(u)) calls.pay++; });
+      await pg.goto(URL0 + '?lang=ko#/'); await pg.waitForSelector('.quick textarea');
+      await pg.click('.quick [data-k="video"]'); await pg.click('.quick [data-qmode="i2v"]'); await pg.waitForSelector('.quick .q-image input[type=file]', { state: 'attached' });
+      const A = await pngOf(pg, '#c33'), B = await pngOf(pg, '#36c');
+      const file = (d) => ({ name: 'product.png', mimeType: 'image/png', buffer: Buffer.from(d.split(',')[1], 'base64') });
+      await pg.setInputFiles('.quick .q-image input[type=file]', file(A)); await pg.waitForSelector('.quick .q-image .drop img');
+      await pg.setInputFiles('.quick .q-image input[type=file]', file(B)); await pg.waitForFunction((b) => (document.querySelector('.quick .q-image .drop img') || {}).src === b, B);
+      if (opts.removePhoto) { await pg.click('.quick .q-image .drop .x'); await pg.waitForFunction(() => !document.querySelector('.quick .q-image .drop img')); }
+      await pg.fill('.quick textarea', TEXT + w);
+      await pg.click('#loginBtn'); await pg.waitForSelector('#loginModal', { state: 'visible' });
+      await pg.fill('#loginEmail', email); await pg.click('#loginForm button[type=submit]');
+      await pg.waitForFunction(() => /로그인 메일을 보냈어요/.test(document.querySelector('#loginNote').textContent));
+      return { pg, st, calls, A, B };
+    }
+    for (const w of [320, 390, 1280]) {
+      // ① 같은 창 인증번호: 문구·영상 모드·사진 B 그대로, A 아님, 자동 생성·결제 0
+      { const { pg, st, calls, A, B } = await prep(w, 'a@b.c');
+        assert(await pg.isVisible('#codeBox'), 'code box after sending'); assert.match(await pg.textContent('#codeBox'), /인증번호/);
+        assert(!/크레딧/.test(await pg.textContent('#loginModal')), 'no credit promise in the login window');
+        assert.deepEqual(await noMediaStored(pg), [], 'photo is not in browser storage before login');
+        await pg.fill('#loginCode', '000000'); await pg.click('#codeGo'); await pg.waitForFunction(() => /맞지 않거나/.test(document.querySelector('#loginNote').textContent));
+        assert.equal(await pg.evaluate(() => localStorage.getItem('vstudio.session')), null, 'wrong code: no session');
+        await pg.fill('#loginCode', '123456'); await pg.press('#loginCode', 'Enter');
+        await pg.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await pg.waitForSelector('.quick textarea');
+        assert.equal(st.verify.email, 'a@b.c'); assert.equal(st.verify.type, 'email');
+        assert(await pg.isHidden('#loginModal'));
+        assert.equal(await pg.inputValue('.quick textarea'), TEXT + w, 'same text');
+        assert.equal(await pg.getAttribute('.quick [data-qmode="i2v"]', 'aria-pressed'), 'true', 'same input mode');
+        const src = await pg.getAttribute('.quick .q-image .drop img', 'src'); assert.equal(src, B, 'photo B, not A'); assert.notEqual(src, A);
+        assert.deepEqual(await noMediaStored(pg), [], 'photo still not in browser storage after login');
+        assert(await fitsW(pg), 'fits ' + w);
+        await pg.waitForTimeout(500); assert.equal(calls.gen, 0, 'no generation'); assert.equal(calls.pay, 0, 'no payment call');
+        await pg.close(); }
+      // ② 메일 링크(새로 열린 창): 문구·모드만 복원, 사진은 다시 선택 안내, A로 진행 없음
+      { const { pg, calls } = await prep(w, 'a@b.c');
+        assert.equal(await pg.evaluate(() => localStorage.getItem('vstudio.pending')), null, 'no pending request with a photo');
+        await pg.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+        await pg.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await pg.waitForFunction(() => /DRAFT-/.test((document.querySelector('.quick textarea') || {}).value || ''));
+        assert.equal(await pg.inputValue('.quick textarea'), TEXT + w);
+        assert.equal(await pg.getAttribute('.quick [data-qmode="i2v"]', 'aria-pressed'), 'true');
+        assert.equal(await pg.locator('.quick .q-image .drop img').count(), 0, 'no photo restored from a new window');
+        assert.equal((await pg.textContent('.quick .note')).trim(), '문구는 돌아왔어요. 상품 사진만 다시 선택해 주세요.');
+        assert.equal(await pg.evaluate(() => localStorage.getItem('vstudio.homeDraft')), null, 'draft used once');
+        assert.deepEqual(await noMediaStored(pg), []);
+        assert(await fitsW(pg), 'link fits ' + w);
+        await pg.waitForTimeout(500); assert.equal(calls.gen, 0); assert.equal(calls.pay, 0);
+        await pg.close(); }
+    }
+    // ③ 다른 계정: 요청한 이메일과 다른 계정으로 들어오면 문구·사진 모두 열리지 않음
+    { const { pg } = await prep(390, 'x@y.z');
+      await pg.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await pg.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await pg.waitForSelector('.quick textarea'); await pg.waitForTimeout(300);
+      assert.equal(await pg.inputValue('.quick textarea'), '', 'other account sees no text');
+      assert.equal(await pg.locator('.quick .q-image .drop img').count(), 0); assert.doesNotMatch(await pg.textContent('.quick .note'), /문구는 돌아왔어요/);
+      assert.equal(await pg.evaluate(() => localStorage.getItem('vstudio.homeDraft')), null);
+      await pg.close(); }
+    // ④ 로그인 전에 지운 사진은 되살리지 않음 (같은 창·새 창 모두)
+    { const { pg } = await prep(390, 'a@b.c', { removePhoto: true });
+      await pg.fill('#loginCode', '123456'); await pg.click('#codeGo'); await pg.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await pg.waitForSelector('.quick textarea');
+      assert.equal(await pg.locator('.quick .q-image .drop img').count(), 0); assert.equal(await pg.inputValue('.quick textarea'), TEXT + 390); await pg.close(); }
+    { const { pg } = await prep(390, 'a@b.c', { removePhoto: true });
+      await pg.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await pg.waitForFunction(() => !!localStorage.getItem('vstudio.session')); await pg.waitForFunction(() => /DRAFT-/.test((document.querySelector('.quick textarea') || {}).value || ''));
+      assert.doesNotMatch(await pg.textContent('.quick .note'), /사진만 다시/, 'deleted photo: no re-select prompt'); await pg.close(); }
+    // ⑤ 로그아웃하면 화면에 남은 초안과 사진을 버린다
+    { const { pg } = await prep(390, 'a@b.c');
+      await pg.fill('#loginCode', '123456'); await pg.click('#codeGo'); await pg.waitForFunction(() => !!localStorage.getItem('vstudio.session'));
+      await pg.evaluate(() => document.querySelector('#logoutBtn').click()); await pg.waitForFunction(() => !localStorage.getItem('vstudio.session')); await pg.waitForSelector('.quick textarea');
+      assert.equal(await pg.inputValue('.quick textarea'), ''); assert.equal(await pg.locator('.quick .q-image .drop img').count(), 0); await pg.close(); }
+  });
+  await step('video form: link login restores the text but not the photo, and asks for the photo again', async () => {
+    const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pg, { login: false });
+    await pg.goto(URL0 + '?lang=ko#/video'); await pg.waitForSelector('#f_prompt');
+    const tab = pg.locator('.vtabs button').nth(1); await tab.click(); await pg.waitForSelector('.fields input[type=file]', { state: 'attached' });
+    const png = await pg.evaluate(() => { const k = document.createElement('canvas'); k.width = k.height = 24; k.getContext('2d').fillRect(0, 0, 24, 24); return k.toDataURL('image/png').split(',')[1]; });
+    await pg.setInputFiles('.fields input[type=file] >> nth=0', { name: 'product.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await pg.waitForSelector('.fields .drop img');
+    await pg.fill('#f_prompt', 'VIDEO-DRAFT 세럼 병');
+    await pg.click('#loginBtn'); await pg.fill('#loginEmail', 'a@b.c'); await pg.click('#loginForm button[type=submit]');
+    await pg.waitForFunction(() => /로그인 메일을 보냈어요/.test(document.querySelector('#loginNote').textContent));
+    assert(!/data:image/.test(await pg.evaluate(() => JSON.stringify(localStorage))), 'no photo in storage');
+    await pg.goto(URL0 + '?lang=ko&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+    await pg.waitForFunction(() => location.hash === '#/video' && /VIDEO-DRAFT/.test((document.querySelector('#f_prompt') || {}).value || ''));
+    assert.equal(await pg.locator('.fields .drop img').count(), 0);
+    assert.match(await pg.textContent('.studio .note'), /사진만 다시 선택/);
+    await pg.close();
+  });
+  await step('login copy: no sign-up credit promise; email guidance covers code and link in five languages', async () => {
+    const pg = await browser.newPage({ viewport: { width: 360, height: 780 } }); mock(pg, { login: false, lang: null });
+    const want = { ko: /인증번호/, en: /code/, ja: /認証番号/, zh: /验证码/, es: /código/ };
+    for (const l of ['ko', 'en', 'ja', 'zh', 'es']) {
+      await pg.goto(URL0 + '?lang=' + l + '#/'); await pg.waitForSelector('.quick textarea');
+      await pg.click('#loginBtn'); await pg.waitForSelector('#loginModal', { state: 'visible' });
+      const txt = await pg.evaluate(() => document.querySelector('#loginModal').innerText + ' ' + [...document.querySelectorAll('#loginModal [data-i18n]')].map((e) => e.textContent).join(' '));
+      assert.doesNotMatch(txt, /\d+\s*(크레딧|クレジット|credits?|积分|créditos)/i, l + ': no credit amount promised');
+      assert.doesNotMatch(txt, /(积分|créditos al instante)/, l);
+      assert.match(txt, want[l], l + ': mentions the code');
+      assert(await fitsW(pg), l);
+    }
+    await pg.close();
+  });
   await browser.close(); srv.kill();
   const real = errors.filter((e) => !/paypal/i.test(e));
   if (real.length) { console.error('page errors:', real); process.exit(1); }

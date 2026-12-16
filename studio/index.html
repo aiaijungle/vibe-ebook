@@ -323,7 +323,7 @@ html:lang(ja) body{line-break:strict}
 .social .x{background:#000;color:#fff;border-color:#3a3a3a}.social .github{background:#24292f;color:#fff;border-color:#24292f}
 .social-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.social-row:not(:has(button:not([hidden]))){display:none}
 .social button[data-provider="google"]{background:#fff;color:#1f1f1f;border-color:#fff;font-weight:600}
-#codeBox{margin-top:10px}#codeBox .lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}#loginCode{letter-spacing:.4em;font-size:20px;text-align:center}
+#codeBox{margin-top:10px}#codeBox .lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}#codeBox .code-row{display:flex;gap:8px}#loginCode{flex:1;min-width:0;letter-spacing:.3em;font-size:20px;text-align:center}#codeBox .btn{flex:none;min-height:44px}#codeBox .code-hint{display:block;margin-top:6px;font-size:12px;color:var(--muted);line-height:1.5}
 .today{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-top:12px}
 .vtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.vtabs button{border:1px solid var(--border-2);background:var(--panel-2);border-radius:999px;padding:7px 12px;font-size:13px}.vtabs button[aria-pressed=true]{background:var(--accent,#ff4d3d);border-color:transparent;color:#fff;font-weight:700}
 .exs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--quiet)}.exs button{border:1px solid var(--border-2);background:transparent;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
@@ -1156,6 +1156,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
     <details class="login-help"><summary data-i18n="login.noPassTitle"></summary><div data-i18n="login.noPassBody"></div></details>
     <div id="captchaBox" class="captcha"></div>
     <div class="note" id="loginNote" role="status"></div>
+    <div id="codeBox" hidden><label class="lbl" for="loginCode" data-i18n="login.codeLbl"></label><div class="code-row"><input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000"><button type="button" class="btn primary" id="codeGo" data-i18n="login.verify"></button></div><small class="code-hint" data-i18n="login.codeHint"></small></div>
     <label class="today" id="loginToday" hidden><input type="checkbox" id="todayChk"> <span data-i18n="login.today"></span></label>
     <div class="row"><button type="button" class="btn ghost" id="loginCancel" data-i18n="login.close"></button><button class="btn primary" type="submit" data-i18n="login.send"></button></div>
   </form>
@@ -1719,16 +1720,35 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
-function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU&&typeof privReleaseAll==='function')privReleaseAll();session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
+function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU&&typeof privReleaseAll==='function')privReleaseAll();if(oldU!==newU)bindDrafts(s);session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
   if(s&&!was&&typeof tossConfirm==='function'){var pd=ls('vstudio.tossPending');if(pd&&pd.paymentKey&&Date.now()-(pd.at||0)<1800000)setTimeout(function(){tossConfirm(pd);},0);}}
 // 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
 var BACK='vstudio.back';
 // 만들기 화면에서 쓰던 초안(모델·문구·비율·길이)도 같이 기억했다가, 로그인 뒤 같은 화면에 다시 채운다. 생성은 사용자가 '생성'을 눌러야 시작된다.
 var DRAFT='vstudio.draft',formDraft=null;
+// 홈 간편 생성 초안: 문구·종류·입력 모드만 이 기기에 1시간 보관(메일 링크가 새 탭으로 열릴 때). 사진은 어디에도 저장하지 않는다.
+// 초안은 로그인을 요청한 이메일과 같은 계정에서만 열린다. 같은 창(인증번호)에서는 사진도 메모리에 남고, 내용 확인값이 같을 때만 다시 붙인다.
+var HOMEK='vstudio.homeDraft',pendingEmailKey='',draftNotice='';
+var PHOTO_AGAIN={ko:'문구는 돌아왔어요. 상품 사진만 다시 선택해 주세요.',en:'Your text is back. Please choose the product photo again.',ja:'文章は戻りました。商品写真だけもう一度選んでください。',zh:'文字已恢复。请重新选择商品照片。',es:'Tu texto ya está de vuelta. Vuelve a elegir la foto del producto.'};
+function dHash(x){x=String(x||'');var a=2166136261,b=5381;for(var i=0;i<x.length;i++){var c=x.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0;}return (a>>>0).toString(36)+(b>>>0).toString(36)+x.length.toString(36);}
+function emailKey(e){e=String(e||'').trim().toLowerCase();return e?dHash('e:'+e):'';}
+function noMedia(v){var o={},had=false;Object.keys(v||{}).forEach(function(k){var x=v[k];if(typeof x==='string'&&/^(data|blob):/.test(x)){had=true;return;}o[k]=x;});return {v:o,had:had};}
+function bindDrafts(s){
+  if(!s){quickDraft=null;draftNotice='';lsDel(HOMEK);return;}   // 로그아웃·계정 전환: 화면에 남은 초안과 사진을 버린다
+  var id=s.user&&s.user.id,ek=emailKey(s.user&&s.user.email);
+  if(quickDraft){var ok=quickDraft.owner?quickDraft.owner===id:(!quickDraft.e||quickDraft.e===ek);
+    if(!ok)quickDraft=null;
+    else{quickDraft.owner=id;if(quickDraft.image&&quickDraft.imgSum!==dHash(quickDraft.image)){quickDraft.image=undefined;draftNotice='photo';}}}
+  var hd=ls(HOMEK);lsDel(HOMEK);
+  if(hd&&!quickDraft&&typeof hd.p==='string'&&Date.now()-(hd.at||0)<3600000&&(!hd.e||hd.e===ek)){
+    quickDraft={prompt:hd.p.slice(0,20000),kind:hd.k==='image'?'image':'video',mode:hd.m==='i2v'?'i2v':'t2v',models:{},owner:id};if(hd.ph)draftNotice='photo';}
+}
 var BACK_RE=/^#\/[\w\/.-]+(\?[\w=&%.,-]{0,300})?$/;function rememberBack(){var hh=location.hash;if(BACK_RE.test(hh))ls(BACK,{h:hh,at:Date.now()});else lsDel(BACK);
-  try{var d=formDraft&&formDraft(),v={};if(d&&BACK_RE.test(hh)&&hh.indexOf(d.path)===0){Object.keys(d.values||{}).forEach(function(k){var x=d.values[k];if(x!=null&&typeof x!=='object'&&(typeof x!=='string'||(x.length<4000&&!/^data:/.test(x))))v[k]=x;});ls(DRAFT,{h:hh,model:d.model,vmode:d.vmode,values:v,at:Date.now()});}else lsDel(DRAFT);}catch(e){lsDel(DRAFT);}}
+  try{if(current===''&&quickDraft&&!session){quickDraft.e=pendingEmailKey;ls(HOMEK,{p:String(quickDraft.prompt||'').slice(0,20000),k:quickDraft.kind,m:quickDraft.mode,ph:!!quickDraft.image,e:pendingEmailKey,at:Date.now()});}else lsDel(HOMEK);}catch(e){lsDel(HOMEK);}
+  try{var d=formDraft&&formDraft(),v={},media=false;if(d&&BACK_RE.test(hh)&&hh.indexOf(d.path)===0){Object.keys(d.values||{}).forEach(function(k){var x=d.values[k];if(typeof x==='string'&&/^(data|blob):/.test(x)){media=true;return;}if(x!=null&&typeof x!=='object'&&(typeof x!=='string'||x.length<4000))v[k]=x;});ls(DRAFT,{h:hh,model:d.model,vmode:d.vmode,values:v,media:media,e:pendingEmailKey,at:Date.now()});}else lsDel(DRAFT);}catch(e){lsDel(DRAFT);}}
 function restoreBack(){var b=ls(BACK),dr=ls(DRAFT);lsDel(BACK);lsDel(DRAFT);if(b&&b.h&&Date.now()-(b.at||0)<3600000&&BACK_RE.test(b.h)){history.replaceState(null,'',location.pathname+location.search+b.h);
-  if(dr&&dr.h===b.h&&dr.values&&Date.now()-(dr.at||0)<3600000)handoff={model:dr.model,vmode:dr.vmode,values:dr.values};}}
+  var ek=session&&emailKey(session.user&&session.user.email);
+  if(dr&&dr.h===b.h&&dr.values&&Date.now()-(dr.at||0)<3600000&&(!dr.e||dr.e===ek))handoff={model:dr.model,vmode:dr.vmode,values:dr.values,photoGone:!!dr.media};}}
 // 허용 URL 패턴을 넓히지 않도록 값 하나(r)로 묶는다: base64url이라 '/'·'.'·'&'가 없다
 var CARRY_UTM=['utm_source','utm_medium','utm_campaign','utm_content'];
 function authCarry(){var o={},hh=location.hash,src=ls(SRCK)||{};
@@ -1795,6 +1815,12 @@ function renderAuth(){
 var loginLinkCopy={"ko":["로그인 링크 받기","링크 다시 받기","{email}에 링크를 보냈어요. 가장 최근 메일에서 로그인 버튼을 눌러주세요.","메일이 안 왔나요?","입력한 이메일과 스팸함을 확인해 주세요. 이메일이 다르면 수정한 뒤 새 링크를 받으세요. 전에 가입했다면 같은 이메일을 쓰면 됩니다.","메일로 로그인 링크를 보내드립니다."],"en":["Email me a sign-in link","Resend link","We sent a sign-in link to {email}. Open the newest email and use its sign-in button. Check spam if you do not see it.","Forgot your password?","RHEMAS AI does not use its own password. Get a new sign-in link using the email you signed up with. To recover a social-login password, use that provider.","We will email you a sign-in link."],"ja":["ログインリンクを送る","リンクを再送","{email} にログインリンクを送りました。最新のメールのボタンを押してください。見つからない場合は迷惑メールを確認してください。","パスワードをお忘れですか？","RHEMAS AI専用のパスワードはありません。登録したメールで新しいリンクを受け取れます。ソーシャルログインのパスワードは各サービスで再設定してください。","ログインリンクをメールでお送りします。"],"zh":["发送登录链接","重新发送链接","登录链接已发送至 {email}。请打开最新邮件并点击登录按钮。找不到时请检查垃圾邮件。","忘记密码？","RHEMAS AI 不使用独立密码。请用注册邮箱获取新链接。如果忘记第三方账号密码，请在该平台恢复。","我们会发送登录链接。"],"es":["Envíame un enlace de acceso","Reenviar enlace","Enviamos un enlace a {email}. Abre el correo más reciente y pulsa el botón de acceso. Si no lo ves, revisa el correo no deseado.","¿Olvidaste tu contraseña?","RHEMAS AI no usa una contraseña propia. Pide un enlace nuevo con el correo que usaste al registrarte. Si olvidaste la contraseña de un acceso social, recupérala con ese proveedor.","Te enviaremos un enlace de acceso."]};
 ['ko','en','ja','zh','es'].forEach(function(l){I18N[l]['nav.rates']=({ko:'모델별 크레딧',ja:'モデル別クレジット',zh:'各模型积分',es:'Créditos por modelo'})[l]||'Credits by model';I18N[l]['nav.try']=({ko:'샘플 비교',ja:'サンプル比較',zh:'样例对比',es:'Comparar ejemplos'})[l]||'Compare samples';});
 Object.keys(loginLinkCopy).forEach(function(lang){var m=loginLinkCopy[lang];Object.assign(I18N[lang],{'login.send':m[0],'login.resend':m[1],'login.sent':m[2],'login.noPassTitle':m[3],'login.noPassBody':m[4],'login.body':m[5]});});
+// 로그인 메일은 환경마다 인증번호 또는 로그인 버튼으로 온다. 두 경우를 모두 안내하고, 가입 크레딧은 약속하지 않는다(지급 조건 미확인).
+(function(o){Object.keys(o).forEach(function(l){Object.assign(I18N[l],o[l]);});})({ko:{'login.body':'메일로 로그인 링크나 인증번호를 보내드려요.','login.send':'로그인 메일 받기','login.resend':'메일 다시 받기','login.sent':'{email}로 로그인 메일을 보냈어요. 메일에 인증번호가 있으면 아래 칸에 넣고, 없으면 가장 최근 메일의 로그인 버튼을 눌러 주세요.','login.codeLbl':'메일에 있는 인증번호','login.codeHint':'휴대폰 메일 앱의 버튼은 다른 브라우저로 열릴 수 있어요. 인증번호를 이 창에 넣으면 쓰던 문구가 그대로 이어져요.','login.verify':'확인','login.wTitle':'이메일로 바로 시작하기','login.wBody':'이메일만 넣으면 돼요.'},
+  en:{'login.body':'We will email you a sign-in link or code.','login.send':'Email me a sign-in','login.resend':'Resend email','login.sent':'We sent a sign-in email to {email}. If it has a code, enter it below. Otherwise use the sign-in button in the newest email.','login.codeLbl':'Code from the email','login.codeHint':'On phones, the email button may open a different browser. Entering the code here keeps what you typed.','login.verify':'Verify','login.wTitle':'Start with just your email','login.wBody':'Just your email.'},
+  ja:{'login.body':'ログイン用のリンクまたは認証番号をメールでお送りします。','login.send':'ログインメールを受け取る','login.resend':'メールを再送','login.sent':'{email} にログインメールを送りました。認証番号があれば下に入力し、なければ最新メールのログインボタンを押してください。','login.codeLbl':'メールに記載の認証番号','login.codeHint':'スマホのメールアプリのボタンは別のブラウザで開くことがあります。この画面に認証番号を入れると、入力中の文章がそのまま続きます。','login.verify':'確認','login.wTitle':'メールアドレスですぐに始める','login.wBody':'メールアドレスだけでOK。'},
+  zh:{'login.body':'我们会通过邮件发送登录链接或验证码。','login.send':'发送登录邮件','login.resend':'重新发送','login.sent':'已向 {email} 发送登录邮件。邮件里有验证码就填在下方，没有就点最新邮件中的登录按钮。','login.codeLbl':'邮件中的验证码','login.codeHint':'手机邮件应用中的按钮可能会在其他浏览器打开。在此窗口输入验证码，已填写的内容会保留。','login.verify':'确认','login.wTitle':'用邮箱直接开始','login.wBody':'只需邮箱。'},
+  es:{'login.body':'Te enviaremos un enlace o un código de acceso por correo.','login.send':'Enviarme el correo de acceso','login.resend':'Reenviar correo','login.sent':'Enviamos un correo de acceso a {email}. Si trae un código, escríbelo abajo; si no, usa el botón del correo más reciente.','login.codeLbl':'Código del correo','login.codeHint':'En el móvil, el botón del correo puede abrir otro navegador. Si escribes el código aquí, conservas lo que escribiste.','login.verify':'Verificar','login.wTitle':'Empieza solo con tu correo','login.wBody':'Solo tu correo.'}});
 var loginLinkFor='',loginLinkUntil=0,loginLinkTimer=null,loginSending=false;
 function loginLinkPainting(){
   var e=$('#loginEmail').value.trim().toLowerCase(),b=$('#loginForm [type=submit]'),same=!!e&&e===loginLinkFor;
@@ -1803,7 +1829,7 @@ function loginLinkPainting(){
 }
 function openLogin(msg,welcome){
   var e=$('#loginEmail').value.trim();
-  $('#loginNote').textContent=msg||(e&&e.toLowerCase()===loginLinkFor?t('login.sent',{email:e}):'');$('#loginToday').hidden=!welcome;
+  $('#loginNote').textContent=msg||(e&&e.toLowerCase()===loginLinkFor?t('login.sent',{email:e}):'');$('#loginToday').hidden=!welcome;$('#codeBox').hidden=!(e&&e.toLowerCase()===loginLinkFor);
   $('#loginTitle').textContent=t(welcome?'login.wTitle':'login.title');$('#loginForm p').innerHTML=t(welcome?'login.wBody':'login.body');
   var soc=$('#loginForm').classList.contains('soc-first');if(soc)$('#loginForm').classList.toggle('email-open',!!(e&&e.toLowerCase()===loginLinkFor));
   if(soc&&!welcome)$('#loginTitle').textContent=t('login.titleSoc');
@@ -1816,7 +1842,7 @@ $('#loginBtn').onclick=function(){openLogin();};
 function b64url(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 $$('.social [data-provider]').forEach(function(b){b.onclick=function(){
   var redirect=location.origin+location.pathname+'?lang='+LANG,prov=b.dataset.provider;
-  rememberBack();
+  pendingEmailKey='';rememberBack();
   // PKCE를 만들거나 저장하지 못하면 소셜로 보내지 않고 이메일 폼으로 안내한다 (보호 없는 이동 0건)
   var stop=function(){lsDel('vstudio.pkce');lsDel(BACK);$('#emailAlt').click();$('#loginForm p').textContent=t('login.pkceFail');};
   var ver;try{var raw=new Uint8Array(32);crypto.getRandomValues(raw);ver=b64url(raw);}catch(e){return stop();}
@@ -1850,7 +1876,32 @@ fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:ANON}}).then(function(r){retur
 $('#loginModal').addEventListener('click',function(e){if(e.target===this)this.hidden=true;});
 // Esc: 열린 창(로그인·공유·결제)을 닫는다. 포커스가 창 밖에 있어도 동작
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=$$('.modal').filter(function(x){return !x.hidden;}).pop();if(m){m.hidden=true;e.preventDefault();}});
-$('#loginEmail').oninput=function(){if(!loginSending)$('#loginNote').textContent='';loginLinkPainting();};
+$('#loginEmail').oninput=function(){if(!loginSending)$('#loginNote').textContent='';$('#codeBox').hidden=!(loginLinkFor&&this.value.trim().toLowerCase()===loginLinkFor);loginLinkPainting();};
+// 인증번호 로그인: 페이지를 떠나지 않으므로 쓰던 초안(문구·모드·사진)이 이 창에 그대로 남는다. 생성·결제는 다시 누를 때만 시작된다.
+var codeBusy=false;
+function verifyCode(){
+  if(codeBusy)return;var email=loginLinkFor,code=$('#loginCode').value.replace(/\D/g,'');
+  if(!email)return;if(code.length<6||code.length>8){$('#loginNote').textContent=t('login.badCode');$('#loginCode').focus();return;}
+  codeBusy=true;$('#codeGo').disabled=true;$('#loginNote').textContent=t('login.checking');
+  var sd=current!==''&&formDraft&&formDraft(),hh=location.hash;
+  fetch(SB_URL+'/auth/v1/verify',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({type:'email',email:email,token:code})})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(d){
+      var u=d&&d.user,id=u&&typeof u.id==='string'?u.id.trim():'';
+      if(!r.ok||!d.access_token||!id){$('#loginNote').textContent=t('login.badCode');return;}
+      if(String(u.email||'').toLowerCase()!==email){$('#loginNote').textContent=t('login.badCode');return;}   // 요청한 이메일과 다른 계정이면 저장하지 않는다
+      lsDel(BACK);lsDel(DRAFT);
+      saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(d.expires_in||3600),user:{id:id,email:u.email||''}});
+      if(sd&&hh.indexOf(sd.path)===0)handoff={model:sd.model,vmode:sd.vmode,values:Object.assign({},sd.values)};
+      $('#loginModal').hidden=true;$('#codeBox').hidden=true;$('#loginCode').value='';loginLinkFor='';$('#loginNote').textContent='';
+      toast(t('login.done'));
+      claimRef().then(function(){return Promise.all([loadCredits(),loadJobs()]);}).then(function(){checkAdmin();route();if(micHeld()&&!ls(PENDING))resumeMic();else resumePending();});
+    });})
+    .catch(function(){$('#loginNote').textContent=t('login.net');})
+    .then(function(){codeBusy=false;$('#codeGo').disabled=false;});
+}
+$('#codeGo').onclick=verifyCode;
+$('#loginCode').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();verifyCode();}});
+$('#loginCode').addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,8);if(v!==this.value)this.value=v;});
 function loginSendError(status,d){
   var code=d.code||d.error_code||'',messages={
     ko:['로그인 메일 발송 한도를 초과했습니다. 1분 재시도로 해결되지 않을 수 있습니다. 이미 받은 메일이 있으면 최신 로그인 링크를 열어 주세요. 계속되면 고객지원에 문의해 주세요.','요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.','이 이메일로 메일을 보낼 수 없습니다. 고객지원에 문의해 주세요.'],
@@ -1872,7 +1923,7 @@ $('#loginForm').onsubmit=function(e){
   $('#loginNote').textContent=t('login.sending');
   // 돌아올 때도 같은 언어로. 메일 앱이 다른 브라우저로 열어도 돌아갈 화면과 첫 유입 꼬리표(utm)는 주소에 실어 보낸다 (이메일·문구·사진·계정 정보는 싣지 않음)
   var redirect=location.origin+location.pathname+'?lang='+LANG+authCarry();
-  rememberBack();
+  pendingEmailKey=emailKey(email);rememberBack();
   captchaGet().then(function(tk){
     if(captchaKey&&!tk)throw {captcha:true};
     var body={email:email,create_user:true,data:{locale:LANG}};if(tk)body.gotrue_meta_security={captcha_token:tk};
@@ -1882,7 +1933,7 @@ $('#loginForm').onsubmit=function(e){
       return r.json().catch(function(){return {};}).then(function(d){
         if(!r.ok){$('#loginNote').textContent=loginSendError(r.status,d);return;}
         $('#loginNote').textContent=t('login.sent',{email:email});
-        loginLinkFor=email.toLowerCase();loginLinkUntil=Date.now()+60000;
+        loginLinkFor=email.toLowerCase();loginLinkUntil=Date.now()+60000;$('#codeBox').hidden=false;$('#loginCode').value='';
         if(loginLinkTimer!==null)clearTimeout(loginLinkTimer);
         loginLinkTimer=setTimeout(function(){loginLinkTimer=null;loginLinkPainting();},60050);
       });})
@@ -2648,7 +2699,7 @@ function genParams(m,v){var o={};Object.keys(v||{}).forEach(function(k){if(k.cha
   if(v&&v._pilot&&framingOn(m)&&o.image&&o.aspect==='9:16')o.image_framing='explicit_9_16';else delete o.image_framing;
   return o;}
 function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드에서 이미 확인하고 누른 경우
-  if(!session){try{if(JSON.stringify(values).length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}openLogin(t('login.needGen'));return;}
+  if(!session){pendSave(m,values);openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
   if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});if(isCreativeLanding()){var topup=$('.q-topup');if(topup)topup.hidden=false;}else openPaywall(m,values,c);return;}
   if(btn.disabled)return;btn.disabled=true;
@@ -2668,6 +2719,8 @@ function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드
 
 // ── 결제 모달: 크레딧이 모자란 그 자리에서 충전 → 같은 입력으로 이어서 생성
 var PENDING='vstudio.pending',WANT='vstudio.wantPack';
+// 로그인·결제 뒤 이어 만들기: 사진·영상이 든 요청은 저장하지 않는다(브라우저에 사진 기록 0). 문구 초안은 화면별 초안이 따로 돌려준다.
+function pendSave(m,values,chat){var nm=noMedia(values);if(nm.had||(chat&&chat.image)){lsDel(PENDING);return false;}try{var p={model:m.id,values:nm.v,at:Date.now()};if(chat)p.chat=chat;if(JSON.stringify(p).length<200000)ls(PENDING,p);}catch(e){}return true;}
 function openPaywall(m,values,need){
   if(isCreativeLanding())return;
   var have=credits,short=Math.max(0,need-have);
@@ -2692,7 +2745,7 @@ function openPaywall(m,values,need){
         '<span class="eq">'+t('pw.after',{n:num(have+p.credits-need)})+'</span><button class="'+(p===fit?'go':'btn')+'" type="button" style="width:100%;margin-top:6px">'+t('pw.go')+'</button></div>');
       var b=$('button',c);b.disabled=!ready||!tossAllowed(p,cur);
       b.onclick=function(){
-        try{var pv=JSON.stringify(values);if(pv.length<900000)ls(PENDING,{model:m.id,values:values,at:Date.now()});}catch(e){}
+        pendSave(m,values);
         ls(WANT,p.id);$('#payModal').hidden=true;
         if(location.hash==='#/credits')route();else location.hash='#/credits';};
       box.appendChild(c);});
@@ -2706,7 +2759,7 @@ $('#payModal').addEventListener('keydown',function(e){if(e.key==='Escape')$('#pa
 function resumePending(){
   var p=ls(PENDING);if(!p)return;
   if(!p.model||!BY[p.model]||Date.now()-(p.at||0)>3600000){lsDel(PENDING);return;}
-  if(p.chat&&current===''){lsDel(PENDING);introOpen(Object.assign({},p.chat,{image:p.values.image}));return;}   // 첫 화면 대화로 돌아가 확인 카드부터 잇는다
+  if(p.chat&&current===''){lsDel(PENDING);introOpen(Object.assign({},p.chat));return;}   // 첫 화면 대화로 돌아가 확인 카드부터 잇는다
   var m=BY[p.model];if(costOf(m,p.values)>credits)return;
   toast(t('pay.resume'),function(){lsDel(PENDING);var n=document.createElement('div'),b=document.createElement('button');
     generate(m,p.values,n,b);location.hash='#/jobs';},t('pay.resumeBtn'));
@@ -2834,6 +2887,7 @@ function viewStudio(kind,v){
   formDraft=function(){return {path:'#/'+kind,model:mid,vmode:vmode,values:values};};
   if(values._pilot&&kind==='video'&&!framingOn(BY['seedance-fast']))note.textContent=lpick({ko:'사진을 넣으면 지금은 사진 비율에 맞춰 만들어져요. 세로(9:16) 고정은 준비 중입니다.',en:'With a photo, the video currently follows the photo\'s ratio. Fixed vertical 9:16 is coming soon.',ja:'写真を入れると、現在は写真の比率に合わせて作られます。縦(9:16)固定は準備中です。',zh:'添加照片时，目前会按照片比例生成。固定竖版 9:16 即将推出。',es:'Con una foto, el video sigue por ahora la proporción de la foto. El 9:16 vertical fijo llegará pronto.'});
   if(!catalogConfigured)note.textContent=t('err.not_configured');
+  if(ho&&ho.photoGone&&catalogConfigured)note.textContent=lpick(PHOTO_AGAIN);
   if(ctxChar){
     var cb=h('<div class="ctx">'+(ctxChar.image_url?'<img alt="" src="'+esc(ctxChar.image_url)+'">':'')+'<span>'+t('studio.char',{name:esc(ctxChar.name)})+'</span><button type="button" aria-label="'+esc(t('studio.charOff'))+'">×</button></div>');
     $('button',cb).onclick=function(){ctxChar=null;cb.remove();};$('.ctxbox',root).appendChild(cb);
@@ -3917,9 +3971,14 @@ function viewHome(v){
   useCopy=useCopy[LANG]||useCopy.en;
   var qPhoto={image:quickDraft&&quickDraft.image||undefined},qPaste=null;
   if(quickDraft&&quickDraft.prompt)ta.value=quickDraft.prompt;
+  var imgSeen=null,imgSum=null;
   function draft(back){
-    quickDraft={prompt:ta.value,kind:kind,mode:inputMode,models:Object.assign({},mids),image:qPhoto.image,presetId:preset&&preset.id,voiceAspect:voiceAspect,fromCredits:back};
+    if(qPhoto.image!==imgSeen){imgSeen=qPhoto.image;imgSum=imgSeen?dHash(imgSeen):null;}
+    var prev=quickDraft||{};
+    quickDraft={prompt:ta.value,kind:kind,mode:inputMode,models:Object.assign({},mids),image:qPhoto.image,imgSum:imgSum,presetId:preset&&preset.id,voiceAspect:voiceAspect,fromCredits:back,owner:session?session.user.id:prev.owner||null,e:prev.e||''};
+    if(!session&&ls(HOMEK))try{ls(HOMEK,{p:ta.value.slice(0,20000),k:kind,m:inputMode,ph:!!qPhoto.image,e:quickDraft.e,at:Date.now()});}catch(e){}
   }
+  ta.addEventListener('input',function(){draft(false);});
   function modelChoice(){
     var list=compatible(kind,inputMode),k=kind==='video'?inputMode:'image',id=mids[k]||(preset&&preset.model)||(kind==='video'?'seedance-fast':'flux-dev');
     var m=list.find(function(x){return x.id===id;})||list[0];
@@ -4109,6 +4168,7 @@ function viewHome(v){
     if(qQuote(m,vals)===null){note.textContent=t('studio.noCatalog');return;}
     draft(false);generate(m,vals,note,goBtn);
   };
+  if(draftNotice==='photo'){draftNotice='';note.textContent=lpick(PHOTO_AGAIN);}
   var grid=$('.out > .grid',root);
   function paint(){if(!root.isConnected)return false;if(grid)renderJobGrid(grid,jobs.slice(0,8),t('home.empty'));paintPresets();paintKind();return true;}
   paint();refreshers.push(paint);
@@ -5998,7 +6058,7 @@ function introOpen(saved){
       step='send';$('.in-edit',k).disabled=true;
       generate(m,v,nt,mk,{done:function(job){n.classList.remove('in-live');$$('.in-set',k).forEach(function(x){x.replaceWith(x.textContent);});$('.in-pay',k).remove();nt.remove();result(job.id);},fail:function(){err=nt.textContent;step='card';$('.in-edit',k).disabled=false;}});};
     n.appendChild(k);}
-  function hold(m,v,chat){try{var p={model:m.id,values:v,at:Date.now(),chat:chat};if(JSON.stringify(p).length<900000)ls(PENDING,p);}catch(e){}}
+  function hold(m,v,chat){pendSave(m,v,chat);}
   function result(id){step='done';more.placeholder=T.again;var st=$('p',say(T.run)),g=add(h('<div class="in-out"></div>'));
     var paint=function(){if(!g.isConnected)return false;var j=jobs.find(function(x){return x.id===id;});if(j){renderJobGrid(g,[j],'');var tx=j.status==='COMPLETED'?T.ok:j.status==='FAILED'?T.bad:T.run;if(st.textContent!==tx){st.textContent=tx;setTimeout(function(){if(step==='done'&&g.isConnected)el.scrollTop=el.scrollHeight;},0);}}else g.innerHTML='';return true;};
     paint();refreshers.push(paint);}
