@@ -859,18 +859,29 @@ h1,h2,h3{text-wrap:balance}
 .vid-fail.has-poster{gap:8px;padding:0 0 12px;overflow:hidden}.vid-fail img{display:block;width:100%;height:auto;aspect-ratio:864/496;object-fit:cover}
 .vid-fail{display:grid;place-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:180px;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);color:var(--muted);font-size:14px;padding:16px;text-align:center}
 .rg-k{background:var(--g1);letter-spacing:0;font-weight:700}
-.coach{display:grid;gap:16px;max-width:1120px;margin:0 auto}.coach .lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
-.co-in{display:grid;gap:14px}.co-in h2{margin:0;font-size:24px}.co-sub{margin:0;color:var(--muted);line-height:1.6}.co-proto{margin:0;font-size:12px;color:var(--quiet)}
-.co-photo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.co-photo .lbl{width:100%}.co-pic img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}.co-pbtn{position:relative;min-height:44px;display:inline-flex;align-items:center}
-.co-goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-goal .lbl{width:100%;margin:0}.co-goal .chip,.co-voice .chip{min-height:40px;min-width:64px}
-.co-line input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}.co-make{width:100%;min-height:48px}
-.co-next{margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);line-height:1.5}.co-next b{margin-right:4px}
-.co-drafts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.co-card{display:flex;flex-direction:column;gap:10px}.co-card.on{border-color:var(--text)}.co-card h3,.co-edit h3{margin:0;font-size:16px}
-.co-shots{list-style:none;margin:0;padding:0;display:grid;gap:8px}.co-shots li{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}.co-shots li img{width:48px;height:48px;object-fit:cover;border-radius:8px}
-.co-t{font-size:12px;color:var(--quiet);font-family:var(--mono)}.co-shots b{font-weight:600}.co-shots small{color:var(--muted);line-height:1.5}.co-pick{margin-top:auto;min-height:44px}
-.co-edit{display:grid;gap:12px}.co-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-acts .btn{min-height:44px}.co-hn,.co-qn,.co-voice small{color:var(--muted);font-size:12px;line-height:1.5}
-.co-voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-voice .lbl{width:100%;margin:0}.co-voice small{width:100%}.co-fixed{margin:0;font-size:13px;color:var(--muted)}
+.coach{color-scheme:light;--co-cream:#F4F6EE;--co-green:#184B40;--co-ink:#172928;--co-line:rgba(23,41,40,.14);--co-soft:rgba(23,41,40,.68);display:grid;gap:16px;max-width:1120px;margin:0 auto;padding:16px;border-radius:16px;background:var(--co-cream);color:var(--co-ink)}
+.coach .lbl{display:block;font-size:13px;color:var(--co-soft);margin-bottom:6px}.coach .panel{background:#fff;border:1px solid var(--co-line);color:var(--co-ink);box-shadow:none;padding:16px;border-radius:14px}
+.coach .chip{background:#fff;color:var(--co-ink);border:1px solid var(--co-line);font-family:inherit}.coach .chip[aria-pressed="true"]{background:var(--co-green);border-color:var(--co-green);color:var(--co-cream);font-weight:600}
+.coach .btn{background:#fff;color:var(--co-ink);border:1px solid var(--co-line)}.coach .go,.co-start{background:var(--co-green);color:var(--co-cream);border:0;border-radius:12px;font-weight:600;box-shadow:none;background-image:none}.coach .go:disabled{opacity:.45}
+.coach :focus-visible{outline:2px solid var(--co-green);outline-offset:2px}
+.co-l10n{margin:0;font-size:12px;color:var(--co-soft)}
+.co-hero{display:grid;gap:12px}.co-promise{margin:0;font-size:13px;color:var(--co-green);font-weight:600}.co-hero h2{margin:0;font-size:clamp(24px,6vw,34px);line-height:1.25;color:var(--co-ink)}
+.co-hero figure{margin:0}.co-hero video{width:100%;height:auto;display:block;border-radius:12px;background:#000}.co-hero figcaption{margin-top:6px;font-size:12px;color:var(--co-soft)}
+.co-start{min-height:52px;font-size:16px;width:100%;cursor:pointer}.co-spec{margin:0;font-size:13px;color:var(--co-ink)}
+.co-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.co-steps li{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:1px solid var(--co-line);border-radius:10px;background:#fff;font-size:12px;text-align:center;color:var(--co-soft);line-height:1.3}.co-steps li span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--co-line);font-weight:600}.co-steps li.now{border-color:var(--co-green);color:var(--co-ink);font-weight:600}.co-steps li.now span,.co-steps li.done span{background:var(--co-green);border-color:var(--co-green);color:var(--co-cream)}.co-steps li:last-child{opacity:.6}.co-proto{margin:0;font-size:12px;color:var(--co-soft)}
+.co-in{display:grid;gap:14px}.co-sub{margin:0;color:var(--co-soft)}
+.co-photo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.co-photo .lbl{width:100%}.co-pic img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}.co-pbtn{position:relative;min-height:44px;display:inline-flex;align-items:center}
+.co-goal,.co-taste,.co-voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-goal .lbl,.co-taste .lbl,.co-voice .lbl{width:100%;margin:0}.coach .co-goal .chip,.coach .co-taste .chip,.coach .co-voice .chip{min-height:40px;min-width:64px}
+.co-keep{width:100%;display:flex;gap:8px;align-items:center;font-size:13px;min-height:32px}.co-keep input{width:18px;height:18px;min-height:0;padding:0;margin:0;appearance:auto;-webkit-appearance:checkbox;background:#fff;accent-color:var(--co-green)}.co-kept{width:100%;font-size:12px;color:var(--co-green)}
+.co-line input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px;background:#fff;color:var(--co-ink);border:1px solid var(--co-line)}.co-make{width:100%;min-height:48px}
+.co-next{margin:0;padding:10px 12px;border-radius:10px;background:var(--co-cream);border:1px solid var(--co-line);line-height:1.5}.co-next b{margin-right:4px;color:var(--co-green)}
+.co-adv summary{font-size:13px;color:var(--co-soft);cursor:pointer;min-height:32px}.co-adv p{margin:4px 0 0;font-size:13px;color:var(--co-soft)}
+.co-drafts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.co-card{display:flex;flex-direction:column;gap:10px}.coach .co-card.on{border-color:var(--co-green);box-shadow:0 0 0 1px var(--co-green)}.co-card h3,.co-edit h3{margin:0;font-size:16px}
+.co-shots{list-style:none;margin:0;padding:0;display:grid;gap:8px}.co-shots li{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--co-line);border-radius:10px;overflow-wrap:anywhere}.co-shots li img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.co-t{font-size:12px;color:var(--co-soft)}.co-shots b{font-weight:600}.co-shots small{color:var(--co-soft);line-height:1.5}.co-pick{margin-top:auto;min-height:44px}
+.co-edit{display:grid;gap:12px}.co-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-acts .btn{min-height:44px}.co-hn,.co-qn,.co-voice small{color:var(--co-soft);font-size:12px;line-height:1.5}.co-voice small{width:100%}.co-fixed{margin:0;font-size:13px;color:var(--co-soft)}
 .co-final{display:flex;flex-wrap:wrap;gap:8px}.co-final>*{flex:1 1 200px;min-height:48px}
+@media(min-width:900px){.co-hero{grid-template-columns:1fr 1fr;align-items:center}.co-hero figure{grid-row:1/5;grid-column:2}.co-start{width:auto;padding:0 24px;justify-self:start}}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -2325,26 +2336,28 @@ var current='';
 var stopComparePreview=null,stopCinemaPreview=null,stopNaturePreview=null;
 // ── 첫 광고 코치 (팀 시제품, ?coach=1): 상품 사진 한 장 + 구매/예약 목표 → 15초(3/8/4) 초안 3개 → 첫 3초·목소리만 수정.
 // 사진·본편·구매/예약 문구는 고정. 사진은 이 창 메모리에만 두고 어디에도 저장하지 않는다. 서버 견적·생성·결제 호출 0 (견적 RPC 준비 전).
-var COACH_K='vstudio.coachDraft',coachPhoto=null;
+var COACH_K='vstudio.coachDraft',COACH_TASTE='vstudio.coachTaste',coachPhoto=null;
 var COACH_T={
-  ko:{title:'첫 광고 코치',sub:'상품 사진 한 장과 목표만 정하면 15초 세로 광고 초안 3개를 보여 드려요. 모델은 고르지 않아도 돼요.',proto:'팀 시제품 · 아직 영상은 만들지 않아요',
+  ko:{promise:'내 상품답게. 첫 영상부터.',title:'상품 사진 한 장으로, 우리 가게 첫 광고.',exCap:'실제 생성 예시 · 5초 상품 영상',start:'내 상품으로 초안 만들기',spec:'9:16 세로 · 15초 · 내 상품 사진 기준',steps:['사진·목표','초안 고르기','첫 장면·목소리','견적 · 준비 중'],sub:'사진 한 장과 목표만 고르세요.',proto:'팀 시제품 · 아직 영상은 만들지 않아요',
+    taste:'광고 취향',tastes:{vivid:'선명한 제품',warm:'따뜻한 매장',light:'가벼운 발견'},tasteMod:{vivid:'밝고 또렷한 빛, 상품 색 그대로',warm:'따뜻한 조명, 매장 분위기',light:'가볍게 다가가는 카메라, 산뜻한 템포'},tasteSave:'이 취향을 다음 광고에도 쓰기',tasteSaved:'저장한 취향을 불러왔어요.',adv:'고급 설정',advNote:'모델·해상도는 견적 단계에서 고를 수 있어요. 지금은 준비 중이에요.',
     photo:'상품 사진 한 장',photoBtn:'사진 고르기',photoChange:'다른 사진',photoX:'사진 빼기',goal:'이 광고의 목표',buy:'구매',book:'예약',line:'상품 한 줄',linePh:'예) 매일 구운 우리밀 식빵',
     make:'초안 3개 보기',again:'초안 다시 보기',pick:'이 초안으로',picked:'고른 초안',next:'다음 할 일',
-    n:{line:'상품을 한 줄로 적어 주세요.',drafts:'‘초안 3개 보기’를 눌러 주세요. 비용은 들지 않아요.',pick:'마음에 드는 초안 하나를 골라 주세요.',photo:'상품 사진을 골라 주세요. 문구는 그대로 둘게요.',ok:'어색하면 첫 3초나 목소리만 고치고, 괜찮으면 기획서를 저장하세요.'},
-    rows:['0–3초 · 첫 3초','3–11초 · 상품','11–15초 · 구매·예약'],hook:'첫 3초 다시 짜기',hookN:'첫 3초 수정 {n}회',voice:'안내 목소리',v:{calm:'차분',bright:'발랄',clear:'또렷'},
-    voiceNote:'목소리는 기획에만 저장돼요. 실제 음성은 한국어 청취 검수 뒤에 열려요.',fixed:'고정: 상품 사진 · 본편 · 구매·예약 문구',save:'기획서 저장 (JSON)',quote:'견적 받고 만들기 · 준비 중',quoteNote:'서버 견적이 준비되면 총 크레딧을 확인한 뒤 한 번만 승인해 만들 수 있어요. 지금은 비용이 나가지 않아요.',
+    n:{line:'상품을 한 줄로 적어 주세요.',drafts:'‘초안 3개 보기’를 눌러 주세요. 무료예요.',pick:'초안 하나를 골라 주세요.',photo:'상품 사진을 골라 주세요.',ok:'어색하면 첫 장면이나 목소리만 고치세요.'},
+    rows:['0–3초 · 첫 장면','3–11초 · 상품','11–15초 · 구매·예약'],hook:'첫 장면 다시 짜기',hookN:'첫 장면 수정 {n}회',voice:'안내 목소리',v:{calm:'차분',bright:'발랄',clear:'또렷'},
+    voiceNote:'실제 음성은 청취 검수 뒤에 열려요.',fixed:'그대로 두는 것: 상품 사진 · 로고·라벨 색 · 구매·예약 문구',save:'기획서 저장',quote:'견적 받고 만들기 · 준비 중',quoteNote:'지금은 비용이 나가지 않아요.',
     styles:['고민 → 해결','첫눈에 보여 주기','쓰는 장면'],
     hooks:[[['고민하는 손 클로즈업, 질문을 화면 글자로','이런 고민, 있으셨죠?'],['빈 자리를 보여 주고 상품이 들어오는 컷','딱 하나가 빠져 있었어요.'],['바쁜 손을 짧게 두 컷','바쁜 하루, 이것만은 챙기세요.'],['질문 자막을 크게, 배경은 매장','고르기 어려우셨다면 보세요.']],
       [['상품이 화면 가운데로 들어오는 첫 컷','오늘 소개할 건 이거예요.'],['빛이 상품을 스치는 클로즈업','가까이서 보면 달라요.'],['상품을 손으로 집어 드는 컷','손에 쥐는 순간 느껴져요.'],['상품 뒤 배경이 매장으로 바뀌는 컷','우리 가게 대표 상품이에요.']],
       [['상품을 쓰는 손, 일상 공간','매일 이렇게 써요.'],['상품을 쓰는 순간만 가까이','쓰는 순간이 편해요.'],['테이블 위에 상품을 놓는 컷','오늘 자리에 하나 더.'],['손님 눈높이로 다가가는 카메라','손님 눈으로 보면 이래요.']]],
     prod:['상품 사진을 천천히 다가가며 보여 주기 · 상품 글자 그대로','사진 속 상품을 좌우로 천천히 보여 주기 · 상품 글자 그대로','사진 속 상품을 쓰는 장면으로 이어 보여 주기 · 상품 글자 그대로'],
     cta:{buy:['상품 사진 + 주문 버튼 글자','지금 주문하세요.'],book:['상품 사진 + 예약 버튼 글자','지금 예약하세요.']}},
-  en:{title:'First ad coach',sub:'Pick one product photo and a goal, and see three 15-second vertical ad drafts. No model to choose.',proto:'Team prototype · no video is made yet',
+  en:{promise:'True to your product. From the first video.',title:'One product photo, your shop’s first ad.',exCap:'Real generated example · 5-second product video',start:'Draft with my product',spec:'9:16 vertical · 15 seconds · built on your product photo',steps:['Photo & goal','Pick a draft','Opening & voice','Quote · coming soon'],sub:'Choose one photo and a goal.',proto:'Team prototype · no video is made yet',
+    taste:'Ad style',tastes:{vivid:'Crisp product',warm:'Warm shop',light:'Light discovery'},tasteMod:{vivid:'bright, clear light, true product colors',warm:'warm lighting, shop atmosphere',light:'light camera moves, fresh pace'},tasteSave:'Use this style for my next ad',tasteSaved:'Loaded your saved style.',adv:'Advanced settings',advNote:'Model and resolution can be chosen at the quote step. Coming soon.',l10n:{ja:'日本語訳は準備中のため英語で表示しています。',zh:'中文翻译尚未完成，暂以英文显示。',es:'Traducción al español pendiente; se muestra en inglés.'},
     photo:'One product photo',photoBtn:'Choose photo',photoChange:'Another photo',photoX:'Remove photo',goal:'Goal of this ad',buy:'Purchase',book:'Booking',line:'Product in one line',linePh:'e.g. Fresh whole-wheat bread, baked daily',
     make:'See 3 drafts',again:'See drafts again',pick:'Use this draft',picked:'Chosen draft',next:'Next step',
-    n:{line:'Describe the product in one line.',drafts:'Press “See 3 drafts”. It costs nothing.',pick:'Choose the draft you like.',photo:'Choose the product photo. Your text stays.',ok:'If something feels off, change only the first 3 seconds or the voice. Otherwise save the plan.'},
-    rows:['0–3s · First 3 seconds','3–11s · Product','11–15s · Buy / book'],hook:'Redo first 3 seconds',hookN:'First 3 seconds changed {n}×',voice:'Narration voice',v:{calm:'Calm',bright:'Bright',clear:'Clear'},
-    voiceNote:'The voice is saved in the plan only. Real narration opens after a listening review.',fixed:'Fixed: product photo · main shot · buy/book line',save:'Save plan (JSON)',quote:'Get a quote and make · coming soon',quoteNote:'Once server quotes are ready you will see the total credits and approve once. Nothing is charged now.',
+    n:{line:'Describe the product in one line.',drafts:'Press “See 3 drafts”. It is free.',pick:'Choose one draft.',photo:'Choose the product photo.',ok:'If something feels off, change only the opening or the voice.'},
+    rows:['0–3s · Opening','3–11s · Product','11–15s · Buy / book'],hook:'Redo the opening',hookN:'Opening changed {n}×',voice:'Narration voice',v:{calm:'Calm',bright:'Bright',clear:'Clear'},
+    voiceNote:'Real narration opens after a listening review.',fixed:'Kept as is: product photo · logo and label colors · buy/book line',save:'Save plan',quote:'Get a quote and make · coming soon',quoteNote:'Nothing is charged now.',
     styles:['Problem → answer','First look','In use'],
     hooks:[[['Close-up of a hesitating hand, the question as on-screen text','Sound familiar?'],['An empty spot, then the product slides in','One thing was missing.'],['Two quick shots of busy hands','Busy day? Keep this one.'],['Large question caption over the shop','Hard to choose? Look.']],
       [['The product enters the center of the frame','Here is today’s pick.'],['Light sweeps across the product','It looks different up close.'],['A hand picks up the product','You feel it the moment you hold it.'],['The background turns into the shop','Our shop’s signature item.']],
@@ -2353,28 +2366,36 @@ var COACH_T={
     cta:{buy:['Product photo + order button text','Order now.'],book:['Product photo + booking button text','Book now.']}}
 };
 function coachOn(){if(/[?&]coach=1\b/.test(location.search))ls('vstudio.coach','1');return ls('vstudio.coach')==='1'||ls('vstudio.coach')===1;}
-function coachSave(d){try{ls(COACH_K,{line:d.line,goal:d.goal,shown:d.shown,pick:d.pick,hooks:d.hooks,voice:d.voice,ph:!!coachPhoto,at:Date.now()});}catch(e){}}
+function coachSave(d){try{ls(COACH_K,{line:d.line,goal:d.goal,shown:d.shown,pick:d.pick,hooks:d.hooks,voice:d.voice,taste:d.taste,open:d.open,ph:!!coachPhoto,at:Date.now()});}catch(e){}}
 function viewCoach(v){
   var T=COACH_T[LANG]||COACH_T.en,saved=ls(COACH_K),fresh=saved&&Date.now()-(saved.at||0)<3600000;
-  var d=fresh?{line:String(saved.line||'').slice(0,80),goal:saved.goal==='book'?'book':'buy',shown:!!saved.shown,pick:[0,1,2].indexOf(saved.pick)>=0?saved.pick:null,hooks:Array.isArray(saved.hooks)?saved.hooks.slice(0,3).map(function(x){return Math.max(0,x|0);}):[0,0,0],voice:/^(calm|bright|clear)$/.test(saved.voice)?saved.voice:'calm'}:{line:'',goal:'buy',shown:false,pick:null,hooks:[0,0,0],voice:'calm'};
+  var d=fresh?{line:String(saved.line||'').slice(0,80),goal:saved.goal==='book'?'book':'buy',shown:!!saved.shown,pick:[0,1,2].indexOf(saved.pick)>=0?saved.pick:null,hooks:Array.isArray(saved.hooks)?saved.hooks.slice(0,3).map(function(x){return Math.max(0,x|0);}):[0,0,0],voice:/^(calm|bright|clear)$/.test(saved.voice)?saved.voice:'calm',taste:/^(vivid|warm|light)$/.test(saved.taste)?saved.taste:null,open:!!saved.open}:{line:'',goal:'buy',shown:false,pick:null,hooks:[0,0,0],voice:'calm',taste:null,open:false};
+  var kept=ls(COACH_TASTE),keptOn=false;if(!d.taste&&kept&&/^(vivid|warm|light)$/.test(kept.taste)){d.taste=kept.taste;keptOn=true;}if(!d.taste)d.taste='vivid';
   while(d.hooks.length<3)d.hooks.push(0);
   var photoLost=!!(fresh&&saved.ph&&!coachPhoto);
-  var root=h('<div class="coach"><section class="panel co-in"><p class="co-proto">'+esc(T.proto)+'</p><h2>'+esc(T.title)+'</h2><p class="co-sub">'+esc(T.sub)+'</p>'+
+  var l10n=(COACH_T[LANG]?'':(COACH_T.en.l10n[LANG]||''));
+  var root=h('<div class="coach">'+(l10n?'<p class="co-l10n" lang="'+LANG+'">'+esc(l10n)+'</p>':'')+'<section class="co-hero"><p class="co-promise">'+esc(T.promise)+'</p><h2>'+esc(T.title)+'</h2>'+
+    '<figure><video controls muted playsinline preload="none" width="854" height="480" poster="originals/rhema-product-demo-5s.jpg" src="originals/rhema-product-demo-5s.mp4" aria-label="'+esc(T.exCap)+'"></video><figcaption>'+esc(T.exCap)+'</figcaption></figure>'+
+    '<button type="button" class="co-start">'+esc(T.start)+'</button><p class="co-spec">'+esc(T.spec)+'</p><p class="co-proto">'+esc(T.proto)+'</p></section>'+
+    '<ol class="co-steps" hidden>'+T.steps.map(function(x,i){return '<li data-s="'+i+'"><span>'+(i+1)+'</span>'+esc(x)+'</li>';}).join('')+'</ol>'+
+    '<section class="panel co-in" hidden><p class="co-sub">'+esc(T.sub)+'</p>'+
     '<div class="co-photo"><span class="lbl">'+esc(T.photo)+'</span><div class="co-pic"></div><label class="btn co-pbtn"><span></span><input type="file" class="sr" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn ghost co-px" hidden>'+esc(T.photoX)+'</button></div>'+
     '<div class="co-goal" role="group" aria-label="'+esc(T.goal)+'"><span class="lbl">'+esc(T.goal)+'</span><button type="button" class="chip" data-g="buy">'+esc(T.buy)+'</button><button type="button" class="chip" data-g="book">'+esc(T.book)+'</button></div>'+
+    '<div class="co-taste" role="group" aria-label="'+esc(T.taste)+'"><span class="lbl">'+esc(T.taste)+'</span>'+['vivid','warm','light'].map(function(k){return '<button type="button" class="chip" data-t="'+k+'">'+esc(T.tastes[k])+'</button>';}).join('')+'<label class="co-keep"><input type="checkbox"> '+esc(T.tasteSave)+'</label><small class="co-kept" hidden>'+esc(T.tasteSaved)+'</small></div>'+
     '<label class="co-line"><span class="lbl">'+esc(T.line)+'</span><input type="text" maxlength="80" placeholder="'+esc(T.linePh)+'"></label>'+
     '<button type="button" class="go co-make"></button>'+
-    '<p class="co-next" role="status"><b>'+esc(T.next)+'</b> <span></span></p></section>'+
+    '<p class="co-next" role="status"><b>'+esc(T.next)+'</b> <span></span></p><details class="co-adv"><summary>'+esc(T.adv)+'</summary><p>'+esc(T.advNote)+'</p></details></section>'+
     '<section class="co-drafts" aria-live="polite"></section><section class="panel co-edit" hidden></section></div>');
   v.appendChild(root);
   var inp=$('.co-line input',root),pic=$('.co-pic',root),file=$('.co-photo input',root),drafts=$('.co-drafts',root),edit=$('.co-edit',root),next=$('.co-next span',root);
   inp.value=d.line;
   function shots(i){var hk=T.hooks[i][d.hooks[i]%T.hooks[i].length],c=T.cta[d.goal],p=d.line.trim();
-    return [{t:T.rows[0],scene:hk[0],line:hk[1]},{t:T.rows[1],scene:T.prod[i],line:p?(p+(LANG==='ko'?'.':'.')).replace(/\.\.$/,'.'):''},{t:T.rows[2],scene:c[0],line:c[1]}];}
+    return [{t:T.rows[0],scene:hk[0]+' · '+T.tasteMod[d.taste],line:hk[1]},{t:T.rows[1],scene:T.prod[i]+' · '+T.tasteMod[d.taste],line:p?(p+(LANG==='ko'?'.':'.')).replace(/\.\.$/,'.'):''},{t:T.rows[2],scene:c[0],line:c[1]}];}
   function paintPhoto(){pic.innerHTML='';if(coachPhoto)pic.appendChild(h('<img alt="" src="'+esc(coachPhoto.url)+'">'));
     $('.co-pbtn span',root).textContent=coachPhoto?T.photoChange:T.photoBtn;$('.co-px',root).hidden=!coachPhoto;}
   function paintNext(){var k=!d.line.trim()?'line':!d.shown?'drafts':d.pick===null?'pick':!coachPhoto?'photo':'ok';
-    next.textContent=k==='photo'&&photoLost?lpick(PHOTO_AGAIN):T.n[k];root.dataset.next=k;}
+    next.textContent=k==='photo'&&photoLost?lpick(PHOTO_AGAIN):T.n[k];root.dataset.next=k;
+    var cur={line:0,drafts:0,pick:1,photo:2,ok:2}[k];$('.co-steps',root).hidden=!d.open;$$('.co-steps li',root).forEach(function(li){var n=+li.dataset.s;li.className=n<cur?'done':n===cur?'now':'';if(n===cur)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});}
   function card(i,full){var s=shots(i);
     return '<ol class="co-shots">'+s.map(function(x,j){return '<li data-row="'+j+'"><span class="co-t">'+esc(x.t)+'</span>'+(j===1&&coachPhoto?'<img alt="" src="'+esc(coachPhoto.url)+'">':'')+'<b>'+esc(x.line||'—')+'</b><small>'+esc(x.scene)+'</small></li>';}).join('')+'</ol>';}
   function paintDrafts(){drafts.innerHTML='';if(!d.shown)return;
@@ -2387,13 +2408,18 @@ function viewCoach(v){
       '<p class="co-fixed">'+esc(T.fixed)+'</p><div class="co-final"><button type="button" class="btn co-save">'+esc(T.save)+'</button><button type="button" class="go co-quote" disabled>'+esc(T.quote)+'</button></div><small class="co-qn">'+esc(T.quoteNote)+'</small>';
     $('.co-hook',edit).onclick=function(){d.hooks[i]++;coachSave(d);paintAll();$('.co-hook',edit).focus();};
     $$('[data-v]',edit).forEach(function(b){b.onclick=function(){d.voice=b.dataset.v;coachSave(d);paintEdit();$('[data-v="'+d.voice+'"]',edit).focus();};});
-    $('.co-save',edit).onclick=function(){var plan={version:1,product:d.line.trim(),goal:d.goal,style:T.styles[i],durationSec:15,shots:shots(i).map(function(x,j){return {start:[0,3,11][j],end:[3,11,15][j],scene:x.scene,line:x.line};}),voice:d.voice,firstThreeEdits:d.hooks[i],photo:coachPhoto?'selected (not included)':'missing'};
+    $('.co-save',edit).onclick=function(){var plan={version:1,product:d.line.trim(),goal:d.goal,style:T.styles[i],durationSec:15,shots:shots(i).map(function(x,j){return {start:[0,3,11][j],end:[3,11,15][j],scene:x.scene,line:x.line};}),voice:d.voice,taste:d.taste,firstThreeEdits:d.hooks[i],photo:coachPhoto?'selected (not included)':'missing'};
       var u=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rhemas-first-ad-plan.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);};}
-  function paintAll(){$$('[data-g]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.g===d.goal));});
+  function paintAll(){$('.co-in',root).hidden=!d.open;$('.co-start',root).hidden=d.open;$$('[data-g]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.g===d.goal));});
+    $$('[data-t]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.t===d.taste));});$('.co-keep input',root).checked=!!(ls(COACH_TASTE)&&ls(COACH_TASTE).taste===d.taste);$('.co-kept',root).hidden=!keptOn;
     var mk=$('.co-make',root);mk.textContent=d.shown?T.again:T.make;mk.disabled=!d.line.trim();
     paintPhoto();paintDrafts();paintEdit();paintNext();}
   inp.addEventListener('input',function(){d.line=inp.value.slice(0,80);coachSave(d);if(d.shown){paintDrafts();paintEdit();}paintNext();$('.co-make',root).disabled=!d.line.trim();});
   $$('[data-g]',root).forEach(function(b){b.onclick=function(){d.goal=b.dataset.g;coachSave(d);paintAll();};});
+  // 취향: 고른 것은 이 초안에만. 다음 광고 재사용은 고객이 체크했을 때만 저장한다
+  $$('[data-t]',root).forEach(function(b){b.onclick=function(){d.taste=b.dataset.t;keptOn=false;var k=ls(COACH_TASTE);if(k&&k.taste!==d.taste&&$('.co-keep input',root).checked)ls(COACH_TASTE,{taste:d.taste,at:Date.now()});coachSave(d);paintAll();};});
+  $('.co-keep input',root).onchange=function(){if(this.checked)ls(COACH_TASTE,{taste:d.taste,at:Date.now()});else lsDel(COACH_TASTE);};
+  $('.co-start',root).onclick=function(){d.open=true;coachSave(d);paintAll();setTimeout(function(){var x=$('.co-line input',root);if(x)x.focus();},30);};
   $('.co-make',root).onclick=function(){if(!d.line.trim())return;d.shown=true;coachSave(d);paintAll();try{drafts.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}};
   file.onchange=function(){var f=file.files[0];file.value='';if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>8*1024*1024){next.textContent=t(f.size>8*1024*1024?'form.tooBig':'form.badType');return;}
     if(coachPhoto)URL.revokeObjectURL(coachPhoto.url);coachPhoto={url:URL.createObjectURL(f),size:f.size};photoLost=false;coachSave(d);paintAll();};

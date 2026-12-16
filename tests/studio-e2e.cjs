@@ -2779,40 +2779,57 @@ async function catalog() {
       const pg = await browser.newPage({ viewport: { width: w, height: 860 } }); mock(pg, { login: false });
       const calls = { gen: 0, pay: 0, other: [] }; pg.on('request', (r) => { const u = r.url(); if (r.method() !== 'POST') return; if (/functions\/v1\/studio$/.test(u)) calls.gen++; if (/studio-pay/.test(u)) calls.pay++; if (/rpc\//.test(u)) calls.other.push(u); });
       await pg.goto(URL0 + '?lang=ko&coach=1#/coach'); await pg.waitForSelector('.coach');
+      assert.equal((await pg.textContent('.co-hero h2')).trim(), '상품 사진 한 장으로, 우리 가게 첫 광고.'); assert.equal(await pg.textContent('.co-promise'), '내 상품답게. 첫 영상부터.');
+      assert.equal(await pg.locator('.co-hero video').count(), 1, 'one real example'); assert(await pg.isHidden('.co-in'), 'form waits for the start button');
+      assert.equal(await pg.locator('.coach button:visible').count(), 1, 'one button on the first view');
+      const bg = await pg.$eval('.coach', (e) => getComputedStyle(e).backgroundColor); assert.equal(bg, 'rgb(244, 246, 238)', 'cream background');
+      await pg.click('.co-start'); await pg.waitForSelector('.co-in:not([hidden])'); assert(await pg.isHidden('.co-start'));
+      assert.equal(await pg.$eval('.co-make', (e) => getComputedStyle(e).backgroundColor), 'rgb(24, 75, 64)', 'green action');
+      assert.equal(await pg.getAttribute('.co-steps [aria-current="step"]', 'data-s'), '0', 'step 1 of 4');
       assert.equal(await pg.getAttribute('.coach', 'data-next'), 'line'); assert(await pg.isDisabled('.co-make'));
+      assert.equal(await pg.getAttribute('[data-t="vivid"]', 'aria-pressed'), 'true', 'default style'); assert.equal(await pg.evaluate(() => localStorage.getItem('vstudio.coachTaste')), null, 'style not kept until asked');
+      await pg.click('[data-t="warm"]'); assert.equal(await pg.evaluate(() => localStorage.getItem('vstudio.coachTaste')), null);
       await pg.fill('.co-line input', '매일 구운 우리밀 식빵'); await pg.click('[data-g="book"]');
       assert.equal(await pg.getAttribute('.coach', 'data-next'), 'drafts');
       await pg.click('.co-make'); await pg.waitForSelector('.co-card >> nth=2');
       const cards = await pg.$$eval('.co-card', (a) => a.map((c) => [...c.querySelectorAll('.co-t')].map((x) => x.textContent)));
-      assert.equal(cards.length, 3); cards.forEach((c) => assert.deepEqual(c, ['0–3초 · 첫 3초', '3–11초 · 상품', '11–15초 · 구매·예약']));
+      assert.equal(cards.length, 3); cards.forEach((c) => assert.deepEqual(c, ['0–3초 · 첫 장면', '3–11초 · 상품', '11–15초 · 구매·예약']));
+      assert.match(await pg.textContent('.co-card >> nth=0'), /따뜻한 조명, 매장 분위기/, 'chosen style used in the drafts');
       assert.match(await pg.textContent('.co-card >> nth=0'), /지금 예약하세요/); assert.match(await pg.textContent('.co-card >> nth=0'), /우리밀 식빵/);
       assert.equal(await pg.getAttribute('.coach', 'data-next'), 'pick');
       await pg.click('.co-card >> nth=1 >> .co-pick'); await pg.waitForSelector('.co-edit:not([hidden])');
       assert.equal(await pg.getAttribute('.coach', 'data-next'), 'photo');
+      assert.equal(await pg.getAttribute('.co-steps [aria-current="step"]', 'data-s'), '2', 'step 3 after picking');
       const png = await pg.evaluate(() => { const k = document.createElement('canvas'); k.width = k.height = 24; k.getContext('2d').fillRect(0, 0, 24, 24); return k.toDataURL('image/png').split(',')[1]; });
       await pg.setInputFiles('.co-photo input[type=file]', { name: 'product.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await pg.waitForSelector('.co-pic img');
       assert.equal(await pg.getAttribute('.coach', 'data-next'), 'ok');
       const rows = () => pg.$$eval('.co-edit .co-shots li', (a) => a.map((x) => x.querySelector('b').textContent + '|' + x.querySelector('small').textContent));
       const r0 = await rows(); await pg.click('.co-hook'); const r1 = await rows();
       assert.notEqual(r1[0], r0[0], 'first 3s changed'); assert.equal(r1[1], r0[1], 'product shot fixed'); assert.equal(r1[2], r0[2], 'CTA fixed');
-      assert.match(await pg.textContent('.co-hn'), /첫 3초 수정 1회/);
+      assert.match(await pg.textContent('.co-hn'), /첫 장면 수정 1회/);
       await pg.click('[data-v="bright"]'); assert.equal(await pg.getAttribute('[data-v="bright"]', 'aria-pressed'), 'true');
       assert.deepEqual(await rows(), r1, 'voice change keeps every shot');
       assert(await pg.isVisible('.co-edit .co-shots img'), 'photo shown in the product shot');
       assert(await pg.isDisabled('.co-quote'), 'no quote/generate yet');
       const dl = pg.waitForEvent('download'); await pg.click('.co-save'); const f = await dl; const plan = JSON.parse(fs.readFileSync(await f.path(), 'utf8'));
-      assert.deepEqual(plan.shots.map((s) => [s.start, s.end]), [[0, 3], [3, 11], [11, 15]]); assert.equal(plan.voice, 'bright'); assert.equal(plan.goal, 'book'); assert(!/data:|blob:/.test(JSON.stringify(plan)), 'plan has no photo');
+      assert.deepEqual(plan.shots.map((s) => [s.start, s.end]), [[0, 3], [3, 11], [11, 15]]); assert.equal(plan.voice, 'bright'); assert.equal(plan.goal, 'book'); assert.equal(plan.taste, 'warm');
+      assert.match(await pg.textContent('.co-fixed'), /상품 사진 · 로고·라벨 색 · 구매·예약 문구/); assert(!/data:|blob:/.test(JSON.stringify(plan)), 'plan has no photo');
       const stored = await pg.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage)); assert(!/data:image|blob:/.test(stored), 'photo not in browser storage');
       assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits ' + w);
       // 새로고침: 문구·목표·초안·첫 3초 수정·목소리는 그대로, 사진만 다시 선택 안내
       await pg.reload(); await pg.waitForSelector('.co-edit:not([hidden])');
       assert.equal(await pg.inputValue('.co-line input'), '매일 구운 우리밀 식빵'); assert.deepEqual(await rows(), r1); assert.equal(await pg.getAttribute('[data-v="bright"]', 'aria-pressed'), 'true');
       assert.equal(await pg.locator('.co-pic img').count(), 0); assert.equal(await pg.textContent('.co-next span'), '문구는 돌아왔어요. 상품 사진만 다시 선택해 주세요.');
+      // 취향 저장은 체크했을 때만, 다음 광고(새 초안)에서 불러온다
+      await pg.check('.co-keep input'); assert.equal(JSON.parse(await pg.evaluate(() => localStorage.getItem('vstudio.coachTaste'))).taste, 'warm');
+      await pg.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pg.reload(); await pg.waitForSelector('.co-start'); await pg.click('.co-start');
+      assert.equal(await pg.getAttribute('[data-t="warm"]', 'aria-pressed'), 'true', 'saved style reused'); assert(await pg.isVisible('.co-kept'));
+      assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits after reuse ' + w);
       await pg.waitForTimeout(300); assert.equal(calls.gen, 0); assert.equal(calls.pay, 0); assert.deepEqual(calls.other, []);
       await pg.close();
     }
     const pe = await browser.newPage({ viewport: { width: 360, height: 780 } }); mock(pe, { login: false, lang: null });
-    for (const l of ['en', 'ja', 'zh', 'es']) { await pe.goto(URL0 + '?lang=' + l + '&coach=1#/coach'); await pe.waitForSelector('.coach'); await pe.fill('.co-line input', 'Bread'); await pe.click('.co-make'); await pe.waitForSelector('.co-card >> nth=2'); assert(await pe.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l); }
+    for (const l of ['en', 'ja', 'zh', 'es']) { await pe.goto(URL0 + '?lang=' + l + '&coach=1#/coach'); await pe.waitForSelector('.coach'); assert.equal(await pe.locator('.co-l10n').count(), l === 'en' ? 0 : 1, l + ': fallback is labeled'); await pe.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pe.reload(); await pe.waitForSelector('.co-start'); await pe.click('.co-start'); await pe.fill('.co-line input', 'Bread'); await pe.click('.co-make'); await pe.waitForSelector('.co-card >> nth=2'); assert(await pe.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l); }
     await pe.close();
   });
   await step('login copy: no sign-up credit promise; email guidance covers code and link in five languages', async () => {
