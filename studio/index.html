@@ -859,6 +859,18 @@ h1,h2,h3{text-wrap:balance}
 .vid-fail.has-poster{gap:8px;padding:0 0 12px;overflow:hidden}.vid-fail img{display:block;width:100%;height:auto;aspect-ratio:864/496;object-fit:cover}
 .vid-fail{display:grid;place-items:center;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:180px;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);color:var(--muted);font-size:14px;padding:16px;text-align:center}
 .rg-k{background:var(--g1);letter-spacing:0;font-weight:700}
+.coach{display:grid;gap:16px;max-width:1120px;margin:0 auto}.coach .lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.co-in{display:grid;gap:14px}.co-in h2{margin:0;font-size:24px}.co-sub{margin:0;color:var(--muted);line-height:1.6}.co-proto{margin:0;font-size:12px;color:var(--quiet)}
+.co-photo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.co-photo .lbl{width:100%}.co-pic img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}.co-pbtn{position:relative;min-height:44px;display:inline-flex;align-items:center}
+.co-goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-goal .lbl{width:100%;margin:0}.co-goal .chip,.co-voice .chip{min-height:40px;min-width:64px}
+.co-line input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}.co-make{width:100%;min-height:48px}
+.co-next{margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);line-height:1.5}.co-next b{margin-right:4px}
+.co-drafts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.co-card{display:flex;flex-direction:column;gap:10px}.co-card.on{border-color:var(--text)}.co-card h3,.co-edit h3{margin:0;font-size:16px}
+.co-shots{list-style:none;margin:0;padding:0;display:grid;gap:8px}.co-shots li{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}.co-shots li img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+.co-t{font-size:12px;color:var(--quiet);font-family:var(--mono)}.co-shots b{font-weight:600}.co-shots small{color:var(--muted);line-height:1.5}.co-pick{margin-top:auto;min-height:44px}
+.co-edit{display:grid;gap:12px}.co-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-acts .btn{min-height:44px}.co-hn,.co-qn,.co-voice small{color:var(--muted);font-size:12px;line-height:1.5}
+.co-voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-voice .lbl{width:100%;margin:0}.co-voice small{width:100%}.co-fixed{margin:0;font-size:13px;color:var(--muted)}
+.co-final{display:flex;flex-wrap:wrap;gap:8px}.co-final>*{flex:1 1 200px;min-height:48px}
 </style>
 <style id="reba-launch-qa">
 .reba-more{margin:0 0 16px;padding:clamp(12px,2vw,22px)}.reba-more h2{margin:0 0 12px;font-size:clamp(17px,2.5vw,24px)}.reba-more-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.reba-more figure{margin:0;min-width:0;background:#121319;border-radius:12px;overflow:hidden}.reba-more video{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;background:#0b0c10}.reba-more figcaption{padding:8px 9px;font-size:13px;overflow-wrap:anywhere}.reba-more video:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}@media(max-width:900px){.reba-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1201,7 +1213,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
 // ── 설정 ──────────────────────────────────────────────
 var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
-var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',try:'nav.try',rates:'nav.rates',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
+var ROUTES={coach:'nav.coach','':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',try:'nav.try',rates:'nav.rates',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
 var ON_DOMAIN=location.hostname==='rhemastudio.ai'||location.hostname==='www.rhemastudio.ai';
 // ── 백엔드 대상 잠금 ──────────────────────────────────
 // 운영 DB는 운영 주소(도메인·GitHub Pages)와 로컬 테스트에서만 쓴다. 미리보기 빌드는 위 SB_URL·ANON 두 줄과
@@ -1734,7 +1746,7 @@ function dHash(x){x=String(x||'');var a=2166136261,b=5381;for(var i=0;i<x.length
 function emailKey(e){e=String(e||'').trim().toLowerCase();return e?dHash('e:'+e):'';}
 function noMedia(v){var o={},had=false;Object.keys(v||{}).forEach(function(k){var x=v[k];if(typeof x==='string'&&/^(data|blob):/.test(x)){had=true;return;}o[k]=x;});return {v:o,had:had};}
 function bindDrafts(s){
-  if(!s){quickDraft=null;draftNotice='';lsDel(HOMEK);return;}   // 로그아웃·계정 전환: 화면에 남은 초안과 사진을 버린다
+  if(!s){quickDraft=null;draftNotice='';lsDel(HOMEK);if(coachPhoto){try{URL.revokeObjectURL(coachPhoto.url);}catch(e){}coachPhoto=null;}lsDel(COACH_K);return;}   // 로그아웃·계정 전환: 화면에 남은 초안과 사진을 버린다
   var id=s.user&&s.user.id,ek=emailKey(s.user&&s.user.email);
   if(quickDraft){var ok=quickDraft.owner?quickDraft.owner===id:(!quickDraft.e||quickDraft.e===ek);
     if(!ok)quickDraft=null;
@@ -1813,6 +1825,7 @@ function renderAuth(){
   if(intro)intro.refresh();
 }
 var loginLinkCopy={"ko":["로그인 링크 받기","링크 다시 받기","{email}에 링크를 보냈어요. 가장 최근 메일에서 로그인 버튼을 눌러주세요.","메일이 안 왔나요?","입력한 이메일과 스팸함을 확인해 주세요. 이메일이 다르면 수정한 뒤 새 링크를 받으세요. 전에 가입했다면 같은 이메일을 쓰면 됩니다.","메일로 로그인 링크를 보내드립니다."],"en":["Email me a sign-in link","Resend link","We sent a sign-in link to {email}. Open the newest email and use its sign-in button. Check spam if you do not see it.","Forgot your password?","RHEMAS AI does not use its own password. Get a new sign-in link using the email you signed up with. To recover a social-login password, use that provider.","We will email you a sign-in link."],"ja":["ログインリンクを送る","リンクを再送","{email} にログインリンクを送りました。最新のメールのボタンを押してください。見つからない場合は迷惑メールを確認してください。","パスワードをお忘れですか？","RHEMAS AI専用のパスワードはありません。登録したメールで新しいリンクを受け取れます。ソーシャルログインのパスワードは各サービスで再設定してください。","ログインリンクをメールでお送りします。"],"zh":["发送登录链接","重新发送链接","登录链接已发送至 {email}。请打开最新邮件并点击登录按钮。找不到时请检查垃圾邮件。","忘记密码？","RHEMAS AI 不使用独立密码。请用注册邮箱获取新链接。如果忘记第三方账号密码，请在该平台恢复。","我们会发送登录链接。"],"es":["Envíame un enlace de acceso","Reenviar enlace","Enviamos un enlace a {email}. Abre el correo más reciente y pulsa el botón de acceso. Si no lo ves, revisa el correo no deseado.","¿Olvidaste tu contraseña?","RHEMAS AI no usa una contraseña propia. Pide un enlace nuevo con el correo que usaste al registrarte. Si olvidaste la contraseña de un acceso social, recupérala con ese proveedor.","Te enviaremos un enlace de acceso."]};
+['ko','en','ja','zh','es'].forEach(function(l){I18N[l]['nav.coach']=({ko:'첫 광고 코치',ja:'はじめての広告コーチ',zh:'首支广告教练',es:'Coach de primer anuncio'})[l]||'First ad coach';});
 ['ko','en','ja','zh','es'].forEach(function(l){I18N[l]['nav.rates']=({ko:'모델별 크레딧',ja:'モデル別クレジット',zh:'各模型积分',es:'Créditos por modelo'})[l]||'Credits by model';I18N[l]['nav.try']=({ko:'샘플 비교',ja:'サンプル比較',zh:'样例对比',es:'Comparar ejemplos'})[l]||'Compare samples';});
 Object.keys(loginLinkCopy).forEach(function(lang){var m=loginLinkCopy[lang];Object.assign(I18N[lang],{'login.send':m[0],'login.resend':m[1],'login.sent':m[2],'login.noPassTitle':m[3],'login.noPassBody':m[4],'login.body':m[5]});});
 // 로그인 메일은 환경마다 인증번호 또는 로그인 버튼으로 온다. 두 경우를 모두 안내하고, 가입 크레딧은 약속하지 않는다(지급 조건 미확인).
@@ -2310,6 +2323,83 @@ function poll(){
 // ── 라우팅 ────────────────────────────────────────────
 var current='';
 var stopComparePreview=null,stopCinemaPreview=null,stopNaturePreview=null;
+// ── 첫 광고 코치 (팀 시제품, ?coach=1): 상품 사진 한 장 + 구매/예약 목표 → 15초(3/8/4) 초안 3개 → 첫 3초·목소리만 수정.
+// 사진·본편·구매/예약 문구는 고정. 사진은 이 창 메모리에만 두고 어디에도 저장하지 않는다. 서버 견적·생성·결제 호출 0 (견적 RPC 준비 전).
+var COACH_K='vstudio.coachDraft',coachPhoto=null;
+var COACH_T={
+  ko:{title:'첫 광고 코치',sub:'상품 사진 한 장과 목표만 정하면 15초 세로 광고 초안 3개를 보여 드려요. 모델은 고르지 않아도 돼요.',proto:'팀 시제품 · 아직 영상은 만들지 않아요',
+    photo:'상품 사진 한 장',photoBtn:'사진 고르기',photoChange:'다른 사진',photoX:'사진 빼기',goal:'이 광고의 목표',buy:'구매',book:'예약',line:'상품 한 줄',linePh:'예) 매일 구운 우리밀 식빵',
+    make:'초안 3개 보기',again:'초안 다시 보기',pick:'이 초안으로',picked:'고른 초안',next:'다음 할 일',
+    n:{line:'상품을 한 줄로 적어 주세요.',drafts:'‘초안 3개 보기’를 눌러 주세요. 비용은 들지 않아요.',pick:'마음에 드는 초안 하나를 골라 주세요.',photo:'상품 사진을 골라 주세요. 문구는 그대로 둘게요.',ok:'어색하면 첫 3초나 목소리만 고치고, 괜찮으면 기획서를 저장하세요.'},
+    rows:['0–3초 · 첫 3초','3–11초 · 상품','11–15초 · 구매·예약'],hook:'첫 3초 다시 짜기',hookN:'첫 3초 수정 {n}회',voice:'안내 목소리',v:{calm:'차분',bright:'발랄',clear:'또렷'},
+    voiceNote:'목소리는 기획에만 저장돼요. 실제 음성은 한국어 청취 검수 뒤에 열려요.',fixed:'고정: 상품 사진 · 본편 · 구매·예약 문구',save:'기획서 저장 (JSON)',quote:'견적 받고 만들기 · 준비 중',quoteNote:'서버 견적이 준비되면 총 크레딧을 확인한 뒤 한 번만 승인해 만들 수 있어요. 지금은 비용이 나가지 않아요.',
+    styles:['고민 → 해결','첫눈에 보여 주기','쓰는 장면'],
+    hooks:[[['고민하는 손 클로즈업, 질문을 화면 글자로','이런 고민, 있으셨죠?'],['빈 자리를 보여 주고 상품이 들어오는 컷','딱 하나가 빠져 있었어요.'],['바쁜 손을 짧게 두 컷','바쁜 하루, 이것만은 챙기세요.'],['질문 자막을 크게, 배경은 매장','고르기 어려우셨다면 보세요.']],
+      [['상품이 화면 가운데로 들어오는 첫 컷','오늘 소개할 건 이거예요.'],['빛이 상품을 스치는 클로즈업','가까이서 보면 달라요.'],['상품을 손으로 집어 드는 컷','손에 쥐는 순간 느껴져요.'],['상품 뒤 배경이 매장으로 바뀌는 컷','우리 가게 대표 상품이에요.']],
+      [['상품을 쓰는 손, 일상 공간','매일 이렇게 써요.'],['상품을 쓰는 순간만 가까이','쓰는 순간이 편해요.'],['테이블 위에 상품을 놓는 컷','오늘 자리에 하나 더.'],['손님 눈높이로 다가가는 카메라','손님 눈으로 보면 이래요.']]],
+    prod:['상품 사진을 천천히 다가가며 보여 주기 · 상품 글자 그대로','사진 속 상품을 좌우로 천천히 보여 주기 · 상품 글자 그대로','사진 속 상품을 쓰는 장면으로 이어 보여 주기 · 상품 글자 그대로'],
+    cta:{buy:['상품 사진 + 주문 버튼 글자','지금 주문하세요.'],book:['상품 사진 + 예약 버튼 글자','지금 예약하세요.']}},
+  en:{title:'First ad coach',sub:'Pick one product photo and a goal, and see three 15-second vertical ad drafts. No model to choose.',proto:'Team prototype · no video is made yet',
+    photo:'One product photo',photoBtn:'Choose photo',photoChange:'Another photo',photoX:'Remove photo',goal:'Goal of this ad',buy:'Purchase',book:'Booking',line:'Product in one line',linePh:'e.g. Fresh whole-wheat bread, baked daily',
+    make:'See 3 drafts',again:'See drafts again',pick:'Use this draft',picked:'Chosen draft',next:'Next step',
+    n:{line:'Describe the product in one line.',drafts:'Press “See 3 drafts”. It costs nothing.',pick:'Choose the draft you like.',photo:'Choose the product photo. Your text stays.',ok:'If something feels off, change only the first 3 seconds or the voice. Otherwise save the plan.'},
+    rows:['0–3s · First 3 seconds','3–11s · Product','11–15s · Buy / book'],hook:'Redo first 3 seconds',hookN:'First 3 seconds changed {n}×',voice:'Narration voice',v:{calm:'Calm',bright:'Bright',clear:'Clear'},
+    voiceNote:'The voice is saved in the plan only. Real narration opens after a listening review.',fixed:'Fixed: product photo · main shot · buy/book line',save:'Save plan (JSON)',quote:'Get a quote and make · coming soon',quoteNote:'Once server quotes are ready you will see the total credits and approve once. Nothing is charged now.',
+    styles:['Problem → answer','First look','In use'],
+    hooks:[[['Close-up of a hesitating hand, the question as on-screen text','Sound familiar?'],['An empty spot, then the product slides in','One thing was missing.'],['Two quick shots of busy hands','Busy day? Keep this one.'],['Large question caption over the shop','Hard to choose? Look.']],
+      [['The product enters the center of the frame','Here is today’s pick.'],['Light sweeps across the product','It looks different up close.'],['A hand picks up the product','You feel it the moment you hold it.'],['The background turns into the shop','Our shop’s signature item.']],
+      [['Hands using the product at home','This is how we use it every day.'],['Close on the moment of use','Easy, every time.'],['The product set down on a table','One more for today.'],['Camera moves in at customer eye level','Here is what customers see.']]],
+    prod:['Slow push-in on the product photo · product text unchanged','Slow pan across the product photo · product text unchanged','The product photo leads into a use scene · product text unchanged'],
+    cta:{buy:['Product photo + order button text','Order now.'],book:['Product photo + booking button text','Book now.']}}
+};
+function coachOn(){if(/[?&]coach=1\b/.test(location.search))ls('vstudio.coach','1');return ls('vstudio.coach')==='1'||ls('vstudio.coach')===1;}
+function coachSave(d){try{ls(COACH_K,{line:d.line,goal:d.goal,shown:d.shown,pick:d.pick,hooks:d.hooks,voice:d.voice,ph:!!coachPhoto,at:Date.now()});}catch(e){}}
+function viewCoach(v){
+  var T=COACH_T[LANG]||COACH_T.en,saved=ls(COACH_K),fresh=saved&&Date.now()-(saved.at||0)<3600000;
+  var d=fresh?{line:String(saved.line||'').slice(0,80),goal:saved.goal==='book'?'book':'buy',shown:!!saved.shown,pick:[0,1,2].indexOf(saved.pick)>=0?saved.pick:null,hooks:Array.isArray(saved.hooks)?saved.hooks.slice(0,3).map(function(x){return Math.max(0,x|0);}):[0,0,0],voice:/^(calm|bright|clear)$/.test(saved.voice)?saved.voice:'calm'}:{line:'',goal:'buy',shown:false,pick:null,hooks:[0,0,0],voice:'calm'};
+  while(d.hooks.length<3)d.hooks.push(0);
+  var photoLost=!!(fresh&&saved.ph&&!coachPhoto);
+  var root=h('<div class="coach"><section class="panel co-in"><p class="co-proto">'+esc(T.proto)+'</p><h2>'+esc(T.title)+'</h2><p class="co-sub">'+esc(T.sub)+'</p>'+
+    '<div class="co-photo"><span class="lbl">'+esc(T.photo)+'</span><div class="co-pic"></div><label class="btn co-pbtn"><span></span><input type="file" class="sr" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn ghost co-px" hidden>'+esc(T.photoX)+'</button></div>'+
+    '<div class="co-goal" role="group" aria-label="'+esc(T.goal)+'"><span class="lbl">'+esc(T.goal)+'</span><button type="button" class="chip" data-g="buy">'+esc(T.buy)+'</button><button type="button" class="chip" data-g="book">'+esc(T.book)+'</button></div>'+
+    '<label class="co-line"><span class="lbl">'+esc(T.line)+'</span><input type="text" maxlength="80" placeholder="'+esc(T.linePh)+'"></label>'+
+    '<button type="button" class="go co-make"></button>'+
+    '<p class="co-next" role="status"><b>'+esc(T.next)+'</b> <span></span></p></section>'+
+    '<section class="co-drafts" aria-live="polite"></section><section class="panel co-edit" hidden></section></div>');
+  v.appendChild(root);
+  var inp=$('.co-line input',root),pic=$('.co-pic',root),file=$('.co-photo input',root),drafts=$('.co-drafts',root),edit=$('.co-edit',root),next=$('.co-next span',root);
+  inp.value=d.line;
+  function shots(i){var hk=T.hooks[i][d.hooks[i]%T.hooks[i].length],c=T.cta[d.goal],p=d.line.trim();
+    return [{t:T.rows[0],scene:hk[0],line:hk[1]},{t:T.rows[1],scene:T.prod[i],line:p?(p+(LANG==='ko'?'.':'.')).replace(/\.\.$/,'.'):''},{t:T.rows[2],scene:c[0],line:c[1]}];}
+  function paintPhoto(){pic.innerHTML='';if(coachPhoto)pic.appendChild(h('<img alt="" src="'+esc(coachPhoto.url)+'">'));
+    $('.co-pbtn span',root).textContent=coachPhoto?T.photoChange:T.photoBtn;$('.co-px',root).hidden=!coachPhoto;}
+  function paintNext(){var k=!d.line.trim()?'line':!d.shown?'drafts':d.pick===null?'pick':!coachPhoto?'photo':'ok';
+    next.textContent=k==='photo'&&photoLost?lpick(PHOTO_AGAIN):T.n[k];root.dataset.next=k;}
+  function card(i,full){var s=shots(i);
+    return '<ol class="co-shots">'+s.map(function(x,j){return '<li data-row="'+j+'"><span class="co-t">'+esc(x.t)+'</span>'+(j===1&&coachPhoto?'<img alt="" src="'+esc(coachPhoto.url)+'">':'')+'<b>'+esc(x.line||'—')+'</b><small>'+esc(x.scene)+'</small></li>';}).join('')+'</ol>';}
+  function paintDrafts(){drafts.innerHTML='';if(!d.shown)return;
+    [0,1,2].forEach(function(i){var el=h('<article class="panel co-card'+(d.pick===i?' on':'')+'" data-i="'+i+'"><h3>'+esc(T.styles[i])+'</h3>'+card(i)+'<button type="button" class="btn co-pick" aria-pressed="'+(d.pick===i)+'">'+esc(d.pick===i?T.picked:T.pick)+'</button></article>');
+      $('.co-pick',el).onclick=function(){d.pick=i;coachSave(d);paintAll();setTimeout(function(){try{edit.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}},30);};drafts.appendChild(el);});}
+  function paintEdit(){edit.hidden=d.pick===null||!d.shown;if(edit.hidden){edit.innerHTML='';return;}var i=d.pick;
+    edit.innerHTML='<h3>'+esc(T.picked)+' · '+esc(T.styles[i])+'</h3>'+card(i)+
+      '<div class="co-acts"><button type="button" class="btn co-hook">'+esc(T.hook)+'</button><small class="co-hn">'+(d.hooks[i]?esc(T.hookN.replace('{n}',d.hooks[i])):'')+'</small></div>'+
+      '<div class="co-voice" role="group" aria-label="'+esc(T.voice)+'"><span class="lbl">'+esc(T.voice)+'</span>'+['calm','bright','clear'].map(function(k){return '<button type="button" class="chip" data-v="'+k+'" aria-pressed="'+(d.voice===k)+'">'+esc(T.v[k])+'</button>';}).join('')+'<small>'+esc(T.voiceNote)+'</small></div>'+
+      '<p class="co-fixed">'+esc(T.fixed)+'</p><div class="co-final"><button type="button" class="btn co-save">'+esc(T.save)+'</button><button type="button" class="go co-quote" disabled>'+esc(T.quote)+'</button></div><small class="co-qn">'+esc(T.quoteNote)+'</small>';
+    $('.co-hook',edit).onclick=function(){d.hooks[i]++;coachSave(d);paintAll();$('.co-hook',edit).focus();};
+    $$('[data-v]',edit).forEach(function(b){b.onclick=function(){d.voice=b.dataset.v;coachSave(d);paintEdit();$('[data-v="'+d.voice+'"]',edit).focus();};});
+    $('.co-save',edit).onclick=function(){var plan={version:1,product:d.line.trim(),goal:d.goal,style:T.styles[i],durationSec:15,shots:shots(i).map(function(x,j){return {start:[0,3,11][j],end:[3,11,15][j],scene:x.scene,line:x.line};}),voice:d.voice,firstThreeEdits:d.hooks[i],photo:coachPhoto?'selected (not included)':'missing'};
+      var u=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rhemas-first-ad-plan.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);};}
+  function paintAll(){$$('[data-g]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.g===d.goal));});
+    var mk=$('.co-make',root);mk.textContent=d.shown?T.again:T.make;mk.disabled=!d.line.trim();
+    paintPhoto();paintDrafts();paintEdit();paintNext();}
+  inp.addEventListener('input',function(){d.line=inp.value.slice(0,80);coachSave(d);if(d.shown){paintDrafts();paintEdit();}paintNext();$('.co-make',root).disabled=!d.line.trim();});
+  $$('[data-g]',root).forEach(function(b){b.onclick=function(){d.goal=b.dataset.g;coachSave(d);paintAll();};});
+  $('.co-make',root).onclick=function(){if(!d.line.trim())return;d.shown=true;coachSave(d);paintAll();try{drafts.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}};
+  file.onchange=function(){var f=file.files[0];file.value='';if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>8*1024*1024){next.textContent=t(f.size>8*1024*1024?'form.tooBig':'form.badType');return;}
+    if(coachPhoto)URL.revokeObjectURL(coachPhoto.url);coachPhoto={url:URL.createObjectURL(f),size:f.size};photoLost=false;coachSave(d);paintAll();};
+  $('.co-px',root).onclick=function(){if(coachPhoto)URL.revokeObjectURL(coachPhoto.url);coachPhoto=null;photoLost=false;coachSave(d);paintAll();};
+  paintAll();
+}
 function route(){
   formDraft=null;
   if(stopNaturePreview){stopNaturePreview();stopNaturePreview=null;}
@@ -2319,7 +2409,7 @@ function route(){
   (function(){var r=(location.hash.replace(/^#\/?/,'').split(/[?/]/)[0])||'';$$('#dock a').forEach(function(a){a.classList.toggle('on',a.dataset.r===r);});})();
   ['payModal','shareModal'].forEach(function(id){var m=document.getElementById(id);if(m)m.hidden=true;}); // 다른 화면으로 가면 결제·공유 창을 닫는다
   var r=(location.hash.replace(/^#\/?/,'').split(/[?/]/)[0])||'';
-  if(!(r in ROUTES))r='';
+  if(!(r in ROUTES)||(r==='coach'&&!coachOn()))r='';
   current=r;if(r)introClose();
   $('#title').textContent=t(ROUTES[r]);
   var displayBrand=LANG==='ko'?'레마스AI':'RHEMAS AI';
@@ -2329,7 +2419,7 @@ function route(){
   $('#side').classList.remove('open');
   var v=$('#view');v.innerHTML='';
   ({'':viewHome,make:viewMake,originals:viewOriginals,image:viewStudio.bind(null,'image'),video:viewStudio.bind(null,'video'),audio:viewStudio.bind(null,'audio'),tools:viewStudio.bind(null,'tool'),
-    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,gift:viewGift,event:viewEvent,try:viewTry,rates:viewRates,settings:viewSettings,connect:viewConnect,admin:viewAdmin,s:viewShare,help:viewHelp})[r](v);
+    characters:viewCharacters,canvas:viewCanvas,jobs:viewJobs,credits:viewCredits,gift:viewGift,event:viewEvent,try:viewTry,rates:viewRates,settings:viewSettings,connect:viewConnect,admin:viewAdmin,s:viewShare,help:viewHelp,coach:viewCoach})[r](v);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
