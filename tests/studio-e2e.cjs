@@ -78,7 +78,7 @@ async function catalog() {
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
         plans: [{ id: 'monthly-basic', interval: 'month', credits: 600, price: { USD: '9.00', JPY: '1300' } }, { id: 'monthly-pro', interval: 'month', credits: 2000, price: { USD: '25.00', JPY: '3600' }, badge: 'popular' },
           { id: 'yearly-basic', interval: 'year', credits: 6500, price: { USD: '90.00', JPY: '13000' } }, { id: 'yearly-pro', interval: 'year', credits: 21000, price: { USD: '240.00', JPY: '36000' }, badge: 'best' }],
-        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck', ...(opts.tossNoList ? {} : { tossPackageIds: opts.tossIds || ['starter', 'creator'] }) });
+        methods: opts.payOff ? { paypal: false, toss: false, stripe: false } : opts.tossOnly ? { paypal: false, toss: true, stripe: false } : opts.paypalOnly ? { paypal: true, toss: false, stripe: false } : { paypal: false, toss: true, stripe: true }, paypalClientId: opts.paypalOnly ? 'pp-client' : null, tossClientKey: 'test_ck', ...(opts.tossNoList ? {} : { tossPackageIds: opts.tossIds || ['starter', 'creator'] }), ...(st.ppPricing ? { paypalPricing: st.ppPricing } : {}) });
       if (p === '/functions/v1/studio-pay') {
         st.payCalls = (st.payCalls || []).concat([body]);
         if (body.action === 'stripe-checkout') return J({ url: 'http://127.0.0.1:8000/studio/?lang=' + body.lang + '#/credits?stripe=cs_test_returnedsession' });
@@ -88,7 +88,9 @@ async function catalog() {
         if (body.action === 'toss-create') { st.tossOrder = 'vs' + String(st.payCalls.length).padStart(32, '0'); if (opts.tossCreateDelay) await new Promise((z) => setTimeout(z, opts.tossCreateDelay));
           return J({ orderId: st.tossOrder, amount: 8900, orderName: 'Starter', customerKey: 'ck_u1' }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
-        if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
+        if (body.action === 'paypal-sub-plan') { if (st.subPlan409) { st.subPlan409--; return J({ error: 'currency_mismatch' }, 409); } return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' }); }
+        if (body.action === 'paypal-create') { if (st.create409) { st.create409--; return J({ error: 'currency_mismatch' }, 409); } return J({ orderId: 'PP-ORDER1' }); }
+        if (body.action === 'paypal-capture') { if (st.capPending) return J({ ok: true, settled: false, credits: 0 }); st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', settled: !!st.subSettled, credits: st.subSettled ? 700 : 0, balance: st.credits });
       }
       if (p === '/functions/v1/studio') {
@@ -1131,8 +1133,12 @@ async function catalog() {
       assert.equal(await pp.locator('.methods .chip').count(), 1); assert.equal(await pp.textContent('.methods .chip'), 'PayPal');
       assert(await pp.isVisible('.pack:has-text("$15.00")'));
       assert.equal(await pp.locator('.subsec .pack').count(), 2);
-      await pp.click('.subsec .pack:has-text("$9.00") button'); await pp.waitForSelector('.subsec .fake-pp');
-      assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'monthly-basic'));
+      await pp.click('.subsec .pack:has-text("$9.00") button');
+      // USD 금액을 먼저 보여 주고, 확인 체크 전에는 PayPal 버튼을 열지 않는다
+      await pp.waitForSelector('.subsec .pp-usd'); assert.match(await pp.textContent('.subsec .pp-usd'), /미국 달러\(USD\).*\$9\.00 \(USD\) · 매월/);
+      assert(await pp.isDisabled('.subsec .pp-usd .pp-go')); assert.equal((pst.payCalls || []).filter((c) => c.action === 'paypal-sub-plan').length, 0, 'no plan call before agreeing');
+      await pp.check('.subsec .pp-usd input'); await pp.click('.subsec .pp-usd .pp-go'); await pp.waitForSelector('.subsec .fake-pp');
+      assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'monthly-basic' && c.currency === 'USD'));
       // 취소하면 안내가 돌아오고, 승인만 되고 정산 전이면 '결제 확인 중' + 다시 확인 (완료 토스트 없음)
       await pp.evaluate(() => window.__ppOpts.onCancel());
       assert.match(await pp.textContent('.subsec'), /결제를 취소했어요/);
@@ -1162,10 +1168,42 @@ async function catalog() {
       assert.equal(await pp.locator('.subsec .pack').count(), 2);
       const yt = await pp.textContent('.subsec .pack:has-text("$240.00")');
       assert.match(yt, /\/년/); assert.match(yt, /월 \$20\.00 꼴/); assert.match(yt, /월 결제 12개월 \$\d+\.\d\d -\d+%/); assert.match(yt, /1년치 21,000 크레딧/);
-      await pp.click('.subsec .pack:has-text("$240.00") button'); await pp.waitForSelector('.subsec .fake-pp');
+      await pp.click('.subsec .pack:has-text("$240.00") button'); await pp.waitForSelector('.subsec .pack:has-text("$240.00") .pp-usd');
+      assert.match(await pp.textContent('.subsec .pack:has-text("$240.00") .pp-usd'), /\$240\.00 \(USD\) · 매년/);
+      await pp.check('.subsec .pack:has-text("$240.00") .pp-usd input'); await pp.click('.subsec .pack:has-text("$240.00") .pp-usd .pp-go'); await pp.waitForSelector('.subsec .pack:has-text("$240.00") .fake-pp');
       assert(pst.payCalls.some((c) => c.action === 'paypal-sub-plan' && c.planId === 'yearly-pro'));
       await pp.click('.subsec .billsw button[data-b="month"]'); assert.equal(await pp.locator('.subsec .pack:has-text("/월")').count(), 2);
       if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'credits-paypal.png'), fullPage: true });
+    });
+    await step('paypal one-time: server USD amount first, agree, currency=USD, 409 re-confirm, settled=false is processing', async () => {
+      pst.ppPricing = { packages: { creator: { amount: '16.00', currency: 'USD' } } };
+      await pp.reload(); await pp.goto(URL0 + '#/credits'); await pp.waitForSelector('.topup .pack:has-text("1,000 cr")');
+      await pp.click('.topup .pack:has-text("1,000 cr")'); await pp.waitForSelector('.payzone .pp-usd');
+      assert.match(await pp.textContent('.payzone .paysum'), /\$16\.00 USD/, 'server paypalPricing wins');
+      assert.match(await pp.textContent('.payzone .pp-usd'), /\$16\.00 \(USD\)/); assert.match(await pp.textContent('.payzone .pp-usd'), /환율/);
+      assert(await pp.isDisabled('.payzone .pp-go')); assert.equal(await pp.locator('.payzone .fake-pp').count(), 0, 'no PayPal button before agreeing');
+      assert.equal((pst.payCalls || []).filter((c) => c.action === 'paypal-create').length, 0);
+      assert.ok(!(await pp.evaluate(() => Object.keys(localStorage).some((k) => /USD|agree/i.test(localStorage.getItem(k) || '') && /pp|paypal/i.test(k)))), 'agreement not stored');
+      await pp.check('.payzone .pp-usd input'); await pp.click('.payzone .pp-go'); await pp.waitForSelector('.payzone .fake-pp');
+      // 409: 통화·금액 재확인 → 최신 정보로 다시 동의 받기
+      pst.create409 = 1; pst.ppPricing = { packages: { creator: '17.00' } };
+      await pp.evaluate(() => window.__ppOpts.createOrder().catch(() => window.__ppOpts.onError(new Error('x'))));
+      await pp.waitForFunction(() => /최신 USD 금액을 다시 확인/.test(document.querySelector('.note') ? document.body.textContent : '') && document.querySelector('.payzone .pp-usd'), null, { timeout: 5000 });
+      assert.match(await pp.textContent('.payzone .pp-usd'), /\$17\.00 \(USD\)/); assert(await pp.isDisabled('.payzone .pp-go'));
+      await pp.check('.payzone .pp-usd input'); await pp.click('.payzone .pp-go'); await pp.waitForSelector('.payzone .fake-pp');
+      const oid = await pp.evaluate(() => window.__ppOpts.createOrder()); assert.equal(oid, 'PP-ORDER1');
+      const cc = pst.payCalls.filter((c) => c.action === 'paypal-create'); assert(cc.length === 2 && cc.every((c) => c.currency === 'USD' && c.packageId === 'creator'));
+      // settled=false → 처리 중, 완료·크레딧 표시 없음
+      pst.capPending = true; const before = pst.credits;
+      await pp.evaluate(() => window.__ppOpts.onApprove({ orderID: 'PP-ORDER1' }));
+      await pp.waitForFunction(() => /결제를 처리하고 있어요/.test(document.body.textContent), null, { timeout: 5000 });
+      assert.ok(!/크레딧이 들어왔|1,000 크레딧/.test(await pp.textContent('.payzone')), 'no credit claim while processing'); assert.equal(pst.credits, before);
+      for (const w of [320, 390]) { await pp.setViewportSize({ width: w, height: 800 }); assert.ok(await pp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'fits ' + w); }
+      await pp.setViewportSize({ width: 1280, height: 860 }); pst.capPending = false; pst.ppPricing = null;
+      // 구독 플랜 409: 재확인 안내 후 '구독하기' 버튼이 돌아오고 PayPal 버튼은 사라진다
+      pst.subPlan409 = 1; await pp.click('.subsec .pack:has-text("$9.00") button'); await pp.check('.subsec .pack:has-text("$9.00") .pp-usd input'); await pp.click('.subsec .pack:has-text("$9.00") .pp-go');
+      await pp.waitForFunction(() => /최신 USD 금액을 다시 확인/.test(document.querySelector('.subsec .subnote').textContent), null, { timeout: 5000 });
+      assert(await pp.isVisible('.subsec .pack:has-text("$9.00") button.primary')); assert.equal(await pp.locator('.subsec .pack:has-text("$9.00") .ppsub').count(), 0);
     });
     await pp.close();
   }
