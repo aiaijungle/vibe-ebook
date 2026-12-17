@@ -2901,6 +2901,35 @@ async function catalog() {
     for (const l of ['en', 'ja', 'zh', 'es']) { await pe.goto(URL0 + '?lang=' + l + '&coach=1#/coach'); await pe.waitForSelector('.coach'); assert.equal(await pe.locator('.co-l10n').count(), l === 'en' ? 0 : 1, l + ': fallback is labeled'); await pe.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pe.reload(); await pe.waitForSelector('.co-start'); await pe.click('.co-start'); await pe.fill('.co-line input', 'Bread'); await pe.click('.co-make'); await pe.waitForSelector('.co-card >> nth=2'); assert(await pe.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l); }
     await pe.close();
   });
+  await step('director review (team flag): 3 openings compared; timecode fix rejects the version; a change makes a new version with before/after; approval needs the checklist and never carries over; nothing stored or sent', async () => {
+    for (const w of [1280, 390]) {
+      const pg = await browser.newPage({ viewport: { width: w, height: 900 } }); mock(pg, { login: false });
+      const calls = []; pg.on('request', (r) => { if (/functions\/v1|rest\/v1\/rpc/.test(r.url())) calls.push(r.url()); });
+      await pg.goto(URL0 + '?lang=ko&coach=1#/coach'); await pg.waitForSelector('.co-start'); await pg.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pg.reload(); await pg.waitForSelector('.co-start');
+      await pg.click('.co-start'); await pg.fill('.co-line input', '수분 진정 크림 50ml'); await pg.click('.co-make'); await pg.click('.co-card >> nth=1 >> .co-pick'); await pg.waitForSelector('.co-rv'); await pg.waitForTimeout(300); const boot = calls.splice(0);
+      assert.equal(await pg.textContent('.co-ver'), '버전 1'); assert.equal(await pg.locator('.co-hc').count(), 3, '3 openings');
+      assert.equal(await pg.locator('.co-hc[aria-pressed="true"]').count(), 1); assert(await pg.isDisabled('.co-ok'), 'no approval before checklist');
+      const fixed = await pg.$$eval('.co-edit .co-shots li', (x) => x.slice(1).map((e) => e.textContent));
+      await pg.click('.co-tl [data-s="1"]'); assert.equal(await pg.textContent('.co-tlv'), '0:01'); await pg.selectOption('.co-ncode', 'claim'); assert(await pg.isDisabled('.co-nadd'), 'empty fix not recorded');
+      await pg.fill('.co-nfix input', '제형을 보여 주는 장면으로 교체'); await pg.click('.co-nadd');
+      assert.match(await pg.textContent('.co-notes li'), /0:01근거 없는 효능 문구 → 제형을 보여 주는 장면으로 교체/); assert.equal(await pg.getAttribute('.co-tl [data-s="1"]', 'data-m'), 'open', 'timeline marks the fix'); assert.match(await pg.textContent('.co-vs'), /버전 1 반려/);
+      for (let k = 0; k < 5; k++) await pg.check('[data-ck="' + k + '"]');
+      assert(await pg.isDisabled('.co-ok'), 'open fix blocks approval'); assert.match(await pg.textContent('.co-vs'), /버전 1 반려/);
+      await pg.click('.co-hc >> nth=2');
+      assert.equal(await pg.textContent('.co-ver'), '버전 2', 'revision is a new version'); assert.equal(await pg.locator('.co-redo').count(), 1);
+      assert.equal(await pg.locator('.co-bar').count(), 1, 'only the opening differs'); assert.match(await pg.textContent('.co-bar'), /수정 전 · 버전 1[\s\S]*수정 후 · 버전 2/);
+      assert.deepEqual(await pg.$$eval('.co-edit .co-shots li', (x) => x.slice(1).map((e) => e.textContent)), fixed, 'product and buy line unchanged');
+      assert.match(await pg.textContent('.co-notes li'), /버전 2에서 반영/); assert.equal(await pg.locator('[data-ck]:checked').count(), 0, 'checklist resets');
+      for (let k = 0; k < 4; k++) await pg.check('[data-ck="' + k + '"]'); assert(await pg.isDisabled('.co-ok'));
+      await pg.check('[data-ck="4"]'); await pg.click('.co-ok'); assert.equal(await pg.textContent('.co-vs'), '버전 2 기획 승인됨');
+      const dl = pg.waitForEvent('download'); await pg.click('.co-save'); const f = await (await dl).path(); const plan = JSON.parse(fs.readFileSync(f, 'utf8'));
+      assert.equal(plan.review.version, 2); assert.equal(plan.review.verdict, 'ok'); assert.equal(plan.review.fixes[0].time, '0:01'); assert.equal(plan.review.fixes[0].reason, 'claim'); assert.match(plan.review.scope, /plan only/);
+      await pg.click('[data-v="bright"]'); assert.equal(await pg.textContent('.co-ver'), '버전 3', 'approval does not carry over'); assert(await pg.isDisabled('.co-ok'));
+      assert(!/제형|claim/.test(await pg.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))), 'review never stored');
+      assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ': fits');
+      assert.deepEqual(calls, [], 'review makes no server calls'); assert(boot.every((u) => !/paypal|toss|stripe|generate|quote|review/.test(u)), 'page load: no pay/generate calls ' + boot.join(',')); await pg.close();
+    }
+  });
   await step('login copy: no sign-up credit promise; email guidance covers code and link in five languages', async () => {
     const pg = await browser.newPage({ viewport: { width: 360, height: 780 } }); mock(pg, { login: false, lang: null });
     const want = { ko: /인증번호/, en: /code/, ja: /認証番号/, zh: /验证码/, es: /código/ };
