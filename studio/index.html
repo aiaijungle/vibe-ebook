@@ -404,6 +404,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
   .sv,.si,.sv video,.si img{border-radius:18px}
 }
 .bigfoot{margin:40px 0 8px;padding:28px 24px;border-radius:24px;background:var(--grad);color:var(--ink-on);display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:22px}
+.ck-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:90;max-width:440px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--border-2);box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:13px;line-height:1.5}.ck-bar p{margin:4px 0 10px;color:var(--quiet)}.ck-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ck-row .btn{width:100%;min-height:40px;justify-content:center}.ck-opts{display:grid;gap:6px;margin:0 0 10px}.ck-opts label{display:flex;gap:8px;align-items:flex-start}.ck-opts input{margin-top:3px;flex:none}.ck-pick{display:block;margin:8px auto 0;background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:32px}
 .bigfoot h4{margin:0 0 10px;font-size:14px}.bigfoot a{display:block;color:rgba(29,18,6,.82);text-decoration:none;font-size:13px;padding:4px 0}.bigfoot a:hover{color:var(--ink-on);text-decoration:underline}
 .bigfoot .copy{grid-column:1/-1;font-size:12px;opacity:.8;line-height:1.7;word-break:keep-all}.bigfoot .copy a{display:inline;padding:0}
 
@@ -1775,7 +1776,7 @@ function restoreBack(){var b=ls(BACK),dr=ls(DRAFT);lsDel(BACK);lsDel(DRAFT);if(b
   if(dr&&dr.h===b.h&&dr.values&&Date.now()-(dr.at||0)<3600000&&(!dr.e||dr.e===ek))handoff={model:dr.model,vmode:dr.vmode,values:dr.values,photoGone:!!dr.media};}}
 // 허용 URL 패턴을 넓히지 않도록 값 하나(r)로 묶는다: base64url이라 '/'·'.'·'&'가 없다
 var CARRY_UTM=['utm_source','utm_medium','utm_campaign','utm_content'];
-function authCarry(){var o={},hh=location.hash,src=ls(SRCK)||{};
+function authCarry(){var o={},hh=location.hash,src=srcGet()||{};
   if(BACK_RE.test(hh)&&hh.length<=120)o.b=hh.slice(2);
   CARRY_UTM.forEach(function(k,i){var x=src[k];if(typeof x==='string'&&/^[\w.-]{1,60}$/.test(x))o['u'+i]=x;});
   if(!Object.keys(o).length)return '';
@@ -1798,7 +1799,7 @@ function consumeAuthHash(){
   // 다른 브라우저에서 열린 메일 링크: 이 브라우저엔 복귀 기록이 없으니 주소에 실려 온 화면을 쓴다 (로그인 확인 뒤에만 이동)
   var sq=new URLSearchParams(location.search),co=authCarryRead(sq.get('r'))||{},bq=typeof co.b==='string'?co.b:'';
   if(bq&&!ls(BACK)&&BACK_RE.test('#/'+bq))ls(BACK,{h:'#/'+bq,at:Date.now()});
-  if(!ls(SRCK)){var su={};CARRY_UTM.forEach(function(k,i){var x=co['u'+i];if(typeof x==='string'&&/^[\w.-]{1,60}$/.test(x))su[k]=x;});if(Object.keys(su).length){su.landing='#/'+(bq||'');ls(SRCK,su);}}
+  if(!srcHas()){var su={};CARRY_UTM.forEach(function(k,i){var x=co['u'+i];if(typeof x==='string'&&/^[\w.-]{1,60}$/.test(x))su[k]=x;});if(Object.keys(su).length){su.landing='#/'+(bq||'');srcSet(su);}}
   sq.delete('r');
   history.replaceState(null,'',location.pathname+(sq.toString()?'?'+sq:'')+'#/');
   if(p.get('error_description')){toast(t('login.error',{msg:p.get('error_description')}));return Promise.resolve();}
@@ -2064,7 +2065,17 @@ function loadMyRef(){if(!session)return Promise.resolve(null);
 // ── 광고 성과 추적 ─────────────────
 // 메타 픽셀·구글 애널리틱스(GA4) ID를 넣으면 켜진다. 비워 두면 외부 스크립트를 하나도 불러오지 않는다
 var TRACK={metaPixel:'',ga4:''};
+try{if(window.__rhemaTrack&&typeof window.__rhemaTrack==='object')['metaPixel','ga4'].forEach(function(k){var v=window.__rhemaTrack[k];if(typeof v==='string'&&/^[\w-]{1,40}$/.test(v))TRACK[k]=v;});}catch(e){}   // 팀 점검용 덮어쓰기(운영 값은 위)
 var SRCK='vstudio.src';
+// ── 쿠키·추적 동의 ─ 분석(a)·광고(m) 기본 꺼짐. 선택 기록 자체만 필수 저장. 동의 전에는 외부 SDK·유입 경로 저장·전송 모두 0
+// 첫 유입 경로(vstudio.src)도 같은 출처의 분석 수집이라 분석 동의가 있어야 저장·로그인 메일 주소에 싣기·프로필 기록을 한다. 동의 전 값은 이 화면 메모리에만
+var CONSENT_K='vstudio.consent',srcMem=null,trackersOn={a:false,m:false};
+function consent(){var c=ls(CONSENT_K);return c&&typeof c==='object'&&typeof c.a==='boolean'?c:null;}
+function consentA(){var c=consent();return !!(c&&c.a);}
+function srcGet(){return consentA()?ls(SRCK):null;}
+function srcSet(v){if(consentA())ls(SRCK,v);else srcMem=v;}
+function srcHas(){return !!(srcGet()||srcMem);}
+function trackWanted(){return !!(TRACK.metaPixel||TRACK.ga4||srcMem);}
 // 첫 유입 경로: 광고 주소의 utm_* 와 들어온 사이트. 가입하면 프로필에 한 번 저장 (관리자 화면의 유입 경로 표)
 // 로그인 복귀 주소(토큰·코드·오류가 붙은 첫 화면)는 유입으로 기록하지 않는다. 들어온 화면은 경로만(쿼리·토큰 없이) 남긴다.
 var AUTH_RET=/(^|[#&])(access_token|refresh_token|error)=|[?&](code|error_description)=/.test(location.hash+'&'+location.search);
@@ -2072,14 +2083,44 @@ var AUTH_RET=/(^|[#&])(access_token|refresh_token|error)=|[?&](code|error_descri
   ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var x=q.get(k);if(x)s[k]=x.slice(0,100);});
   if(document.referrer){try{var rh=new URL(document.referrer).hostname;if(rh&&rh!==location.hostname)s.ref_host=rh.slice(0,100);}catch(e){}}
   if(q.get('ref')&&!s.utm_source)s.utm_source='referral';
-  if(Object.keys(s).length&&!ls(SRCK)){var lh=(location.hash||'#/').split('?')[0];s.landing=/^#\/[\w\/.-]{0,58}$/.test(lh)?lh:'#/';ls(SRCK,s);}}catch(e){}})();
-(function(){
-  if(TRACK.metaPixel){(function(f,b,e,v,n,tt,sc){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};
+  if(Object.keys(s).length&&!srcHas()){var lh=(location.hash||'#/').split('?')[0];s.landing=/^#\/[\w\/.-]{0,58}$/.test(lh)?lh:'#/';srcSet(s);}}catch(e){}})();
+function loadTrackers(c){c=c||{};
+  if(c.m&&!trackersOn.m&&TRACK.metaPixel){trackersOn.m=true;(function(f,b,e,v,n,tt,sc){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments);};
     if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];tt=b.createElement(e);tt.async=!0;tt.src=v;sc=b.getElementsByTagName(e)[0];sc.parentNode.insertBefore(tt,sc);})
     (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.fbq('init',TRACK.metaPixel);if(!AUTH_RET)window.fbq('track','PageView');}
-  if(TRACK.ga4){var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(TRACK.ga4);document.head.appendChild(gs);
+  if(c.a&&!trackersOn.a&&TRACK.ga4){trackersOn.a=true;var gs=document.createElement('script');gs.async=true;gs.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(TRACK.ga4);document.head.appendChild(gs);
     window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',TRACK.ga4,{page_location:location.origin+location.pathname,send_page_view:!AUTH_RET});}
-})();
+}
+loadTrackers(consent());
+// 선택 저장: 철회(켜져 있던 항목을 끔)하면 유입 기록·분석 쿠키를 지우고, 이미 불러온 SDK는 새로고침으로 내린다
+function setConsent(a,m){var prev=consent()||{a:false,m:false};ls(CONSENT_K,{a:!!a,m:!!m,at:Date.now(),v:1});
+  if(a&&srcMem){if(!ls(SRCK))ls(SRCK,srcMem);srcMem=null;}
+  if(!a){lsDel(SRCK);srcMem=null;}
+  var off=(prev.a&&!a)||(prev.m&&!m);
+  if(off){document.cookie.split(';').forEach(function(x){var k=x.split('=')[0].trim();if(/^(_ga|_gid|_gcl|_fbp|_fbc)/.test(k)){['',';domain='+location.hostname,';domain=.'+location.hostname.replace(/^www\./,'')].forEach(function(d){document.cookie=k+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+d;});}});
+    if((prev.a&&!a&&trackersOn.a)||(prev.m&&!m&&trackersOn.m)){location.reload();return;}}
+  loadTrackers({a:!!a,m:!!m});var b=document.getElementById('ckBar');if(b)b.remove();}
+var CK={t:{ko:'쿠키 설정',en:'Cookie settings',ja:'Cookie設定',zh:'Cookie 设置',es:'Configuración de cookies'},
+  body:{ko:'로그인·결제·초안 저장에 필요한 항목은 항상 켜져 있어요. 방문 분석과 광고 측정은 고르신 경우에만 켭니다.',en:'Items needed for sign-in, payments and saving drafts are always on. Visit analytics and ad measurement are on only if you choose.',ja:'ログイン・決済・下書き保存に必要な項目は常にオンです。訪問分析と広告計測は選んだ場合のみオンになります。',zh:'登录、付款和保存草稿所需的项目始终开启。访问分析和广告衡量仅在您选择时开启。',es:'Lo necesario para iniciar sesión, pagar y guardar borradores está siempre activo. La analítica de visitas y la medición de anuncios solo se activan si lo eliges.'},
+  no:{ko:'거부',en:'Reject',ja:'拒否',zh:'拒绝',es:'Rechazar'},yes:{ko:'모두 허용',en:'Accept all',ja:'すべて許可',zh:'全部允许',es:'Aceptar todo'},
+  pick:{ko:'항목별 선택',en:'Choose',ja:'項目ごとに選ぶ',zh:'逐项选择',es:'Elegir'},save:{ko:'선택 저장',en:'Save choices',ja:'選択を保存',zh:'保存选择',es:'Guardar'},
+  need:{ko:'필수(로그인·결제·초안) · 항상 켜짐',en:'Required (sign-in, payments, drafts) · always on',ja:'必須(ログイン・決済・下書き)・常にオン',zh:'必需(登录、付款、草稿)· 始终开启',es:'Necesarias (sesión, pagos, borradores) · siempre activas'},
+  a:{ko:'방문 분석 · 유입 경로(어느 광고·사이트에서 왔는지)',en:'Visit analytics · where you came from (ad or site)',ja:'訪問分析・流入経路(どの広告・サイトから来たか)',zh:'访问分析 · 来源(来自哪个广告或网站)',es:'Analítica de visitas · de dónde vienes (anuncio o sitio)'},
+  m:{ko:'광고 측정(광고 성과 확인)',en:'Ad measurement',ja:'広告計測',zh:'广告衡量',es:'Medición de anuncios'}};
+// 기본 모두 꺼짐. 거부와 모두 허용은 같은 크기·같은 모양의 버튼. 항목별 선택은 바로 아래에 펼쳐진다
+function cookieBar(force){if(document.getElementById('ckBar'))return;if(!force&&(consent()||!trackWanted()))return;
+  var c=consent()||{a:false,m:false},el=document.createElement('section');el.id='ckBar';el.className='ck-bar';el.setAttribute('role','dialog');el.setAttribute('aria-label',lpick(CK.t));
+  el.innerHTML='<b>'+esc(lpick(CK.t))+'</b><p>'+esc(lpick(CK.body))+'</p>'+
+    '<div class="ck-opts"'+(force?'':' hidden')+'><label><input type="checkbox" checked disabled> <span>'+esc(lpick(CK.need))+'</span></label>'+
+    '<label><input type="checkbox" data-ck="a"'+(c.a?' checked':'')+'> <span>'+esc(lpick(CK.a))+'</span></label><label><input type="checkbox" data-ck="m"'+(c.m?' checked':'')+'> <span>'+esc(lpick(CK.m))+'</span></label></div>'+
+    '<div class="ck-row"><button type="button" class="btn" data-ck-no>'+esc(lpick(CK.no))+'</button><button type="button" class="btn" data-ck-yes>'+esc(lpick(CK.yes))+'</button></div>'+
+    '<button type="button" class="ck-pick" data-ck-pick>'+esc(lpick(force?CK.save:CK.pick))+'</button>';
+  el.querySelector('[data-ck-no]').onclick=function(){setConsent(false,false);};
+  el.querySelector('[data-ck-yes]').onclick=function(){setConsent(true,true);};
+  el.querySelector('[data-ck-pick]').onclick=function(){var o=el.querySelector('.ck-opts');if(o.hidden){o.hidden=false;this.textContent=lpick(CK.save);return;}
+    setConsent(el.querySelector('[data-ck="a"]').checked,el.querySelector('[data-ck="m"]').checked);};
+  document.body.appendChild(el);}
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('.ck-open');if(a){e.preventDefault();cookieBar(true);}});
 // 같은 주문의 구매 분석은 이 기기에서 한 번만 보낸다(재확인·already 응답·새로고침 때 중복 방지). 적립 원장과는 별개.
 function trackPurchaseOnce(key,data){var K='vstudio.purchased',l=[];try{l=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(l))l=[];}catch(e){l=[];}
   key=String(key||'');if(!key||l.indexOf(key)>=0)return false;l.push(key);try{localStorage.setItem(K,JSON.stringify(l.slice(-50)));}catch(e){}track('purchase',data);return true;}
@@ -2096,7 +2137,7 @@ function afterLogin(){
     if(!ls(nk)){ls(nk,1);if(myProfile&&Date.now()-new Date(myProfile.created_at).getTime()<30*60000)track('signup');}
     lsDel('vstudio.mktWant');
     var jobs=[];
-    var src=ls(SRCK),sk='vstudio.srcSent.'+uid;
+    var src=srcGet(),sk='vstudio.srcSent.'+uid;
     if(src&&!ls(sk))jobs.push(rest('rpc/studio_set_source',{method:'POST',body:{p_src:src}}).then(function(){ls(sk,1);}));
     return Promise.all(jobs);
   }).catch(function(){});
@@ -3108,7 +3149,7 @@ function bigFooter(){
   var bibleSite='https://aiaijungle.github.io/vibe-ebook/';
   var bible=({ko:['sales.html','AI바이블 · 한국어 공식 사이트'],en:['en/sales.html','AI Bible · English edition'],ja:['ja/index.html','AIバイブル · 日本語版を読む'],zh:['en/sales.html','AI Bible · 英文版'],es:['en/sales.html','AI Bible · Edición en inglés']})[LANG];
   if(!bible)bible=['en/sales.html','AI Bible · English edition'];
-  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
+  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'<a href="#" class="ck-open">'+esc(lpick(CK.t))+'</a></div>'+
     '<div><h4>'+t('ft.models')+'</h4>'+['Seedance 2.0','Kling 3.0 Pro','Veo 3.1','MiniMax H3','Seedream 4','Flux'].map(function(m){return L(/Seedream|Flux/.test(m)?'#/image':'#/video',m);}).join('')+'</div>'+
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
@@ -5256,7 +5297,8 @@ var PP_USD={h:{ko:'PayPal은 미국 달러(USD)로 결제돼요',en:'PayPal char
   proc:{ko:'결제를 처리하고 있어요. 결제가 확인되면 크레딧이 잔액에 들어옵니다. 다시 결제하지 마세요.',en:'Your payment is processing. Credits appear once it is confirmed. Please do not pay again.',ja:'お支払いを処理中です。完了が確認されるとクレジットが反映されます。もう一度支払わないでください。',zh:'付款处理中。确认完成后积分将到账，请勿重复付款。',es:'Tu pago se está procesando. Los créditos aparecerán al confirmarse. No vuelvas a pagar.'}};
 // 서버 계약 후보(시황): paypalPricing은 {id:'15.00'} 또는 {id:{USD|amount|value, currency}} 또는 {packages:{…},plans:{…}}. USD가 아니거나 숫자가 아니면 상품의 USD 가격을 쓴다
 function ppUSD(info,item,kind){var pp=info&&info.paypalPricing,v=null;
-  if(pp&&typeof pp==='object'){v=pp[kind]&&pp[kind][item.id]!=null?pp[kind][item.id]:pp[item.id];}
+  var pick=function(o){if(Array.isArray(o)){var r=o.filter(function(x){return x&&(x.id===item.id||x.packageId===item.id||x.planId===item.id);})[0];return r==null?null:r;}return o&&typeof o==='object'&&o[item.id]!=null?o[item.id]:null;};
+  if(pp&&typeof pp==='object'){v=pick(pp[kind]);if(v==null)v=pick(pp);}
   if(v&&typeof v==='object'){var c=v.currency||v.currency_code||'USD';v=c==='USD'?(v.USD!=null?v.USD:v.amount!=null?v.amount:v.value):null;}
   var n=Number(v);if(v!=null&&v!==''&&isFinite(n)&&n>0)return n.toFixed(2);
   n=Number(item.price&&item.price.USD);return isFinite(n)&&n>0?n.toFixed(2):null;}
@@ -5509,7 +5551,7 @@ function viewCredits(v){
         if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]);
         paypalLoaded.then(function(){if(!root.isConnected)return;
           window.paypal.Buttons({style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
-            createOrder:function(){conflict=false;return fn('studio-pay',{action:'paypal-create',packageId:p.id,currency:'USD'}).then(function(d){return d.orderId;})
+            createOrder:function(){conflict=false;return fn('studio-pay',{action:'paypal-create',packageId:p.id,currency:'USD',amount:usd}).then(function(d){return d.orderId;})
               .catch(function(e){if(e&&e.status===409)conflict=true;throw e;});},
             onApprove:function(data){note.textContent=t('cr.checking');return fn('studio-pay',{action:'paypal-capture',orderId:data.orderID,currency:'USD'}).then(function(d){
               if(d&&d.settled===false){note.textContent=lpick(PP_USD.proc);return;}
@@ -5555,7 +5597,7 @@ function viewCredits(v){
         var c=h(planCard(p,info,cur,'<button class="btn primary" type="button">'+t('sub.go')+'</button>'));c.dataset.plan=p.id;
         $('button',c).onclick=function(){var b=this,subnote=$('.subnote',sec);
           if(viaPayPal){var usd=ppUSD(info,p,'plans');if(!usd){subnote.textContent=PAY_SOON[LANG]||PAY_SOON.en;return;}b.hidden=true;$$('.pp-usd',c).forEach(function(x){x.remove();});
-            ppAgree(c,usd,p.interval==='year'?'year':'month',function(){mountPayPalSub(c,p,subnote,function(){b.hidden=false;$$('.ppsub',c).forEach(function(x){x.remove();});});});return;}
+            ppAgree(c,usd,p.interval==='year'?'year':'month',function(){mountPayPalSub(c,p,subnote,function(){b.hidden=false;$$('.ppsub',c).forEach(function(x){x.remove();});},usd);});return;}
           b.disabled=true;subnote.textContent=t('pay.redirect');
           fn('studio-pay',{action:'stripe-checkout',planId:p.id,currency:cur,lang:LANG}).then(function(d){location.href=d.url;}).catch(function(e){b.disabled=false;subnote.textContent=errText(e.code);});};
         box.appendChild(c);});
@@ -5574,11 +5616,11 @@ function viewCredits(v){
 function ERRKEY(c){return !!I18N.en['err.'+c];}
 // PayPal 구독 버튼 (일회 결제 SDK와 충돌하지 않게 별도 namespace로 불러온다)
 var paypalSubLoaded=null;
-function mountPayPalSub(card,plan,noteEl,reset){
+function mountPayPalSub(card,plan,noteEl,reset,usd){
   var box=document.createElement('div');box.className='ppsub';box.style.marginTop='8px';card.appendChild(box);
   noteEl.textContent=t('loading');
   var changed=function(){noteEl.textContent=lpick(PP_USD.changed);ppRefresh().catch(function(){});if(reset)reset();};
-  var planReq=fn('studio-pay',{action:'paypal-sub-plan',planId:plan.id,currency:'USD'});
+  var planReq=fn('studio-pay',{action:'paypal-sub-plan',planId:plan.id,currency:'USD',amount:usd||undefined});
   if(!paypalSubLoaded)paypalSubLoaded=new Promise(function(res,rej){var s=document.createElement('script');
     s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&vault=true&intent=subscription&locale='+PP_LOCALE[LANG];
     s.setAttribute('data-namespace','paypalSub');s.onload=res;s.onerror=rej;document.head.appendChild(s);});
@@ -6285,6 +6327,7 @@ var mediaObserver=new MutationObserver(function(){addMediaExpand(document);});
 mediaObserver.observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 
 applyStatic();renderAuth();introMaybe();
+cookieBar(false);
 consumeAuthHash().then(claimRef).then(function(){return Promise.all([loadCatalog(),loadCredits(),loadJobs()]);}).then(handlePaymentReturn).then(function(){checkAdmin();if(current!=='admin')route();poll();helpBadge();if(session){if(micHeld()&&!ls(PENDING))resumeMic();else resumePending();}else if(new URLSearchParams(location.search).get('login')==='1')openLogin();});
 setInterval(poll,5000);
 setInterval(function(){$$('[data-since]').forEach(function(b){b.textContent=elapsed(b.dataset.since);});},1000);

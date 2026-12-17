@@ -271,6 +271,7 @@ async function catalog() {
     if (opts.lang !== null) page.addInitScript((l) => { if (!localStorage.getItem('vstudio.langPick')) localStorage.setItem('vstudio.langPick', JSON.stringify(l)); }, opts.lang || 'ko');
     if (!opts.intro) page.addInitScript(() => sessionStorage.setItem('vstudio.entered', '1'));
     page.addInitScript(() => localStorage.setItem('vstudio.dirPreview', '1'));
+    if (!opts.noConsent) page.addInitScript(() => { if (!localStorage.getItem('vstudio.consent')) localStorage.setItem('vstudio.consent', JSON.stringify({ a: true, m: true, v: 1, at: 0 })); });
     if (!opts.genConfirm) page.addInitScript(() => { window.__genConfirmSkip = true; });
     if (!opts.celebrate) page.addInitScript(() => localStorage.setItem('vstudio.firstDone', '1'));
     if (!opts.doneSheet) page.addInitScript(() => localStorage.setItem('vstudio.noDoneSheet', '1'));
@@ -1176,7 +1177,7 @@ async function catalog() {
       if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'credits-paypal.png'), fullPage: true });
     });
     await step('paypal one-time: server USD amount first, agree, currency=USD, 409 re-confirm, settled=false is processing', async () => {
-      pst.ppPricing = { packages: { creator: { amount: '16.00', currency: 'USD' } } };
+      pst.ppPricing = { packages: [{ id: 'starter', USD: '5.00' }, { id: 'creator', amount: '16.00', currency: 'USD' }] };   // 배열 카탈로그도 읽는다
       await pp.reload(); await pp.goto(URL0 + '#/credits'); await pp.waitForSelector('.topup .pack:has-text("1,000 cr")');
       await pp.click('.topup .pack:has-text("1,000 cr")'); await pp.waitForSelector('.payzone .pp-usd');
       assert.match(await pp.textContent('.payzone .paysum'), /\$16\.00 USD/, 'server paypalPricing wins');
@@ -1192,7 +1193,7 @@ async function catalog() {
       assert.match(await pp.textContent('.payzone .pp-usd'), /\$17\.00 \(USD\)/); assert(await pp.isDisabled('.payzone .pp-go'));
       await pp.check('.payzone .pp-usd input'); await pp.click('.payzone .pp-go'); await pp.waitForSelector('.payzone .fake-pp');
       const oid = await pp.evaluate(() => window.__ppOpts.createOrder()); assert.equal(oid, 'PP-ORDER1');
-      const cc = pst.payCalls.filter((c) => c.action === 'paypal-create'); assert(cc.length === 2 && cc.every((c) => c.currency === 'USD' && c.packageId === 'creator'));
+      const cc = pst.payCalls.filter((c) => c.action === 'paypal-create'); assert(cc.length === 2 && cc.every((c) => c.currency === 'USD' && c.packageId === 'creator')); assert.deepEqual(cc.map((c) => c.amount), ['16.00', '17.00'], 'sends the amount the customer confirmed');
       // settled=false → 처리 중, 완료·크레딧 표시 없음
       pst.capPending = true; const before = pst.credits;
       await pp.evaluate(() => window.__ppOpts.onApprove({ orderID: 'PP-ORDER1' }));
@@ -1206,6 +1207,36 @@ async function catalog() {
       assert(await pp.isVisible('.subsec .pack:has-text("$9.00") button.primary')); assert.equal(await pp.locator('.subsec .pack:has-text("$9.00") .ppsub').count(), 0);
     });
     await pp.close();
+    await step('cookie consent: off by default, reject = 0 tracker requests and no source stored, analytics only = no ad requests, withdraw clears', async () => {
+      const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cst = mock(cp, { noConsent: true });
+      await cp.addInitScript(() => { window.__rhemaTrack = { metaPixel: '123456', ga4: 'G-TEST1' }; });
+      const reqs = { ga: 0, fb: 0 };
+      await cp.route('https://www.googletagmanager.com/**', (r) => { reqs.ga++; r.fulfill({ contentType: 'application/javascript', body: '' }); });
+      await cp.route('https://connect.facebook.net/**', (r) => { reqs.fb++; r.fulfill({ contentType: 'application/javascript', body: '' }); });
+      await cp.goto(URL0 + '?lang=ko&utm_source=ig&utm_campaign=seoul#/'); await cp.waitForSelector('#ckBar');
+      assert.equal(reqs.ga + reqs.fb, 0, 'nothing before a choice'); assert.equal(await cp.evaluate(() => localStorage.getItem('vstudio.src')), null);
+      const bx = await cp.$$eval('#ckBar .ck-row .btn', (b) => b.map((x) => [x.textContent, Math.round(x.getBoundingClientRect().width), Math.round(x.getBoundingClientRect().height), getComputedStyle(x).backgroundColor]));
+      assert.deepEqual(bx.map((x) => x[0]), ['거부', '모두 허용']); assert.equal(bx[0][1], bx[1][1]); assert.equal(bx[0][2], bx[1][2]); assert.equal(bx[0][3], bx[1][3], 'reject looks the same as accept');
+      assert.ok(await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await cp.click('#ckBar [data-ck-no]'); assert.equal(await cp.locator('#ckBar').count(), 0);
+      const c0 = JSON.parse(await cp.evaluate(() => localStorage.getItem('vstudio.consent'))); assert.equal(c0.a, false); assert.equal(c0.m, false);
+      await cp.reload(); await cp.waitForTimeout(400); assert.equal(await cp.locator('#ckBar').count(), 0, 'choice remembered');
+      assert.equal(reqs.ga + reqs.fb, 0); assert.equal(await cp.evaluate(() => localStorage.getItem('vstudio.src')), null, 'no first-touch source without analytics consent');
+      // 항목별: 분석만 켜면 GA만, 광고 SDK 요청 0. 동의 전 메모리 값이 그때 저장된다
+      await cp.click('.ck-open'); await cp.waitForSelector('#ckBar .ck-opts:not([hidden])');
+      assert.equal(await cp.locator('#ckBar .ck-opts input[disabled]').count(), 1);
+      await cp.check('#ckBar [data-ck="a"]'); await cp.click('#ckBar [data-ck-pick]');
+      await cp.waitForFunction(() => !document.getElementById('ckBar'));
+      await cp.waitForTimeout(300); assert.ok(reqs.ga >= 1, 'analytics loads'); assert.equal(reqs.fb, 0, 'no ad requests with analytics only');
+      assert.equal(JSON.parse(await cp.evaluate(() => localStorage.getItem('vstudio.src'))).utm_campaign, 'seoul');
+      // 철회: 분석을 끄면 유입 기록 삭제 + 새로고침으로 SDK 내림
+      await cp.click('.ck-open'); await cp.waitForSelector('#ckBar .ck-opts:not([hidden])'); await cp.uncheck('#ckBar [data-ck="a"]');
+      await Promise.all([cp.waitForNavigation(), cp.click('#ckBar [data-ck-pick]')]);
+      assert.equal(await cp.evaluate(() => localStorage.getItem('vstudio.src')), null, 'withdraw clears the source'); const g0 = reqs.ga;
+      await cp.waitForTimeout(400); assert.equal(reqs.ga, g0, 'no analytics after withdrawal'); assert.equal(reqs.fb, 0);
+      assert.equal((cst.payCalls || []).length, 0);
+      await cp.close();
+    });
   }
 
   // 관리자 화면
