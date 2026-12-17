@@ -1681,21 +1681,40 @@ function jwtUser(tk){try{var p=JSON.parse(atob(String(tk).split('.')[1].replace(
 var refreshing=null;
 // 로그인 갱신: 서버가 '갱신 토큰 무효'라고 답할 때만 로그아웃. 통신 끊김·서버 오류·한도는 세션을 지우지 않고 '잠시 후 다시'로 넘긴다.
 // 다른 탭이 먼저 갱신해 이 탭의 토큰이 무효가 된 경우엔 저장된 새 세션을 이어 쓴다.
+// 탭이 여러 개면 같은 갱신 토큰을 동시에 쓰는 순간 서버가 '재사용'으로 보고 로그인 전체를 끊는다(12/17 운영 로그).
+// 그래서 갱신 전에 다른 탭이 저장한 새 세션을 먼저 쓰고, 탭 사이 잠금(navigator.locks)으로 한 번에 한 탭만 갱신한다.
+function adoptStored(){var st=ls(SKEY);
+  if(st&&session&&st.refresh_token&&st.refresh_token!==session.refresh_token&&st.user&&session.user&&st.user.id===session.user.id)session=st;}
 function token(){
   if(!session)return Promise.resolve(null);
+  adoptStored();
   if(session.expires_at-60>Date.now()/1000)return Promise.resolve(session.access_token);
-  if(!refreshing){var rt=session.refresh_token;
-    refreshing=fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})})
+  if(!refreshing){
+    refreshing=(navigator.locks&&navigator.locks.request?navigator.locks.request('vstudio.refresh',function(){return refreshOnce();}):refreshOnce())
+    .then(function(x){refreshing=null;return x;},function(e){refreshing=null;throw e;});}
+  return refreshing;
+}
+function refreshOnce(){
+  if(!session)return Promise.resolve(null);
+  adoptStored();   // 잠금을 기다리는 동안 다른 탭이 이미 갱신했으면 그걸 쓴다
+  if(session.expires_at-60>Date.now()/1000)return Promise.resolve(session.access_token);
+  var rt=session.refresh_token;
+  return fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})})
     .then(function(r){return r.json().catch(function(){return {};}).then(function(d){
       if(r.ok&&d.access_token){saveSession({access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+d.expires_in,user:session.user});return d.access_token;}
       if(r.status===400||r.status===401||r.status===403){
         var st=ls(SKEY);if(st&&st.refresh_token&&st.refresh_token!==rt&&st.expires_at-60>Date.now()/1000){session=st;return st.access_token;}   // 다른 탭이 갱신함
         saveSession(null);return null;}
       throw {code:'unavailable'};});},
-      function(){throw {code:'unavailable'};})   // 통신 끊김: 세션 유지
-    .then(function(x){refreshing=null;return x;},function(e){refreshing=null;throw e;});}
-  return refreshing;
+      function(){throw {code:'unavailable'};});   // 통신 끊김: 세션 유지
 }
+// 다른 탭에서 로그인·갱신·로그아웃하면 이 탭도 바로 따라간다(오래된 토큰을 들고 있지 않게).
+window.addEventListener('storage',function(e){
+  if(e.key!==SKEY)return;
+  var st=ls(SKEY),oldU=session&&session.user&&session.user.id,newU=st&&st.user&&st.user.id;
+  if(oldU!==newU&&typeof privReleaseAll==='function')privReleaseAll();
+  session=st;renderAuth();
+});
 function renderAuth(){
   var on=!!session;
   $('#loginBtn').hidden=on;$('#logoutBtn').hidden=!on;$('#sideLogout').hidden=!on;$('#sideLogout').onclick=function(){$('#logoutBtn').click();};$('#creditBadge').hidden=!on;
