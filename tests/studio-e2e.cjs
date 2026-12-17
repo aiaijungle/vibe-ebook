@@ -255,6 +255,38 @@ async function catalog() {
   }
   const URL0 = 'http://127.0.0.1:8000/studio/';
 
+  await step('first-run gate: home shows the preview path only (no bonus line, no guest price, no unready model list, no event/day banners, gift/event off the menu); ?pilot=1 keeps the product entry', async () => {
+    const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pg, { login: false });
+    await pg.goto(URL0 + '#/'); await pg.waitForSelector('.reba-product');
+    assert.equal(await pg.getAttribute('.reba-product', 'href'), '#/originals'); assert.equal((await pg.textContent('.reba-product')).trim(), '작품 보기');
+    const txt = await pg.evaluate(() => document.body.innerText);
+    assert(!/가입 보너스|20 ?크레딧/.test(txt), 'no sign-up bonus line'); assert(/작품 미리보기 기간/.test(txt));
+    assert.equal(await pg.locator('.mp-tabs').count(), 0, 'no unready model list'); assert.equal(await pg.locator('.ev-banner').count(), 0); assert.equal(await pg.locator('.rgame').count(), 0);
+    assert(!(await pg.isVisible('#side a[href="#/gift"]')) && !(await pg.isVisible('#side a[href="#/event"]')), 'gift/event off the menu');
+    assert(!/예상|크레딧:/.test(await pg.textContent('.qc')), 'no guest price: ' + await pg.textContent('.qc'));
+    assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await pg.goto(URL0 + '?pilot=1#/'); await pg.waitForSelector('.reba-product'); assert.equal(await pg.getAttribute('.reba-product', 'href'), '#/video', 'pilot keeps the product entry');
+    await pg.goto(URL0 + '#/gift'); await pg.waitForSelector('#view > *'); assert.equal(await pg.evaluate(() => location.hash), '#/gift', 'deep link still opens');
+    await pg.close();
+  });
+  await step('first-run draft: photo is never stored; text and settings survive sign-in; the chat asks for the photo again before any quote; no generate call', async () => {
+    const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pg, { login: false, intro: true });
+    await pg.goto(URL0 + '#/'); await pg.waitForSelector('#intro .in-box textarea');
+    await pg.setInputFiles('#intro .in-box input[type=file]', 'studio/showcase/reba-demo-poster.jpg'); await pg.waitForSelector('#intro .in-pic:not([hidden])');
+    await pg.fill('#intro .in-box textarea', '나무 탁자 위 크림 병, 아침 햇살'); await pg.click('#intro .in-box button[type=submit]');
+    for (let i = 0; i < 4 && !(await pg.locator('#intro .in-make').count()); i++) { await pg.waitForSelector('#intro .in-live .in-opts button, #intro .in-make'); if (!(await pg.locator('#intro .in-make').count())) await pg.click('#intro .in-live .in-opts button >> nth=0'); }
+    assert.equal((await pg.textContent('#intro .in-pay strong')).trim(), '확정 견적은 로그인한 뒤 보여드려요.', 'no pre-login price');
+    await pg.click('#intro .in-make'); assert(await pg.isVisible('#loginModal'));
+    const raw = await pg.evaluate(() => localStorage.getItem('vstudio.pending')); const pend = JSON.parse(raw);
+    assert(!/data:|blob:/.test(raw), 'photo not stored'); assert.match(pend.chat.text, /크림 병/); assert.deepEqual(pend.need, ['image']); await pg.close();
+    const p2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); const st2 = mock(p2, { credits: 500 }); await p2.addInitScript((r) => localStorage.setItem('vstudio.pending', r), raw);
+    const gens = []; p2.on('request', (r) => { if (r.method() === 'POST' && /functions\/v1\/studio$/.test(r.url())) gens.push(r.postData()); });
+    await p2.goto(URL0 + '#/'); await p2.waitForSelector('#intro .in-repick');
+    assert.equal(await p2.locator('#intro .in-make').count(), 0, 'no quote card before the photo'); assert.match(await p2.textContent('#intro .in-log'), /크림 병/); assert.match(await p2.textContent('#intro .in-log'), /사진만 다시 골라/);
+    await p2.setInputFiles('#intro .in-box input[type=file]', 'studio/showcase/reba-demo-poster.jpg');
+    for (let i = 0; i < 4 && !(await p2.locator('#intro .in-make').count()); i++) { await p2.waitForSelector('#intro .in-live .in-opts button, #intro .in-make'); if (!(await p2.locator('#intro .in-make').count())) await p2.click('#intro .in-live .in-opts button >> nth=0'); }
+    assert.match(await p2.textContent('#intro .in-pay strong'), /크레딧/, 'signed-in card shows credits'); assert.equal(gens.filter((b) => /"model"/.test(b || '')).length, 0, 'nothing generated: ' + gens.join(' | ')); await p2.close();
+  });
   // 로그인 전
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { login: false });
