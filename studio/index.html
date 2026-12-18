@@ -1354,17 +1354,19 @@ Object.assign(I18N.ja,{
   'adm.adjust':'クレジット調整','adm.delta':'増減（例: 100, -50）','adm.note':'メモ','adm.apply':'適用','adm.applied':'適用しました。残高 {n}','adm.forbidden':'管理者のみ表示できます。','adm.ledger':'台帳','adm.payments':'決済','adm.jobs':'ジョブ'
 });
 
+// 지원 언어만 받는다. LANGS['constructor'] 같은 상속 속성(constructor·toString·__proto__ 등)은 언어가 아님
+function isLang(c){return typeof c==='string'&&Object.prototype.hasOwnProperty.call(LANGS,c);}
 function pickLang(){
   // 주소의 ?lang= 은 이번 방문에만 쓴다. 저장은 사용자가 화면에서 직접 고를 때만 (예전 키 vstudio.lang은 링크만 열어도 저장돼서 버림)
-  var q=new URLSearchParams(location.search).get('lang');if(q&&LANGS[q])return q;
-  var s=ls('vstudio.langPick');if(s&&LANGS[s])return s;
+  var q=new URLSearchParams(location.search).get('lang');if(isLang(q))return q;
+  var s=ls('vstudio.langPick');if(isLang(s))return s;
   var nav=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en']);
   // 한국 서비스: 기기 언어 목록 어디에든 한국어가 있으면 한국어 (카카오톡 안 브라우저 등에서 일본어가 앞에 오는 경우)
   var codes=[];for(var i=0;i<nav.length;i++)codes.push(String(nav[i]).slice(0,2).toLowerCase());
   if(codes.indexOf('ko')>=0)return 'ko';
   // 휴대폰·카카오톡이 일본어만 알려 줘도 한국 시간대면 한국어. 영어·중국어 기기는 그대로 둔다. 바꾸려면 첫 화면 언어 선택
   try{if(codes[0]==='ja'&&Intl.DateTimeFormat().resolvedOptions().timeZone==='Asia/Seoul')return 'ko';}catch(e){}
-  for(var j=0;j<codes.length;j++)if(LANGS[codes[j]])return codes[j];
+  for(var j=0;j<codes.length;j++)if(isLang(codes[j]))return codes[j];
   return 'en';
 }
 var LANG=pickLang();
@@ -1629,7 +1631,7 @@ function applyStatic(){
   Object.keys(LANGS).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=LANGS[c];o.selected=c===LANG;sel.appendChild(o);});
 }
 function setLang(c){
-  LANG=c;ls('vstudio.langPick',LANG);ensureJaFont();
+  if(!isLang(c))c='en';LANG=c;ls('vstudio.langPick',LANG);ensureJaFont();
   var u=new URL(location.href);u.searchParams.set('lang',LANG);history.replaceState(null,'',u.pathname+u.search+u.hash);
   applyStatic();route();
 }
@@ -2535,11 +2537,11 @@ function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드
 
 // 생성 서버가 공급사 사정으로 잠시 멈췄을 때(provider_capacity_unavailable). 입력·장면은 그대로 두고, 같은 요청을 자동으로 다시 보내지 않는다.
 // 크레딧: 서버가 환급을 확인해 charged_credits:0을 줄 때만 '차감 없음', refund_status=unconfirmed면 '복구 확인 중', 그 밖에는 단정하지 않는다
-var CAP_T={"ko":{"stop":"지금은 영상 생성이 잠시 중단됐어요. 입력한 내용과 완성된 장면은 그대로 남아 있어요.","none":"이번 요청은 크레딧이 차감되지 않았어요.","checking":"크레딧 복구 확인 중이에요. 잔액은 작업 내역에서 다시 확인해 주세요.","unknown":"크레딧 상태는 작업 내역에서 확인해 주세요.","wait":"약 {n}초 뒤에 다시 시도할 수 있어요. 그때 생성이 된다고 장담할 수는 없어요.","hold":"생성이 잠시 중단된 상태예요. 약 {n}초 뒤에 다시 눌러 주세요."},
- "en":{"stop":"Video generation is paused for a moment. Your text and finished scenes are still here.","none":"No credits were deducted for this request.","checking":"We are still confirming your credit refund. Please check your balance in Jobs.","unknown":"Please check your credit status in Jobs.","wait":"You can try again in about {n} seconds. We cannot promise it will work then.","hold":"Generation is paused. Please try again in about {n} seconds."},
- "ja":{"stop":"現在、動画の生成が一時的に停止しています。入力した内容と完成したシーンはそのまま残っています。","none":"今回のリクエストでクレジットは消費されていません。","checking":"クレジットの返却を確認中です。残高は作業履歴で確認してください。","unknown":"クレジットの状態は作業履歴で確認してください。","wait":"約{n}秒後に再度お試しいただけます。その時に生成できるとは限りません。","hold":"生成は一時停止中です。約{n}秒後にもう一度押してください。"},
- "zh":{"stop":"视频生成暂时中断。你输入的内容和已完成的场景都还在。","none":"本次请求没有扣除积分。","checking":"正在确认积分退回。请在作业记录中查看余额。","unknown":"请在作业记录中查看积分状态。","wait":"大约 {n} 秒后可以再试。届时不保证能生成。","hold":"生成暂时中断。请约 {n} 秒后再点一次。"},
- "es":{"stop":"La generación de video está en pausa por un momento. Tu texto y las escenas terminadas siguen aquí.","none":"No se descontaron créditos por esta solicitud.","checking":"Estamos confirmando la devolución de tus créditos. Revisa tu saldo en Trabajos.","unknown":"Revisa el estado de tus créditos en Trabajos.","wait":"Puedes volver a intentarlo en unos {n} segundos. No podemos asegurar que funcione entonces.","hold":"La generación está en pausa. Vuelve a intentarlo en unos {n} segundos."}};
+var CAP_T={"ko":{"stop":"지금은 영상 생성이 잠시 중단됐어요. 입력한 내용과 완성된 장면은 그대로 남아 있어요.","refunded":"차감된 크레딧을 돌려드렸어요.","none":"이번 요청은 크레딧이 차감되지 않았어요.","checking":"크레딧 복구 확인 중이에요. 잔액은 작업 내역에서 다시 확인해 주세요.","unknown":"크레딧 상태는 작업 내역에서 확인해 주세요.","wait":"약 {n}초 뒤에 다시 시도할 수 있어요. 그때 생성이 된다고 장담할 수는 없어요.","hold":"생성이 잠시 중단된 상태예요. 약 {n}초 뒤에 다시 눌러 주세요."},
+ "en":{"stop":"Video generation is paused for a moment. Your text and finished scenes are still here.","refunded":"The deducted credits were returned.","none":"No credits were deducted for this request.","checking":"We are still confirming your credit refund. Please check your balance in Jobs.","unknown":"Please check your credit status in Jobs.","wait":"You can try again in about {n} seconds. We cannot promise it will work then.","hold":"Generation is paused. Please try again in about {n} seconds."},
+ "ja":{"stop":"現在、動画の生成が一時的に停止しています。入力した内容と完成したシーンはそのまま残っています。","refunded":"差し引かれたクレジットはお返ししました。","none":"今回のリクエストでクレジットは消費されていません。","checking":"クレジットの返却を確認中です。残高は作業履歴で確認してください。","unknown":"クレジットの状態は作業履歴で確認してください。","wait":"約{n}秒後に再度お試しいただけます。その時に生成できるとは限りません。","hold":"生成は一時停止中です。約{n}秒後にもう一度押してください。"},
+ "zh":{"stop":"视频生成暂时中断。你输入的内容和已完成的场景都还在。","refunded":"已扣除的积分已退回。","none":"本次请求没有扣除积分。","checking":"正在确认积分退回。请在作业记录中查看余额。","unknown":"请在作业记录中查看积分状态。","wait":"大约 {n} 秒后可以再试。届时不保证能生成。","hold":"生成暂时中断。请约 {n} 秒后再点一次。"},
+ "es":{"stop":"La generación de video está en pausa por un momento. Tu texto y las escenas terminadas siguen aquí.","refunded":"Te devolvimos los créditos descontados.","none":"No se descontaron créditos por esta solicitud.","checking":"Estamos confirmando la devolución de tus créditos. Revisa tu saldo en Trabajos.","unknown":"Revisa el estado de tus créditos en Trabajos.","wait":"Puedes volver a intentarlo en unos {n} segundos. No podemos asegurar que funcione entonces.","hold":"La generación está en pausa. Vuelve a intentarlo en unos {n} segundos."}};
 Object.keys(CAP_T).forEach(function(l){if(I18N[l])I18N[l]['err.provider_capacity_unavailable']=CAP_T[l].stop;});
 var CAP_KEY='vstudio.capUntil',capUntil=0;
 function capT(k,n){return (CAP_T[LANG]||CAP_T.en)[k].replace('{n}',n);}
@@ -2547,7 +2549,8 @@ function isCap(e){return !!e&&e.code==='provider_capacity_unavailable';}
 function capLeft(){var u=capUntil;try{var x=Number(localStorage.getItem(CAP_KEY))||0;if(x>u)u=x;}catch(_){}return Math.max(0,Math.ceil((u-Date.now())/1000));}
 function capSet(e){var n=Math.round(Number(e&&e.retry_after_seconds));if(!isFinite(n)||n<=0)n=45;n=Math.min(600,Math.max(5,n));
   capUntil=Date.now()+n*1000;try{localStorage.setItem(CAP_KEY,String(capUntil));}catch(_){}return n;}
-function capCredit(e){if(e&&e.refund_status==='unconfirmed')return capT('checking');if(e&&e.charged_credits===0)return capT('none');return capT('unknown');}
+// 운영 v15: 첫 거절은 refund_status=confirmed+charged_credits:0(차감 후 복구) / unconfirmed(잔액 생략) / 45초 대기 중 거절은 refund_status 없이 charged_credits:0(차감 전 차단)
+function capCredit(e){var rs=e&&e.refund_status;if(rs==='unconfirmed')return capT('checking');if(e&&e.charged_credits===0)return capT(rs==='confirmed'?'refunded':rs?'unknown':'none');return capT('unknown');}
 function capMsg(e){var n=capSet(e);return capT('stop')+' '+capCredit(e)+' '+capT('wait',n);}
 function capHold(noteEl,btn){var n=capLeft();if(!n)return false;if(noteEl)noteEl.textContent=capT('hold',n);if(btn){btn.disabled=true;setTimeout(function(){btn.disabled=false;},n*1000);}return true;}
 

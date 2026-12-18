@@ -289,7 +289,7 @@ async function catalog() {
     assert.match(await p2.textContent('#intro .in-pay strong'), /크레딧/, 'signed-in card shows credits'); assert.equal(gens.filter((b) => /"model"/.test(b || '')).length, 0, 'nothing generated: ' + gens.join(' | ')); await p2.close();
   });
   await step('provider paused (v15 503): text stays, "no charge" only when the refund is confirmed, "checking" when unconfirmed, no automatic or double send while waiting', async () => {
-    for (const [cap, want, not] of [[{ charged_credits: 0, refund_status: 'confirmed', retry_after_seconds: 30 }, /차감되지 않았어요/, /복구 확인 중/], [{ refund_status: 'unconfirmed', retry_after_seconds: 30 }, /크레딧 복구 확인 중/, /차감되지 않았어요|환불됐습니다/], [{}, /작업 내역에서 확인/, /차감되지 않았어요|복구 확인 중/]]) {
+    for (const [cap, want, not] of [[{ charged_credits: 0, refund_status: 'confirmed', balance: 20, retry_after_seconds: 30 }, /차감된 크레딧을 돌려드렸어요/, /복구 확인 중|차감되지 않았어요/], [{ charged_credits: 0, retry_after_seconds: 40 }, /이번 요청은 크레딧이 차감되지 않았어요/, /돌려드렸어요|복구 확인 중/], [{ refund_status: 'unconfirmed', retry_after_seconds: 30 }, /크레딧 복구 확인 중/, /차감되지 않았어요|환불됐습니다/], [{}, /작업 내역에서 확인/, /차감되지 않았어요|복구 확인 중/]]) {
       const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { credits: 20, cap });
       await ip.goto(URL0 + '?lang=ko#/image'); await ip.waitForSelector('#f_prompt'); await ip.fill('#f_prompt', '바다 위 노을, 크림 병');
       await ip.click('#view .go'); if (await ip.isVisible('#genModal')) await ip.click('#genModal [data-g="ok"]');
@@ -310,6 +310,18 @@ async function catalog() {
     await p3.click('#view .go'); if (await p3.isVisible('#genModal')) await p3.click('#genModal [data-g="ok"]');
     await p3.waitForFunction(() => /Video generation is paused/.test(document.body.innerText)); const et = await p3.evaluate(() => document.body.innerText);
     assert.match(et, /No credits were deducted/); assert.match(et, /about 20 seconds/); assert(await p3.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no overflow'); await p3.close();
+  });
+  await step('language: unsupported or inherited ?lang= values (constructor, toString, __proto__, xx) fall back to the default; supported values still work', async () => {
+    const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp, { lang: null });
+    for (const v of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'xx', 'KO']) {
+      await lp.goto(URL0 + '?lang=' + v + '#/'); await lp.waitForSelector('#view > *');
+      assert.equal(await lp.evaluate(() => document.documentElement.lang), 'en', v + ' falls back');
+      assert(!/undefined|\{[a-z]+\}/.test(await lp.textContent('#side')), v + ' renders text');
+    }
+    await lp.evaluate(() => localStorage.setItem('vstudio.langPick', JSON.stringify('constructor'))); await lp.goto(URL0 + '#/'); await lp.waitForSelector('#view > *');
+    assert.equal(await lp.evaluate(() => document.documentElement.lang), 'en', 'stored bad value ignored');
+    await lp.goto(URL0 + '?lang=ja#/'); await lp.waitForSelector('#view > *'); assert.equal(await lp.evaluate(() => document.documentElement.lang), 'ja');
+    await lp.close();
   });
   // 로그인 전
   {
