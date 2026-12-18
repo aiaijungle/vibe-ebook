@@ -93,6 +93,7 @@ async function catalog() {
           if (opts.privDeny) return J({ error: 'not_found' }, 404);
           return r.fulfill({ status: 200, contentType: 'video/mp4', headers: { 'cache-control': 'private, no-store' }, body: require('fs').readFileSync(require('path').join(__dirname, 'private-2s.mp4')) }); }
         if (body.action === 'media') { st.media = (st.media || []).concat([body.ids]); return J({ urls: Object.fromEntries(body.ids.filter((i) => i.startsWith('a1')).map((i) => [i, 'http://127.0.0.1:8000/tests/priv.png?token=t3600'])) }); }
+        if (body.action === 'generate' && opts.cap) { st.genCalls = (st.genCalls || 0) + 1; return J({ error: 'provider_capacity_unavailable', ...opts.cap }, 503); }
         if (body.action === 'generate' && opts.genPaused) { st.genCalls = (st.genCalls || 0) + 1; return J({ error: 'private_intake_paused' }, 503); }
         if (body.action === 'generate') {
           const mdl = CAT.models.find((x) => x.id === body.model);
@@ -286,6 +287,29 @@ async function catalog() {
     await p2.setInputFiles('#intro .in-box input[type=file]', 'studio/showcase/reba-demo-poster.jpg');
     for (let i = 0; i < 4 && !(await p2.locator('#intro .in-make').count()); i++) { await p2.waitForSelector('#intro .in-live .in-opts button, #intro .in-make'); if (!(await p2.locator('#intro .in-make').count())) await p2.click('#intro .in-live .in-opts button >> nth=0'); }
     assert.match(await p2.textContent('#intro .in-pay strong'), /크레딧/, 'signed-in card shows credits'); assert.equal(gens.filter((b) => /"model"/.test(b || '')).length, 0, 'nothing generated: ' + gens.join(' | ')); await p2.close();
+  });
+  await step('provider paused (v15 503): text stays, "no charge" only when the refund is confirmed, "checking" when unconfirmed, no automatic or double send while waiting', async () => {
+    for (const [cap, want, not] of [[{ charged_credits: 0, refund_status: 'confirmed', retry_after_seconds: 30 }, /차감되지 않았어요/, /복구 확인 중/], [{ refund_status: 'unconfirmed', retry_after_seconds: 30 }, /크레딧 복구 확인 중/, /차감되지 않았어요|환불됐습니다/], [{}, /작업 내역에서 확인/, /차감되지 않았어요|복구 확인 중/]]) {
+      const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { credits: 20, cap });
+      await ip.goto(URL0 + '?lang=ko#/image'); await ip.waitForSelector('#f_prompt'); await ip.fill('#f_prompt', '바다 위 노을, 크림 병');
+      await ip.click('#view .go'); if (await ip.isVisible('#genModal')) await ip.click('#genModal [data-g="ok"]');
+      await ip.waitForFunction(() => /영상 생성이 잠시 중단됐어요/.test(document.body.innerText), null, { timeout: 8000 });
+      const txt = await ip.evaluate(() => document.body.innerText); assert.match(txt, want); assert(!not.test(txt), 'wrong credit claim: ' + cap.refund_status);
+      assert.match(txt, /다시 시도할 수 있어요/); assert.equal(await ip.inputValue('#f_prompt'), '바다 위 노을, 크림 병', 'text kept');
+      assert(await ip.isDisabled('#view .go'), 'button held while paused'); await ip.waitForTimeout(1500); assert.equal(is.genCalls, 1, 'no automatic retry');
+      await ip.evaluate(() => document.querySelector('#view .go').click()); await ip.waitForTimeout(500); assert.equal(is.genCalls, 1, 'no double send');
+      assert(!(await ip.isVisible('#payModal')), 'not treated as low credits'); await ip.close();
+    }
+    const p2 = await browser.newPage({ viewport: { width: 390, height: 844 } }); const s2 = mock(p2, { credits: 20, cap: { charged_credits: 0 } });
+    await p2.addInitScript(() => localStorage.setItem('vstudio.capUntil', String(Date.now() + 60000)));
+    await p2.goto(URL0 + '?lang=ko#/image'); await p2.waitForSelector('#f_prompt'); await p2.fill('#f_prompt', '다른 탭');
+    await p2.click('#view .go'); if (await p2.isVisible('#genModal')) await p2.click('#genModal [data-g="ok"]');
+    await p2.waitForFunction(() => /잠시 중단된 상태예요/.test(document.body.innerText)); assert.equal(s2.genCalls || 0, 0, 'another tab also waits'); await p2.close();
+    const p3 = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(p3, { credits: 20, lang: 'en', cap: { charged_credits: 0, retry_after_seconds: 20 } });
+    await p3.goto(URL0 + '?lang=en#/image'); await p3.waitForSelector('#f_prompt'); await p3.fill('#f_prompt', 'sunset');
+    await p3.click('#view .go'); if (await p3.isVisible('#genModal')) await p3.click('#genModal [data-g="ok"]');
+    await p3.waitForFunction(() => /Video generation is paused/.test(document.body.innerText)); const et = await p3.evaluate(() => document.body.innerText);
+    assert.match(et, /No credits were deducted/); assert.match(et, /about 20 seconds/); assert(await p3.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no overflow'); await p3.close();
   });
   // 로그인 전
   {

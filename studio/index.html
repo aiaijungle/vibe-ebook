@@ -2517,7 +2517,7 @@ function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드
   if(!session){pendingSave(m,values);openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
   if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});if(isCreativeLanding()){var topup=$('.q-topup');if(topup)topup.hidden=false;}else openPaywall(m,values,c);return;}
-  if(btn.disabled)return;btn.disabled=true;
+  if(btn.disabled)return;if(capHold(noteEl,btn)){if(chat)chat.fail();return;}btn.disabled=true;
   (chat?Promise.resolve({values:values}):genConfirm(m,values,c)).then(function(r){
   if(!r){btn.disabled=false;return;}
   if(r.switchTo==='video'){btn.disabled=false;go('video',{values:{prompt:values.prompt||''}});return;}
@@ -2526,11 +2526,30 @@ function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드
     jobs.unshift(cleanJob(d.job));setCredits(d.balance);if(d.job&&d.job.kind==='video')wantSheet[d.job.id]=1;
     noteEl.textContent=t('gen.started',{n:num(credits)});refreshJobViews();if(chat)chat.done(d.job);
     setTimeout(function(){var o=document.querySelector('#view .out .job');if(o)try{o.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}},80);
-  }).catch(function(e){var G=GEN_T[LANG]||GEN_T.en;noteEl.textContent=e.code==='generation_quote_changed'?G.quote:e.code==='generation_kind_mismatch'?G.kindErr:errText(e.code);if(chat)chat.fail();
+  }).catch(function(e){var G=GEN_T[LANG]||GEN_T.en;var cap=isCap(e);noteEl.textContent=cap?capMsg(e):e.code==='generation_quote_changed'?G.quote:e.code==='generation_kind_mismatch'?G.kindErr:errText(e.code);if(chat)chat.fail();
+    if(cap){var w=capLeft();loadCredits();setTimeout(function(){btn.disabled=false;},w*1000);throw 'cap';}
     if(e.code==='login_required')saveSession(null);if(e.code==='insufficient_credits')loadCredits().then(function(){openPaywall(m,values,c);});else if(e.code==='generation_quote_changed')Promise.all([loadCatalog(),loadCredits()]);else loadCredits();})
-    .then(function(){setTimeout(function(){btn.disabled=false;},800);});
+    .then(function(){setTimeout(function(){btn.disabled=false;},800);},function(){});
   });
 }
+
+// 생성 서버가 공급사 사정으로 잠시 멈췄을 때(provider_capacity_unavailable). 입력·장면은 그대로 두고, 같은 요청을 자동으로 다시 보내지 않는다.
+// 크레딧: 서버가 환급을 확인해 charged_credits:0을 줄 때만 '차감 없음', refund_status=unconfirmed면 '복구 확인 중', 그 밖에는 단정하지 않는다
+var CAP_T={"ko":{"stop":"지금은 영상 생성이 잠시 중단됐어요. 입력한 내용과 완성된 장면은 그대로 남아 있어요.","none":"이번 요청은 크레딧이 차감되지 않았어요.","checking":"크레딧 복구 확인 중이에요. 잔액은 작업 내역에서 다시 확인해 주세요.","unknown":"크레딧 상태는 작업 내역에서 확인해 주세요.","wait":"약 {n}초 뒤에 다시 시도할 수 있어요. 그때 생성이 된다고 장담할 수는 없어요.","hold":"생성이 잠시 중단된 상태예요. 약 {n}초 뒤에 다시 눌러 주세요."},
+ "en":{"stop":"Video generation is paused for a moment. Your text and finished scenes are still here.","none":"No credits were deducted for this request.","checking":"We are still confirming your credit refund. Please check your balance in Jobs.","unknown":"Please check your credit status in Jobs.","wait":"You can try again in about {n} seconds. We cannot promise it will work then.","hold":"Generation is paused. Please try again in about {n} seconds."},
+ "ja":{"stop":"現在、動画の生成が一時的に停止しています。入力した内容と完成したシーンはそのまま残っています。","none":"今回のリクエストでクレジットは消費されていません。","checking":"クレジットの返却を確認中です。残高は作業履歴で確認してください。","unknown":"クレジットの状態は作業履歴で確認してください。","wait":"約{n}秒後に再度お試しいただけます。その時に生成できるとは限りません。","hold":"生成は一時停止中です。約{n}秒後にもう一度押してください。"},
+ "zh":{"stop":"视频生成暂时中断。你输入的内容和已完成的场景都还在。","none":"本次请求没有扣除积分。","checking":"正在确认积分退回。请在作业记录中查看余额。","unknown":"请在作业记录中查看积分状态。","wait":"大约 {n} 秒后可以再试。届时不保证能生成。","hold":"生成暂时中断。请约 {n} 秒后再点一次。"},
+ "es":{"stop":"La generación de video está en pausa por un momento. Tu texto y las escenas terminadas siguen aquí.","none":"No se descontaron créditos por esta solicitud.","checking":"Estamos confirmando la devolución de tus créditos. Revisa tu saldo en Trabajos.","unknown":"Revisa el estado de tus créditos en Trabajos.","wait":"Puedes volver a intentarlo en unos {n} segundos. No podemos asegurar que funcione entonces.","hold":"La generación está en pausa. Vuelve a intentarlo en unos {n} segundos."}};
+Object.keys(CAP_T).forEach(function(l){if(I18N[l])I18N[l]['err.provider_capacity_unavailable']=CAP_T[l].stop;});
+var CAP_KEY='vstudio.capUntil',capUntil=0;
+function capT(k,n){return (CAP_T[LANG]||CAP_T.en)[k].replace('{n}',n);}
+function isCap(e){return !!e&&e.code==='provider_capacity_unavailable';}
+function capLeft(){var u=capUntil;try{var x=Number(localStorage.getItem(CAP_KEY))||0;if(x>u)u=x;}catch(_){}return Math.max(0,Math.ceil((u-Date.now())/1000));}
+function capSet(e){var n=Math.round(Number(e&&e.retry_after_seconds));if(!isFinite(n)||n<=0)n=45;n=Math.min(600,Math.max(5,n));
+  capUntil=Date.now()+n*1000;try{localStorage.setItem(CAP_KEY,String(capUntil));}catch(_){}return n;}
+function capCredit(e){if(e&&e.refund_status==='unconfirmed')return capT('checking');if(e&&e.charged_credits===0)return capT('none');return capT('unknown');}
+function capMsg(e){var n=capSet(e);return capT('stop')+' '+capCredit(e)+' '+capT('wait',n);}
+function capHold(noteEl,btn){var n=capLeft();if(!n)return false;if(noteEl)noteEl.textContent=capT('hold',n);if(btn){btn.disabled=true;setTimeout(function(){btn.disabled=false;},n*1000);}return true;}
 
 // ── 결제 모달: 크레딧이 모자란 그 자리에서 충전 → 같은 입력으로 이어서 생성
 var PENDING='vstudio.pending',WANT='vstudio.wantPack';
@@ -4104,7 +4123,7 @@ function makeEditor(v,kind,pid){
     var tk=sceneTasks(p,i)[0],need=taskCost(tk);
     if(!p.scenes[i].v.trim()){gnote.textContent=t('mk.needVisual');return;}
     if(need>credits){gnote.innerHTML=t('gen.short',{need:num(need),have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';return;}
-    if(pumping)return;pumping=true;gnote.textContent=t('gen.sending');
+    if(pumping)return;if(capHold(gnote))return;pumping=true;gnote.textContent=t('gen.sending');
     // 보내는 동안 순서를 바꾸거나 지워도 맞는 장면에 붙도록 장면 객체로 찾는다
     var sc=p.scenes[i];
     send(tk).then(function(id){pumping=false;var n=p.scenes.indexOf(sc);if(n>=0)p.redo['s'+n]=id;save();gnote.textContent=t('mk.sent');paintScenes();})
@@ -4120,6 +4139,7 @@ function makeEditor(v,kind,pid){
   }
   function sendFail(e){
     if(e&&e.code==='unsure')gnote.innerHTML=esc(RD.unsure)+' <a href="#/jobs">'+t('nav.jobs')+'</a>';
+    else if(isCap(e)){gnote.innerHTML=esc(capMsg(e))+' <a href="#/jobs">'+t('nav.jobs')+'</a>';loadCredits();}
     else{gnote.textContent=errText(e&&e.code)||t('err.network');if(e&&e.code==='login_required')saveSession(null);loadCredits();}
     paintScenes();
   }
@@ -4134,7 +4154,7 @@ function makeEditor(v,kind,pid){
     var need=list.reduce(function(a,tk){return a+taskCost(tk);},0);
     if(!list.length){gnote.textContent=t('mk.allDone');paintFinal();return;}
     if(need>credits){gnote.innerHTML=t('gen.short',{need:num(need),have:num(credits)})+' <a href="#/credits">'+t('nudge.lowGo')+'</a>';return;}
-    if(pumping)return;pumping=true;clearTimeout(retryT);
+    if(pumping)return;if(capHold(gnote))return;pumping=true;clearTimeout(retryT);
     var k=0;gnote.textContent=t('gen.sending');
     (function next(){
       if(k>=list.length){pumping=false;gnote.textContent=t('mk.sent');paintScenes();return;}
@@ -4176,10 +4196,10 @@ function makeEditor(v,kind,pid){
     var b=h('<div class="mk-row"><button type="button" class="go">'+t('mk.compose',{n:cc})+'</button>'+(kind!=='lecture'?'<button type="button" class="btn mk-prev">'+t('mk.preview')+'</button>':'')+'</div>');fbox.appendChild(b);
     if(!ready)$('.go',b).disabled=true;
     var pv=$('.mk-prev',b);if(pv)pv.onclick=function(){previewSeq(fbox,sceneUrls().filter(Boolean));};
-    $('.go',b).onclick=function(){var btn=this;btn.disabled=true;fnote.textContent=t('mk.preparing');
+    $('.go',b).onclick=function(){var btn=this;if(capHold(fnote,btn))return;btn.disabled=true;fnote.textContent=t('mk.preparing');
       composeTracks(p,fnote).then(function(tracks){return fn('studio',{action:'generate',model:'compose',params:{tracks:tracks}});})
         .then(function(d){jobs.unshift(cleanJob(d.job));setCredits(d.balance);wantSheet[d.job.id]=1;p.final=d.job.id;save();fnote.textContent='';paintFinal();})
-        .catch(function(e){btn.disabled=false;var nt=NR_T[LANG]||NR_T.en;fnote.textContent=e&&e.code==='narr_long'?nt.long.replace('{a}',e.a).replace('{b}',e.b):e&&e.code==='narr_unknown'?nt.unknown:e&&e.code?errText(e.code):t('mk.composeFail');});};
+        .catch(function(e){if(isCap(e)){fnote.textContent=capMsg(e);loadCredits();capHold(null,btn);return;}btn.disabled=false;var nt=NR_T[LANG]||NR_T.en;fnote.textContent=e&&e.code==='narr_long'?nt.long.replace('{a}',e.a).replace('{b}',e.b):e&&e.code==='narr_unknown'?nt.unknown:e&&e.code?errText(e.code):t('mk.composeFail');});};
   }
   function showFiles(files){
     var g=h('<div class="mk-files"></div>');
