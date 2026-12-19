@@ -2970,6 +2970,28 @@ async function catalog() {
     assert.equal(await pr.$eval('.co-fr.lit', (e) => getComputedStyle(e, '::before').animationName), 'none', 'reduced motion: still'); assert.match(await pr.textContent('.co-op'), /Reduced motion is on/);
     assert.match(await pr.textContent('.co-opst'), /not available until the server is connected/); assert(await pr.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'en 390 fits'); await pr.close();
   });
+  await step('opening effect contract v1: server responses map to screen states; only a verified completed revision counts as applied; nothing is called while the route is not up', async () => {
+    const pg = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(pg, { login: false });
+    await pg.goto(URL0 + '?lang=ko&coach=1#/coach'); await pg.waitForSelector('.co-start');
+    const res = await pg.evaluate(() => {
+      const base = { job_id: 'j1', status: 'completed', build: 'b', revision: 3, scope: 'opening_0_3s', applied_to_video: true, charged_credits: 0, original_asset_id: 'a', revised_asset_id: 'b' };
+      const C = { revision: 3, protectedMode: true }, w = (o) => Object.assign({}, base, o), np = { applied_to_video: false, revised_asset_id: undefined };
+      const cases = [['done', base], ['queued', w(Object.assign({ status: 'queued' }, np))], ['running', w(Object.assign({ status: 'running' }, np))], ['failed', w(Object.assign({ status: 'failed' }, np))], ['reverted', w(Object.assign({ status: 'reverted' }, np))],
+        ['stale', w({ revision: 2 })], ['unverified', w({ revised_asset_id: undefined })], ['unverified', w({ revised_asset_id: 'a' })], ['unverified', w({ applied_to_video: false })],
+        ['mismatch', w({ scope: 'full_15s' })], ['charge', w({ charged_credits: 5 })], ['mismatch', w({ status: 'running' })], ['charge', w({ charged_credits: '0' })], ['mismatch', null]];
+      return cases.map(([want, r]) => { const v = window.__coachOp.view(r, C); return [want, v.state, v.applied]; });
+    });
+    for (const [want, got, applied] of res) { assert.equal(got, want); assert.equal(applied, want === 'done', want + ' applied'); }
+    await pg.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pg.reload(); await pg.waitForSelector('.co-start');
+    await pg.click('.co-start'); await pg.fill('.co-line input', '크림'); await pg.click('.co-make'); await pg.click('.co-card >> nth=0 >> .co-pick'); await pg.click('[data-op="reveal"]');
+    assert.equal(await pg.getAttribute('.co-opst', 'data-state'), 'preview-only', 'no response yet: preview only');
+    await pg.evaluate(() => { window.__coachOp.set({ revision: 3, res: { status: 'running', revision: 3, scope: 'opening_0_3s', applied_to_video: false, charged_credits: 0 } }); }); await pg.click('[data-op="base"]'); await pg.click('[data-op="reveal"]');
+    assert.equal(await pg.getAttribute('.co-opst', 'data-state'), 'running'); assert.match(await pg.textContent('.co-opst'), /기존 영상은 그대로 받을 수 있어요\. \(차감 0 크레딧\)$/);
+    await pg.evaluate(() => { window.__coachOp.set({ revision: 3, res: { status: 'completed', revision: 3, scope: 'opening_0_3s', applied_to_video: true, charged_credits: 0, original_asset_id: 'a', revised_asset_id: 'a' } }); }); await pg.click('[data-op="base"]'); await pg.click('[data-op="reveal"]');
+    assert.equal(await pg.getAttribute('.co-opst', 'data-state'), 'unverified', 'same file is not a revision');
+    await pg.evaluate(() => { window.__coachOp.set(null); }); await pg.close();
+    const pn = await browser.newPage(); mock(pn, { login: false }); await pn.goto(URL0 + '?lang=ko#/'); await pn.waitForSelector('#view > *'); assert.equal(await pn.evaluate(() => typeof window.__coachOp), 'undefined', 'no hook without the team flag'); await pn.close();
+  });
   await step('login copy: no sign-up credit promise; email guidance covers code and link in five languages', async () => {
     const pg = await browser.newPage({ viewport: { width: 360, height: 780 } }); mock(pg, { login: false, lang: null });
     const want = { ko: /인증번호/, en: /code/, ja: /認証番号/, zh: /验证码/, es: /código/ };
