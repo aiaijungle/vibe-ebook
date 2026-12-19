@@ -715,7 +715,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .r-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:var(--panel-2);border:1px solid var(--border-2);border-radius:10px;color:var(--text);font-size:21px}
 .r-controls button:disabled{opacity:.42;cursor:default}.r-controls output{min-width:4ch;text-align:center;font:650 12px/1.3 var(--mono);font-variant-numeric:tabular-nums}
 .packs.r-slide{align-items:stretch;margin-bottom:0}.packs.r-slide .pack{display:grid;align-content:start;grid-auto-rows:max-content;gap:8px;min-width:0;overflow-wrap:anywhere}.packs.r-slide .pack b{line-height:1.14}.packs.r-slide .pack .btn,.packs.r-slide .pack .go{min-height:44px;max-width:100%;white-space:normal}
-.paybox .packs.r-slide{margin-bottom:0}.payzone .paysum{margin-top:8px}.payzone{scroll-margin-block:76px}
+.paybox .packs.r-slide{margin-bottom:0}.payzone .paysum{margin-top:8px}.ppcur{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--muted)}.payzone{scroll-margin-block:76px}
 @container (min-width:720px){.q-spot-grid{--slide-size:calc((100% - 12px)/2)}}
 @container (min-width:1050px){.q-spot-grid{--slide-size:calc((100% - 24px)/3)}}
 @media(min-width:940px){.view .packs.r-slide{--slide-size:calc((100% - 12px)/2)}}
@@ -962,6 +962,7 @@ body.intro-on{overflow:hidden}body.intro-on .app,body.intro-on .dock{display:non
 .in-row{display:flex;align-items:center;gap:8px}.in-row .sp{flex:1}
 .in-btn,.intro .mic{position:static;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid #41454f;background:none;color:#f2f0ec;border-radius:12px;padding:0 15px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:color .2s,background-color .2s,border-color .2s}
 .in-btn:hover{border-color:#8b8577;background:rgba(255,255,255,.05)}.intro .mic{border-color:#f2b84e;color:#f7cf7c;font-weight:700}
+.ppcur{margin:8px 0 12px;font-size:13px;line-height:1.5;color:var(--muted,#9a9a9a)}
 .intro .go{width:auto;min-height:46px;padding:0 24px;margin:0;flex:none}
 .intro button:focus-visible,.intro a:focus-visible{outline:2px solid #ffd978;outline-offset:3px}
 .in-pic{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px}.in-pic img{width:56px;height:56px;object-fit:cover;border-radius:10px}.in-pic button{min-height:44px;background:none;border:0;color:#f7cf7c;font:inherit;cursor:pointer}
@@ -4619,7 +4620,7 @@ function syncBoard(b){
 // ── 화면: 크레딧 (PayPal·토스·Stripe, 월 구독) ────────
 var payInfo=null,paypalLoaded=null,tossLoaded=null;
 var PP_LOCALE={ko:'ko_KR',en:'en_US',ja:'ja_JP',zh:'zh_CN',es:'es_ES'};
-var CUR_FMT={USD:function(v){return '$'+Number(v).toFixed(2);},KRW:function(v){return '₩'+Number(v).toLocaleString('ko-KR');},JPY:function(v){return '¥'+Number(v).toLocaleString('ja-JP');}};
+var CUR_FMT={USD:function(v){return (LANG==='en'||LANG==='ko'?'$':'US$')+Number(v).toFixed(2);},KRW:function(v){return '₩'+Number(v).toLocaleString('ko-KR');},JPY:function(v){return '¥'+Number(v).toLocaleString('ja-JP');}};
 function studioBase(){return location.origin+location.pathname;}
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 var PAY_SOON={ko:'결제 준비 중',en:'Payments coming soon',ja:'決済準備中',zh:'支付即将开放',es:'Pagos próximamente'};
@@ -4670,6 +4671,12 @@ var RECHECK={ko:'다시 확인',en:'Check again',ja:'再確認',zh:'重新确认
 // 새 결제를 만들기 전에 그 주문부터 서버에 확인한다(서버: 완료 건은 재지급 없음, 미승인은 지급 0).
 // 완료 안내는 서버가 확정한 지급과 다시 불러온 잔액으로만 보여 준다. 첫 출시는 USD Starter 1회 충전만.
 var PP_PEND='vstudio.ppPending';
+// PayPal 충전은 언어와 상관없이 미국 달러 청구다. 현지 통화·환전 수수료 가능성을 결제 버튼 위에 밝힌다
+var PP_USD={ko:'미국 달러(USD)로 청구돼요. 원화 결제가 아니며, PayPal이나 카드사가 환전하면서 수수료를 받을 수 있어요.',
+ en:'Charged in US dollars (USD). If your PayPal or card uses another currency, PayPal or your bank may convert it and charge a fee.',
+ ja:'米ドル(USD)で請求されます。円での請求ではありません。PayPalやカード会社の換算で為替手数料がかかる場合があります。',
+ zh:'以美元(USD)收费，不是人民币。PayPal 或发卡行换算币种时可能收取手续费。',
+ es:'Se cobra en dólares estadounidenses (USD), no en pesos. PayPal o tu banco pueden convertir el monto a tu moneda y cobrar una comisión por el cambio.'};
 var PP_T={
  checking:{ko:'이전 PayPal 결제를 확인하고 있어요…',en:'Checking your earlier PayPal payment…',ja:'前回のPayPal決済を確認しています…',zh:'正在确认之前的 PayPal 付款…',es:'Comprobando tu pago anterior de PayPal…'},
  done:{ko:'{n} 크레딧 결제가 확인됐어요 · 지금 잔액 {bal}',en:'Payment confirmed for {n} credits · balance now {bal}',ja:'{n} クレジットの決済を確認しました・現在の残高 {bal}',zh:'已确认 {n} 积分的付款 · 当前余额 {bal}',es:'Pago confirmado de {n} créditos · saldo actual {bal}'},
@@ -4948,7 +4955,7 @@ function viewCredits(v){
       var pend0=ppPend();
       if(pend0){zone.innerHTML=sum();note.textContent=lpick(PP_T.checking);ppCheck(pend0).then(function(r){if(root.isConnected)ppShow(r,zone,note,redo);});return;}
       if(!paypalLoaded)paypalLoaded=loadScript('https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(payInfo.paypalClientId)+'&currency=USD&intent=capture&locale='+PP_LOCALE[LANG]+(ppScope(payInfo)?'&disable-funding=card,credit,paylater':''));
-      paypalLoaded.then(function(){if(!root.isConnected)return;zone.innerHTML=sum();
+      paypalLoaded.then(function(){if(!root.isConnected)return;zone.innerHTML=sum()+'<p class="ppcur">'+esc(lpick(PP_USD))+'</p>';
         window.paypal.Buttons({style:{layout:'vertical',color:'black',shape:'rect',label:'pay'},
           createOrder:function(){return fn('studio-pay',{action:'paypal-create',packageId:p.id}).then(function(d){
             ls(PP_PEND,{orderId:d.orderId,user:session.user.id,pkg:p.id,credits:p.credits,at:Date.now()});return d.orderId;});},

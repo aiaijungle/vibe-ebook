@@ -799,6 +799,20 @@ async function catalog() {
       assert.equal(await pq.evaluate(() => window.__ppOpts.createOrder()), 'PPORDER1');
       const p = await pend(); assert.equal(p.orderId, 'PPORDER1'); assert.equal(p.user, 'u1'); assert.equal(p.credits, 300);
     });
+    await step('paypal: USD charge is stated in every language; ja/es show US$ (not yen/pesos)', async () => {
+      assert.match(await pq.textContent('.payzone .ppcur'), /미국 달러\(USD\)로 청구돼요/);
+      for (const [lang, re] of [['ja', /米ドル\(USD\)で請求.*円での請求ではありません/], ['es', /dólares estadounidenses \(USD\), no en pesos.*comisión/], ['en', /Charged in US dollars \(USD\)/]]) {
+        const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp, { paypalOnly: true, lang });
+        await lp.route('https://www.paypal.com/**', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.paypal={Buttons:function(o){return{render:function(el){el.insertAdjacentHTML("beforeend","<div class=fake-pp>PayPal</div>");}};}};' }));
+        await lp.goto(URL0 + '?lang=' + lang + '#/credits'); await lp.waitForSelector('.topup .pack');
+        const price = await lp.textContent('.topup .pack');
+        if (lang === 'en') assert.match(price, /(^|[^S])\$5\.00/); else assert.match(price, /US\$5\.00/, lang + ': ' + price);
+        assert.doesNotMatch(price, /¥|CLP|€/, lang);
+        await lp.click('.topup .pack'); await lp.waitForSelector('.payzone .fake-pp');
+        assert.match(await lp.textContent('.payzone .ppcur'), re, lang);
+        await lp.close();
+      }
+    });
     await step('paypal: connection drop after approve → check again (no new order) → confirmed with balance', async () => {
       qs.ppCapFail = [[500, 'fail']]; const bal0 = qs.credits;
       await pq.evaluate(() => window.__ppOpts.onApprove({ orderID: 'PPORDER1' }));
