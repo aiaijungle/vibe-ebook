@@ -3574,7 +3574,8 @@ function viewHome(v){
   $('.quick-row',form).before($('.q-model-context',form));
   // 서버에 direct-preview가 배포되기 전에는 숨긴다 (테스트: localStorage vstudio.dirPreview)
   if(DIRV1.on||ls('vstudio.dirPreview'))directorPanel(ta,form);
-  // 준비 중인 LLM·보이스 목록은 첫 화면에 두지 않는다(검증 뒤 별도 메뉴)
+  // 준비 중인 LLM·보이스 목록은 고객 첫 화면에 두지 않는다. 팀 플래그(?dirv1=1)에서만 보인다
+  if(DIRV1.on)$('.q-model-tools',form).after(modelPicker());
   attachMics(root);
   var controls=h('<div class="voice-entry-controls"></div>'),keyMic=$('.mic',form);
   if(keyMic)controls.appendChild(keyMic);

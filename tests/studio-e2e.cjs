@@ -24,7 +24,7 @@ async function catalog() {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch();
   const errors = []; let pass = 0;
-  const step = async (name, f) => { await f(); pass++; console.log('ok -', name); };
+  const step = async (name, f) => { if (!process.env.E2E_CONTINUE) { await f(); pass++; console.log('ok -', name); return; } try { await f(); pass++; console.log('ok -', name); } catch (e) { console.log('FAIL -', name, '::', String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
 
   function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
@@ -332,7 +332,7 @@ async function catalog() {
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /로그인 링크/.test(document.querySelector('#loginNote').textContent));
+      await page.waitForFunction(() => /로그인 링크|링크를 보냈/.test(document.querySelector("#loginNote").textContent));
       assert.equal(st.otp.email, 'a@b.c'); assert(!st.otp.gotrue_meta_security, 'no captcha token without a site key');
     });
     await step('email link returns with a session and signs in', async () => {
@@ -349,7 +349,7 @@ async function catalog() {
     await step('CAPTCHA: Turnstile token rides along with the email code request, fresh token per send', async () => {
       await cp.click('#loginBtn'); await cp.waitForFunction(() => window.__ts && window.__ts.renders === 1);
       await cp.fill('#loginEmail', 'c@d.e'); await cp.click('#loginForm button[type=submit]');
-      await cp.waitForFunction(() => /로그인 링크/.test(document.querySelector('#loginNote').textContent));
+      await cp.waitForFunction(() => /로그인 링크|링크를 보냈/.test(document.querySelector("#loginNote").textContent));
       assert.deepEqual(cst.otp.gotrue_meta_security, { captcha_token: 'tok-1' });
       await cp.waitForFunction(() => window.__ts.n >= 2);
     });
@@ -374,13 +374,11 @@ async function catalog() {
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } }); mock(page, { login: false });
     await page.goto(URL0); await page.waitForSelector('.hero');
-    await step('guest sees sign-up offer once; "not today" remembers', async () => {
-      await page.waitForSelector('#loginModal', { state: 'visible', timeout: 6000 });
-      assert.match(await page.textContent('#loginTitle'), /가입하면/); assert(await page.isVisible('#loginToday'));
-      await page.check('#todayChk'); await page.waitForSelector('#loginModal', { state: 'hidden' });
-      assert(await page.evaluate(() => localStorage.getItem('vstudio.welcome')));
+    await step('guest: no automatic sign-up popup; login opens only when asked', async () => {
+      await page.waitForTimeout(3200); assert(!(await page.isVisible('#loginModal')), 'no popup on its own');
       await page.reload(); await page.waitForSelector('.hero'); await page.waitForTimeout(3200);
       assert(!(await page.isVisible('#loginModal')));
+      await page.click('#loginBtn'); await page.waitForSelector('#loginModal', { state: 'visible' }); assert.doesNotMatch(await page.textContent('#loginModal'), /20 ?크레딧/);
     });
     await page.close();
   }
@@ -875,9 +873,8 @@ async function catalog() {
     await rp.goto(URL0); await rp.waitForSelector('form.quick');
     await step('rhemas day: ' + name, async () => {
       await rp.waitForTimeout(300);
-      const vis = await rp.locator('.view .rgame').isVisible();
-      if (!expect) assert.equal(vis, false);
-      else { assert.equal(vis, true); assert.match(await rp.textContent('.view .rgame'), expect); assert.equal(await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); }
+      assert.equal(await rp.locator('.view .rgame').isVisible(), false, 'home strip stays off while the Rhemas Day card is inactive');
+      assert.equal(await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
       if (rday && rday.claimed) { await rp.waitForSelector('.rg-pop'); await rp.waitForFunction(() => document.querySelector('.rg-pop-amt b').textContent === '+20'); await rp.keyboard.press('Escape'); assert.equal(await rp.locator('.rg-pop').count(), 0); }
       else assert.equal(await rp.locator('.rg-pop').count(), 0, 'no reward popup without server confirmation');
     });
@@ -1263,7 +1260,7 @@ async function catalog() {
       for (const f of ['anime-230am.mp4', 'style/manga.jpg', 'broll/arch-waterfall.mp4', 'broll/arch-waterfall.jpg']) {
         const r = await sp.request.get(URL0.replace(/\?.*$/, '').replace(/#.*$/, '') + 'originals/' + f); assert.equal(r.status(), 200, f);
       }
-      await sp.evaluate(() => { const v = document.querySelector('.or-player video'); Object.defineProperty(v, 'currentTime', { get: () => 10, configurable: true }); v.dispatchEvent(new Event('timeupdate')); });
+      await sp.evaluate(() => { const v = document.querySelector('#or-anime .or-player video'); Object.defineProperty(v, 'currentTime', { get: () => 10, configurable: true }); v.dispatchEvent(new Event('timeupdate')); });
       assert.match(await sp.textContent('.or-cap'), /아침/);
       await sp.click('.or-cats .chip:has-text("건축")'); assert.equal(await sp.locator('.or-bv:not([hidden])').count(), 2);
       const [dl] = await Promise.all([sp.waitForEvent('download'), sp.click('.or-bv:not([hidden]) button >> nth=0')]);
@@ -1340,16 +1337,14 @@ async function catalog() {
     await step('ads: guests see a sign-up banner listing the enabled login ways', async () => {
       await gp.waitForFunction(() => /Kakao/.test(document.querySelector('.g-cta .ways').textContent));
       await gp.click('.g-cta .go'); await gp.waitForSelector('#loginModal', { state: 'visible' });
-      assert(!(await gp.isVisible('#mktChk')), 'marketing consent is not part of the first (social) step');
-      await gp.click('#emailAlt'); assert.equal(await gp.isChecked('#mktChk'), false, 'marketing consent must start unchecked');
-      await gp.check('#mktChk');
+      await gp.click('#emailAlt'); assert.equal(await gp.locator('#loginModal input[type=checkbox]:visible').count(), 0, 'no marketing consent in sign-in; it lives in settings only');
       assert.deepEqual(JSON.parse(await gp.evaluate(() => localStorage.getItem('vstudio.src'))).utm_source, 'instagram');
     });
-    await step('ads: after sign-in, consent and first-touch source are saved once', async () => {
+    await step('ads: after sign-in, only the first-touch source is saved once (no marketing consent)', async () => {
       await gp.fill('#loginEmail', 'n@b.c'); await gp.click('#loginForm button[type=submit]'); for (let i = 0; i < 50 && !gst.otp; i++) await gp.waitForTimeout(100); assert(gst.otp, 'sign-in link requested');
       await gp.goto(URL0 + '?via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
       await gp.waitForFunction(() => !!localStorage.getItem('vstudio.srcSent.u9'));
-      assert.equal(gst.mkt.p_on, true); assert.equal(gst.src.p_src.utm_campaign, 'dec');
+      assert.equal(gst.mkt, undefined, 'sign-in never turns on marketing'); assert.equal(gst.src.p_src.utm_campaign, 'dec');
       await gp.goto(URL0 + '#/'); await gp.waitForTimeout(300); assert.equal(await gp.locator('.g-cta').count(), 0, 'no banner once signed in');
     });
     await gp.close();
@@ -1484,8 +1479,9 @@ async function catalog() {
   // 이벤트·가게 영상 마법사
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(page);
-    await step('event: home banner opens the challenge; shop wizard opens the video maker with a vertical promo prompt', async () => {
-      await page.goto(URL0 + '#/'); await page.waitForSelector('.ev-banner'); await page.click('.ev-banner');
+    await step('event: hidden from home and menu; the challenge page still opens directly; shop wizard opens the video maker with a vertical promo prompt', async () => {
+      await page.goto(URL0 + '#/'); await page.waitForSelector('form.quick'); assert.equal(await page.locator('.ev-banner').count(), 0, 'no event banner on home');
+      assert(!(await page.isVisible('.nav a[href="#/event"]')), 'event link hidden'); await page.goto(URL0 + '#/event');
       await page.waitForSelector('.shopwiz'); assert(/#협찬/.test(await page.textContent('.ev-tags')));
       assert.equal(await page.locator('[data-a="apply"]').count(), 0, 'no email entry until entries open');
       await page.fill('#swName', '골목빵집'); await page.click('.sw-type [data-v="bakery"]'); await page.fill('#swMenu', 'salt bread');
@@ -1640,7 +1636,7 @@ async function catalog() {
   await step('help center: search the knowledge base, ask, AI answers from my records, rate, hand over to a person, admin inbox', async () => {
     const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp, { login: false });
     await gp.goto(URL0 + '#/help'); await gp.waitForSelector('.hp-kb');
-    assert.match(await gp.textContent('.hp-kb summary'), /실패했는데 크레딧/);
+    assert.match(await gp.textContent('.hp-kb:not(.hp-first-video) summary'), /실패했는데 크레딧/);
     assert(await gp.isVisible('.hp-form #cl'), 'guests are asked to log in to send a message');
     await gp.fill('.hp-q', 'zzz 없는말'); await gp.waitForFunction(() => /맞는 글이 없어요/.test(document.querySelector('.hp-faq').innerText));
     const w = await gp.evaluate(() => document.documentElement.scrollWidth); assert(w <= 390, 'no overflow ' + w);
@@ -1857,16 +1853,16 @@ async function catalog() {
       class FakeSR { start() { if (window.__said) return; window.__said = 1; st(() => this.onresult && this.onresult({ results: [Object.assign([{ transcript: '승마장에서 말을 타는 여성.' }], { isFinal: true })], resultIndex: 0 }), 30); }
         stop() { st(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
       window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; });
-    await step('guest voice on a direct link: the automatic sign-up offer never interrupts speaking or editing', async () => {
-      await wp.goto(URL0 + '?lang=ko#/video'); await wp.waitForFunction(() => window.__welcome); await wp.click('.mic:visible');
+    await step('guest voice on a direct link: no automatic sign-up popup while speaking, editing or idle', async () => {
+      await wp.goto(URL0 + '?lang=ko#/video'); await wp.waitForSelector('.mic:visible'); await wp.click('.mic:visible');
       await wp.waitForFunction(() => /승마장/.test(document.querySelector('#micSheet .mstx').textContent));
-      await wp.evaluate(() => window.__welcome()); assert.equal(await wp.isVisible('#loginModal'), false);
+      assert.equal(await wp.isVisible('#loginModal'), false);
       await wp.click('#micSheet .ms-ok'); await wp.waitForSelector('#micSheet .msedit:visible'); await wp.fill('#micSheet .msedit', '승마장에서 말을 타는 여성, 실사.');
-      await wp.evaluate(() => window.__welcome()); assert.equal(await wp.isVisible('#loginModal'), false);
+      assert.equal(await wp.isVisible('#loginModal'), false);
       assert.equal(await wp.evaluate(() => document.activeElement.classList.contains('msedit')), true);
       await wp.click('#micSheet .ms-ok'); await wp.waitForSelector('#micSheet', { state: 'hidden' });
       assert((await wp.$$eval('textarea', a => a.map(x => x.value))).some(v => /여성, 실사\.$/.test(v)));
-      await wp.evaluate(() => { document.activeElement.blur(); window.__welcome(); }); assert.equal(await wp.isVisible('#loginModal'), true);   // 아무것도 안 할 때는 그대로 안내
+      await wp.evaluate(() => document.activeElement.blur()); await wp.waitForTimeout(3200); assert.equal(await wp.isVisible('#loginModal'), false, 'no automatic popup when idle either');
     });
     await wp.close();
   }
@@ -1971,6 +1967,7 @@ async function catalog() {
     for (const w of [344, 1366]) {
       const op = await browser.newPage({ viewport: { width: w, height: 882 } }); mock(op, { credits: 50 });
       await op.goto(URL0 + '?lang=ko#/originals'); await op.waitForSelector('.or-il .remix');
+      await op.locator('.or-illust').scrollIntoViewIfNeeded(); // 그림은 loading=lazy라 화면에 들어와야 폭이 생긴다
       await op.waitForFunction(() => document.querySelector('.or-il').getBoundingClientRect().width > 0);
       const pill = await op.locator('.or-il .remix').evaluateAll((a) => a.map((e) => e.scrollWidth - e.clientWidth)); assert(pill.every((d) => d <= 1), w + ' remix pill text overflows: ' + pill);
       await op.close();
@@ -2009,7 +2006,7 @@ async function catalog() {
         await ip.fill('.in-box textarea', '비 오는 저녁 창가에 놓인 커피 한 잔'); await ip.click('.in-box .go');
         assert.equal(await ip.locator('.in-feats button').count(), 11);
         await ip.click('.in-opts [data-v="video"]'); await ip.click('.in-opts [data-v="9:16"]'); await ip.click('.in-opts [data-v="real"]');
-        const c = await ip.textContent('.in-card'); assert(/세로/.test(c) && /실사/.test(c) && /75크레딧/.test(c) && /로그인하면 만들 수 있어요/.test(c), c);
+        const c = await ip.textContent('.in-card'); assert(/세로/.test(c) && /실사/.test(c), c); const pay = await ip.textContent('.in-pay strong'); assert(/확정 견적은 로그인한 뒤/.test(pay) && !/\d+ ?크레딧/.test(pay), 'guest quote: ' + pay + ' | card: ' + c.slice(-160));
         assert(await fits(ip)); assert(!is.lastGenerate); await ip.waitForTimeout(300); await shot(ip, 'chat_' + vw);
         await ip.click('.in-make'); assert(await ip.isVisible('#loginModal')); assert(!is.lastGenerate);
       });
