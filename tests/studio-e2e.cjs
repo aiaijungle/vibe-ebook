@@ -2930,6 +2930,46 @@ async function catalog() {
       assert.deepEqual(calls, [], 'review makes no server calls'); assert(boot.every((u) => !/paypal|toss|stripe|generate|quote|review/.test(u)), 'page load: no pay/generate calls ' + boot.join(',')); await pg.close();
     }
   });
+  await step('opening effect (team flag): product reveal moves only the background light; before/after side by side; revert costs nothing; preview-only state and build id; 0 server calls', async () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8Dwn4GBgYGJAQoAHxcCAr7IFqkAAAAASUVORK5CYII=', 'base64');
+    for (const w of [1280, 390]) {
+      const pg = await browser.newPage({ viewport: { width: w, height: 900 } }); mock(pg, { login: false });
+      const calls = []; pg.on('request', (r) => { if (/functions\/v1|rest\/v1\/rpc/.test(r.url())) calls.push(r.method() + ' ' + r.url()); });
+      await pg.goto(URL0 + '?lang=ko&coach=1#/coach'); await pg.waitForSelector('.co-start'); await pg.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pg.reload(); await pg.waitForSelector('.co-start');
+      await pg.click('.co-start'); await pg.fill('.co-line input', '수분 진정 크림 50ml'); await pg.click('.co-make'); await pg.click('.co-card >> nth=1 >> .co-pick'); await pg.waitForSelector('.co-op'); await pg.waitForTimeout(300); calls.splice(0);
+      assert.equal(await pg.getAttribute('[data-op="base"]', 'aria-pressed'), 'true', 'current opening by default'); assert.equal(await pg.locator('.co-opundo').count(), 0);
+      assert.equal(await pg.getAttribute('.co-opst', 'data-state'), 'preview-only'); assert.match(await pg.textContent('.co-opst'), /아직 쓸 수 없어요/); assert.doesNotMatch(await pg.textContent('.co-op'), /사용 가능/);
+      assert.match(await pg.textContent('.co-opbd'), /보호 빌드 coach-op-\d{8}[a-z]/);
+      const rows = async () => pg.$$eval('.co-edit .co-shots li', (x) => x.map((e) => e.textContent));
+      const before = await rows();
+      await pg.click('[data-op="reveal"]'); assert.equal(await pg.getAttribute('[data-op="reveal"]', 'aria-pressed'), 'true');
+      assert.equal(await pg.locator('.co-opnp').count(), 1, 'asks for a photo before showing frames'); assert.equal(await pg.locator('.co-fr').count(), 0);
+      const after = await rows(); assert.notEqual(after[0], before[0], 'opening scene changes'); assert.match(after[0], /상품 사진 그대로 · 사진 바깥 배경 빛만/);
+      assert.deepEqual(after.slice(1), before.slice(1), 'product 8s and buy 4s unchanged'); assert.match(after[0], /오늘 소개할 건 이거예요|가까이서 보면 달라요|손에 쥐는 순간|대표 상품/, 'opening line (voice) unchanged');
+      assert.match(await pg.textContent('.co-oplk'), /상품 사진 · 상품명 · 구매·예약 문구 · 안내 목소리 · 뒤 12초/);
+      await pg.setInputFiles('.co-photo input[type=file]', { name: 'product.png', mimeType: 'image/png', buffer: png }); await pg.waitForSelector('.co-fr img');
+      assert.equal(await pg.locator('.co-fr').count(), 2, 'before and after side by side'); assert.equal(await pg.locator('.co-fr.lit').count(), 1, 'only the after frame has the light');
+      const srcs = await pg.$$eval('.co-fr img', (x) => x.map((e) => e.getAttribute('src'))); assert.equal(srcs[0], srcs[1], 'same product photo in both'); assert.match(srcs[0], /^blob:/);
+      assert.equal(await pg.$eval('.co-fr img', (e) => getComputedStyle(e).animationName), 'none', 'the photo itself never moves');
+      assert.notEqual(await pg.$eval('.co-fr.lit', (e) => getComputedStyle(e, '::before').animationName), 'none', 'background light moves');
+      assert.match(await pg.textContent('.co-opv'), /수정 전 · 지금 첫 장면[\s\S]*수정 후 · 제품 등장/);
+      assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ': fits');
+      const dl = pg.waitForEvent('download'); await pg.click('.co-save'); const plan = JSON.parse(fs.readFileSync(await (await dl).path(), 'utf8'));
+      assert.equal(plan.opening.effect, 'reveal'); assert.equal(plan.opening.appliedToVideo, false); assert.match(plan.opening.build, /^coach-op-/); assert.match(plan.opening.scope, /preview only/); assert.equal(plan.shots[0].end, 3); assert.equal(plan.shots[2].end, 15);
+      assert.equal(JSON.parse(await pg.evaluate(() => localStorage.getItem('vstudio.coachDraft'))).op, 'reveal');
+      assert(!/data:image|blob:/.test(await pg.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))), 'photo never stored');
+      await pg.click('.co-opundo'); assert.equal(await pg.getAttribute('[data-op="base"]', 'aria-pressed'), 'true'); assert.match(await pg.textContent('.co-opmsg'), /원래 오프닝으로 돌아왔어요. 비용은 나가지 않았어요/);
+      assert.deepEqual(await rows(), before, 'revert restores the original opening exactly'); assert.equal(await pg.locator('.co-fr').count(), 0);
+      assert.equal(await pg.evaluate(() => document.activeElement && document.activeElement.dataset.op), 'base', 'focus stays on the opening choice');
+      await pg.waitForTimeout(300); assert.deepEqual(calls, [], 'choose, compare and revert make no server calls'); await pg.close();
+    }
+    const pr = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' }); mock(pr, { login: false });
+    await pr.goto(URL0 + '?lang=en&coach=1#/coach'); await pr.waitForSelector('.co-start'); await pr.evaluate(() => localStorage.removeItem('vstudio.coachDraft')); await pr.reload(); await pr.waitForSelector('.co-start');
+    await pr.click('.co-start'); await pr.fill('.co-line input', 'Calming cream 50ml'); await pr.click('.co-make'); await pr.click('.co-card >> nth=0 >> .co-pick');
+    await pr.setInputFiles('.co-photo input[type=file]', { name: 'product.png', mimeType: 'image/png', buffer: png }); await pr.click('[data-op="reveal"]'); await pr.waitForSelector('.co-fr.lit');
+    assert.equal(await pr.$eval('.co-fr.lit', (e) => getComputedStyle(e, '::before').animationName), 'none', 'reduced motion: still'); assert.match(await pr.textContent('.co-op'), /Reduced motion is on/);
+    assert.match(await pr.textContent('.co-opst'), /not available until the server is connected/); assert(await pr.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'en 390 fits'); await pr.close();
+  });
   await step('login copy: no sign-up credit promise; email guidance covers code and link in five languages', async () => {
     const pg = await browser.newPage({ viewport: { width: 360, height: 780 } }); mock(pg, { login: false, lang: null });
     const want = { ko: /인증번호/, en: /code/, ja: /認証番号/, zh: /验证码/, es: /código/ };

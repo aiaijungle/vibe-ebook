@@ -883,6 +883,7 @@ h1,h2,h3{text-wrap:balance}
 .co-shots{list-style:none;margin:0;padding:0;display:grid;gap:8px}.co-shots li{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--co-line);border-radius:10px;overflow-wrap:anywhere}.co-shots li img{width:64px;height:64px;object-fit:cover;border-radius:8px}
 .co-t{font-size:12px;color:var(--co-soft)}.co-shots b{font-weight:600}.co-shots small{color:var(--co-soft);line-height:1.5}.co-pick{margin-top:auto;min-height:44px}
 .co-edit{display:grid;gap:12px}.co-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-acts .btn{min-height:44px}.co-hn,.co-qn,.co-voice small{color:var(--co-soft);font-size:12px;line-height:1.5}.co-voice small{width:100%}.co-fixed{margin:0;font-size:13px;color:var(--co-soft)}
+.co-op{display:grid;gap:8px;border:1px solid var(--co-line);border-radius:12px;padding:12px}.co-op h4{margin:0;font-size:14px;font-weight:600}.co-opc{display:flex;flex-wrap:wrap;gap:8px}.coach .co-opc .chip{min-height:40px}.co-op p,.co-op small{margin:0;font-size:13px;line-height:1.5;color:var(--co-soft)}.co-op .co-opst{font-size:12px}.co-op .co-opbd{font-family:ui-monospace,Menlo,monospace;font-size:11px}.co-opv{display:grid;grid-template-columns:repeat(2,minmax(0,150px));gap:12px}.co-opv figure{margin:0;display:grid;gap:4px}.co-opv figcaption{font-size:12px;color:var(--co-soft)}.co-fr{position:relative;aspect-ratio:9/16;border-radius:12px;background:#E3E7DC;display:grid;place-items:center;overflow:hidden}.co-fr img{position:relative;z-index:1;width:72%;max-height:72%;object-fit:contain}.co-fr.lit::before{content:'';position:absolute;inset:-40%;background:radial-gradient(circle at 50% 50%,rgba(255,247,222,.95),rgba(255,247,222,0) 42%);animation:coLight 3s ease-in-out infinite alternate}@keyframes coLight{from{transform:translate(-20%,-14%)}to{transform:translate(20%,16%)}}@media (prefers-reduced-motion:reduce){.co-fr.lit::before{animation:none;transform:translate(-10%,-8%)}}
 .co-final{display:flex;flex-wrap:wrap;gap:8px}.co-final>*{flex:1 1 200px;min-height:48px}
 .co-rv{display:grid;gap:0;padding:20px 0 0;border-top:1px solid var(--co-line)}
 .co-rvh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.co-rv h4{margin:0;font-size:16px;font-weight:600}.co-ver{font-size:13px;color:var(--co-soft);font-variant-numeric:tabular-nums}.co-ver[data-v="ok"]{color:var(--co-green);font-weight:600}
@@ -2408,6 +2409,8 @@ var stopComparePreview=null,stopCinemaPreview=null,stopNaturePreview=null;
 var COACH_K='vstudio.coachDraft',COACH_TASTE='vstudio.coachTaste',coachPhoto=null;
 // 디렉터 검수(팀 시제품): 버전·지시·판정은 이 창 메모리에만. 서버 계약(소유자·파일 버전 결합) 전에는 저장·전송하지 않는다.
 var coachRv=null;
+// 오프닝 효과(제품 등장): 화면 미리보기만. 서버 연결 전에는 작업 생성·차감 호출 0, '사용 가능'으로 표시하지 않는다.
+var COACH_BUILD='coach-op-20261219a';
 var COACH_T={
   ko:{promise:'내 상품답게. 첫 영상부터.',title:'상품 사진 한 장으로, 우리 가게 첫 광고.',exCap:'실제 생성 예시 · 5초 상품 영상',start:'내 상품으로 초안 만들기',spec:'9:16 세로 · 15초 · 내 상품 사진 기준',steps:['사진·목표','초안 고르기','첫 장면·목소리','견적 · 준비 중'],sub:'사진 한 장과 목표만 고르세요.',proto:'팀 시제품 · 아직 영상은 만들지 않아요',
     taste:'광고 취향',tastes:{vivid:'선명한 제품',warm:'따뜻한 매장',light:'가벼운 발견'},tasteMod:{vivid:'밝고 또렷한 빛, 상품 색 그대로',warm:'따뜻한 조명, 매장 분위기',light:'가볍게 다가가는 카메라, 산뜻한 템포'},tasteSave:'이 취향을 다음 광고에도 쓰기',tasteSaved:'저장한 취향을 불러왔어요.',adv:'고급 설정',advNote:'모델·해상도는 견적 단계에서 고를 수 있어요. 지금은 준비 중이에요.',
@@ -2428,7 +2431,8 @@ var COACH_T={
       chk:'검수표',checks:['상품 사진의 소유권·사용권 확인','제품명·용량·라벨이 원본과 같음','효능 문구는 근거가 있는 것만','구매·예약 문구와 음성이 같음','표시가 상품과 구매 문구를 가리지 않음'],
       chkNote:'실제 저장본을 폰에서 재생하는 확인은 영상이 만들어진 뒤 따로 해요.',ok:'이 버전 기획 승인',no:'반려',okd:'버전 {n} 기획 승인됨',nod:'버전 {n} 반려 · 고친 뒤 다시 검수해요',
       need:'검수표를 모두 확인해야 승인할 수 있어요.',needFix:'이 버전에 남은 수정 지시가 있어요. 고친 새 버전에서 다시 검수해요.',redo:'수정본이에요. 이전 승인은 이어지지 않아요. 다시 검수해 주세요.',
-      ba:'수정 전후',before:'수정 전 · 버전 {n}',after:'수정 후 · 버전 {n}'}},
+      ba:'수정 전후',before:'수정 전 · 버전 {n}',after:'수정 후 · 버전 {n}'},
+    op:{h:'오프닝 효과 · 0–3초',base:'지금 첫 장면',reveal:'제품 등장 · 배경 빛만 이동',revealD:'상품 사진은 그대로 두고, 사진 바깥 배경의 빛만 3초 동안 천천히 움직여요.',scene:'승인된 상품 사진 그대로 · 사진 바깥 배경 빛만 천천히 이동',lock:'바뀌지 않는 것: 상품 사진 · 상품명 · 구매·예약 문구 · 안내 목소리 · 뒤 12초',before:'수정 전',after:'수정 후',noPhoto:'상품 사진을 고르면 수정 전후를 나란히 볼 수 있어요.',undo:'원래 오프닝으로 되돌리기',undone:'원래 오프닝으로 돌아왔어요. 비용은 나가지 않았어요.',state:'화면 미리보기만 돼요. 실제 영상에 적용하는 기능은 서버 연결 전이라 아직 쓸 수 없어요.',build:'보호 빌드 {id}',still:'움직임 줄이기 설정이라 정지 화면으로 보여 드려요.'}},
   en:{promise:'True to your product. From the first video.',title:'One product photo, your shop’s first ad.',exCap:'Real generated example · 5-second product video',start:'Draft with my product',spec:'9:16 vertical · 15 seconds · built on your product photo',steps:['Photo & goal','Pick a draft','Opening & voice','Quote · coming soon'],sub:'Choose one photo and a goal.',proto:'Team prototype · no video is made yet',
     taste:'Ad style',tastes:{vivid:'Crisp product',warm:'Warm shop',light:'Light discovery'},tasteMod:{vivid:'bright, clear light, true product colors',warm:'warm lighting, shop atmosphere',light:'light camera moves, fresh pace'},tasteSave:'Use this style for my next ad',tasteSaved:'Loaded your saved style.',adv:'Advanced settings',advNote:'Model and resolution can be chosen at the quote step. Coming soon.',l10n:{ja:'日本語訳は準備中のため英語で表示しています。',zh:'中文翻译尚未完成，暂以英文显示。',es:'Traducción al español pendiente; se muestra en inglés.'},
     photo:'One product photo',photoBtn:'Choose photo',photoChange:'Another photo',photoX:'Remove photo',goal:'Goal of this ad',buy:'Purchase',book:'Booking',line:'Product in one line',linePh:'e.g. Fresh whole-wheat bread, baked daily',
@@ -2448,13 +2452,15 @@ var COACH_T={
       chk:'Checklist',checks:['Ownership and usage rights of the photo confirmed','Product name, size and label match the original','Only supported benefit claims','Buy/book line matches the voice','Notices do not cover the product or buy line'],
       chkNote:'Playing the saved file on a phone is checked separately once the video exists.',ok:'Approve this version’s plan',no:'Reject',okd:'Version {n} plan approved',nod:'Version {n} rejected · fix and review again',
       need:'Check every item to approve.',needFix:'This version has open fixes. Review again in the fixed version.',redo:'This is a revision. Earlier approval does not carry over. Please review again.',
-      ba:'Before and after',before:'Before · version {n}',after:'After · version {n}'}}
+      ba:'Before and after',before:'Before · version {n}',after:'After · version {n}'},
+    op:{h:'Opening effect · 0–3s',base:'Current opening',reveal:'Product reveal · background light only',revealD:'The product photo stays as is. Only the light in the background around it moves for 3 seconds.',scene:'Approved product photo unchanged · only the background light moves slowly',lock:'Not changed: product photo · product name · buy/book line · narration voice · the last 12 seconds',before:'Before',after:'After',noPhoto:'Choose a product photo to see before and after side by side.',undo:'Back to the original opening',undone:'Back to the original opening. Nothing was charged.',state:'Screen preview only. Applying it to a real video is not available until the server is connected.',build:'Protected build {id}',still:'Reduced motion is on, so this is shown as a still.'}}
 };
 function coachOn(){if(/[?&]coach=1\b/.test(location.search))ls('vstudio.coach','1');return ls('vstudio.coach')==='1'||ls('vstudio.coach')===1;}
-function coachSave(d){try{ls(COACH_K,{line:d.line,goal:d.goal,shown:d.shown,pick:d.pick,hooks:d.hooks,voice:d.voice,taste:d.taste,open:d.open,ph:!!coachPhoto,at:Date.now()});}catch(e){}}
+function coachSave(d){try{ls(COACH_K,{line:d.line,goal:d.goal,shown:d.shown,pick:d.pick,hooks:d.hooks,voice:d.voice,taste:d.taste,open:d.open,op:d.op,ph:!!coachPhoto,at:Date.now()});}catch(e){}}
 function viewCoach(v){
   var T=COACH_T[LANG]||COACH_T.en,saved=ls(COACH_K),fresh=saved&&Date.now()-(saved.at||0)<3600000;
-  var d=fresh?{line:String(saved.line||'').slice(0,80),goal:saved.goal==='book'?'book':'buy',shown:!!saved.shown,pick:[0,1,2].indexOf(saved.pick)>=0?saved.pick:null,hooks:Array.isArray(saved.hooks)?saved.hooks.slice(0,3).map(function(x){return Math.max(0,x|0);}):[0,0,0],voice:/^(calm|bright|clear)$/.test(saved.voice)?saved.voice:'calm',taste:/^(vivid|warm|light)$/.test(saved.taste)?saved.taste:null,open:!!saved.open}:{line:'',goal:'buy',shown:false,pick:null,hooks:[0,0,0],voice:'calm',taste:null,open:false};
+  var d=fresh?{line:String(saved.line||'').slice(0,80),goal:saved.goal==='book'?'book':'buy',shown:!!saved.shown,pick:[0,1,2].indexOf(saved.pick)>=0?saved.pick:null,hooks:Array.isArray(saved.hooks)?saved.hooks.slice(0,3).map(function(x){return Math.max(0,x|0);}):[0,0,0],voice:/^(calm|bright|clear)$/.test(saved.voice)?saved.voice:'calm',taste:/^(vivid|warm|light)$/.test(saved.taste)?saved.taste:null,open:!!saved.open,op:saved.op==='reveal'?'reveal':'base'}:{line:'',goal:'buy',shown:false,pick:null,hooks:[0,0,0],voice:'calm',taste:null,open:false,op:'base'};
+  var opMsg='';
   var kept=ls(COACH_TASTE),keptOn=false;if(!d.taste&&kept&&/^(vivid|warm|light)$/.test(kept.taste)){d.taste=kept.taste;keptOn=true;}if(!d.taste)d.taste='vivid';
   while(d.hooks.length<3)d.hooks.push(0);
   var photoLost=!!(fresh&&saved.ph&&!coachPhoto);
@@ -2475,7 +2481,7 @@ function viewCoach(v){
   var inp=$('.co-line input',root),pic=$('.co-pic',root),file=$('.co-photo input',root),drafts=$('.co-drafts',root),edit=$('.co-edit',root),next=$('.co-next span',root);
   inp.value=d.line;
   function shots(i){var hk=T.hooks[i][d.hooks[i]%T.hooks[i].length],c=T.cta[d.goal],p=d.line.trim();
-    return [{t:T.rows[0],scene:hk[0]+' · '+T.tasteMod[d.taste],line:hk[1]},{t:T.rows[1],scene:T.prod[i]+' · '+T.tasteMod[d.taste],line:p?(p+(LANG==='ko'?'.':'.')).replace(/\.\.$/,'.'):''},{t:T.rows[2],scene:c[0],line:c[1]}];}
+    return [{t:T.rows[0],scene:d.op==='reveal'?T.op.scene:hk[0]+' · '+T.tasteMod[d.taste],line:hk[1]},{t:T.rows[1],scene:T.prod[i]+' · '+T.tasteMod[d.taste],line:p?(p+(LANG==='ko'?'.':'.')).replace(/\.\.$/,'.'):''},{t:T.rows[2],scene:c[0],line:c[1]}];}
   function paintPhoto(){pic.innerHTML='';if(coachPhoto)pic.appendChild(h('<img alt="" src="'+esc(coachPhoto.url)+'">'));
     $('.co-pbtn span',root).textContent=coachPhoto?T.photoChange:T.photoBtn;$('.co-px',root).hidden=!coachPhoto;}
   function paintNext(){var k=!d.line.trim()?'line':!d.shown?'drafts':d.pick===null?'pick':!coachPhoto?'photo':'ok';
@@ -2488,18 +2494,26 @@ function viewCoach(v){
       $('.co-pick',el).onclick=function(){d.pick=i;coachSave(d);paintAll();setTimeout(function(){try{edit.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}},30);};drafts.appendChild(el);});}
   function paintEdit(){edit.hidden=d.pick===null||!d.shown;if(edit.hidden){edit.innerHTML='';return;}var i=d.pick;
     edit.innerHTML='<h3>'+esc(T.picked)+' · '+esc(T.styles[i])+'</h3>'+card(i)+
-      '<div class="co-acts"><button type="button" class="btn co-hook">'+esc(T.hook)+'</button><small class="co-hn">'+(d.hooks[i]?esc(T.hookN.replace('{n}',d.hooks[i])):'')+'</small></div>'+
+      '<div class="co-acts"><button type="button" class="btn co-hook">'+esc(T.hook)+'</button><small class="co-hn">'+(d.hooks[i]?esc(T.hookN.replace('{n}',d.hooks[i])):'')+'</small></div>'+opHtml()+
       '<div class="co-voice" role="group" aria-label="'+esc(T.voice)+'"><span class="lbl">'+esc(T.voice)+'</span>'+['calm','bright','clear'].map(function(k){return '<button type="button" class="chip" data-v="'+k+'" aria-pressed="'+(d.voice===k)+'">'+esc(T.v[k])+'</button>';}).join('')+'<small>'+esc(T.voiceNote)+'</small></div>'+
       '<p class="co-fixed">'+esc(T.fixed)+'</p>'+rvHtml(i)+'<div class="co-final"><button type="button" class="btn co-save">'+esc(T.save)+'</button><button type="button" class="go co-quote" disabled>'+esc(T.quote)+'</button></div><small class="co-qn">'+esc(T.quoteNote)+'</small>';
     $('.co-hook',edit).onclick=function(){rvBump(i);d.hooks[i]++;coachSave(d);paintAll();$('.co-hook',edit).focus();};
     $$('[data-v]',edit).forEach(function(b){b.onclick=function(){if(b.dataset.v!==d.voice)rvBump(i);d.voice=b.dataset.v;coachSave(d);paintEdit();$('[data-v="'+d.voice+'"]',edit).focus();};});
-    rvBind(i);
-    $('.co-save',edit).onclick=function(){var plan={version:1,product:d.line.trim(),goal:d.goal,style:T.styles[i],durationSec:15,shots:shots(i).map(function(x,j){return {start:[0,3,11][j],end:[3,11,15][j],scene:x.scene,line:x.line};}),voice:d.voice,taste:d.taste,firstThreeEdits:d.hooks[i],photo:coachPhoto?'selected (not included)':'missing',review:rvExport(i)};
+    rvBind(i);opBind(i);
+    $('.co-save',edit).onclick=function(){var plan={version:1,product:d.line.trim(),goal:d.goal,style:T.styles[i],durationSec:15,shots:shots(i).map(function(x,j){return {start:[0,3,11][j],end:[3,11,15][j],scene:x.scene,line:x.line};}),voice:d.voice,taste:d.taste,firstThreeEdits:d.hooks[i],opening:{effect:d.op,build:COACH_BUILD,appliedToVideo:false,scope:'screen preview only'},photo:coachPhoto?'selected (not included)':'missing',review:rvExport(i)};
       var u=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rhemas-first-ad-plan.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);};}
   // ── 디렉터 검수: 첫 3초 3안 비교 → 타임코드·이유·지시 → 고치면 새 버전(이전 승인 승계 없음) → 검수표 + 판정
   function rvSig(i){return JSON.stringify([d.pick,d.hooks[i]%T.hooks[i].length,d.voice,d.goal,d.line.trim(),d.taste]);}
   function rvGet(i){var p=rvSig(i).replace(/^\[\d+,\d+,"\w+",/,'');if(!coachRv||coachRv.pick!==i||coachRv.base!==p)coachRv={pick:i,base:p,ver:1,w:0,notes:[],verdict:null,checks:[],prev:null,prevVer:0,sig:rvSig(i)};return coachRv;}
-  function rvSnap(i){return shots(i).map(function(x){return x.line+' · '+x.scene;}).concat([T.voice+' · '+T.v[d.voice]]);}
+  function rvSnap(i){return shots(i).map(function(x){return x.line+' · '+x.scene;}).concat([T.voice+' · '+T.v[d.voice],T.op.h+' · '+T.op[d.op]]);}
+  // ── 오프닝 효과: 기존 오프닝 카드 안에서 고르고, 수정 전후를 나란히 보고, 원래대로 되돌린다. 서버 호출 없음
+  function opHtml(){var O=T.op,on=d.op==='reveal',ph=coachPhoto?'<img alt="" src="'+esc(coachPhoto.url)+'">':'',rm=false;try{rm=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+    return '<section class="co-op" aria-label="'+esc(O.h)+'"><h4>'+esc(O.h)+'</h4><div class="co-opc" role="group" aria-label="'+esc(O.h)+'">'+['base','reveal'].map(function(k){return '<button type="button" class="chip" data-op="'+k+'" aria-pressed="'+(d.op===k)+'">'+esc(O[k])+'</button>';}).join('')+'</div>'+
+      (on?'<p>'+esc(O.revealD)+'</p>'+(coachPhoto?'<div class="co-opv"><figure><div class="co-fr">'+ph+'</div><figcaption>'+esc(O.before)+' · '+esc(O.base)+'</figcaption></figure><figure><div class="co-fr lit">'+ph+'</div><figcaption>'+esc(O.after)+' · '+esc(O.reveal)+'</figcaption></figure></div>'+(rm?'<small>'+esc(O.still)+'</small>':''):'<p class="co-opnp">'+esc(O.noPhoto)+'</p>')+
+        '<p class="co-oplk">'+esc(O.lock)+'</p><div class="co-acts"><button type="button" class="btn co-opundo">'+esc(O.undo)+'</button></div>':'')+
+      (opMsg?'<p class="co-opmsg" role="status">'+esc(opMsg)+'</p>':'')+'<p class="co-opst" data-state="preview-only">'+esc(O.state)+'</p><small class="co-opbd">'+esc(O.build.replace('{id}',COACH_BUILD))+'</small></section>';}
+  function opSet(i,k,msg){if(k===d.op)return;rvBump(i);d.op=k;opMsg=msg||'';coachSave(d);paintAll();var x=$(k==='base'&&msg?'[data-op="base"]':'[data-op="'+k+'"]',edit);if(x)x.focus();}
+  function opBind(i){$$('[data-op]',edit).forEach(function(b){b.onclick=function(){opSet(i,b.dataset.op,'');};});var u=$('.co-opundo',edit);if(u)u.onclick=function(){opSet(i,'base',T.op.undone);};}
   // 검수 기록이 생긴 뒤 내용이 바뀌면 새 버전. 판정과 검수표는 초기화한다
   function rvBump(i){var r=rvGet(i);if(!(r.verdict||r.checks.some(Boolean)||r.notes.some(function(n){return n.ver===r.ver;})))return;r.prev=rvSnap(i);r.prevVer=r.ver;r.ver++;r.verdict=null;r.checks=[];}
   function rvTc(s){return '0:'+(s<10?'0':'')+s;}
