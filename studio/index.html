@@ -1060,7 +1060,7 @@ body.intro-on{overflow:hidden}body.intro-on .app,body.intro-on .dock{display:non
 .in-login,.in-menu{background:none;border:0;color:#f2f0ec;padding:0 10px;white-space:nowrap}
 .in-top .in-gift{border:1px solid rgba(242,184,78,.6);background:rgba(11,12,14,.5);color:#f7cf7c;border-radius:99px;padding:0 18px;font-weight:700;white-space:nowrap}
 .in-main{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 20px 28px;text-align:center}
-.in-main h1{font-size:clamp(36px,5vw,68px);line-height:1.14;letter-spacing:-.02em;margin:0 0 16px;font-weight:700;text-wrap:balance}
+.in-main h1{font-size:clamp(36px,5vw,68px);line-height:1.14;letter-spacing:-.02em;margin:0 0 16px;font-weight:600;text-wrap:balance}
 .in-sub{margin:0 0 32px;font-size:18px;color:#dfdbd3}
 .in-box{width:min(820px,100%);background:rgba(15,16,19,.84);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:16px 16px 12px;text-align:left;box-shadow:0 24px 70px rgba(0,0,0,.45);transition:border-color .2s}
 .in-box:focus-within,.in-bar:focus-within{border-color:rgba(242,184,78,.75)}
@@ -1069,7 +1069,7 @@ body.intro-on{overflow:hidden}body.intro-on .app,body.intro-on .dock{display:non
 .in-row{display:flex;align-items:center;gap:8px}.in-row .sp{flex:1}
 .in-btn,.intro .mic{position:static;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid #41454f;background:none;color:#f2f0ec;border-radius:12px;padding:0 15px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:color .2s,background-color .2s,border-color .2s}
 .in-btn:hover{border-color:#8b8577;background:rgba(255,255,255,.05)}.intro .mic{border-color:#f2b84e;color:#f7cf7c;font-weight:700}
-.intro .go{width:auto;min-height:46px;padding:0 24px;margin:0;flex:none}
+.intro .go{width:auto;min-height:46px;padding:0 24px;margin:0;flex:none;background:#f2b84e;color:#1d1206;font-weight:600;box-shadow:none;transition:background-color .2s}.intro .go:hover{background:#f7c766}
 .intro button:focus-visible,.intro a:focus-visible{outline:2px solid #ffd978;outline-offset:3px}
 .in-pic{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px}.in-pic img{width:56px;height:56px;object-fit:cover;border-radius:10px}.in-pic button{min-height:44px;background:none;border:0;color:#f7cf7c;font:inherit;cursor:pointer}
 .in-box .note:empty,.in-card .note:empty{display:none}.in-box .note,.in-card .note{margin:12px 0 0;font-size:14px}
@@ -6241,27 +6241,27 @@ function viewAdmin(v){
 // ── 첫 화면: 채팅창 하나로 시작한다. 보내면 같은 화면에서 이어 묻고, 기존 기능 버튼이 나온다.
 // 서버 해석 없이 사용자가 쓴 말과 고른 값만 보여 준다. 차감은 카드의 '만들기'를 눌렀을 때만.
 var INTRO_T={
-ko:{h:'말하면, 장면이 됩니다',sub:'떠오르는 장면을 한국어로 들려주세요.',ph:'비 오는 저녁, 우리 가게 창가에 놓인 따뜻한 커피 한 잔',photo:'사진 추가',send:'보내기',del:'사진 빼기',gift:'로그인하고 시작',all:'전체 메뉴 보기',menu:'전체 메뉴',
+ko:{h:'말하면, 장면이 됩니다',sub:'떠오르는 장면을 한국어로 들려주세요',ph:'비 오는 저녁, 우리 가게 창가에 놓인 따뜻한 커피\u00a0한\u00a0잔',photo:'사진 추가',send:'보내기',del:'사진 빼기',gift:'로그인하고 시작',all:'전체 메뉴 보기',menu:'전체 메뉴',
  ex:[['상품 광고','나무 탁자 위 향수병에 아침 햇살이 비치고, 카메라가 천천히 다가가는 상품 광고 영상'],['가게 홍보','갓 구운 빵에서 김이 오르는 작은 동네 빵집, 손님을 맞는 따뜻한 홍보 영상'],['짧은 사연','퇴근길 버스 창가에 앉아 오래된 편지를 읽는 사람, 잔잔한 사연 영상']],
  qKind:'무엇으로 만들까요?',video:'영상',image:'이미지',qAsp:'화면은 어떤 모양이 좋을까요?',a:{'9:16':'세로','16:9':'가로','1:1':'정사각형'},qSty:'어떤 느낌으로 만들까요?',real:'실사',illu:'일러스트',none:'적은 그대로',
  card:'이렇게 만들게요. 바꿀 점이 있으면 아래에 적어 주세요.',scene:'장면',kind:'종류',asp:'화면',sty:'느낌',len:'{n}초',cr:'{n}크레딧',bal:'잔액 {a} → {b}',edit:'고치기',make:'만들기',more:'바꿀 내용 입력',again:'새 장면을 적어 주세요',
  short:'{n}크레딧이 부족해요.',guest:'로그인하면 잔액을 확인할 수 있어요. 이 작업에는 {n}크레딧이 필요해요.',img:'이미지로 먼저 보기 · {n}크레딧',top:'크레딧 충전',feat:'이 기능에서 바로 볼 수 있어요.',run:'만들고 있어요. 여기서 기다리거나 다른 기능을 둘러보셔도 됩니다.',off:'지금은 만들 수 없어요. 잠시 후 다시 시도해 주세요.',wait:'준비하고 있어요…',long:'이 모델은 {n}자까지 받을 수 있어요. 조금 줄여 주세요.',ok:'결과가 나왔어요. 요청과 맞는지 확인해 주세요.',bad:'만들지 못했어요. 장면을 고쳐 다시 시도해 주세요.',ch:'바꾸기',fs:'다른 기능'},
-en:{h:'Say it. See the scene.',sub:'Tell us the scene you have in mind.',ph:'A warm cup of coffee by our shop window on a rainy evening',photo:'Add photo',send:'Send',del:'Remove photo',gift:'Sign in to start',all:'See the full menu',menu:'Full menu',
+en:{h:'Say it. See the scene.',sub:'Tell us the scene you have in mind',ph:'A warm cup of coffee by our shop window on a rainy evening',photo:'Add photo',send:'Send',del:'Remove photo',gift:'Sign in to start',all:'See the full menu',menu:'Full menu',
  ex:[['Product ad','Product ad video of a perfume bottle on a wooden table in morning light, the camera slowly moving in'],['Shop promo','Warm promo video of a small bakery, steam rising from fresh bread as a customer walks in'],['Short story','Quiet story video of a person reading an old letter by a bus window on the way home']],
  qKind:'What should we make?',video:'Video',image:'Image',qAsp:'Which shape works best?',a:{'9:16':'Vertical','16:9':'Landscape','1:1':'Square'},qSty:'What look do you want?',real:'Realistic',illu:'Illustration',none:'As written',
  card:'Here is the plan. Type below to change anything.',scene:'Scene',kind:'Type',asp:'Shape',sty:'Look',len:'{n}s',cr:'{n} credits',bal:'Balance {a} → {b}',edit:'Edit',make:'Create',more:'Change or add',again:'Write the new scene',
  short:'You need {n} more credits.',guest:'Sign in to see your balance. This one needs {n}.',img:'Try an image first · {n} credits',top:'Add credits',feat:'You can find this here.',run:'Creating now. Wait here or look around.',off:'Creation is unavailable right now. Please try again shortly.',wait:'Getting ready…',long:'This model accepts up to {n} characters. Please shorten the text.',ok:'Your result is here. Check that it matches your request.',bad:'It could not be made. Edit the scene and try again.',ch:'Change',fs:'Other features'},
-ja:{h:'話せば、シーンになる',sub:'思い浮かんだシーンを教えてください。',ph:'雨の夕方、店の窓辺に置かれた温かいコーヒー',photo:'写真を追加',send:'送信',del:'写真を外す',gift:'ログインして始める',all:'すべてのメニューを見る',menu:'全メニュー',
+ja:{h:'話せば、シーンになる',sub:'思い浮かんだシーンを教えてください',ph:'雨の夕方、店の窓辺に置かれた温かいコーヒー',photo:'写真を追加',send:'送信',del:'写真を外す',gift:'ログインして始める',all:'すべてのメニューを見る',menu:'全メニュー',
  ex:[['商品広告','木のテーブルの香水瓶に朝日が差し、カメラがゆっくり近づく商品広告の動画'],['お店の紹介','焼きたてのパンから湯気が立つ小さなパン屋の温かい紹介動画'],['短い物語','帰り道のバスの窓辺で古い手紙を読む人の静かな物語の動画']],
  qKind:'何を作りますか？',video:'動画',image:'画像',qAsp:'画面の形はどうしますか？',a:{'9:16':'縦','16:9':'横','1:1':'正方形'},qSty:'どんな雰囲気にしますか？',real:'実写',illu:'イラスト',none:'書いたまま',
  card:'この内容で作ります。変更点は下に書いてください。',scene:'シーン',kind:'種類',asp:'画面',sty:'雰囲気',len:'{n}秒',cr:'{n}クレジット',bal:'残高 {a} → {b}',edit:'直す',make:'作る',more:'変更や追加の内容',again:'新しいシーンを書いてください',
  short:'{n}クレジット足りません。',guest:'ログインすると残高を確認できます。この作成には{n}クレジット必要です。',img:'まず画像で見る · {n}クレジット',top:'クレジットを追加',feat:'この機能で確認できます。',run:'作成中です。このまま待つか、ほかの機能もご覧ください。',off:'今は作成できません。しばらくしてからお試しください。',wait:'準備しています…',long:'このモデルは{n}文字までです。少し短くしてください。',ok:'結果ができました。リクエストどおりか確認してください。',bad:'作成できませんでした。シーンを直してもう一度お試しください。',ch:'変更',fs:'ほかの機能'},
-zh:{h:'说出来，就有画面',sub:'告诉我们你想到的场景。',ph:'雨天傍晚，店里窗边的一杯热咖啡',photo:'添加照片',send:'发送',del:'移除照片',gift:'登录后开始',all:'查看全部菜单',menu:'全部菜单',
+zh:{h:'说出来，就有画面',sub:'告诉我们你想到的场景',ph:'雨天傍晚，店里窗边的一杯热咖啡',photo:'添加照片',send:'发送',del:'移除照片',gift:'登录后开始',all:'查看全部菜单',menu:'全部菜单',
  ex:[['商品广告','晨光照在木桌上的香水瓶，镜头缓缓推近的商品广告视频'],['店铺宣传','刚出炉的面包冒着热气，小面包店迎接客人的温暖宣传视频'],['短故事','下班公交车窗边读旧信的人，安静的故事视频']],
  qKind:'想做成什么？',video:'视频',image:'图片',qAsp:'画面用什么形状？',a:{'9:16':'竖屏','16:9':'横屏','1:1':'方形'},qSty:'想要什么风格？',real:'写实',illu:'插画',none:'按原文',
  card:'将按以下内容制作。要修改请在下方输入。',scene:'场景',kind:'类型',asp:'画面',sty:'风格',len:'{n}秒',cr:'{n}积分',bal:'余额 {a} → {b}',edit:'修改',make:'制作',more:'修改或补充内容',again:'请写下新的场景',
  short:'还差{n}积分。',guest:'登录后可查看余额。本次需要{n}积分。',img:'先做图片看看 · {n}积分',top:'充值积分',feat:'可以在这里查看。',run:'正在制作。可以在此等待，也可以看看其他功能。',off:'暂时无法制作，请稍后再试。',wait:'正在准备…',long:'该模型最多支持{n}个字符，请缩短一些。',ok:'结果出来了。请确认是否符合您的要求。',bad:'制作失败。请修改场景后重试。',ch:'更改',fs:'其他功能'},
-es:{h:'Dilo y verás la escena',sub:'Cuéntanos la escena que imaginas.',ph:'Una taza de café caliente junto a la ventana en una tarde lluviosa',photo:'Añadir foto',send:'Enviar',del:'Quitar foto',gift:'Inicia sesión',all:'Ver el menú completo',menu:'Menú',
+es:{h:'Dilo y verás la escena',sub:'Cuéntanos la escena que imaginas',ph:'Una taza de café caliente junto a la ventana en una tarde lluviosa',photo:'Añadir foto',send:'Enviar',del:'Quitar foto',gift:'Inicia sesión',all:'Ver el menú completo',menu:'Menú',
  ex:[['Anuncio','Vídeo publicitario de un frasco de perfume sobre madera con luz de mañana, la cámara se acerca despacio'],['Tu tienda','Vídeo cálido de una panadería pequeña, sale vapor del pan recién hecho y entra un cliente'],['Historia corta','Vídeo tranquilo de una persona que lee una carta antigua junto a la ventana del autobús']],
  qKind:'¿Qué quieres crear?',video:'Vídeo',image:'Imagen',qAsp:'¿Qué forma prefieres?',a:{'9:16':'Vertical','16:9':'Horizontal','1:1':'Cuadrado'},qSty:'¿Qué estilo quieres?',real:'Realista',illu:'Ilustración',none:'Tal como está',
  card:'Este es el plan. Escribe abajo para cambiar algo.',scene:'Escena',kind:'Tipo',asp:'Forma',sty:'Estilo',len:'{n} s',cr:'{n} créditos',bal:'Saldo {a} → {b}',edit:'Editar',make:'Crear',more:'Cambia o añade algo',again:'Escribe la nueva escena',
@@ -6285,14 +6285,14 @@ function introOpen(saved){
   if(intro){intro.el.remove();intro=null;}
   var T=INTRO_T[LANG]||INTRO_T.en,s=Object.assign({text:'',kind:null,aspect:null,style:null,image:undefined},saved),step='',started=false,seq=0,err='',touch=matchMedia('(pointer:coarse)').matches;
   var el=h('<div class="intro" id="intro"><div class="in-page"><div class="in-bg"></div><header class="in-top"><button type="button" class="rh-wordmark" aria-label="RHEMAS AI"><span>RHEMAS</span> <span class="rh-wordmark-ai">AI</span></button><span class="sp"></span>'+
-    '<button type="button" class="in-menu" hidden>'+esc(T.menu)+'</button><button type="button" class="in-login">'+esc(t('top.login'))+'</button><button type="button" class="in-gift"></button></header>'+
+    '<button type="button" class="in-menu" hidden>'+esc(T.menu)+'</button><button type="button" class="in-login" hidden>'+esc(t('top.login'))+'</button><button type="button" class="in-gift"></button></header>'+
     '<main class="in-main"><h1>'+esc(T.h)+'</h1><p class="in-sub">'+esc(T.sub)+'</p><form class="in-box"><div class="in-pic" hidden><img alt=""><button type="button">'+esc(T.del)+'</button></div><textarea rows="2" maxlength="20000" aria-label="'+esc(T.sub)+'" placeholder="'+esc(T.ph)+'"></textarea>'+
     '<div class="in-row"><button type="button" class="in-btn in-photo">'+esc(T.photo)+'</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="sp"></span>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></div><div class="note" role="status"></div></form>'+
     '<div class="in-ex">'+T.ex.map(function(x,i){return '<button type="button" data-ex="'+i+'">'+esc(x[0])+'</button>';}).join('')+'</div></main>'+
     '<section class="in-chat" hidden><div class="in-log" aria-live="polite"></div><div class="in-dock"><div class="in-feats" role="group" aria-label="'+esc(T.fs)+'"></div><form class="in-bar"><textarea rows="1" maxlength="20000" aria-label="'+esc(T.more)+'" placeholder="'+esc(T.more)+'"></textarea>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></form></div></section>'+
     '<div class="in-end"><button type="button" class="in-all">'+esc(T.all)+'</button><select class="in-lang" aria-label="'+esc(t('top.lang'))+'">'+Object.keys(LANGS).map(function(c){return '<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+LANGS[c]+'</option>';}).join('')+'</select></div></div><footer class="in-foot"><p>'+$('#legalLinks').innerHTML+'</p></footer></div>');
   var introSnowCopy=rcText({ko:'레마스 걸스 · 첫눈 버튼',en:'RHEMAS GIRLS · First Snow Button',ja:'RHEMAS GIRLS · 初雪ボタン',zh:'RHEMAS GIRLS · 初雪按钮',es:'RHEMAS GIRLS · Botón de nieve'});
-  $('.in-main',el).appendChild(h('<details id="rhema-intro-first-snow" style="width:min(100%,280px);margin:12px auto 0"><summary style="display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:6px 10px;border:1px solid #504946;border-radius:14px"><img alt="" width="38" height="48" style="flex:none;object-fit:cover;border-radius:8px" src="originals/20261213/rhemas-girls-first-snow-dance.jpg"><span style="flex:1">'+esc(introSnowCopy)+'</span><span aria-hidden="true" style="font-size:15px">▶</span></summary><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:100%;height:auto;aspect-ratio:9/16;margin-top:8px;border-radius:14px" aria-label="'+esc(introSnowCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></details>'));
+  $('.in-main',el).appendChild(h('<details id="rhema-intro-first-snow" style="width:min(100%,360px);margin:12px auto 0"><summary style="display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:6px 10px;border:1px solid #504946;border-radius:14px"><img alt="" width="38" height="48" style="flex:none;object-fit:cover;border-radius:8px" src="originals/20261213/rhemas-girls-first-snow-dance.jpg"><span style="flex:1">'+esc(introSnowCopy)+'</span><span aria-hidden="true" style="font-size:15px">▶</span></summary><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:100%;height:auto;aspect-ratio:9/16;margin-top:8px;border-radius:14px" aria-label="'+esc(introSnowCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></details>'));
   var introSnow=$('#rhema-intro-first-snow',el),introSnowVideo=$('video',introSnow);
   introSnow.appendChild(rhemaGirlsMakeButton(false));
   $('summary',introSnow).addEventListener('click',function(ev){
@@ -6303,7 +6303,7 @@ function introOpen(saved){
   $('.in-foot',el).appendChild($('.copy',bigFooter()));   // 사업자 정보는 첫 화면에도 그대로 둔다
   document.body.insertBefore(el,document.body.firstChild);document.body.classList.add('intro-on');
   var box=$('.in-box',el),bar=$('.in-bar',el),log=$('.in-log',el),first=$('textarea',box),more=$('textarea',bar),file=$('input',box),note=$('.note',box);
-  intro={el:el,back:function(){if(!started||step==='send')return;var x=step==='done'?'':s.text;introOpen();var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));},refresh:function(){var g=$('.in-gift',el);$('.in-login',el).hidden=!!session;g.textContent=session?T.cr.replace('{n}',num(credits)):T.gift;if(step==='card')card();}};
+  intro={el:el,back:function(){if(!started||step==='send')return;var x=step==='done'?'':s.text;introOpen();var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));},refresh:function(){var g=$('.in-gift',el);$('.in-login',el).hidden=true;g.textContent=session?T.cr.replace('{n}',num(credits)):T.gift;if(step==='card')card();}};
   // 기존 화면으로 넘어간다. 적은 내용과 사진을 가져간다
   function leave(path){
     var p=(s.text||first.value).trim(),img=s.image,v=path==='audio'?{prompt:p,text:p}:{prompt:p};
