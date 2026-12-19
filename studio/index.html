@@ -4620,7 +4620,7 @@ function syncBoard(b){
 // ── 화면: 크레딧 (PayPal·토스·Stripe, 월 구독) ────────
 var payInfo=null,paypalLoaded=null,tossLoaded=null;
 var PP_LOCALE={ko:'ko_KR',en:'en_US',ja:'ja_JP',zh:'zh_CN',es:'es_ES'};
-var CUR_FMT={USD:function(v){return (LANG==='en'||LANG==='ko'?'$':'US$')+Number(v).toFixed(2);},KRW:function(v){return '₩'+Number(v).toLocaleString('ko-KR');},JPY:function(v){return '¥'+Number(v).toLocaleString('ja-JP');}};
+var CUR_FMT={USD:function(v){return (LANG==='ko'||(LANG==='en'&&/^en-US$|^en$/i.test(navigator.language||'en-US'))?'$':'US$')+Number(v).toFixed(2);},KRW:function(v){return '₩'+Number(v).toLocaleString('ko-KR');},JPY:function(v){return '¥'+Number(v).toLocaleString('ja-JP');}};
 function studioBase(){return location.origin+location.pathname;}
 function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
 var PAY_SOON={ko:'결제 준비 중',en:'Payments coming soon',ja:'決済準備中',zh:'支付即将开放',es:'Pagos próximamente'};

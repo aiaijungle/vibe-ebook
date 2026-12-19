@@ -813,6 +813,11 @@ async function catalog() {
         await lp.close();
       }
     });
+    await step('paypal: Australian English sees US$ so $ is not read as AUD', async () => {
+      const ctx = await browser.newContext({ locale: 'en-AU', viewport: { width: 390, height: 844 } }); const ap = await ctx.newPage(); mock(ap, { paypalOnly: true, lang: 'en' });
+      await ap.goto(URL0 + '?lang=en#/credits'); await ap.waitForSelector('.topup .pack');
+      assert.match(await ap.textContent('.topup .pack'), /US\$5\.00/); await ctx.close();
+    });
     await step('paypal: connection drop after approve → check again (no new order) → confirmed with balance', async () => {
       qs.ppCapFail = [[500, 'fail']]; const bal0 = qs.credits;
       await pq.evaluate(() => window.__ppOpts.onApprove({ orderID: 'PPORDER1' }));
