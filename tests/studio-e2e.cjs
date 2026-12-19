@@ -85,6 +85,11 @@ async function catalog() {
         if (body.action === 'toss-create') { st.tossOrder = 'vs' + String(st.payCalls.length).padStart(32, '0'); if (opts.tossCreateDelay) await new Promise((z) => setTimeout(z, opts.tossCreateDelay));
           return J({ orderId: st.tossOrder, amount: 8900, orderName: 'Starter', customerKey: 'ck_u1' }); }
         if (body.action === 'stripe-confirm') { st.credits += 1000; return J({ ok: true, credits: 1000, balance: st.credits }); }
+        if (body.action === 'paypal-create') { st.ppOrders = (st.ppOrders || 0) + 1; return J({ orderId: 'PPORDER' + st.ppOrders }); }
+        if (body.action === 'paypal-capture') { st.ppCaps = (st.ppCaps || []).concat([body.orderId]);
+          const f = (st.ppCapFail || []).shift(); if (f) return J({ error: f[1] }, f[0]);
+          if (st.ppDone && st.ppDone[body.orderId]) return J({ ok: true, already: true });
+          (st.ppDone = st.ppDone || {})[body.orderId] = 1; st.credits += 300 + (st.ppBonus || 0); return J({ ok: true, credits: 300, balance: st.credits }); }
         if (body.action === 'paypal-sub-plan') return J({ paypalPlanId: 'P-PLAN1', customId: 'u1' });
         if (body.action === 'paypal-sub-confirm') return J({ ok: true, subscription: true, status: st.subStatus || 'ACTIVE', settled: !!st.subSettled, credits: st.subSettled ? 700 : 0, balance: st.credits });
       }
@@ -733,6 +738,7 @@ async function catalog() {
   {
     const pp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const pst = mock(pp, { paypalOnly: true });
     await pp.route('https://www.paypal.com/**', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.__ppNs=(document.currentScript&&document.currentScript.dataset.namespace)||"paypal";window[window.__ppNs]={Buttons:function(o){return{render:function(el){window.__ppOpts=o;el.insertAdjacentHTML("beforeend","<div class=fake-pp>PayPal</div>");}};}};' }));
+    await pp.addInitScript(() => localStorage.setItem('vstudio.ppfull', '1'));   // 팀 확인용 전체 보기
     await step('paypal-only: one method, USD packs, monthly plans via PayPal', async () => {
       await pp.goto(URL0 + '#/credits'); await pp.waitForSelector('.methods .chip');
       assert.equal(await pp.locator('.methods .chip').count(), 1); assert.equal(await pp.textContent('.methods .chip'), 'PayPal');
@@ -775,6 +781,65 @@ async function catalog() {
       if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'credits-paypal.png'), fullPage: true });
     });
     await pp.close();
+  }
+
+  // PayPal 첫 출시 범위(Starter 1회 충전만) + 끊긴 결제 복구: 새 주문 대신 기존 주문부터 확인
+  {
+    const pq = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const qs = mock(pq, { paypalOnly: true });
+    const sdk = []; pq.on('request', (r) => { if (r.url().startsWith('https://www.paypal.com/')) sdk.push(r.url()); });
+    await pq.route('https://www.paypal.com/**', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.paypal={Buttons:function(o){return{render:function(el){window.__ppOpts=o;el.insertAdjacentHTML("beforeend","<div class=fake-pp>PayPal</div>");}};}};' }));
+    const pend = () => pq.evaluate(() => JSON.parse(localStorage.getItem('vstudio.ppPending') || 'null'));
+    const toastHas = (re) => pq.waitForFunction((src) => { const t = document.querySelector('#toastText'); return t && new RegExp(src).test(t.textContent); }, re.source, { timeout: 6000 }).catch(async (e) => { throw new Error('toast: ' + await pq.evaluate(() => (document.querySelector('#toastText') || {}).textContent) + ' | caps ' + JSON.stringify(qs.ppCaps) + ' | ' + e.message); });
+    await step('paypal launch scope: Starter only, no plans, wallet-only SDK, order saved to account', async () => {
+      await pq.goto(URL0 + '#/credits'); await pq.waitForSelector('.methods .chip');
+      assert.equal(await pq.locator('.subsec .pack').count(), 0, 'no subscriptions at launch');
+      assert.equal(await pq.locator('.topup .pack').count(), 1); assert(await pq.isVisible('.topup .pack:has-text("$5.00")')); assert(!(await pq.isVisible('.pack:has-text("$15.00")')));
+      await pq.click('.topup .pack:has-text("300 cr")'); await pq.waitForSelector('.payzone .fake-pp');
+      assert(sdk.some((u) => /disable-funding=card,credit,paylater/.test(u)), 'guest card off: ' + sdk.join('|'));
+      assert.equal(await pq.evaluate(() => window.__ppOpts.createOrder()), 'PPORDER1');
+      const p = await pend(); assert.equal(p.orderId, 'PPORDER1'); assert.equal(p.user, 'u1'); assert.equal(p.credits, 300);
+    });
+    await step('paypal: connection drop after approve → check again (no new order) → confirmed with balance', async () => {
+      qs.ppCapFail = [[500, 'fail']]; const bal0 = qs.credits;
+      await pq.evaluate(() => window.__ppOpts.onApprove({ orderID: 'PPORDER1' }));
+      await pq.waitForSelector('.payzone button:has-text("다시 확인")');
+      assert.match(await pq.textContent('.paynote'), /다시 결제하지 말고/); assert.equal(await pq.locator('.payzone .fake-pp').count(), 0, 'no pay button while unsure');
+      assert.ok(!(await pq.isVisible('#toast')) || !/확인됐어요/.test(await pq.textContent('#toastText')), 'no done before server confirms');
+      await pq.click('.payzone button:has-text("다시 확인")');
+      await toastHas(/300 크레딧 결제가 확인됐어요 · 지금 잔액/);
+      assert.match(await pq.textContent('#toastText'), new RegExp((bal0 + 300).toLocaleString('en-US')));
+      assert.equal(await pend(), null); assert.equal(qs.ppOrders, 1, 'one order only'); assert.deepEqual(qs.ppCaps, ['PPORDER1', 'PPORDER1']);
+    });
+    await step('paypal: reload with an approved order → recovered once; already-confirmed is not paid twice', async () => {
+      qs.ppCaps = []; qs.ppBonus = 60;
+      await pq.evaluate(() => localStorage.setItem('vstudio.ppPending', JSON.stringify({ orderId: 'PPORDER7', user: 'u1', pkg: 'starter', credits: 300, at: Date.now() })));
+      await pq.reload(); await toastHas(/300 크레딧 결제가 확인됐어요.*보너스 \+60 포함/);
+      assert.deepEqual(qs.ppCaps, ['PPORDER7']); assert.equal(await pend(), null); qs.ppBonus = 0;
+      const c0 = qs.credits;
+      await pq.evaluate(() => localStorage.setItem('vstudio.ppPending', JSON.stringify({ orderId: 'PPORDER7', user: 'u1', pkg: 'starter', credits: 300, at: Date.now() })));
+      await pq.reload(); await toastHas(/이미 확인된 결제예요/);
+      assert.equal(qs.credits, c0, 'no double grant'); assert.equal(await pend(), null);
+    });
+    await step('paypal: not approved yet → tell once, then choose check again or new payment', async () => {
+      qs.ppCaps = []; qs.ppCapFail = [[402, 'payment_not_completed'], [402, 'payment_not_completed']];
+      await pq.evaluate(() => localStorage.setItem('vstudio.ppPending', JSON.stringify({ orderId: 'PPORDER8', user: 'u1', pkg: 'starter', credits: 300, at: Date.now() })));
+      await pq.reload(); await toastHas(/아직 완료되지 않았어요/);
+      await pq.click('.topup .pack:has-text("300 cr")'); await pq.waitForSelector('.payzone button:has-text("새로 결제하기")');
+      assert.equal(qs.ppCaps.length, 2, 'checks the saved order before showing a pay button'); assert.equal((await pend()).orderId, 'PPORDER8');
+      await pq.click('.payzone button:has-text("새로 결제하기")'); await pq.waitForSelector('.payzone .fake-pp'); assert.equal(await pend(), null);
+    });
+    await step('paypal: another account\u2019s saved order is ignored; cancel before approve clears it', async () => {
+      qs.ppCaps = [];
+      await pq.evaluate(() => localStorage.setItem('vstudio.ppPending', JSON.stringify({ orderId: 'PPORDER9', user: 'u2', pkg: 'starter', credits: 300, at: Date.now() })));
+      await pq.reload(); await pq.waitForSelector('.methods .chip'); await pq.waitForTimeout(400);
+      assert.deepEqual(qs.ppCaps, [], 'not this user');
+      await pq.click('.topup .pack:has-text("300 cr")'); await pq.waitForSelector('.payzone .fake-pp');
+      await pq.evaluate(() => window.__ppOpts.createOrder()); qs.ppCapFail = [[402, 'payment_not_completed']];
+      await pq.evaluate(() => window.__ppOpts.onCancel());
+      await pq.waitForFunction(() => !localStorage.getItem('vstudio.ppPending') || JSON.parse(localStorage.getItem('vstudio.ppPending')).user !== 'u1', null, { timeout: 5000 });
+      assert.match(await pq.textContent('.paynote'), /결제를 취소했어요/);
+    });
+    await pq.close();
   }
 
   // 관리자 화면
