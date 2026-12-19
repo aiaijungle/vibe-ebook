@@ -24,7 +24,7 @@ async function catalog() {
   await new Promise((r) => setTimeout(r, 800));
   const browser = await chromium.launch();
   const errors = []; let pass = 0;
-  const step = async (name, f) => { if (!process.env.E2E_CONTINUE) { await f(); pass++; console.log('ok -', name); return; } try { await f(); pass++; console.log('ok -', name); } catch (e) { console.log('FAIL -', name, '::', String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
+  const step = async (name, f) => { if (process.env.E2E_ONLY && !name.includes(process.env.E2E_ONLY)) return; if (!process.env.E2E_CONTINUE) { await f(); pass++; console.log('ok -', name); return; } try { await f(); pass++; console.log('ok -', name); } catch (e) { console.log('FAIL -', name, '::', String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
 
   function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
@@ -1686,6 +1686,30 @@ async function catalog() {
     assert(await op.isVisible('.shv-own [data-a="off"]'));
     await op.close();
   });
+  // 휴대폰 에뮬레이션(실기기 아님): 영어 고객이 초안 → 로그인 → 같은 초안·견적 → 비공개 MP4 저장 → 오프라인 재생
+  for (const dn of ['iPhone 14', 'Pixel 7']) {
+    await step('mobile ' + dn + ' (en): draft survives sign-in, quote shows, MP4 saves and plays offline', async () => {
+      const { devices } = require('playwright'); const d = Object.assign({}, devices[dn]); delete d.defaultBrowserType;
+      const ctx = await browser.newContext(Object.assign(d, { acceptDownloads: true })); const mp = await ctx.newPage();
+      const ms = mock(mp, { intro: true, login: false, genConfirm: true, lang: 'en' });
+      await mp.goto(URL0 + '?lang=en'); await mp.waitForSelector('.in-box textarea', { timeout: 8000 }).catch(async (e) => { throw new Error('no intro box; hash=' + await mp.evaluate(() => location.href) + ' body=' + (await mp.evaluate(() => document.body.innerText)).slice(0, 300)); }); await mp.fill('.in-box textarea', 'Vertical live-action video, a coffee cup by the window'); await mp.click('.in-box .go');
+      await mp.waitForSelector('.in-card'); await mp.click('.in-make'); assert(await mp.isVisible('#loginModal'), 'login asked first'); assert(!ms.lastGenerate);
+      await mp.goto(URL0 + '?lang=en&via=link#access_token=tok&refresh_token=ref&expires_in=3600&type=magiclink');
+      await mp.waitForSelector('#intro .in-card'); assert.match(await mp.textContent('#intro .in-card'), /coffee cup/i, 'same draft after sign-in');
+      assert.match(await mp.textContent('.in-pay'), /\d/, 'quote shown after sign-in'); assert(!ms.lastGenerate, 'sign-in alone does not generate');
+      assert(await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
+      await ctx.close();
+      const d2 = Object.assign({}, devices[dn]); delete d2.defaultBrowserType; const c2 = await browser.newContext(Object.assign(d2, { acceptDownloads: true })); const sp = await c2.newPage();
+      mock(sp, { privVid: true, lang: 'en' }); await sp.goto(URL0 + '?lang=en#/jobs'); await sp.waitForSelector('.grid .job [data-a="pplay"]');
+      const card = sp.locator('.grid .job').first(); await card.locator('[data-a="pplay"]').tap(); await sp.waitForSelector('.grid .job video');
+      const [dl] = await Promise.all([sp.waitForEvent('download'), card.locator('[data-a="pdl"]').tap()]);
+      const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mob-')), dl.suggestedFilename()); await dl.saveAs(out);
+      assert.match(path.basename(out), /\.mp4$/); assert(fs.statSync(out).size > 1000, 'file saved');
+      await c2.setOffline(true); await sp.goto('file://' + out);
+      await sp.waitForFunction(() => { const v = document.querySelector('video'); return v && v.readyState >= 1 && v.duration > 1; }, null, { timeout: 8000 });
+      await c2.close();
+    });
+  }
   await step('private result: owner plays and downloads through private-media as a Blob, other accounts get a refusal, logout and delete release it', async () => {
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const ps = mock(pp, { privVid: true });
     const leaks = []; pp.on('request', (q) => { if (/fal\.media|object\/public|object\/sign|studio-private-media/.test(q.url())) leaks.push(q.url()); });

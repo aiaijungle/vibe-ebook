@@ -2482,7 +2482,7 @@ GEN_T.ko.koHint='한국어 문장이 그대로 모델에 전달돼요. 누가·�
 if(GEN_T.en)GEN_T.en.koHint='Your Korean text is sent to the model as written. Spell out who, doing what, where, and whether it should look real.';
 if(GEN_T.ja)GEN_T.ja.koHint='韓国語の文はそのままモデルに送られます。誰が・何を・どこで・実写かをはっきり書いてください。';
 var VID_RE=/(동영상|영상|비디오|움직이|움직임|애니메이션으로|video|clip|movie|animate|動画|ビデオ)/i;
-var REAL_RE=/(실사|사진처럼|사진 같|진짜 같|리얼|photo-?real|realistic|photograph|写真|実写)/i,ILLU_RE=/(일러스트|만화|애니|웹툰|그림체|카툰|illustration|cartoon|anime|manga|comic|イラスト|漫画|アニメ)/i;
+var REAL_RE=/(실사|사진처럼|사진 같|진짜 같|리얼|photo-?real|realistic|photograph|live[- ]?action|realista|写真|実写|写实|真人)/i,ILLU_RE=/(일러스트|만화|애니|웹툰|그림체|카툰|illustration|cartoon|anime|manga|comic|ilustraci[oó]n|caricatura|dibujos? animados?|イラスト|漫画|アニメ|插画|动漫|卡通)/i;
 var NOT_ILLU_RE=/((만화|애니|일러스트|웹툰|카툰|그림)[^.,!?\n]{0,6}(아니|말고|빼고|싫|금지))|(not? (a )?(cartoon|anime|illustration))/i;
 var STYLE_ADD={real:'photorealistic photo, natural light, real people and places',illu:'illustration style'};
 function genStyleOf(txt){var r=REAL_RE.test(txt)||NOT_ILLU_RE.test(txt),i=ILLU_RE.test(txt)&&!NOT_ILLU_RE.test(txt);return r&&i?'conflict':r?'real':i?'illu':'none';}
