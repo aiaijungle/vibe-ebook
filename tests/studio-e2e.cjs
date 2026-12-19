@@ -813,6 +813,18 @@ async function catalog() {
         await lp.close();
       }
     });
+    await step('trust line matches open payment methods: no guest-card claim; "not open" when none', async () => {
+      const cases = [['en', { payOff: true }, /Payments are not open yet/], ['es', { payOff: true }, /Los pagos aún no están abiertos/], ['ja', { paypalOnly: true }, /決済の確認後にクレジットを付与/], ['en', { paypalOnly: true }, /Credits are added once the payment is confirmed/]];
+      for (const [lang, o, re] of cases) {
+        const tp = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(tp, Object.assign({ lang }, o));
+        await tp.route('https://www.paypal.com/**', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.paypal={Buttons:function(){return{render:function(){}};}};' }));
+        await tp.goto(URL0 + '?lang=' + lang + '#/credits'); await tp.waitForSelector('.trust-t');
+        await tp.waitForFunction((src) => new RegExp(src).test(document.querySelector('.trust-t').textContent), re.source, { timeout: 6000 });
+        const body = await tp.evaluate(() => document.body.innerText);
+        assert.doesNotMatch(body, /without a PayPal account|PayPalアカウントなしでも|aunque no tengas cuenta de PayPal|没有 PayPal 账户也能/, lang);
+        await tp.close();
+      }
+    });
     await step('paypal: Australian English sees US$ so $ is not read as AUD', async () => {
       const ctx = await browser.newContext({ locale: 'en-AU', viewport: { width: 390, height: 844 } }); const ap = await ctx.newPage(); mock(ap, { paypalOnly: true, lang: 'en' });
       await ap.goto(URL0 + '?lang=en#/credits'); await ap.waitForSelector('.topup .pack');

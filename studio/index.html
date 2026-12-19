@@ -4748,8 +4748,19 @@ function faqBlock(){
   return '<section class="faq"><h2>'+esc(t('faq.title'))+'</h2>'+out+'</section>';
 }
 var TRUST_TOSS={ko:'국내 카드 결제 · 크레딧은 결제 승인이 확인된 뒤 지급 · 구매일로부터 1년 유효 · 7일 이내 미사용 시 전액 환불 · 실패한 생성은 크레딧 자동 복구 ·',en:'Korean card payment · credits are added after the payment is confirmed · failed generations are refunded ·',ja:'国内カード決済 · 承認確認後にクレジット付与 · 失敗した生成は自動返却 ·'};
-function setTrust(root,method){var e=root&&root.querySelector('.trust-t');if(e)e.textContent=method==='toss'?lpick(TRUST_TOSS):t('pay.trust');}
-function trustLine(){return '<div class="trust"><span class="trust-t">'+t('pay.trust')+'</span> <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
+// 결제 안내 한 줄: 켜진 결제 수단과 맞게만 말한다. PayPal 비회원 카드는 출시 범위에서 꺼 두었으니 '계정 없이 카드' 문구는 쓰지 않는다
+var TRUST_PP={ko:'결제가 확인된 뒤 크레딧 지급 · 구매일로부터 1년 유효 · 7일 이내 미사용 시 전액 환불 · 실패한 생성은 크레딧 자동 복구 ·',
+ en:'Credits are added once the payment is confirmed · failed generations are refunded in credits ·',
+ ja:'決済の確認後にクレジットを付与 · 失敗した生成はクレジットで自動返却 ·',
+ zh:'确认付款后发放积分 · 生成失败自动退还积分 ·',
+ es:'Los créditos se añaden cuando se confirma el pago · las generaciones fallidas se devuelven en créditos ·'};
+var TRUST_OFF={ko:'결제는 아직 열리지 않았어요 · 실패한 생성은 크레딧 자동 복구 ·',en:'Payments are not open yet · failed generations are refunded in credits ·',
+ ja:'決済はまだ開始していません · 失敗した生成はクレジットで自動返却 ·',zh:'付款尚未开放 · 生成失败自动退还积分 ·',es:'Los pagos aún no están abiertos · las generaciones fallidas se devuelven en créditos ·'};
+var SUB_PP={ko:'PayPal 계정으로 결제합니다.',en:'Pay with your PayPal account.',ja:'PayPalアカウントでお支払いいただけます。',zh:'使用 PayPal 账户支付。',es:'Paga con tu cuenta de PayPal.'};
+function trustText(method){if(method==='toss')return lpick(TRUST_TOSS);
+  if(payInfo&&!methodsFor(payInfo).length)return lpick(TRUST_OFF);return lpick(TRUST_PP);}
+function setTrust(root,method){var e=root&&root.querySelector('.trust-t');if(e)e.textContent=trustText(method);}
+function trustLine(){return '<div class="trust"><span class="trust-t">'+trustText()+'</span> <a href="legal.html?doc=refund&lang='+LANG+'" target="_blank" rel="noopener">'+t('legal.refund')+'</a></div>';}
 function perLine(price,cr,cur){var v=Number(price)/cr;return '<span class="per">'+t('eq.per',{p:cur==='USD'?'$'+v.toFixed(4):CUR_FMT[cur](Math.round(v*10)/10)})+'</span>';}
 // 솔루션 플랜: 크레딧 대신 "무엇을 몇 편" 만드는지로 보여 주는 구독 포장. 편수는 지금 단가로 계산한다
 var SOLN=[{id:'senior',icon:'👵',plan:'monthly-basic',rc:'water',o:{bg:'ai'},feats:3},
@@ -4833,7 +4844,7 @@ function viewPricingPublic(v){
   prSt($('.plans',root),'load');prSt($('.onetime',root),'load');if(LANG==='ko')$('.onetime',root).after(dfyBlock());
   // 카드에서 고르면 로그인 뒤 크레딧 화면에서 그 상품이 바로 선택된다
   root.addEventListener('click',function(e){var b=e.target.closest('[data-start]');if(!b)return;if(b.dataset.start!=='plan')ls(WANT,b.dataset.start);openLogin(t('pr.after'));});
-  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
+  (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){setTrust(root);
     var ms=methodsFor(info),subOk=!!(info.methods&&(info.methods.paypal||info.methods.stripe)),cur='USD',packCur=packCurOf(info),ppOnly=ppScope(info),noSubs=krwOnly(info)||ppOnly;
     // 한국어 + 해외 결제 꺼짐: 원화 1회 충전만 보인다 (달러 구독·솔루션 숨김)
     if(noSubs){['.subs-h','.swbox','.plans'].forEach(function(q){$(q,root).hidden=true;});prSt($('.plans',root),null);}
@@ -4998,7 +5009,7 @@ function viewCredits(v){
     if(!info.methods||!(info.methods.paypal||info.methods.stripe)||!info.plans||!info.plans.length)return;
     if(ppScope(info))return;   // PayPal 구독은 1회 충전과 따로 검증한 뒤 연다 (기존 구독 해지·상태 줄은 그대로)
     var viaPayPal=!!info.methods.paypal,cur=viaPayPal?'USD':(LANG==='ja'?'JPY':'USD');
-    var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+t('sub.only')+'</div><div class="swbox"></div><div class="packs r-slide"></div><div class="note subnote" role="status"></div></div>');
+    var sec=h('<div><h2 style="font-size:15px;margin:8px 0 4px">'+t('sub.title')+'</h2><div style="color:var(--quiet);font-size:13px">'+t('sub.desc')+' '+(info.methods&&info.methods.stripe?t('sub.only'):lpick(SUB_PP))+'</div><div class="swbox"></div><div class="packs r-slide"></div><div class="note subnote" role="status"></div></div>');
     function draw(){var box=$('.packs',sec);box.innerHTML='';
       plansFor(info).forEach(function(p){if(!p.price[cur])return;
         var c=h(planCard(p,info,cur,'<button class="btn primary" type="button">'+t('sub.go')+'</button>'));c.dataset.plan=p.id;
