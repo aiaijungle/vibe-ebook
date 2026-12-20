@@ -370,7 +370,8 @@ async function catalog() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 860 } }); const st = mock(page, { login: false });
     await page.goto(URL0); await page.waitForSelector('.hero');
     await step('logged-out generate opens login (social buttons hidden until providers are set up)', async () => {
-      await page.fill('.quick textarea', '테스트'); await page.click('.quick .go');
+      await page.fill('.quick textarea', '테스트'); const gt = (await page.textContent('.quick .go')).trim(); assert.equal(gt, '로그인하고 견적 보기', 'guest button asks to log in, not to make'); assert(!/✦|\d/.test(gt), 'no price on the guest button');
+      await page.click('.quick .go');
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
@@ -599,7 +600,7 @@ async function catalog() {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home.png') });
   await step('credit badge shows balance', async () => { assert.equal(await page.textContent('#creditNum'), '600'); });
   await step('quick create image → completes', async () => {
-    await page.click('.quick .chip[data-k=image]'); await page.fill('.quick textarea', '수박 에이드 광고'); await page.click('.quick .go');
+    await page.click('.quick .chip[data-k=image]'); await page.fill('.quick textarea', '수박 에이드 광고'); assert(/✦ ?\d/.test(await page.textContent('.quick .go')), 'signed-in button keeps the cost'); await page.click('.quick .go');
     await page.waitForSelector('.grid .job'); assert.equal(st.lastGenerate.model, 'flux-dev');
     await page.waitForSelector('.grid .job img', { state: 'attached', timeout: 12000 });
     await page.waitForSelector('.grid .job img', { timeout: 12000 });
@@ -1368,10 +1369,10 @@ async function catalog() {
       await sp.click('.mk-themes .chip[data-th="science"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
       await sp.click('.mk-themes .chip[data-th="all"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 21);
     });
-    await step('fun: fun recipes fit the free sign-up credits, and "surprise me" fills a topic', async () => {
+    await step('fun: fun recipes show no free-credit badge (sign-up credits not promised), and "surprise me" fills a topic', async () => {
       await sp.goto(URL0 + '#/make'); await sp.waitForSelector('.mk-themes');
       await sp.click('.mk-themes .chip[data-th="fun"]'); assert.equal(await sp.locator('.mk-rc:not([hidden])').count(), 4);
-      assert.equal(await sp.locator('.mk-rc:not([hidden]) .free').count(), 4);
+      assert.equal(await sp.locator('.mk-rc:not([hidden]) .free, .preset .free').count(), 0);
       assert.equal(await sp.locator('.mk-rc:has-text("성인") .free, .mk-rc:has-text("직장인 브이로그") .free').count(), 0);
       await sp.click('.mk-rc:has-text("공룡의 첫 출근")'); await sp.waitForSelector('#mkTopic');
       await sp.fill('#mkTopic', ''); await sp.click('.mk-dice'); const t1 = await sp.inputValue('#mkTopic'); assert(t1.length > 5);
