@@ -40,6 +40,11 @@ async function catalog() {
       st.jobs = [{ id: 'c3333333-3333-4333-8333-333333333333', kind: 'video', model: 'kling', input: { prompt: '비공개 영상' }, status: 'COMPLETED', cost: 40, created_at: at,
         output: { bucket: 'studio-private-media', object_key: 'results/u1/c3333333-3333-4333-8333-333333333333.mp4', type: 'video' } }];
     }
+    if (opts.retFail) {   // 실패 후 크레딧 반환이 아직 장부에 없음 → 두 번째 조회에서 반환 확인
+      const at = new Date().toISOString();
+      st.jobs = [{ id: 'f6666666-6666-4666-8666-666666666666', kind: 'video', model: 'kling', input: { prompt: '반환 대기 영상' }, status: 'FAILED', error: 'generation_failed', cost: 75, refunded: false, created_at: at },
+        { id: 'f7777777-7777-4777-8777-777777777777', kind: 'image', model: 'flux-dev', input: { prompt: '무차감 실패' }, status: 'FAILED', error: 'generation_failed', cost: 0, created_at: at }];
+    }
     if (opts.saving) {   // 공급사는 끝났지만 서버가 비공개 저장소로 옮기는 중
       const at = new Date().toISOString();
       st.jobs = [{ id: 'd4444444-4444-4444-8444-444444444444', kind: 'video', model: 'kling', input: { prompt: '저장 중 영상' }, status: 'IN_PROGRESS', delivery: 'saving', cost: 40, created_at: at },
@@ -108,6 +113,8 @@ async function catalog() {
           const job = { id: crypto.randomUUID(), kind: mdl.kind, model: body.model, input: { ...body.params, image: body.params.image ? '(업로드)' : undefined }, status: 'IN_QUEUE', cost, created_at: new Date().toISOString() };
           st.jobs.unshift(job); st.lastGenerate = body; return J({ job, balance: st.credits });
         }
+        if (body.action === 'status' && opts.retFail) { st.retPolls = (st.retPolls || 0) + 1; st.retIds = body.ids;
+          return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)).map((j) => { if (st.retPolls >= 2 && j.cost > 0 && !j.refunded) { j.refunded = true; st.credits += j.cost; } return j; }) }); }
         if (body.action === 'status' && opts.saving) return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)) });
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
@@ -2156,6 +2163,21 @@ async function catalog() {
       await ip.fill('.in-bar textarea', '요금이 얼마예요?'); await ip.click('.in-bar .go'); await ip.waitForSelector('.in-hit');
       assert(!/얼마/.test(await ip.textContent('.in-card')), 'price question stays out of the scene');
       await ip.click('.in-hit'); await ip.waitForFunction(() => location.hash === '#/credits' && !document.querySelector('#intro')); assert(await ip.isVisible('#view')); assert(!is.lastGenerate); await ip.close();
+    });
+    await step('failed job: credits show as being checked until the ledger confirms the return (5 languages)', async () => {
+      for (const lg of ['ko', 'en', 'ja', 'zh', 'es']) {
+        const rp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const rs = mock(rp, { retFail: true, lang: lg });
+        await rp.goto(URL0 + '?lang=' + lg + '#/jobs'); await rp.waitForSelector('.grid .job .tag-ret');
+        const txt = await rp.locator('.grid .job').first().innerText();
+        assert(!/환불됐|were refunded|返却されました|已退回|devolvimos/.test(txt), lg + ': no refund claim before ledger: ' + txt);
+        assert.strictEqual(await rp.locator('.grid .job .tag-ret').count(), 1, lg + ': only the charged job is pending');
+        if (lg === 'en') {
+          await rp.waitForFunction(() => !document.querySelector('.grid .job .tag-ret'), null, { timeout: 15000 });
+          assert(rs.retIds.includes('f6666666-6666-4666-8666-666666666666') && !rs.retIds.includes('f7777777-7777-4777-8777-777777777777'), 'polls only the pending return');
+          assert.match(await rp.locator('.grid .job').first().innerText(), /refunded/);
+        }
+        await rp.close();
+      }
     });
     await step('intro: full menu and every feature open the existing screens with the text', async () => {
       const ip = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(ip, { intro: true });

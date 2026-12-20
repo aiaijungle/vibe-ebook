@@ -2156,15 +2156,26 @@ function signJobs(){
   }).catch(function(){});
 }
 function pending(){return jobs.filter(function(j){return j.status==='IN_QUEUE'||j.status==='IN_PROGRESS';});}
+// 실패했는데 차감 크레딧 반환이 아직 장부에 안 보이는 작업: '반환 확인 중'으로만 보여주고, 하루 동안 조회로 다시 확인한다
+var RET_T={ko:{tag:'크레딧 반환 확인 중',fail:'모델이 결과를 만들지 못했어요. 차감된 크레딧 반환을 확인하고 있어요.'},
+ en:{tag:'Checking credit return',fail:'The model could not produce a result. We are checking the return of your credits.'},
+ ja:{tag:'クレジット返却を確認中',fail:'モデルが結果を生成できませんでした。差し引かれたクレジットの返却を確認しています。'},
+ zh:{tag:'正在确认积分退回',fail:'模型未能生成结果。正在确认退回已扣除的积分。'},
+ es:{tag:'Comprobando la devolución de créditos',fail:'El modelo no pudo generar un resultado. Estamos comprobando la devolución de tus créditos.'}};
+function retT(){return RET_T[LANG]||RET_T.en;}
+function retPending(j){return !!(j&&j.status==='FAILED'&&(j.cost||0)>0&&!j.refunded);}
+function jobErr(j){if(!j)return '';if(retPending(j)&&(!j.error||j.error==='generation_failed'))return retT().fail;return errText(j.error);}
+function retWatch(){var lim=Date.now()-864e5;return jobs.filter(function(j){return retPending(j)&&new Date(j.created_at||0).getTime()>lim;}).slice(0,20);}
 var polling=false;
 function poll(){
-  var p=pending();if(polling||!p.length||!session)return;
+  var p=pending().concat(retWatch());if(polling||!p.length||!session)return;
   polling=true;
   fn('studio',{action:'status',ids:p.map(function(j){return j.id;})}).then(function(d){
     var changed=false,refund=false;
     (d.jobs||[]).forEach(function(u){
       var i=jobs.findIndex(function(j){return j.id===u.id;});
       var sheet=false;
+      if(i>=0&&jobs[i].refunded!==u.refunded&&u.refunded){changed=true;refund=true;}
       if(i>=0&&jobs[i].status!==u.status){changed=true;if(u.status==='FAILED')refund=true;if(u.status==='COMPLETED'){toast(t('job.done',{kind:kindLabel(u.kind)}));if(wantSheet[u.id])sheet=true;else firstDone(u);}}
       if(i>=0)jobs[i]=cleanJob(u);
       if(sheet){delete wantSheet[u.id];doneSheet(jobs[i]);}
@@ -2392,7 +2403,7 @@ function screenHtml(j){
     if(j.output.type==='audio')return '<div class="screen" style="aspect-ratio:16/6"><audio src="'+u+'" controls preload="none"></audio></div>';
     return '<div class="screen"><img src="'+u+'" alt="'+esc(jobPrompt(j).slice(0,120))+'" loading="lazy"></div>';
   }
-  if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">'+t('job.failed')+' · '+esc(errText(j.error)||t('err.generic'))+'</div></div>';
+  if(j.status==='FAILED')return '<div class="screen"><div class="state st-err">'+t('job.failed')+' · '+esc(jobErr(j)||t('err.generic'))+'</div></div>';
   var saving=j.status==='IN_PROGRESS'&&(j.delivery==='saving'||j.delivery==='awaiting_playback_link');
   return '<div class="screen"><div class="state"><span>'+(saving?esc(SAVE_T[LANG]||SAVE_T.en):j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+' · <b data-since="'+esc(j.created_at)+'">'+elapsed(j.created_at)+'</b></span><div class="bar"><i></i></div></div></div>';
 }
@@ -2412,6 +2423,7 @@ function jobCard(j){
   var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
+  else if(retPending(j))tags.push('<span class="tag-ret">'+esc(retT().tag)+'</span>');
   if(bad)tags.push('<span class="tag-bad">'+esc(Q.badTag)+'</span>');
   if(j.shared_at&&j.share_id)tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div>'+
@@ -4078,7 +4090,7 @@ function makeEditor(v,kind,pid){
     var j=jobById(id);
     if(!j)return '<div class="mk-th">'+t('mk.notYet')+'</div>';
     if(j.status==='COMPLETED'&&j.output)return '<div class="mk-th">'+(j.output.type==='video'?'<video src="'+esc(j.output.url)+'" muted playsinline loop preload="metadata" controls></video>':'<img alt="" src="'+esc(j.output.url)+'">')+'</div>';
-    if(j.status==='FAILED')return '<div class="mk-th st-err">'+t('job.failed')+'<br>'+esc(errText(j.error)||'')+'</div>';
+    if(j.status==='FAILED')return '<div class="mk-th st-err">'+t('job.failed')+'<br>'+esc(jobErr(j)||'')+'</div>';
     return '<div class="mk-th"><span>'+(j.status==='IN_PROGRESS'?t('job.running'):t('job.queue'))+'</span><div class="bar"><i></i></div></div>';
   }
   function paintScenes(){
@@ -4193,7 +4205,7 @@ function makeEditor(v,kind,pid){
         $('.mk-sh',fbox).onclick=function(){openShare({job:true,fileUrl:fj.output.url,text:t('sh.textJob')});};
         $('.mk-again',fbox).onclick=function(){dropFinal();save();paintFinal();};return;}
       if(fj&&(fj.status==='IN_QUEUE'||fj.status==='IN_PROGRESS')){fbox.appendChild(h('<p class="mut">'+t('mk.composing')+'</p>'));return;}
-      if(fj&&fj.status==='FAILED'){fbox.appendChild(h('<p class="st-err">'+t('job.failed')+' · '+esc(errText(fj.error)||'')+'</p>'));p.final=null;}
+      if(fj&&fj.status==='FAILED'){fbox.appendChild(h('<p class="st-err">'+t('job.failed')+' · '+esc(jobErr(fj)||'')+'</p>'));p.final=null;}
     }
     if(!ready){fbox.appendChild(h('<p class="mut">'+t('mk.waitAll',{a:done,b:total})+'</p>'));if(kind!=='lecture'||!total)return;}
     if(kind==='lecture'&&!p.scenes.length)return;
