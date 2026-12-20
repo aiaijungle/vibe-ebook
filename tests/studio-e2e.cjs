@@ -542,6 +542,46 @@ const SHOTS = process.argv[2] || null;
     assert.deepEqual(shotOf, [1, 2, 3, 1, 3, 2, 0]);
     await sp.close();
   });
+  await step('SKY-05/06 server proposal (dev flag): shown with its reason, saved only on approval; late proposals are dropped after the instruction, the account or the shot changes; ask-which from the server', async () => {
+    const store = { boards: {} };
+    const sp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const ss = mock(sp, { dirStore: store, credits: 300 });
+    await sp.goto(URL0 + '?dirv1=1&dirpropose=1'); await sp.waitForSelector('.sb .sb-make');
+    await sp.locator('form.quick textarea').first().fill('비 오는 골목'); await sp.click('.sb-make');
+    await sp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3); await sp.waitForSelector('.sb-ask:not([hidden])');
+    const shots = () => store.boards[store.last].shots.map((x) => [x.text, x.rev]); const before = shots();
+    await sp.fill('#sbAsk', '첫 장면을 더 밝게'); await sp.click('.sb-go'); await sp.waitForSelector('.sb-prop:not([hidden])');
+    assert.equal(await sp.inputValue('.sb-next'), 'AI: ' + before[0][0] + ' (첫 장면을 더 밝게)', 'server proposal text');
+    assert(/바꾼 이유: 요청: 첫 장면을 더 밝게/.test(await sp.textContent('.sb-why'))); assert(!/준비 중/.test(await sp.textContent('.sb-keep')), 'no local-fallback notice for a server proposal');
+    assert.deepEqual(shots(), before, 'a proposal saves nothing');
+    await sp.click('.sb-ok'); await sp.waitForFunction(() => /다른 컷은 그대로/.test(document.querySelector('.sb-note').textContent));
+    assert.equal(shots()[0][0], 'AI: ' + before[0][0] + ' (첫 장면을 더 밝게)'); assert.deepEqual(shots().slice(1), before.slice(1));
+    // 1) 늦게 도착: 기다리는 사이 지시를 고치면 버린다
+    ss.proposeDelay = 700; const n0 = ss.proposes;
+    await sp.fill('#sbAsk', '두 번째 컷을 느리게'); await sp.click('.sb-go'); await sp.type('#sbAsk', '요');
+    await sp.waitForTimeout(1200); assert.equal(ss.proposes, n0 + 1); assert(await sp.isHidden('.sb-prop'), 'late proposal dropped after the instruction changed');
+    // 2) 기다리는 사이 계정이 바뀌면 버린다
+    await sp.fill('#sbAsk', '두 번째 컷을 느리게'); await sp.click('.sb-go');
+    await sp.evaluate(() => { const v = JSON.stringify({ access_token: 't2', refresh_token: 'r2', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u2', email: 'b@b.c' } });
+      localStorage.setItem('vstudio.session', v); window.dispatchEvent(new StorageEvent('storage', { key: 'vstudio.session', newValue: v })); });
+    await sp.waitForTimeout(1200); assert.equal(await sp.locator('.sb-prop:not([hidden])').count(), 0, 'late proposal dropped after the account changed');
+    await sp.close();
+    // 3) 기다리는 사이 같은 컷이 다른 곳에서 저장되면 제안을 보여 주지 않고 다시 요청하라고 한다
+    const sp2 = await browser.newPage({ viewport: { width: 390, height: 800 } }); const s2 = mock(sp2, { dirStore: store, credits: 300 });
+    await sp2.addInitScript((id) => localStorage.setItem('rh.dirBoard', id), store.last);   // 같은 콘티를 연다
+    await sp2.goto(URL0 + '?dirv1=1&dirpropose=1'); await sp2.waitForSelector('.sb-ask:not([hidden])');
+    s2.proposeDelay = 300; s2.beforePropose = (b) => { b.shots[2].text = '다른 탭의 마무리'; b.shots[2].rev++; };
+    const rev3 = store.boards[store.last].shots[2].rev;
+    await sp2.fill('#sbAsk', '마지막 컷을 따뜻하게'); await sp2.click('.sb-go');
+    await sp2.waitForFunction(() => /그사이 이 컷이 바뀌었어요/.test(document.querySelector('.sb-note').textContent));
+    assert(await sp2.isHidden('.sb-prop')); assert.equal(store.boards[store.last].shots[2].rev, rev3 + 1, 'nothing written by the screen');
+    // 4) 컷을 말하지 않으면 서버가 되묻고, 고른 컷으로 다시 제안
+    s2.proposeDelay = 0; s2.beforePropose = null;
+    await sp2.reload(); await sp2.waitForSelector('.sb-ask:not([hidden])');
+    await sp2.fill('#sbAsk', '좀 더 따뜻하게'); await sp2.click('.sb-go'); await sp2.waitForSelector('.sb-which:not([hidden])');
+    await sp2.click('.sb-which button[data-no="2"]'); await sp2.waitForSelector('.sb-prop:not([hidden])'); assert(/컷 2 변경안/.test(await sp2.textContent('.sb-prop strong')));
+    assert.equal(s2.lastGenerate, undefined, 'no generate request'); assert.equal(ss.lastGenerate, undefined);
+    await sp2.close();
+  });
   await step('canvas CAN-02: phones open in card view with title, how-to and tray on top; cards add/remove with 44px buttons; free layout keeps coordinates; no generate request', async () => {
     const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { credits: 300 }); const at = new Date().toISOString();
     cs.jobs = [{ id: 'c0000000-0000-4000-8000-000000000001', kind: 'image', model: 'flux-dev', input: { prompt: '책상 위의 책' }, status: 'COMPLETED', output: { type: 'image', url: 'http://127.0.0.1:8000/studio/originals/broll/object-book.jpg' }, cost: 4, created_at: at },

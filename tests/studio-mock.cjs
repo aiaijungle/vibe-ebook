@@ -217,6 +217,15 @@ function makeMock({ CAT, errors }) {
           D.last = id; return J(id); }
         const b = D.boards[body.p_project];
         if (fn === 'rhemas_director_get_v1') return J(b && b.owner === me ? view(b) : null);
+        if (fn === 'rhemas_director_propose_v1') {   // SKY-05 초안 모양: 제안만 주고 저장하지 않는다. st.proposeDelay로 늦게 도착시키기, st.beforePropose로 그사이 변경
+          st.proposes = (st.proposes || 0) + 1;
+          if (!b || b.owner !== me) return E('PT404', 'project_not_found', 404);
+          const ins = String(body.p_instruction || '').trim(); if (!ins || ins.length > 500) return E('PT422', 'invalid_instruction', 400);
+          if (!body.p_slot) return J({ ask: 'which_slot' });
+          if (st.proposeDelay) await new Promise((res) => setTimeout(res, st.proposeDelay));
+          if (st.beforePropose) st.beforePropose(b);
+          const sh = b.shots.find((x) => x.no === body.p_slot);
+          return J({ slot: sh.no, expected: sh.rev, visual: 'AI: ' + sh.text + ' (' + ins + ')', reason: '요청: ' + ins, keep: ['다른 컷', '자막'] }); }
         if (fn === 'rhemas_director_edit_v1') {
           if (!b || b.owner !== me) return E('PT404', 'project_not_found', 404);
           const sh = b.shots.find((x) => x.no === body.p_slot);

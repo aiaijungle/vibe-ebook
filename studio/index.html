@@ -3276,7 +3276,8 @@ var DIR={ko:{h:'한 줄을 영화 장면으로.',p:'어떤 장면을 만들고 �
 var DIR_MODES=['film','product','landscape','portrait'];
 // 디렉터 1단계: 3컷 콘티를 서버에 저장하고 컷 하나만 고친다. 크레딧·영상 생성 없음.
 // GPT 백엔드 RPC 이름은 여기 한 곳에서만 맞추면 된다.
-var DIRV1={reserve:'rhemas_director_reserve_ref_v1',uploaded:'rhemas_director_mark_ref_uploaded_v1',create:'rhemas_director_create_v1',get:'rhemas_director_get_v1',edit:'rhemas_director_edit_v1',key:'rh.dirBoard',on:/[?&]dirv1=1(&|$)/.test(location.search)};
+var DIRV1={reserve:'rhemas_director_reserve_ref_v1',uploaded:'rhemas_director_mark_ref_uploaded_v1',create:'rhemas_director_create_v1',get:'rhemas_director_get_v1',edit:'rhemas_director_edit_v1',key:'rh.dirBoard',on:/[?&]dirv1=1(&|$)/.test(location.search),
+  propose:/[?&]dirpropose=1(&|$)/.test(location.search)?'rhemas_director_propose_v1':null};   // SKY-05 서버 제안: 규격 합의·서버 연결 전에는 개발 표시로만
 var SB_TXT={ko:{h:'3컷 콘티',p:{ad:'광고',drama:'드라마',explain:'설명'},make:'3컷 콘티 만들기',shot:'컷',save:'이 컷 저장',saved:'저장했어요. 다른 컷은 그대로입니다.',ver:'버전',prev:'이전 버전',login:'콘티 저장은 로그인 후에 할 수 있어요.',busy:'저장 중…',conflict:'다른 탭에서 먼저 바뀌었어요. 최신 내용을 불러왔고, 내가 쓴 내용은 아래에 남겨 두었어요.',mine:'내가 쓴 내용',fail:'저장하지 못했어요. 다시 시도해 주세요.',gone:'이 콘티를 열 수 없어요.',free:'콘티 저장은 크레딧을 쓰지 않아요.',ref:'레퍼런스 사진 (비공개)',refHint:'PNG·JPEG·WebP, 5MB 이하. 나만 볼 수 있어요.',kind:{character:'인물',product:'제품'},view:{primary:'대표',front:'정면',side:'측면',closeup:'클로즈업'},rights:'이 사진을 쓸 권리가 있어요(본인 사진이거나 허락받음).',up:'사진 올리기',upBusy:'올리는 중…',upDone:'업로드됨 · 사용 승인 전',refType:'PNG·JPEG·WebP 사진만 올릴 수 있어요.',refBig:'5MB 이하 사진만 올릴 수 있어요.',refRights:'사진 사용 권리를 확인해 주세요.',refLimit:'이 콘티에는 사진을 12장까지 올릴 수 있어요.',refFail:'사진을 올리지 못했어요. 다시 시도해 주세요.',need:'위 입력칸에 만들 장면을 한 줄 적어 주세요.',use:'이전 버전 쓰기',useNote:'이전 버전을 넣었어요. \'이 컷 저장\'을 눌러야 바뀝니다.'},
  en:{h:'3-shot storyboard',p:{ad:'Ad',drama:'Drama',explain:'Explainer'},make:'Make a 3-shot storyboard',shot:'Shot',save:'Save this shot',saved:'Saved. Other shots are unchanged.',ver:'Version',prev:'Previous version',login:'Sign in to save a storyboard.',busy:'Saving…',conflict:'This changed in another tab. Latest loaded; your text is kept below.',mine:'Your text',fail:'Could not save. Please try again.',gone:'This storyboard cannot be opened.',free:'Saving a storyboard uses no credits.',ref:'Reference photos (private)',refHint:'PNG, JPEG or WebP up to 5MB. Only you can see them.',kind:{character:'Person',product:'Product'},view:{primary:'Main',front:'Front',side:'Side',closeup:'Close-up'},rights:'I have the right to use this photo.',up:'Upload photo',upBusy:'Uploading…',upDone:'Uploaded · not yet approved for use',refType:'Only PNG, JPEG or WebP photos.',refBig:'Photos must be 5MB or smaller.',refRights:'Please confirm you have the right to use this photo.',refLimit:'Up to 12 photos per storyboard.',refFail:'Could not upload. Please try again.',need:'Describe the scene in the box above first.',use:'Use previous version',useNote:'Previous version restored. Press \'Save this shot\' to keep it.'}};
 function dirRpc(name,body){
@@ -3350,15 +3351,15 @@ function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if
 // SKY-06 말로 고치기: 지시 → (어느 컷인지 찾기) → 변경안 → 사용자가 승인해야 저장. 다른 컷·자막은 그대로, 크레딧 없음.
 var SB_ASK={
   ko:{h:'말로 고치기',ph:'예: 첫 장면을 더 밝게 해 줘',go:'변경안 보기',need:'무엇을 고칠지 말하거나 적어 주세요.',which:'어느 컷을 고칠까요?',prop:'컷 {n} 변경안',cur:'지금',next:'바뀐 뒤 (고칠 수 있어요)',ok:'승인하고 저장',no:'취소',
-    keep:'이 컷만 바뀌고 다른 컷과 자막은 그대로예요. 크레딧을 쓰지 않아요.',local:'AI 변경안은 준비 중이라 지시를 컷 설명 뒤에 붙였어요. 다듬은 뒤 승인하세요.',cancel:'변경안을 취소했어요. 아무것도 바뀌지 않았어요.',same:'바뀐 내용이 없어요.'},
+    keep:'이 컷만 바뀌고 다른 컷과 자막은 그대로예요. 크레딧을 쓰지 않아요.',local:'AI 변경안은 준비 중이라 지시를 컷 설명 뒤에 붙였어요. 다듬은 뒤 승인하세요.',cancel:'변경안을 취소했어요. 아무것도 바뀌지 않았어요.',same:'바뀐 내용이 없어요.',fail:'제안을 받지 못했어요. 다시 해 주세요. 아무것도 바뀌지 않았어요.',why:'바꾼 이유',busy:'변경안을 만드는 중…',stale:'그사이 이 컷이 바뀌었어요. 최신 내용으로 다시 요청해 주세요.'},
   en:{h:'Edit by voice',ph:'e.g. Make the first scene brighter',go:'See the change',need:'Say or type what to change.',which:'Which shot should change?',prop:'Proposed change to shot {n}',cur:'Now',next:'After (you can edit)',ok:'Approve and save',no:'Cancel',
-    keep:'Only this shot changes; other shots and subtitles stay as they are. No credits are used.',local:'AI proposals are coming soon, so your instruction was added to the shot. Edit it, then approve.',cancel:'Change canceled. Nothing was changed.',same:'Nothing changed.'},
+    keep:'Only this shot changes; other shots and subtitles stay as they are. No credits are used.',local:'AI proposals are coming soon, so your instruction was added to the shot. Edit it, then approve.',cancel:'Change canceled. Nothing was changed.',same:'Nothing changed.',fail:'Could not get a proposal. Please try again. Nothing was changed.',why:'Why',busy:'Preparing the change…',stale:'This shot changed in the meantime. Please ask again on the latest version.'},
   ja:{h:'声で直す',ph:'例：最初の場面をもっと明るく',go:'変更案を見る',need:'直したい内容を話すか入力してください。',which:'どのカットを直しますか？',prop:'カット{n}の変更案',cur:'現在',next:'変更後（編集できます）',ok:'承認して保存',no:'キャンセル',
-    keep:'このカットだけが変わり、他のカットと字幕はそのままです。クレジットは使いません。',local:'AIの変更案は準備中のため、指示をカットの説明の後ろに付けました。整えてから承認してください。',cancel:'変更案を取り消しました。何も変わっていません。',same:'変更はありません。'},
+    keep:'このカットだけが変わり、他のカットと字幕はそのままです。クレジットは使いません。',local:'AIの変更案は準備中のため、指示をカットの説明の後ろに付けました。整えてから承認してください。',cancel:'変更案を取り消しました。何も変わっていません。',same:'変更はありません。',fail:'変更案を受け取れませんでした。もう一度お試しください。何も変わっていません。',why:'理由',busy:'変更案を作成中…',stale:'その間にこのカットが変わりました。最新の内容でもう一度依頼してください。'},
   zh:{h:'用语音修改',ph:'例如：把第一个镜头调亮一些',go:'查看修改方案',need:'请说出或输入要修改的内容。',which:'要修改哪个镜头？',prop:'镜头 {n} 的修改方案',cur:'当前',next:'修改后（可编辑）',ok:'确认并保存',no:'取消',
-    keep:'只修改这个镜头，其他镜头和字幕保持不变。不消耗积分。',local:'AI 修改方案即将推出，已把你的指示附在镜头描述后面。调整后再确认。',cancel:'已取消修改方案，没有任何改动。',same:'没有改动。'},
+    keep:'只修改这个镜头，其他镜头和字幕保持不变。不消耗积分。',local:'AI 修改方案即将推出，已把你的指示附在镜头描述后面。调整后再确认。',cancel:'已取消修改方案，没有任何改动。',same:'没有改动。',fail:'没能获取修改方案，请重试。没有任何改动。',why:'原因',busy:'正在生成修改方案…',stale:'这个镜头在此期间已被修改，请基于最新内容重新请求。'},
   es:{h:'Editar con la voz',ph:'p. ej. Haz la primera escena más luminosa',go:'Ver el cambio',need:'Di o escribe qué quieres cambiar.',which:'¿Qué toma quieres cambiar?',prop:'Cambio propuesto para la toma {n}',cur:'Ahora',next:'Después (puedes editarlo)',ok:'Aprobar y guardar',no:'Cancelar',
-    keep:'Solo cambia esta toma; las demás y los subtítulos se quedan igual. No usa créditos.',local:'Las propuestas con IA llegarán pronto, así que tu indicación se añadió a la toma. Edítala y apruébala.',cancel:'Cambio cancelado. No se modificó nada.',same:'No hay cambios.'}};
+    keep:'Solo cambia esta toma; las demás y los subtítulos se quedan igual. No usa créditos.',local:'Las propuestas con IA llegarán pronto, así que tu indicación se añadió a la toma. Edítala y apruébala.',cancel:'Cambio cancelado. No se modificó nada.',same:'No hay cambios.',fail:'No se pudo obtener la propuesta. Inténtalo de nuevo. No se cambió nada.',why:'Motivo',busy:'Preparando el cambio…',stale:'Esta toma cambió mientras tanto. Vuelve a pedirlo sobre la versión más reciente.'}};
 // 지시에서 컷 번호 찾기 (5개 언어). 못 찾으면 0 → 사용자에게 묻는다
 function sbShotOf(x,max){x=String(x||'').toLowerCase();max=max||3;
   var R=[[1,/(첫|1\s*번|첫\s*번째|처음|first|1st|opening|shot\s*1|scene\s*1|最初|1つ目|一つ目|カット\s*1|第一|第1|开头|primer|primera|toma\s*1)/],
@@ -3367,7 +3368,12 @@ function sbShotOf(x,max){x=String(x||'').toLowerCase();max=max||3;
   for(var i=0;i<R.length;i++)if(R[i][0]<=max&&R[i][1].test(x))return R[i][0];return 0;}
 // 변경안 만들기: 지금은 화면에서 지시를 덧붙인다. SKY-05 규격이 정해지면 이 함수만 서버 제안으로 바꾼다
 //   (입력: 보드·컷 번호·지시·언어 → 출력: {no, text, local}). 저장은 여전히 사용자가 승인할 때 edit RPC로.
-function sbPropose(board,no,instr){var s=(board.shots||[]).find(function(x){return x.no===no;});
+function sbPropose(board,no,instr){
+  if(DIRV1.propose)return dirRpc(DIRV1.propose,{p_project:board.id,p_slot:no||null,p_instruction:String(instr).trim().slice(0,500),p_lang:LANG}).then(function(d){
+    if(d&&d.ask==='which_slot')return {ask:true};
+    if(!d||typeof d!=='object'||!(Number(d.slot)>=1)||typeof d.visual!=='string')throw {code:'unavailable'};
+    return {no:Number(d.slot),text:d.visual.slice(0,1800),expected:Number(d.expected)||null,reason:String(d.reason||'').slice(0,300),local:false};});
+  var s=(board.shots||[]).find(function(x){return x.no===no;});
   return Promise.resolve({no:no,text:(String(s&&s.text||'').trim()+' — '+String(instr).trim()).slice(0,1800),local:true});}
 function storyboard(sec,ta){
   var S=SB_TXT[LANG]||SB_TXT.en,preset='ad',board=null,busy=false,reqId=null,prevs={};
@@ -3408,24 +3414,35 @@ function storyboard(sec,ta){
   var A=SB_ASK[LANG]||SB_ASK.en,ask=document.createElement('div');ask.className='sb-ask';ask.hidden=true;
   ask.innerHTML='<h4></h4><textarea id="sbAsk" rows="2" maxlength="500"></textarea><div class="sb-row"><button type="button" class="btn sb-go"></button></div><div class="sb-which sb-row" hidden></div><div class="sb-prop" hidden></div>';
   $('h4',ask).textContent=A.h;var aq=$('#sbAsk',ask),which=$('.sb-which',ask),prop=$('.sb-prop',ask);aq.placeholder=A.ph;aq.setAttribute('aria-label',A.h);$('.sb-go',ask).textContent=A.go;
-  function closeProp(){prop.hidden=true;prop.replaceChildren();which.hidden=true;which.replaceChildren();}
-  function showProp(no,instr){closeProp();var s=board&&(board.shots||[]).find(function(x){return x.no===no;});if(!s)return;
-    sbPropose(board,no,instr).then(function(p){if(!board||!s)return;
-      var hd=document.createElement('strong');hd.textContent=A.prop.replace('{n}',no);
+  var askSeq=0;   // 늦게 온 제안 버리기: 새 요청·지시 수정·취소·다른 콘티·계정 바뀜이면 번호가 달라진다
+  function closeProp(){askSeq++;prop.hidden=true;prop.replaceChildren();which.hidden=true;which.replaceChildren();}
+  aq.addEventListener('input',closeProp);   // 지시를 고치면 보던 변경안·진행 중 요청은 버린다
+  function showProp(no,instr){closeProp();if(!board)return;var seq=askSeq,snap={gen:sessGen,uid:privUid(),id:board.id,instr:instr},s0=(board.shots||[]).find(function(x){return x.no===no;});
+    if(no&&!s0)return;if(s0)snap.ver=s0.version;note.textContent=A.busy;
+    function late(){return seq!==askSeq||snap.gen!==sessGen||snap.uid!==privUid()||!board||board.id!==snap.id||aq.value.trim()!==snap.instr;}
+    sbPropose(board,no,instr).then(function(p){if(late())return;   // 그사이 바뀌었으면 조용히 버린다
+      if(p.ask){note.textContent='';askWhich(instr);return;}
+      var s=(board.shots||[]).find(function(x){return x.no===p.no;});
+      if(!s||(p.expected&&p.expected!==s.version)||(snap.ver&&p.no===no&&s.version!==snap.ver)){note.textContent=A.stale;return;}
+      note.textContent='';
+      var hd=document.createElement('strong');hd.textContent=A.prop.replace('{n}',p.no);
       var cur=document.createElement('p');cur.className='sb-cur';cur.textContent=A.cur+': '+s.text;
       var lb=document.createElement('label');lb.className='small';lb.textContent=A.next;var ed=document.createElement('textarea');ed.className='sb-next';ed.maxLength=1800;ed.value=p.text;ed.setAttribute('aria-label',A.next);
+      var why=null;if(p.reason){why=document.createElement('p');why.className='sb-cur sb-why';why.textContent=A.why+': '+p.reason;}
       var info=document.createElement('p');info.className='small sb-keep';info.textContent=(p.local?A.local+' ':'')+A.keep;
       var row=document.createElement('div');row.className='sb-row';var ok=document.createElement('button');ok.type='button';ok.className='btn primary sb-ok';ok.textContent=A.ok;
       var no2=document.createElement('button');no2.type='button';no2.className='btn sb-no';no2.textContent=A.no;row.append(ok,no2);
       ok.onclick=function(){var v=ed.value.trim();if(!v||v===String(s.text).trim()){note.textContent=A.same;return;}
-        saveShot(s,v,function(done,why){if(done){aq.value='';closeProp();}else if(why==='stale')closeProp();});};   // 충돌이면 변경안을 닫는다(내 글은 컷 아래 '내가 쓴 내용'으로 남음)
+        saveShot(s,v,function(done,why2){if(done){aq.value='';closeProp();}else if(why2==='stale')closeProp();});};   // 충돌이면 변경안을 닫는다(내 글은 컷 아래 '내가 쓴 내용'으로 남음)
       no2.onclick=function(){closeProp();note.textContent=A.cancel;aq.focus();};
-      prop.append(hd,cur,lb,ed,info,row);prop.hidden=false;ed.focus();});}
-  $('.sb-go',ask).onclick=function(){var instr=aq.value.trim();if(!board)return;if(!instr){note.textContent=A.need;aq.focus();return;}
-    var n=(board.shots||[]).length,no=sbShotOf(instr,n);if(no){showProp(no,instr);return;}
-    closeProp();var q=document.createElement('span');q.className='small';q.textContent=A.which;which.append(q);
+      prop.append(hd,cur);if(why)prop.append(why);prop.append(lb,ed,info,row);prop.hidden=false;ed.focus();})
+    .catch(function(e){if(late())return;var c=e&&e.code;note.textContent=c==='login_required'?S.login:c==='gone'?S.gone:A.fail;});}
+  function askWhich(instr){var q=document.createElement('span');q.className='small';q.textContent=A.which;which.append(q);
     (board.shots||[]).forEach(function(s){var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.no=s.no;b.textContent=S.shot+' '+s.no;b.onclick=function(){showProp(s.no,instr);};which.append(b);});
-    which.hidden=false;};
+    which.hidden=false;}
+  $('.sb-go',ask).onclick=function(){var instr=aq.value.trim();if(!board)return;if(!instr){note.textContent=A.need;aq.focus();return;}
+    var n=(board.shots||[]).length,no=sbShotOf(instr,n);if(no||DIRV1.propose){showProp(no,instr);return;}   // 서버 제안은 컷을 못 찾으면 서버가 되묻는다
+    closeProp();askWhich(instr);};
   box.appendChild(ask);
   var refs=refsPanel(S,function(){return board;});box.appendChild(refs);
   paintP();sec.appendChild(box);
