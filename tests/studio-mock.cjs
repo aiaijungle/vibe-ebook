@@ -70,6 +70,8 @@ function makeMock({ CAT, errors }) {
       const p = u.pathname;
       if (p === '/functions/v1/studio' && m === 'GET' && u.searchParams.get('share')) { st.privShare = (st.privShare || 0) + 1; return u.searchParams.get('share') === 'priv123456' && !opts.shareOff ? J({ ok: true, url: 'http://127.0.0.1:8000/tests/priv.png?token=t600' }) : J({ ok: false }, 404); }
       if (p === '/functions/v1/studio' && m === 'GET') return J({ ...CAT, ...(opts.captcha ? { captchaSiteKey: '0x4AAAAtest' } : {}), ...(opts.rday !== undefined ? { rhemasDay: opts.rday } : {}) });
+      if (p === '/functions/v1/studio-traffic') { st.traffic = (st.traffic || []).concat([JSON.parse(r.request().postData() || '{}')]);   // 방문 통계 후보(시황): 숫자만 돌려준다
+        if (st.trafficFail) return J({ error: 'unavailable' }, 503); return J({ day: '2026-12-20', total: 1234, today: 56, active: 3 }); }
       if (p === '/functions/v1/studio-voice') { st.voice = JSON.parse(r.request().postData() || '{}'); (st.voices = st.voices || []).push(st.voice.audio); if (st.voiceFail) { st.voiceFail--; return J({ error: 'transcribe_failed' }, 502); } return J({ text: '빵집 소금빵 광고' }); }
       if (p === '/functions/v1/studio-pay' && m === 'GET' && opts.payFail && (st.payFailed = (st.payFailed || 0) + 1) <= opts.payFail) return J({ error: 'fail' }, 500);
       if (p === '/functions/v1/studio-pay' && m === 'GET') return J({ packages: [{ id: 'starter', credits: 300, price: { USD: '5.00', KRW: '8900', JPY: '750' } }, { id: 'creator', credits: 1000, price: { USD: '15.00', KRW: '25900', JPY: '2200' }, badge: 'popular' }],
@@ -225,6 +227,7 @@ function makeMock({ CAT, errors }) {
           if (st.proposeDelay) await new Promise((res) => setTimeout(res, st.proposeDelay));
           if (st.beforePropose) st.beforePropose(b);
           const sh = b.shots.find((x) => x.no === body.p_slot);
+          if (st.proposeReply) return J(st.proposeReply(sh, ins));   // 규격 후보의 다른 응답(manual_edit, expected 없음, 긴 keep) 시험용
           return J({ slot: sh.no, expected: sh.rev, visual: 'AI: ' + sh.text + ' (' + ins + ')', reason: '요청: ' + ins, keep: ['다른 컷', '자막'] }); }
         if (fn === 'rhemas_director_edit_v1') {
           if (!b || b.owner !== me) return E('PT404', 'project_not_found', 404);

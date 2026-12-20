@@ -421,6 +421,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 }
 .bigfoot{margin:40px 0 8px;padding:28px 24px;border-radius:24px;background:var(--grad);color:var(--ink-on);display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:22px}
 .bigfoot h4{margin:0 0 10px;font-size:14px}.bigfoot a{display:block;color:rgba(29,18,6,.82);text-decoration:none;font-size:13px;padding:4px 0}.bigfoot a:hover{color:var(--ink-on);text-decoration:underline}
+.bigfoot .rh-traffic{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.85}.bigfoot .rh-traffic strong{font-variant-numeric:tabular-nums}
 .bigfoot .copy{grid-column:1/-1;font-size:12px;opacity:.8;line-height:1.7;word-break:keep-all}.bigfoot .copy a{display:inline;padding:0}
 
 /* 자주 묻는 질문 (2026-12-02) */
@@ -2942,13 +2943,33 @@ function bigFooter(){
   var bibleSite='https://aiaijungle.github.io/vibe-ebook/';
   var bible=({ko:['sales.html','AI바이블 · 한국어 공식 사이트'],en:['en/sales.html','AI Bible · English edition'],ja:['ja/index.html','AIバイブル · 日本語版を読む'],zh:['en/sales.html','AI Bible · 英文版'],es:['en/sales.html','AI Bible · Edición en inglés']})[LANG];
   if(!bible)bible=['en/sales.html','AI Bible · English edition'];
-  return h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
+  var foot=h('<footer class="bigfoot"><div><h4>'+t('ft.product')+'</h4>'+L('about.html?lang='+LANG,t('nav.about'))+L('#/credits',t('pr.title'))+L('#/jobs',t('nav.jobs'))+L('legal.html?doc=terms&lang='+LANG,t('legal.terms'))+L('legal.html?doc=privacy&lang='+LANG,t('legal.privacy'))+'</div>'+
     '<div><h4>'+t('ft.models')+'</h4>'+['Seedance 2.0','Kling 3.0 Pro','Veo 3.1','MiniMax H3','Seedream 4','Flux'].map(function(m){return L(/Seedream|Flux/.test(m)?'#/image':'#/video',m);}).join('')+'</div>'+
     '<div><h4>'+t('ft.video')+'</h4>'+L('#/video',t('vm.ref'))+L('#/video',t('vm.motion'))+L('#/video',t('vm.edit'))+L('#/tools',t('ft.reframe'))+L('#/tools',t('ft.dub'))+'</div>'+
     '<div><h4>'+t('ft.image')+'</h4>'+L('#/image',t('ft.img1'))+L('#/tools',t('ft.img2'))+L('#/tools',t('ft.img3'))+L('#/characters',t('nav.characters'))+'</div>'+
     '<div class="ft-related"><h4>'+esc(related[0])+'</h4>'+L('https://www.youtube.com/channel/UCCqi9m0XPHLPxvReWfJhJig',(LANG==='ko'?'AI사냥꾼':'YouTube'))+L(bibleSite+bible[0],bible[1])+'</div>'+
     '<div class="copy">'+L('legal.html?doc=refund&lang='+LANG,t('ft.refund'))+'<br>'+(LANG==='ko'?'국내 판매·결제: ':'')+'잔다 (JANDA) · 대표 김화현 · 사업자등록번호 592-55-00270 · 통신판매업 신고 2022-부산부산진-773호<br>'+(LANG==='ko'?'부산광역시 부산진구 중앙대로 922, 부산콘텐츠비즈타운 407호<br>':'')+'<span lang="en"><strong>South Korea · JANDA:</strong> Room 407, 4F, 922 Jungang-daero, Busanjin-gu, Busan 47222, Republic of Korea</span> · 1833-4157<br><span lang="en"><strong>Singapore · AI JUNGLE PTE. LTD.:</strong> 16 Raffles Quay, #33-07, Hong Leong Building, Singapore 048581 · UEN 202020733W</span><br>© 2026 RHEMAS AI · JANDA</div></footer>');
+  trafficMount(foot);return foot;
 }
+// 방문 통계(오늘·누적·접속) — 시황 studio-traffic 후보. 서버 반영·개인정보 고지 승인 전에는 ?traffic=1 일 때만 켠다.
+// 푸터는 화면마다 다시 그려지므로 마지막 값을 기억해 두고, 30초마다 보이는 푸터만 갱신한다. 실패하면 0 대신 '—' 유지.
+var TRAFFIC={on:/[?&]traffic=1\b/.test(location.search),url:SB_URL+'/functions/v1/studio-traffic',last:null,busy:false,timer:null,
+  L:{ko:['방문 통계','오늘','누적','접속 중'],en:['Visitor statistics','Today','Total','Online'],ja:['訪問統計','今日','累計','接続中'],zh:['访问统计','今日','累计','在线'],es:['Estadísticas de visitas','Hoy','Total','En línea']}};
+function trafficId(){var k='rhemas-traffic-v1',v=null;try{v=localStorage.getItem(k);}catch(e){}
+  if(!v||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v)){
+    if(crypto.randomUUID)v=crypto.randomUUID();else{var r=crypto.getRandomValues(new Uint8Array(16));r[6]=r[6]&15|64;r[8]=r[8]&63|128;var x=[].map.call(r,function(n){return (n+256).toString(16).slice(1);}).join('');v=x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);}
+    try{localStorage.setItem(k,v);}catch(e){}}
+  return v;}
+function trafficPaint(){var d=TRAFFIC.last;[].forEach.call(document.querySelectorAll('.rh-traffic strong[data-k]'),function(b){var n=d&&d[b.dataset.k];b.textContent=Number.isSafeInteger(n)&&n>=0?n.toLocaleString(LANG):'—';});}
+function trafficTick(){if(!TRAFFIC.on||TRAFFIC.busy||document.visibilityState==='hidden'||!document.querySelector('.rh-traffic'))return;TRAFFIC.busy=true;
+  fetch(TRAFFIC.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:trafficId()}),credentials:'omit'})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(d){if(d&&['today','total','active'].every(function(k){return Number.isSafeInteger(d[k])&&d[k]>=0;}))TRAFFIC.last={today:d.today,total:d.total,active:d.active};})
+    .catch(function(){}).then(function(){TRAFFIC.busy=false;trafficPaint();});}
+function trafficMount(foot){if(!TRAFFIC.on||!foot)return;var L=TRAFFIC.L[LANG]||TRAFFIC.L.en,el=document.createElement('div');el.className='rh-traffic';el.setAttribute('role','group');el.setAttribute('aria-label',L[0]);
+  [['today',1],['total',2],['active',3]].forEach(function(x){var sp=document.createElement('span'),b=document.createElement('strong');b.dataset.k=x[0];b.textContent='—';sp.append(L[x[1]]+' ',b);el.append(sp);});
+  var cp=foot.querySelector('.copy');foot.insertBefore(el,cp);
+  setTimeout(function(){trafficPaint();if(!TRAFFIC.timer){TRAFFIC.timer=setInterval(trafficTick,30000);document.addEventListener('visibilitychange',trafficTick);trafficTick();}},0);}
 function showcase(){
   var el=h('<section class="show"><div class="show-hd"><h2>'+t('show.title')+'</h2><small>'+t('show.note')+'</small></div>'+
     '<div class="sub">'+t('show.videos')+'</div>'+
@@ -3351,15 +3372,15 @@ function modelPicker(){var el=function(t,c,x){var e=document.createElement(t);if
 // SKY-06 말로 고치기: 지시 → (어느 컷인지 찾기) → 변경안 → 사용자가 승인해야 저장. 다른 컷·자막은 그대로, 크레딧 없음.
 var SB_ASK={
   ko:{h:'말로 고치기',ph:'예: 첫 장면을 더 밝게 해 줘',go:'변경안 보기',need:'무엇을 고칠지 말하거나 적어 주세요.',which:'어느 컷을 고칠까요?',prop:'컷 {n} 변경안',cur:'지금',next:'바뀐 뒤 (고칠 수 있어요)',ok:'승인하고 저장',no:'취소',
-    keep:'이 컷만 바뀌고 다른 컷과 자막은 그대로예요. 크레딧을 쓰지 않아요.',local:'AI 변경안은 준비 중이라 지시를 컷 설명 뒤에 붙였어요. 다듬은 뒤 승인하세요.',cancel:'변경안을 취소했어요. 아무것도 바뀌지 않았어요.',same:'바뀐 내용이 없어요.',fail:'제안을 받지 못했어요. 다시 해 주세요. 아무것도 바뀌지 않았어요.',why:'바꾼 이유',busy:'변경안을 만드는 중…',stale:'그사이 이 컷이 바뀌었어요. 최신 내용으로 다시 요청해 주세요.'},
+    keep:'이 컷만 바뀌고 다른 컷과 자막은 그대로예요. 크레딧을 쓰지 않아요.',local:'AI 변경안은 준비 중이라 지시를 컷 설명 뒤에 붙였어요. 다듬은 뒤 승인하세요.',cancel:'변경안을 취소했어요. 아무것도 바뀌지 않았어요.',same:'바뀐 내용이 없어요.',fail:'제안을 받지 못했어요. 다시 해 주세요. 아무것도 바뀌지 않았어요.',why:'바꾼 이유',busy:'변경안을 만드는 중…',stale:'그사이 이 컷이 바뀌었어요. 최신 내용으로 다시 요청해 주세요.',manual:'이 지시는 자동 변경안을 만들 수 없어요. 아래 컷 칸에서 직접 고친 뒤 저장해 주세요. 아무것도 바뀌지 않았어요.',manualN:'이 지시는 자동 변경안을 만들 수 없어요. 컷 {n} 칸에서 직접 고친 뒤 저장해 주세요. 아무것도 바뀌지 않았어요.',nover:'기준 버전을 확인할 수 없어 적용할 수 없어요. 다시 요청해 주세요.',keeps:'그대로 두는 것'},
   en:{h:'Edit by voice',ph:'e.g. Make the first scene brighter',go:'See the change',need:'Say or type what to change.',which:'Which shot should change?',prop:'Proposed change to shot {n}',cur:'Now',next:'After (you can edit)',ok:'Approve and save',no:'Cancel',
-    keep:'Only this shot changes; other shots and subtitles stay as they are. No credits are used.',local:'AI proposals are coming soon, so your instruction was added to the shot. Edit it, then approve.',cancel:'Change canceled. Nothing was changed.',same:'Nothing changed.',fail:'Could not get a proposal. Please try again. Nothing was changed.',why:'Why',busy:'Preparing the change…',stale:'This shot changed in the meantime. Please ask again on the latest version.'},
+    keep:'Only this shot changes; other shots and subtitles stay as they are. No credits are used.',local:'AI proposals are coming soon, so your instruction was added to the shot. Edit it, then approve.',cancel:'Change canceled. Nothing was changed.',same:'Nothing changed.',fail:'Could not get a proposal. Please try again. Nothing was changed.',why:'Why',busy:'Preparing the change…',stale:'This shot changed in the meantime. Please ask again on the latest version.',manual:'This instruction can’t be turned into an automatic change. Edit the shot below yourself, then save. Nothing was changed.',manualN:'This instruction can’t be turned into an automatic change. Edit shot {n} yourself, then save. Nothing was changed.',nover:'The base version could not be confirmed, so this can’t be applied. Please ask again.',keeps:'Kept as is'},
   ja:{h:'声で直す',ph:'例：最初の場面をもっと明るく',go:'変更案を見る',need:'直したい内容を話すか入力してください。',which:'どのカットを直しますか？',prop:'カット{n}の変更案',cur:'現在',next:'変更後（編集できます）',ok:'承認して保存',no:'キャンセル',
-    keep:'このカットだけが変わり、他のカットと字幕はそのままです。クレジットは使いません。',local:'AIの変更案は準備中のため、指示をカットの説明の後ろに付けました。整えてから承認してください。',cancel:'変更案を取り消しました。何も変わっていません。',same:'変更はありません。',fail:'変更案を受け取れませんでした。もう一度お試しください。何も変わっていません。',why:'理由',busy:'変更案を作成中…',stale:'その間にこのカットが変わりました。最新の内容でもう一度依頼してください。'},
+    keep:'このカットだけが変わり、他のカットと字幕はそのままです。クレジットは使いません。',local:'AIの変更案は準備中のため、指示をカットの説明の後ろに付けました。整えてから承認してください。',cancel:'変更案を取り消しました。何も変わっていません。',same:'変更はありません。',fail:'変更案を受け取れませんでした。もう一度お試しください。何も変わっていません。',why:'理由',busy:'変更案を作成中…',stale:'その間にこのカットが変わりました。最新の内容でもう一度依頼してください。',manual:'この指示は自動の変更案にできません。下のカット欄で直接直して保存してください。何も変わっていません。',manualN:'この指示は自動の変更案にできません。カット{n}の欄で直接直して保存してください。何も変わっていません。',nover:'基準のバージョンを確認できないため適用できません。もう一度依頼してください。',keeps:'そのまま残すもの'},
   zh:{h:'用语音修改',ph:'例如：把第一个镜头调亮一些',go:'查看修改方案',need:'请说出或输入要修改的内容。',which:'要修改哪个镜头？',prop:'镜头 {n} 的修改方案',cur:'当前',next:'修改后（可编辑）',ok:'确认并保存',no:'取消',
-    keep:'只修改这个镜头，其他镜头和字幕保持不变。不消耗积分。',local:'AI 修改方案即将推出，已把你的指示附在镜头描述后面。调整后再确认。',cancel:'已取消修改方案，没有任何改动。',same:'没有改动。',fail:'没能获取修改方案，请重试。没有任何改动。',why:'原因',busy:'正在生成修改方案…',stale:'这个镜头在此期间已被修改，请基于最新内容重新请求。'},
+    keep:'只修改这个镜头，其他镜头和字幕保持不变。不消耗积分。',local:'AI 修改方案即将推出，已把你的指示附在镜头描述后面。调整后再确认。',cancel:'已取消修改方案，没有任何改动。',same:'没有改动。',fail:'没能获取修改方案，请重试。没有任何改动。',why:'原因',busy:'正在生成修改方案…',stale:'这个镜头在此期间已被修改，请基于最新内容重新请求。',manual:'这个指示无法生成自动修改方案。请在下方镜头栏中直接修改后保存。没有任何改动。',manualN:'这个指示无法生成自动修改方案。请在镜头 {n} 栏中直接修改后保存。没有任何改动。',nover:'无法确认基准版本，因此不能应用。请重新请求。',keeps:'保持不变'},
   es:{h:'Editar con la voz',ph:'p. ej. Haz la primera escena más luminosa',go:'Ver el cambio',need:'Di o escribe qué quieres cambiar.',which:'¿Qué toma quieres cambiar?',prop:'Cambio propuesto para la toma {n}',cur:'Ahora',next:'Después (puedes editarlo)',ok:'Aprobar y guardar',no:'Cancelar',
-    keep:'Solo cambia esta toma; las demás y los subtítulos se quedan igual. No usa créditos.',local:'Las propuestas con IA llegarán pronto, así que tu indicación se añadió a la toma. Edítala y apruébala.',cancel:'Cambio cancelado. No se modificó nada.',same:'No hay cambios.',fail:'No se pudo obtener la propuesta. Inténtalo de nuevo. No se cambió nada.',why:'Motivo',busy:'Preparando el cambio…',stale:'Esta toma cambió mientras tanto. Vuelve a pedirlo sobre la versión más reciente.'}};
+    keep:'Solo cambia esta toma; las demás y los subtítulos se quedan igual. No usa créditos.',local:'Las propuestas con IA llegarán pronto, así que tu indicación se añadió a la toma. Edítala y apruébala.',cancel:'Cambio cancelado. No se modificó nada.',same:'No hay cambios.',fail:'No se pudo obtener la propuesta. Inténtalo de nuevo. No se cambió nada.',why:'Motivo',busy:'Preparando el cambio…',stale:'Esta toma cambió mientras tanto. Vuelve a pedirlo sobre la versión más reciente.',manual:'Esta indicación no se puede convertir en un cambio automático. Edita tú la toma abajo y guárdala. No se cambió nada.',manualN:'Esta indicación no se puede convertir en un cambio automático. Edita tú la toma {n} y guárdala. No se cambió nada.',nover:'No se pudo confirmar la versión base, así que no se puede aplicar. Vuelve a pedirlo.',keeps:'Se mantiene'}};
 // 지시에서 컷 번호 찾기 (5개 언어). 못 찾으면 0 → 사용자에게 묻는다
 function sbShotOf(x,max){x=String(x||'').toLowerCase();max=max||3;
   var R=[[1,/(첫|1\s*번|첫\s*번째|처음|first|1st|opening|shot\s*1|scene\s*1|最初|1つ目|一つ目|カット\s*1|第一|第1|开头|primer|primera|toma\s*1)/],
@@ -3371,8 +3392,11 @@ function sbShotOf(x,max){x=String(x||'').toLowerCase();max=max||3;
 function sbPropose(board,no,instr){
   if(DIRV1.propose)return dirRpc(DIRV1.propose,{p_project:board.id,p_slot:no||null,p_instruction:String(instr).trim().slice(0,500),p_lang:LANG}).then(function(d){
     if(d&&d.ask==='which_slot')return {ask:true};
+    // 지원하지 않는 지시: 서버가 manual_edit 로 돌려준다 → 직접 고치기 안내 (바뀐 것 없음)
+    if(d&&(d.manual_edit===true||d.ask==='manual_edit'||d.status==='manual_edit'))return {manual:true,no:Number(d.slot)>=1?Number(d.slot):(no||0)};
     if(!d||typeof d!=='object'||!(Number(d.slot)>=1)||typeof d.visual!=='string')throw {code:'unavailable'};
-    return {no:Number(d.slot),text:d.visual.slice(0,1800),expected:Number(d.expected)||null,reason:String(d.reason||'').slice(0,300),local:false};});
+    var keep=Array.isArray(d.keep)?d.keep.filter(function(x){return typeof x==='string'&&x.trim();}).slice(0,5).map(function(x){return x.trim().slice(0,24);}):[];
+    return {no:Number(d.slot),text:d.visual.slice(0,1800),expected:Number(d.expected)>=1?Number(d.expected):null,reason:String(d.reason||'').replace(/\s+/g,' ').trim().slice(0,120),keep:keep,local:false};});
   var s=(board.shots||[]).find(function(x){return x.no===no;});
   return Promise.resolve({no:no,text:(String(s&&s.text||'').trim()+' — '+String(instr).trim()).slice(0,1800),local:true});}
 function storyboard(sec,ta){
@@ -3387,9 +3411,10 @@ function storyboard(sec,ta){
   function remember(id){try{if(id)localStorage.setItem(DIRV1.key,id);else localStorage.removeItem(DIRV1.key);}catch(e){}}
   function fail(e){busy=false;var c=e&&e.code;note.textContent=c==='login_required'?S.login:c==='gone'?S.gone:S.fail;if(c==='gone'){board=null;remember(null);list.replaceChildren();refs.reset(null);ask.hidden=true;closeProp();}}
   // 컷 하나 저장 (직접 고치기·말로 고치기 승인이 함께 쓴다). 다른 탭이 먼저 바꿨으면 최신을 보여 주고 내 글은 남긴다
-  function saveShot(s,mine,after){if(busy||!board)return;busy=true;note.textContent=S.busy;
+  // pin: 말로 고치기 승인 때 제안을 받은 시점의 {project, expected} — 지금 화면 값이 아니라 이것으로 저장한다
+  function saveShot(s,mine,after,pin){if(busy||!board)return;busy=true;note.textContent=S.busy;
     var was={version:s.version,text:s.text};
-    dirRpc(DIRV1.edit,{p_project:board.id,p_slot:s.no,p_expected:s.version,p_visual:String(mine).trim().slice(0,1800),p_subtitle:s.subtitle||''}).then(function(){return load(board.id);})
+    dirRpc(DIRV1.edit,{p_project:pin?pin.project:board.id,p_slot:s.no,p_expected:pin?pin.expected:s.version,p_visual:String(mine).trim().slice(0,1800),p_subtitle:s.subtitle||''}).then(function(){return load(board.id);})
       .then(function(nb){busy=false;prevs[nb.id+':'+s.no]=was;paint(nb);note.textContent=S.saved;if(after)after(true);var nt=list.querySelector('[data-no="'+s.no+'"] textarea');if(nt)nt.focus();})
       .catch(function(e){if(e&&e.code==='stale')return load(board.id).then(function(nb){busy=false;paint(nb,{no:s.no,text:mine});note.textContent=S.conflict;if(after)after(false,'stale');});throw e;})
       .catch(function(e){if(after)after(false);fail(e);});}
@@ -3422,20 +3447,27 @@ function storyboard(sec,ta){
     function late(){return seq!==askSeq||snap.gen!==sessGen||snap.uid!==privUid()||!board||board.id!==snap.id||aq.value.trim()!==snap.instr;}
     sbPropose(board,no,instr).then(function(p){if(late())return;   // 그사이 바뀌었으면 조용히 버린다
       if(p.ask){note.textContent='';askWhich(instr);return;}
+      if(p.manual){var mt=p.no&&list.querySelector('[data-no="'+p.no+'"] textarea');note.textContent=mt?A.manualN.replace('{n}',p.no):A.manual;if(mt)mt.focus();return;}
       var s=(board.shots||[]).find(function(x){return x.no===p.no;});
+      if(!p.local&&!p.expected){note.textContent=A.nover;return;}   // 서버 제안인데 기준 버전이 없으면 적용 불가
       if(!s||(p.expected&&p.expected!==s.version)||(snap.ver&&p.no===no&&s.version!==snap.ver)){note.textContent=A.stale;return;}
+      var pin={project:snap.id,expected:p.expected||s.version};
       note.textContent='';
       var hd=document.createElement('strong');hd.textContent=A.prop.replace('{n}',p.no);
       var cur=document.createElement('p');cur.className='sb-cur';cur.textContent=A.cur+': '+s.text;
       var lb=document.createElement('label');lb.className='small';lb.textContent=A.next;var ed=document.createElement('textarea');ed.className='sb-next';ed.maxLength=1800;ed.value=p.text;ed.setAttribute('aria-label',A.next);
       var why=null;if(p.reason){why=document.createElement('p');why.className='sb-cur sb-why';why.textContent=A.why+': '+p.reason;}
+      var kl=null;if(p.keep&&p.keep.length){kl=document.createElement('p');kl.className='small sb-keeps';kl.textContent=A.keeps+': '+p.keep.join(' · ');}
       var info=document.createElement('p');info.className='small sb-keep';info.textContent=(p.local?A.local+' ':'')+A.keep;
       var row=document.createElement('div');row.className='sb-row';var ok=document.createElement('button');ok.type='button';ok.className='btn primary sb-ok';ok.textContent=A.ok;
       var no2=document.createElement('button');no2.type='button';no2.className='btn sb-no';no2.textContent=A.no;row.append(ok,no2);
       ok.onclick=function(){var v=ed.value.trim();if(!v||v===String(s.text).trim()){note.textContent=A.same;return;}
-        saveShot(s,v,function(done,why2){if(done){aq.value='';closeProp();}else if(why2==='stale')closeProp();});};   // 충돌이면 변경안을 닫는다(내 글은 컷 아래 '내가 쓴 내용'으로 남음)
+        // 승인 순간에도 같은 계정·같은 콘티·같은 버전인지 다시 본다. 아니면 저장하지 않는다
+        var now=board&&board.id===pin.project&&(board.shots||[]).find(function(x){return x.no===s.no;});
+        if(snap.gen!==sessGen||snap.uid!==privUid()||!now||now.version!==pin.expected){closeProp();note.textContent=A.stale;return;}
+        saveShot(now,v,function(done,why2){if(done){aq.value='';closeProp();}else if(why2==='stale')closeProp();},pin);};   // 충돌이면 변경안을 닫는다(내 글은 컷 아래 '내가 쓴 내용'으로 남음)
       no2.onclick=function(){closeProp();note.textContent=A.cancel;aq.focus();};
-      prop.append(hd,cur);if(why)prop.append(why);prop.append(lb,ed,info,row);prop.hidden=false;ed.focus();})
+      prop.append(hd,cur);if(why)prop.append(why);prop.append(lb,ed);if(kl)prop.append(kl);prop.append(info,row);prop.hidden=false;ed.focus();})
     .catch(function(e){if(late())return;var c=e&&e.code;note.textContent=c==='login_required'?S.login:c==='gone'?S.gone:A.fail;});}
   function askWhich(instr){var q=document.createElement('span');q.className='small';q.textContent=A.which;which.append(q);
     (board.shots||[]).forEach(function(s){var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.no=s.no;b.textContent=S.shot+' '+s.no;b.onclick=function(){showProp(s.no,instr);};which.append(b);});

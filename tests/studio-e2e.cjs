@@ -582,6 +582,63 @@ const SHOTS = process.argv[2] || null;
     assert.equal(s2.lastGenerate, undefined, 'no generate request'); assert.equal(ss.lastGenerate, undefined);
     await sp2.close();
   });
+  await step('SKY-05 spec: manual_edit opens hand editing, keep list shown (max 5 x 24 chars), no base version blocks apply, approve re-checks the version and saves nothing when it moved', async () => {
+    const store = { boards: {} };
+    const sp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const ss = mock(sp, { dirStore: store, credits: 300 });
+    await sp.goto(URL0 + '?dirv1=1&dirpropose=1'); await sp.waitForSelector('.sb .sb-make');
+    await sp.locator('form.quick textarea').first().fill('비 오는 골목'); await sp.click('.sb-make');
+    await sp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3); await sp.waitForSelector('.sb-ask:not([hidden])');
+    const shots = () => store.boards[store.last].shots.map((x) => [x.text, x.rev]); const before = shots();
+    // 1) 지원하지 않는 지시 → 수동 편집 안내, 그 컷 칸에 초점, 아무것도 저장 안 함
+    ss.proposeReply = (sh) => ({ manual_edit: true, slot: sh.no });
+    await sp.fill('#sbAsk', '두 번째 컷에 배경음악 바꿔줘'); await sp.click('.sb-go');
+    await sp.waitForFunction(() => /컷 2 칸에서 직접 고친 뒤/.test(document.querySelector('.sb-note').textContent));
+    assert(await sp.isHidden('.sb-prop')); assert.equal(await sp.evaluate(() => document.activeElement === document.querySelector('[data-no="2"] textarea')), true, 'focus on shot 2');
+    assert.deepEqual(shots(), before);
+    // 2) keep 목록: 최대 5개, 각 24자. reason 은 120자에서 자른다
+    ss.proposeReply = (sh, ins) => ({ slot: sh.no, expected: sh.rev, visual: 'B: ' + ins, reason: 'r'.repeat(300), keep: ['제품 라벨', 'CTA', '자막', '컷 순서', '음성', '여섯째', 'x'.repeat(40)] });
+    await sp.fill('#sbAsk', '첫 장면 조명만 밝게'); await sp.click('.sb-go'); await sp.waitForSelector('.sb-prop:not([hidden])');
+    assert.equal(await sp.textContent('.sb-keeps'), '그대로 두는 것: 제품 라벨 · CTA · 자막 · 컷 순서 · 음성');
+    assert.equal((await sp.textContent('.sb-why')).length, '바꾼 이유: '.length + 120, 'reason capped at 120');
+    // 3) 승인 직전에 다른 곳에서 같은 컷이 저장되면 → 저장하지 않고 다시 요청하라고 한다
+    const b0 = store.boards[store.last]; b0.shots[0].text = '다른 탭'; b0.shots[0].rev++; const after = shots();
+    await sp.click('.sb-ok'); await sp.waitForFunction(() => document.querySelector('.sb-prop').hidden);
+    assert.deepEqual(shots(), after, 'nothing written over the newer version');
+    // 4) 서버 제안에 기준 버전(expected)이 없으면 적용 버튼을 보여 주지 않는다
+    await sp.reload(); await sp.waitForSelector('.sb-ask:not([hidden])');
+    ss.proposeReply = (sh, ins) => ({ slot: sh.no, visual: 'C: ' + ins });
+    await sp.fill('#sbAsk', '세 번째 컷을 느리게'); await sp.click('.sb-go');
+    await sp.waitForFunction(() => /기준 버전을 확인할 수 없어/.test(document.querySelector('.sb-note').textContent));
+    assert(await sp.isHidden('.sb-prop')); assert.equal(await sp.locator('.sb-ok').count(), 0);
+    assert.deepEqual(shots(), after); assert.equal(ss.lastGenerate, undefined, 'no generate request');
+    for (const [l, re] of [['en', /Edit shot 2 yourself/], ['ja', /カット2の欄/], ['zh', /镜头 2 栏/], ['es', /la toma 2/]]) {
+      await sp.goto(URL0 + '?lang=' + l + '&dirv1=1&dirpropose=1'); await sp.waitForSelector('.sb-ask:not([hidden])');
+      ss.proposeReply = (sh) => ({ manual_edit: true, slot: sh.no });
+      await sp.fill('#sbAsk', 'second shot music'); await sp.click('.sb-go');
+      await sp.waitForFunction((src) => new RegExp(src).test(document.querySelector('.sb-note').textContent), re.source); }
+    await sp.close();
+  });
+  await step('visitor counter (studio-traffic candidate): off without ?traffic=1; with it the footer shows today/total/online, keeps them across screens, sends only a random v4 id, and shows a dash, not 0, on failure', async () => {
+    const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const vs = mock(vp, { credits: 300 });
+    await vp.goto(URL0 + '#/make'); await vp.waitForSelector('.bigfoot'); await vp.waitForTimeout(500);
+    assert.equal(await vp.locator('.rh-traffic').count(), 0); assert.equal(vs.traffic, undefined, 'no request without the flag');
+    await vp.goto(URL0 + '?traffic=1#/make'); await vp.waitForSelector('.bigfoot .rh-traffic');
+    await vp.waitForFunction(() => document.querySelector('.rh-traffic strong[data-k="total"]').textContent === '1,234');
+    assert.equal(await vp.$eval('.rh-traffic', (e) => [...e.children].map((c) => c.textContent).join(' | ')), '오늘 56 | 누적 1,234 | 접속 중 3');
+    assert.equal(vs.traffic.length, 1); assert.deepEqual(Object.keys(vs.traffic[0]), ['id']); assert.match(vs.traffic[0].id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    const id0 = vs.traffic[0].id;
+    await vp.evaluate(() => { location.hash = '#/home'; }); await vp.waitForSelector('.bigfoot .rh-traffic', { state: 'attached' });
+    assert.equal(await vp.textContent('.rh-traffic strong[data-k="today"]'), '56', 'values kept when the footer is redrawn');
+    await vp.reload(); await vp.waitForSelector('.rh-traffic');
+    await vp.waitForFunction(() => document.querySelector('.rh-traffic strong[data-k="today"]').textContent === '56');
+    assert.equal(vs.traffic[vs.traffic.length - 1].id, id0, 'same browser id after reload');
+    assert(await vp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
+    const fp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const fs2 = mock(fp, { credits: 300 }); fs2.trafficFail = true;
+    await fp.goto(URL0 + '?traffic=1&lang=en#/make'); await fp.waitForSelector('.rh-traffic'); await fp.waitForTimeout(600); assert.equal(fs2.traffic.length, 1, 'request was made');
+    assert.equal(await fp.$eval('.rh-traffic', (e) => [...e.children].map((c) => c.textContent).join(' | ')), 'Today — | Total — | Online —', 'failure shows dashes, never 0');
+    assert.equal(vs.lastGenerate, undefined);
+    await vp.close(); await fp.close();
+  });
   await step('canvas CAN-02: phones open in card view with title, how-to and tray on top; cards add/remove with 44px buttons; free layout keeps coordinates; no generate request', async () => {
     const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { credits: 300 }); const at = new Date().toISOString();
     cs.jobs = [{ id: 'c0000000-0000-4000-8000-000000000001', kind: 'image', model: 'flux-dev', input: { prompt: '책상 위의 책' }, status: 'COMPLETED', output: { type: 'image', url: 'http://127.0.0.1:8000/studio/originals/broll/object-book.jpg' }, cost: 4, created_at: at },
