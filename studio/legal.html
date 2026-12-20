@@ -47,7 +47,7 @@ p,li{color:#d8d5cf;font-size:15px}
 // 운영자 정보: 사업자 정보가 정해지면 여기만 고치면 된다
 // 상호·대표·문의는 전자책 판매 페이지(practical-bible.html)에 공개된 정보와 같다
 var OPERATOR={name:'잔다 (JANDA)',rep:'김화현',bizNo:'592-55-00270',mailOrderNo:'2022-부산부산진-773호',address:'부산광역시 부산진구 중앙대로 922, 부산콘텐츠비즈타운 407호',email:'dev.janda@gmail.com',phone:'1833-4157 (평일 10:00–18:00)'};
-var UPDATED='2026-12-04';
+var UPDATED='2026-12-20';
 var T={
 ko:{back:'← 스튜디오로',updated:'시행일 '+UPDATED,todo:'운영자 확인 후 기재 예정',nav:{terms:'이용약관',privacy:'개인정보처리방침',refund:'환불 정책'},
   op:{title:'사업자 정보',name:'상호',rep:'대표자',bizNo:'사업자등록번호',mailOrderNo:'통신판매업 신고번호',address:'주소',email:'이메일',phone:'전화'},
@@ -74,7 +74,9 @@ ko:{back:'← 스튜디오로',updated:'시행일 '+UPDATED,todo:'운영자 확�
     ['쿠키·브라우저 저장소','로그인 상태, 언어 선택, 캔버스 배치를 브라우저에 저장합니다. 광고 추적 쿠키는 쓰지 않습니다.']],
   refund:[['실패한 생성','모델이 결과를 만들지 못한 작업의 크레딧은 자동으로 환불됩니다. 별도 신청이 필요 없습니다.'],
     ['미사용 크레딧','결제일로부터 7일 이내이고 구매한 크레딧을 한 번도 쓰지 않았다면 전액 환불받을 수 있습니다.'],
-    ['일부 사용한 크레딧','결제일로부터 7일 이내라면 사용한 크레딧을 패키지 단가로 계산해 빼고 남은 금액을 환불합니다. 7일이 지나면 디지털 콘텐츠의 특성상 환불이 어렵습니다.'],
+    ['일부 사용한 크레딧','결제일로부터 7일 이내라면 사용한 크레딧을 패키지 단가로 계산해 빼고 남은 금액을 환불합니다. 7일이 지나면 디지털 콘텐츠의 특성상 환불이 어렵습니다. 이 기준은 원화 결제에 적용됩니다.'],
+    ['해외(달러) 결제','PayPal 등 달러로 결제한 구매는 결제 전 동의한 조건을 따릅니다. 7일 안에 그 구매분 크레딧을 쓰지 않았다면 전액 환불되고, 한 번이라도 썼다면 그 구매는 환불되지 않습니다. 법령상 필요한 환불이나 당사 잘못으로 인한 환불은 제한하지 않습니다.'],
+    ['보너스 크레딧','가입·첫 결제·선물 크레딧은 환불 대상이 아니며, 구매를 환불하면 그 구매에 붙은 보너스도 회수합니다.'],
     ['구독','구독은 언제든 해지할 수 있습니다. 이번 달 결제분은 지급된 크레딧을 쓰지 않았다면 7일 이내 환불받을 수 있습니다.'],
     ['신청 방법','아래 이메일로 가입 이메일과 결제 일시를 보내 주세요. 영업일 기준 3일 안에 답하고, 환불은 결제 수단에 따라 3~7영업일 걸립니다.']]},
 en:{back:'← Back to studio',updated:'Effective '+UPDATED,todo:'To be provided by the operator',nav:{terms:'Terms',privacy:'Privacy',refund:'Refunds'},
@@ -100,9 +102,13 @@ en:{back:'← Back to studio',updated:'Effective '+UPDATED,todo:'To be provided 
     ['International transfer','Generation requests and payment data may be transferred abroad to fal.ai (USA), Supabase and PayPal at the time you use the Service, over encrypted connections.'],
     ['Your rights','You can ask to access, correct or delete your data, or to stop processing, at any time via the contact below.'],
     ['Browser storage','We store your sign-in state, language and canvas layout in your browser. We do not use advertising trackers.']],
-  refund:[['Failed generations','Credits for jobs the model could not complete are refunded automatically. No request needed.'],
-    ['Unused credits','Within 7 days of purchase, if you have not used any of the purchased credits, you get a full refund.'],
-    ['Partly used credits','Within 7 days of purchase, we refund the remainder after deducting used credits at the package rate. After 7 days, refunds are generally not available because credits are digital content.'],
+  refund:[['Failed generations','Credits for jobs the model could not complete are returned to your credit balance automatically. No request needed.'],
+    ['Unused purchases','Within 7 days of purchase, if you have not used any credits from that purchase, you get a full refund.'],
+    ['After you start using credits','Credits are added to your account as soon as payment is confirmed. At checkout you agree that once you use any credits from a purchase, that purchase can no longer be refunded. This does not limit refunds the law requires or refunds for a service failure on our side.'],
+    ['UK and EU customers','You have a 14-day right to cancel. By ticking the box at checkout you ask us to supply the credits immediately and acknowledge that you lose that right once you start using them. Until then, unused purchases can be refunded within 14 days.'],
+    ['Bonus credits','Sign-up, first-purchase and gifted credits are not refundable. When a purchase is refunded, the bonus credits that came with it are removed.'],
+    ['Payment disputes','If a payment is disputed or charged back, the credits from that purchase are removed and new generations may be paused until the dispute is resolved.'],
+    ['Payments in KRW','Purchases paid in Korean won follow the Korean policy on the Korean version of this page.'],
     ['Subscriptions','Cancel anytime. The current month\'s payment can be refunded within 7 days if its credits have not been used.'],
     ['How to request','Email us with your account email and payment date. We reply within 3 business days; refunds take 3–7 business days depending on the payment method.']]},
 ja:{back:'← スタジオへ戻る',updated:'施行日 '+UPDATED,todo:'運営者確認後に記載予定',nav:{terms:'利用規約',privacy:'プライバシーポリシー',refund:'返金ポリシー'},
@@ -128,9 +134,11 @@ ja:{back:'← スタジオへ戻る',updated:'施行日 '+UPDATED,todo:'運営�
     ['国外移転','利用時に fal.ai（米国）、Supabase、PayPal へ生成リクエストや決済情報が国外移転される場合があります。通信は暗号化されています。'],
     ['利用者の権利','いつでも自身の情報の開示・訂正・削除・利用停止を請求できます。下記連絡先までご連絡ください。'],
     ['ブラウザへの保存','ログイン状態、言語、キャンバス配置をブラウザに保存します。広告用トラッカーは使用しません。']],
-  refund:[['生成の失敗','モデルが生成できなかったジョブのクレジットは自動で返却されます。申請は不要です。'],
-    ['未使用のクレジット','購入から7日以内で、購入したクレジットを一度も使っていない場合は全額返金します。'],
-    ['一部使用したクレジット','購入から7日以内であれば、使用分をパッケージ単価で差し引いた残額を返金します。7日を過ぎるとデジタルコンテンツの性質上、原則返金できません。'],
+  refund:[['生成の失敗','モデルが生成できなかったジョブのクレジットは自動でクレジット残高に返却されます。申請は不要です。'],
+    ['未使用の購入','購入から7日以内で、その購入分のクレジットを一度も使っていない場合は全額返金します。'],
+    ['クレジットを使い始めた後','クレジットは決済確認後すぐに付与されます。決済時にご同意いただくとおり、その購入分のクレジットを一度でも使うとその購入は返金できません。法令上必要な返金や当社側の不具合による返金を妨げるものではありません。'],
+    ['ボーナスクレジット','登録・初回購入・ギフトのクレジットは返金対象外です。購入を返金した場合、その購入に付いたボーナスも取り消します。'],
+    ['決済の異議申し立て','決済に異議申し立てやチャージバックがあった場合、その購入分のクレジットを取り消し、解決まで新しい生成を停止することがあります。'],
     ['月額プラン','いつでも解約できます。当月分は付与されたクレジットが未使用であれば7日以内に返金できます。'],
     ['申請方法','登録メールアドレスと決済日時を下記メールまでお送りください。3営業日以内に返信し、返金は決済手段により3〜7営業日かかります。']]}
 };

@@ -728,12 +728,23 @@ async function catalog() {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'credits-ko.png'), fullPage: true });
   });
   await step('stripe checkout round-trip confirms and adds credits', async () => {
+    await page.click('.topup .pack:has-text("₩25,900")'); await page.waitForTimeout(300);
+    assert.equal(await page.locator('.payzone .pay-agree').count(), 0, 'KRW (Toss) keeps the Korean refund terms, no extra consent');
     await page.click('.methods .chip:has-text("Stripe")');
     assert(await page.isVisible('.pack:has-text("$15.00")'));
     const before = Number((await page.textContent('#creditNum')).replace(/,/g, ''));
-    await page.click('.topup .pack:has-text("$15.00")'); await page.click('.payzone .go');
+    await page.click('.topup .pack:has-text("$15.00")');
+    // 해외(달러) 결제는 환불 조건 동의 전에는 결제로 넘어가지 않는다
+    assert(await page.isVisible('.payzone .pay-agree input'), 'USD checkout shows refund consent');
+    assert.equal(await page.getAttribute('.payzone .pay-agree a', 'href'), 'legal.html?doc=refund&lang=ko');
+    const n0 = (st.payCalls || []).filter((c) => c.action === 'stripe-checkout').length;
+    await page.click('.payzone .go'); await page.waitForTimeout(300);
+    assert.equal((st.payCalls || []).filter((c) => c.action === 'stripe-checkout').length, n0, 'no checkout before consent');
+    assert.match(await page.textContent('#view'), /환불 조건에 동의해야/);
+    await page.check('.payzone .pay-agree input'); await page.click('.payzone .go');
     await page.waitForFunction((b) => Number(document.querySelector('#creditNum').textContent.replace(/,/g, '')) === b + 1000, before, { timeout: 15000 });
     assert(st.payCalls.some((c) => c.action === 'stripe-confirm' && c.sessionId === 'cs_test_returnedsession'));
+    assert(st.payCalls.some((c) => c.action === 'stripe-checkout' && c.refundTerms === '2026-12-20'), 'consent version sent with the order');
     assert(!page.url().includes('stripe='), 'return params cleaned');
   });
   await step('AI 연결: before the limited beta only admins make keys; key shown once and filled into Claude/ChatGPT/API snippets', async () => {
@@ -841,6 +852,13 @@ async function catalog() {
       assert(sdk.some((u) => /disable-funding=card,credit,paylater/.test(u)), 'guest card off: ' + sdk.join('|'));
       assert.equal(await pq.evaluate(() => window.__ppOpts.createOrder()), 'PPORDER1');
       const p = await pend(); assert.equal(p.orderId, 'PPORDER1'); assert.equal(p.user, 'u1'); assert.equal(p.credits, 300);
+      // 환불 조건 동의 전에는 PayPal 창을 열지 않고, 동의하면 연다. 주문에 약관 버전이 함께 간다
+      assert(await pq.isVisible('.payzone .pay-agree input'));
+      assert.equal(await pq.evaluate(() => window.__ppOpts.onClick({}, { resolve: () => 'ok', reject: () => 'no' })), 'no');
+      assert.match(await pq.textContent('#view'), /환불 조건에 동의해야/);
+      await pq.check('.payzone .pay-agree input');
+      assert.equal(await pq.evaluate(() => window.__ppOpts.onClick({}, { resolve: () => 'ok', reject: () => 'no' })), 'ok');
+      assert(qs.payCalls.some((c) => c.action === 'paypal-create' && c.refundTerms === '2026-12-20'));
     });
     await step('paypal: USD charge is stated in every language; ja/es show US$ (not yen/pesos)', async () => {
       assert.match(await pq.textContent('.payzone .ppcur'), /미국 달러\(USD\)로 청구돼요/);
@@ -2227,6 +2245,16 @@ async function catalog() {
       assert.equal(await pv.locator('.grid .job .tag-pub').count(), 0);
       assert(await pv.isVisible('.grid .job [data-a="save"]'), 'private result can still be saved by its owner');
       await pv.close();
+      // 받는 중에 계정이 바뀌면 이전 계정의 파일은 저장하지 않는다
+      const dg = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); mock(dg, { expUrl: 'priv', lang: 'en' });
+      await dg.goto(URL0 + '?lang=en#/jobs'); await dg.waitForSelector('.grid .job [data-a="save"]');
+      await dg.route('**/tests/private-2s.mp4?token=t300*', async (r) => { await new Promise((z) => setTimeout(z, 1500)); r.fulfill({ status: 200, contentType: 'video/mp4', body: require('fs').readFileSync(path.join(__dirname, 'private-2s.mp4')) }); });
+      let got = 0; dg.on('download', () => { got++; }); const pops = []; dg.on('popup', (x) => pops.push(x));
+      await dg.click('.grid .job [data-a="save"]'); await dg.waitForTimeout(200);
+      await dg.evaluate(() => document.getElementById('logoutBtn').click());
+      await dg.waitForTimeout(2500);
+      assert.equal(got, 0, 'no download of the previous account file after sign-out'); assert.equal(pops.length, 0, 'no new tab either');
+      await dg.close();
       const gd = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gd, { credits: 300, genConfirm: true, doneSheet: true, privDone: true });
       await gd.goto(URL0 + '?lang=ko#/video'); await gd.waitForSelector('#f_prompt'); await gd.fill('#f_prompt', '바닷가를 걷는 강아지');
       await gd.click('#view .go'); await gd.waitForSelector('#genModal', { state: 'visible' }); await gd.click('#genModal [data-g="ok"]');
