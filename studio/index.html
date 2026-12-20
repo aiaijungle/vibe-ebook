@@ -4647,8 +4647,10 @@ function viewCharacters(v){
 // ── 화면: 캔버스 ──────────────────────────────────────
 function boardKey(){return 'vstudio.board.'+(session&&session.user?session.user.id:'guest');}
 function getBoard(){return ls(boardKey())||{nodes:[],view:{x:40,y:40,z:1}};}
-function addToBoard(j){var b=getBoard();if(b.nodes.some(function(n){return n.id===j.id;}))return;var k=b.nodes.length;
-  b.nodes.push({id:j.id,x:(-b.view.x+60+(k%4)*270)/b.view.z,y:(-b.view.y+60+Math.floor(k/4)*260)/b.view.z,job:{id:j.id,kind:j.kind,model:j.model,input:{prompt:jobPrompt(j)},status:j.status,output:j.output,created_at:j.created_at,cost:j.cost}});syncBoard(b);}
+// 새 카드는 지금 보이는 판 안에 놓는다: 넓으면 보이는 폭에 맞춘 칸(최대 4칸), 휴대폰처럼 두 칸이 안 되면 왼쪽 위에 조금씩 겹쳐 쌓는다
+function addToBoard(j){var b=getBoard();if(b.nodes.some(function(n){return n.id===j.id;}))return;var k=b.nodes.length,z=b.view.z,wr=document.querySelector('.board-wrap'),
+  cols=Math.min(4,Math.floor(((wr?wr.clientWidth:1e4)/z-60)/270)),x=cols>=2?60+(k%cols)*270:16+(k%8)*5,y=cols>=2?60+Math.floor(k/cols)*260:16+(k%8)*36;
+  b.nodes.push({id:j.id,x:(-b.view.x+x)/z,y:(-b.view.y+y)/z,job:{id:j.id,kind:j.kind,model:j.model,input:{prompt:jobPrompt(j)},status:j.status,output:j.output,created_at:j.created_at,cost:j.cost}});syncBoard(b);}
 function viewCanvas(v){
   var board=getBoard(),owner=privUid();
   var root=h('<div><div class="board-wrap" tabindex="0" aria-label="'+esc(t('canvas.aria'))+'"><div class="board-tools"><button class="btn" data-z="-">−</button><button class="btn" data-z="0">100%</button><button class="btn" data-z="+">+</button></div><div class="board"></div></div>'+
@@ -5260,7 +5262,7 @@ function viewSettings(v){
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 12px;font-size:16px">'+t('set.account')+'</h2>'+
       '<div class="lbl">'+t('set.email')+'</div><div style="margin-bottom:12px">'+esc(session.user&&session.user.email||'')+'</div>'+
       '<div class="lbl">'+t('set.lang')+'</div><div class="chips langs"></div></section>'+
-    '<section class="panel brand" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('brand.title')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('brand.desc')+'</p><div class="brandbox"></div></section>'+
+    '<section class="panel brand-set" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('brand.title')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('brand.desc')+'</p><div class="brandbox"></div></section>'+
     '<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('mkt.title')+'</h2><label class="today mktset"><input type="checkbox" id="mktSet"> <span>'+t('mkt.label')+'</span></label><div class="small mktwhen" style="margin-top:6px;color:var(--quiet)"></div></section>'+
     (isAdminUser?'<section class="panel" style="padding:18px"><h2 style="margin:0 0 6px;font-size:16px">'+t('nav.connect')+'</h2><p style="color:var(--muted);font-size:13px;margin:0 0 12px">'+t('cn.lead')+'</p>'+
       '<a class="btn primary" href="#/connect">'+t('cn.open')+'</a></section>':'')+'</div>');
@@ -5712,6 +5714,9 @@ function introOpen(saved){
   var introSnowCopy=rcText({ko:'레마스 걸스 · 첫눈 버튼',en:'RHEMAS GIRLS · First Snow Button',ja:'RHEMAS GIRLS · 初雪ボタン',zh:'RHEMAS GIRLS · 初雪按钮',es:'RHEMAS GIRLS · Botón de nieve'});
   $('.in-main',el).appendChild(h('<details id="rhema-intro-first-snow" style="width:min(100%,280px);margin:12px auto 0"><summary style="display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;padding:6px 10px;border:1px solid #504946;border-radius:14px"><img alt="" width="38" height="48" style="flex:none;object-fit:cover;border-radius:8px" src="originals/20261213/rhemas-girls-first-snow-dance.jpg"><span style="flex:1">'+esc(introSnowCopy)+'</span><span aria-hidden="true" style="font-size:15px">▶</span></summary><video controls playsinline preload="none" width="720" height="1280" style="display:block;width:100%;height:auto;aspect-ratio:9/16;margin-top:8px;border-radius:14px" aria-label="'+esc(introSnowCopy)+'" poster="originals/20261213/rhemas-girls-first-snow-dance.jpg" src="originals/20261213/rhemas-girls-first-snow-dance.mp4"></video></details>'));
   var introSnow=$('#rhema-intro-first-snow',el),introSnowVideo=$('video',introSnow);
+  // 썸네일 파일이 없는 배포(예: 일부 파일만 올린 미리보기)에서는 깨진 그림 대신 카드를 숨긴다. 같은 폴더의 영상도 없으므로 누를 것이 없다
+  var introSnowImg=$('summary img',introSnow);function introSnowGone(){introSnow.hidden=true;}
+  introSnowImg.addEventListener('error',introSnowGone);
   $('summary',introSnow).addEventListener('click',function(ev){
     ev.preventDefault();
     if(introSnow.open){introSnowVideo.pause();introSnow.open=false;return;}

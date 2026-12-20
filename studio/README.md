@@ -38,6 +38,8 @@
 | `supabase/templates/magic_link.html` | 로그인 메일 3개 언어 |
 | `tests/studio-functions.test.cjs` | 서버 함수 테스트 (가짜 Supabase·fal·PayPal) |
 | `tests/studio-e2e.cjs` | 브라우저 E2E (Playwright, 응답 모킹) |
+| `tests/studio-mock.cjs` | E2E·화면 검수가 함께 쓰는 가짜 Supabase·함수 응답 |
+| `tests/studio-gui-sweep.cjs` | 모바일 화면 일괄 검수 (폭 5 × 언어 5 × 화면 9, 캔버스 무과금 조작) · 기준선 `tests/gui-baseline.json` |
 
 ## 3. 켜는 방법
 
@@ -61,8 +63,12 @@
 
 ```bash
 node tests/studio-functions.test.cjs   # 서버 34개
-node tests/studio-e2e.cjs              # 브라우저 31개 (한·영·일)
+node tests/studio-e2e.cjs              # 브라우저 173개
+node tests/studio-gui-sweep.cjs out/   # 화면 225개: 가로 넘침·글자 세로 쌓임·깨진 이미지·스크립트 오류·캔버스 과금 요청은 실패,
+                                       # 44px 미만 터치 영역은 기준선보다 늘면 실패. out/report.json + 문제 화면 스크린샷
 ```
+
+두 테스트 모두 8000번 포트를 쓰므로 하나씩 돌린다.
 
 ## 4-1. API·MCP (Claude·ChatGPT 연결)
 
