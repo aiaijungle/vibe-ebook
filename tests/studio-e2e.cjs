@@ -503,6 +503,45 @@ const SHOTS = process.argv[2] || null;
     assert(b.x > 150, 'moved ' + b.x);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'canvas.png') });
   });
+  await step('SKY-06 edit by voice: an instruction finds the shot (or asks), shows a proposal, saves only on approval; other shots untouched; cancel/conflict save nothing; no credits', async () => {
+    const store = { boards: {} };
+    const sp = await browser.newPage({ viewport: { width: 390, height: 800 } }); const ss = mock(sp, { dirStore: store, credits: 300 });
+    await sp.goto(URL0 + '?dirv1=1'); await sp.waitForSelector('.sb .sb-make');
+    assert(!(await sp.isVisible('.sb-ask')), 'edit box only once a storyboard exists');
+    await sp.locator('form.quick textarea').first().fill('비 오는 골목'); await sp.click('.sb-make');
+    await sp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3); await sp.waitForSelector('.sb-ask:not([hidden])');
+    assert.equal(await sp.locator('.sb-ask .mic').count(), 1, 'microphone button on the instruction box');
+    const shots = () => store.boards[store.last].shots.map((x) => [x.text, x.rev]); const before = shots();
+    await sp.click('.sb-go'); assert(/말하거나 적어/.test(await sp.textContent('.sb-note')), 'empty instruction asks first');
+    await sp.fill('#sbAsk', '첫 장면을 더 밝게 해 줘'); await sp.click('.sb-go'); await sp.waitForSelector('.sb-prop:not([hidden])');
+    assert(/컷 1 변경안/.test(await sp.textContent('.sb-prop strong')));
+    const prop = await sp.inputValue('.sb-next'); assert(prop.startsWith(before[0][0]) && /첫 장면을 더 밝게/.test(prop), prop);
+    assert(/다른 컷과 자막은 그대로/.test(await sp.textContent('.sb-keep')));
+    assert.deepEqual(shots(), before, 'nothing saved before approval');
+    const hs = await sp.$$eval('.sb-ask .btn', (b) => b.map((x) => x.getBoundingClientRect().height)); assert(Math.min(...hs) >= 44, 'buttons >= 44px');
+    await sp.click('.sb-no'); assert(/아무것도 바뀌지 않았어요/.test(await sp.textContent('.sb-note'))); assert.deepEqual(shots(), before, 'cancel saves nothing');
+    await sp.click('.sb-go'); await sp.waitForSelector('.sb-prop:not([hidden])'); await sp.fill('.sb-next', '밝은 아침 햇살 속 골목');
+    await sp.click('.sb-ok'); await sp.waitForFunction(() => /다른 컷은 그대로/.test(document.querySelector('.sb-note').textContent));
+    let now = shots(); assert.deepEqual(now[0], ['밝은 아침 햇살 속 골목', 2]); assert.deepEqual(now[1], before[1]); assert.deepEqual(now[2], before[2]);
+    assert(await sp.isHidden('.sb-prop'), 'proposal closed after saving'); assert.equal(await sp.inputValue('#sbAsk'), '');
+    assert.equal(await sp.inputValue('.sb-shot[data-no="1"] textarea'), '밝은 아침 햇살 속 골목'); assert(/이전 버전 \(버전 1\)/.test(await sp.textContent('.sb-shot[data-no="1"] .sb-old')), 'previous version offered');
+    await sp.fill('#sbAsk', '좀 더 따뜻하게'); await sp.click('.sb-go'); await sp.waitForSelector('.sb-which:not([hidden])');
+    assert(/어느 컷/.test(await sp.textContent('.sb-which'))); assert.equal(await sp.locator('.sb-which button').count(), 3);
+    await sp.click('.sb-which button[data-no="2"]'); await sp.waitForSelector('.sb-prop:not([hidden])'); assert(/컷 2 변경안/.test(await sp.textContent('.sb-prop strong')));
+    const b = store.boards[store.last]; b.shots[1].text = '다른 탭에서 고친 갈등'; b.shots[1].rev++;   // 승인 전에 다른 탭이 같은 컷 저장
+    await sp.click('.sb-ok'); await sp.waitForFunction(() => /다른 탭에서 먼저/.test(document.querySelector('.sb-note').textContent));
+    assert.equal(b.shots[1].text, '다른 탭에서 고친 갈등', 'conflict: never overwritten'); assert(await sp.isHidden('.sb-prop'), 'stale proposal closed');
+    assert(/내가 쓴 내용: .*좀 더 따뜻하게/.test(await sp.textContent('.sb-shot[data-no="2"] .sb-mine')), 'my text kept');
+    await sp.fill('#sbAsk', 'make the last shot warmer'); await sp.click('.sb-go'); await sp.waitForSelector('.sb-prop:not([hidden])'); assert(/컷 3 변경안/.test(await sp.textContent('.sb-prop strong')));
+    assert(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
+    if (SHOTS) await sp.locator('.sb').screenshot({ path: path.join(SHOTS, 'sb-ask.png') });
+    assert.equal(ss.lastGenerate, undefined, 'no generate request');
+    const html = fs.readFileSync(path.join(ROOT, 'studio/index.html'), 'utf8'), fsrc = html.slice(html.indexOf('function sbShotOf('), html.indexOf('return 0;}', html.indexOf('function sbShotOf(')) + 10);
+    const sbShotOf = new Function(fsrc + '; return sbShotOf;')();   // 5개 언어 컷 찾기
+    const shotOf = ['맨 처음 장면', 'Make the second shot slower', '最後のカットを暗く', '把第一个镜头调亮', 'la última toma más cálida', '두 번째 컷 줌인', '전체적으로 밝게'].map((x) => sbShotOf(x, 3));
+    assert.deepEqual(shotOf, [1, 2, 3, 1, 3, 2, 0]);
+    await sp.close();
+  });
   await step('canvas CAN-02: phones open in card view with title, how-to and tray on top; cards add/remove with 44px buttons; free layout keeps coordinates; no generate request', async () => {
     const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { credits: 300 }); const at = new Date().toISOString();
     cs.jobs = [{ id: 'c0000000-0000-4000-8000-000000000001', kind: 'image', model: 'flux-dev', input: { prompt: '책상 위의 책' }, status: 'COMPLETED', output: { type: 'image', url: 'http://127.0.0.1:8000/studio/originals/broll/object-book.jpg' }, cost: 4, created_at: at },
