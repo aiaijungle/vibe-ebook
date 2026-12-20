@@ -9,3 +9,11 @@ make_freesection.py
 
 __pycache__/
 *.py[cod]
+
+# 도장(인감) 이미지는 공개 저장소에 올리지 않는다 (ASSETS.md "도장(인감) 자산" 참고)
+private/
+*인감*
+*도장*.png
+*도장*.jpg
+*seal*.png
+*stamp*.png
