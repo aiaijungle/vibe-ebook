@@ -639,6 +639,55 @@ const SHOTS = process.argv[2] || null;
     assert.equal(vs.lastGenerate, undefined);
     await vp.close(); await fp.close();
   });
+  await step('one-shot direction buttons (Open Generative AI benchmark): pick a shot + close-up/soft light/push-in → proposal with kept items first, honest local label; cancel keeps the original; approve saves only that shot; late server proposals dropped; no generate or credit request; KO/EN/JA at 390px', async () => {
+    const store = { boards: {} };
+    const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ds = mock(dp, { dirStore: store, credits: 300 });
+    await dp.goto(URL0 + '?dirv1=1'); await dp.waitForSelector('.sb .sb-make');
+    await dp.locator('form.quick textarea').first().fill('수분 크림 광고'); await dp.click('.sb-make');
+    await dp.waitForFunction(() => document.querySelectorAll('.sb-shot').length === 3); await dp.waitForSelector('.sb-dir .sb-pre');
+    const shots = () => store.boards[store.last].shots.map((x) => [x.text, x.rev]); const before = shots();
+    assert.deepEqual(await dp.$$eval('.sb-pre', (b) => b.map((x) => x.textContent)), ['제품 클로즈업', '부드러운 조명', '천천히 다가가기']);
+    assert.equal(await dp.getAttribute('.sb-dshot[data-no="1"]', 'aria-pressed'), 'true', 'shot 1 picked by default');
+    const hs = await dp.$$eval('.sb-dir button', (b) => b.map((x) => x.getBoundingClientRect().height)); assert(Math.min(...hs) >= 44, 'buttons >= 44px');
+    // 컷 2 + 부드러운 조명 → 변경안 먼저, 유지 항목, 화면 예시라는 표시
+    await dp.click('.sb-dshot[data-no="2"]'); await dp.click('.sb-pre[data-pre="soft"]'); await dp.waitForSelector('.sb-prop:not([hidden])');
+    assert(/컷 2 변경안/.test(await dp.textContent('.sb-prop strong')));
+    assert.equal(await dp.inputValue('.sb-next'), before[1][0] + ' — 빛을 부드럽게 퍼뜨려 그림자를 옅게, 색은 그대로');
+    assert.equal(await dp.textContent('.sb-keeps'), '그대로 두는 것: 제품 라벨 · 다른 컷 · CTA');
+    assert(/서버 AI가 아니라 화면에서 만든 예시/.test(await dp.textContent('.sb-keep')), 'does not pretend to be the server');
+    assert.deepEqual(shots(), before, 'proposal saves nothing');
+    // 취소 → 원본 그대로
+    await dp.click('.sb-no'); assert(await dp.isHidden('.sb-prop')); assert.deepEqual(shots(), before);
+    // 컷 바꾸면 보던 변경안은 닫힌다
+    await dp.click('.sb-pre[data-pre="close"]'); await dp.waitForSelector('.sb-prop:not([hidden])'); await dp.click('.sb-dshot[data-no="3"]'); assert(await dp.isHidden('.sb-prop'));
+    // 컷 3 + 천천히 다가가기 → 승인 → 컷 3만 저장
+    await dp.click('.sb-pre[data-pre="push"]'); await dp.waitForSelector('.sb-prop:not([hidden])'); await dp.click('.sb-ok');
+    await dp.waitForFunction(() => document.querySelector('.sb-prop').hidden);
+    const after = shots(); assert.deepEqual(after.slice(0, 2), before.slice(0, 2), 'other shots unchanged');
+    assert.equal(after[2][0], before[2][0] + ' — 카메라가 천천히 앞으로 다가가다 끝에서 멈추게'); assert.equal(after[2][1], before[2][1] + 1);
+    assert.equal(ds.lastGenerate, undefined, 'no generate request'); assert.equal(ds.lastAction, undefined, 'no credit request');
+    await dp.close();
+    // 서버 제안 모드: 기다리는 사이 계정이 바뀌면 늦게 온 제안을 버린다
+    const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ss = mock(sp, { dirStore: store, credits: 300 });
+    await sp.addInitScript((id) => localStorage.setItem('rh.dirBoard', id), store.last);
+    await sp.goto(URL0 + '?dirv1=1&dirpropose=1'); await sp.waitForSelector('.sb-dir .sb-pre');
+    ss.proposeDelay = 600; await sp.click('.sb-pre[data-pre="close"]');
+    await sp.evaluate(() => { const v = JSON.stringify({ access_token: 't2', refresh_token: 'r2', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u2', email: 'b@b.c' } });
+      localStorage.setItem('vstudio.session', v); window.dispatchEvent(new StorageEvent('storage', { key: 'vstudio.session', newValue: v })); });
+    await sp.waitForTimeout(1100); assert.equal(await sp.locator('.sb-prop:not([hidden])').count(), 0, 'late proposal dropped after the account changed');
+    assert.equal(ss.proposes, 1); assert.deepEqual(shots(), after);
+    await sp.close();
+    // 영어·일본어 390px: 버튼 이름, 넘침 없음
+    for (const [l, names, keep] of [['en', ['Product close-up', 'Soft lighting', 'Slow push-in'], 'Kept as is: Product label · Other shots · CTA'], ['ja', ['商品のクローズアップ', 'やわらかい照明', 'ゆっくり寄る'], 'そのまま残すもの: 商品ラベル · 他のカット · CTA']]) {
+      const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp, { dirStore: store, credits: 300 });
+      await lp.addInitScript((id) => localStorage.setItem('rh.dirBoard', id), store.last);
+      await lp.goto(URL0 + '?lang=' + l + '&dirv1=1'); await lp.waitForSelector('.sb-dir .sb-pre');
+      assert.deepEqual(await lp.$$eval('.sb-pre', (b) => b.map((x) => x.textContent)), names, l);
+      await lp.click('.sb-pre[data-pre="soft"]'); await lp.waitForSelector('.sb-prop:not([hidden])'); assert.equal(await lp.textContent('.sb-keeps'), keep, l);
+      assert(await lp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), l + ': no horizontal overflow');
+      if (SHOTS) await lp.screenshot({ path: path.join(SHOTS, 'direct-' + l + '.png'), fullPage: false });
+      await lp.close(); }
+  });
   await step('canvas CAN-02: phones open in card view with title, how-to and tray on top; cards add/remove with 44px buttons; free layout keeps coordinates; no generate request', async () => {
     const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { credits: 300 }); const at = new Date().toISOString();
     cs.jobs = [{ id: 'c0000000-0000-4000-8000-000000000001', kind: 'image', model: 'flux-dev', input: { prompt: '책상 위의 책' }, status: 'COMPLETED', output: { type: 'image', url: 'http://127.0.0.1:8000/studio/originals/broll/object-book.jpg' }, cost: 4, created_at: at },
