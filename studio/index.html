@@ -217,6 +217,23 @@ textarea:focus,input:focus{border-color:var(--border-2);outline:none}
 .tray{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
 .tray button{flex:none;width:96px;height:64px;border-radius:8px;border:1px solid var(--border);background:#000;padding:0;overflow:hidden}
 .tray img,.tray video{width:100%;height:100%;object-fit:cover}
+.cv-head{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin:0 0 10px}.cv-head>div:first-child{min-width:0;flex:1 1 220px}
+.cv-title{margin:0;font-size:20px}.cv-desc{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
+.cv-mode{display:flex;border:1px solid var(--border-2);border-radius:12px;overflow:hidden;flex:none}
+.cv-mode button{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px}
+.cv-mode button[aria-pressed="true"]{background:var(--panel-2);color:var(--text);font-weight:600}
+.cv-how{margin:0 0 8px;font-size:14px;color:var(--muted)}.cv-how summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--text)}.cv-how summary::after{content:'▾';margin-left:8px;color:var(--quiet)}.cv-how:not([open]) summary::after{content:'▸'}
+.cv-tray .tray button[aria-pressed="true"]{border-color:var(--g1);box-shadow:0 0 0 1px var(--g1)}.cv-how ol{margin:0 0 8px;padding-left:20px;line-height:1.6}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:4px}
+.ccard{background:var(--panel);border:1px solid var(--border-2);border-radius:12px;overflow:hidden;min-width:0}
+.ccard .screen{aspect-ratio:16/10}
+.cc-body{padding:10px 12px 12px;display:grid;gap:8px}
+.cc-model{font-family:var(--mono);font-size:12px;color:var(--quiet)}
+.cc-prompt{margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-row{display:flex;flex-wrap:wrap;gap:6px}
+.cc-row button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--border-2);background:var(--panel-2);color:var(--text);font:inherit;font-size:14px}
+.cc-row .cc-rm{background:transparent;color:var(--muted);margin-left:auto}
+.cv-empty{color:var(--quiet);font-size:14px;line-height:1.6;padding:8px 0}
 
 /* 크레딧 */
 .save{display:inline-block;justify-self:start;font-size:12px;font-weight:700;color:#0b0c0e;background:var(--ok,#3ddc97);border-radius:999px;padding:2px 9px}
@@ -4651,37 +4668,94 @@ function getBoard(){return ls(boardKey())||{nodes:[],view:{x:40,y:40,z:1}};}
 function addToBoard(j){var b=getBoard();if(b.nodes.some(function(n){return n.id===j.id;}))return;var k=b.nodes.length,z=b.view.z,wr=document.querySelector('.board-wrap'),
   cols=Math.min(4,Math.floor(((wr?wr.clientWidth:1e4)/z-60)/270)),x=cols>=2?60+(k%cols)*270:16+(k%8)*5,y=cols>=2?60+Math.floor(k/cols)*260:16+(k%8)*36;
   b.nodes.push({id:j.id,x:(-b.view.x+x)/z,y:(-b.view.y+y)/z,job:{id:j.id,kind:j.kind,model:j.model,input:{prompt:jobPrompt(j)},status:j.status,output:j.output,created_at:j.created_at,cost:j.cost}});syncBoard(b);}
+// 캔버스 화면 문구 (CAN-02: 휴대폰 카드 보기·사용법)
+var CVX={
+  ko:{title:'제작 캔버스',desc:'만든 결과를 모아 비교하고, 카드 버튼으로 다음 작업을 이어 가요.',cards:'카드 보기',free:'자유 배치',mode:'보기 방식',how:'사용법',
+    h1:'완성된 결과를 눌러 캔버스에 올려요.',h2:'카드로 나란히 비교하고, 넓은 화면에서는 자유 배치로 끌어 옮기고 확대해요.',h3:'영상으로·배경 제거 같은 버튼은 다음 화면으로 넘어갈 뿐이에요. 견적을 확인해야 만들어져요.',
+    empty:'아직 올린 결과가 없어요. 위의 완성된 결과를 눌러 올려 보세요.',tray:'완성된 결과 — 눌러서 올리기',rm:'빼기',note:'빼도 내 작업의 원본은 지워지지 않아요. 배치는 이 계정에 저장돼요.'},
+  en:{title:'Production canvas',desc:'Gather your results, compare them, and continue with the card buttons.',cards:'Cards',free:'Free layout',mode:'View',how:'How it works',
+    h1:'Tap a finished result to put it on the canvas.',h2:'Compare cards side by side. On a wide screen, use free layout to drag and zoom.',h3:'Buttons like Make video or Remove BG only open the next screen. Nothing is made until you confirm the quote.',
+    empty:'Nothing on the canvas yet. Tap a finished result above to add it.',tray:'Finished results — tap to add',rm:'Remove',note:'Removing a card never deletes the original in My jobs. The layout is saved to your account.'},
+  ja:{title:'制作キャンバス',desc:'作った結果を集めて比べ、カードのボタンで次の作業へ進めます。',cards:'カード表示',free:'自由配置',mode:'表示方法',how:'使い方',
+    h1:'完成した結果をタップしてキャンバスに置きます。',h2:'カードを並べて比べます。広い画面では自由配置でドラッグ・拡大できます。',h3:'動画にする・背景除去などのボタンは次の画面を開くだけです。見積もりを確認するまで作成されません。',
+    empty:'まだ何も置いていません。上の完成した結果をタップして追加してください。',tray:'完成した結果 — タップで追加',rm:'外す',note:'外しても作業一覧の元データは消えません。配置はアカウントに保存されます。'},
+  zh:{title:'创作画布',desc:'把作品集中在一起比较，再用卡片上的按钮继续创作。',cards:'卡片视图',free:'自由排列',mode:'显示方式',how:'使用方法',
+    h1:'点击已完成的作品，把它放到画布上。',h2:'用卡片并排比较；在宽屏上可用自由排列拖动和缩放。',h3:'“生成视频”“去背景”等按钮只会打开下一步页面，确认报价后才会生成。',
+    empty:'画布上还没有作品。点击上方已完成的作品即可添加。',tray:'已完成的作品——点击添加',rm:'移除',note:'移除卡片不会删除任务中的原作品。布局保存在你的账户中。'},
+  es:{title:'Lienzo de producción',desc:'Reúne tus resultados, compáralos y sigue con los botones de cada tarjeta.',cards:'Tarjetas',free:'Diseño libre',mode:'Vista',how:'Cómo funciona',
+    h1:'Toca un resultado terminado para ponerlo en el lienzo.',h2:'Compara las tarjetas una junto a otra. En pantallas anchas, usa el diseño libre para arrastrar y hacer zoom.',h3:'Botones como Hacer video o Quitar fondo solo abren la siguiente pantalla. No se crea nada hasta que confirmes el presupuesto.',
+    empty:'Aún no hay nada en el lienzo. Toca un resultado terminado de arriba para añadirlo.',tray:'Resultados terminados: toca para añadir',rm:'Quitar',note:'Quitar una tarjeta nunca borra el original de Mis trabajos. El diseño se guarda en tu cuenta.'}};
+function cvx(k){return (CVX[LANG]||CVX.en)[k];}
+var CANVAS_MODE='vstudio.canvasMode';   // 보기 방식만 기억한다 (보드 데이터·좌표는 그대로)
+function canvasMode(){var m=ls(CANVAS_MODE);return m==='cards'||m==='free'?m:(innerWidth<=860?'cards':'free');}
+// 카드의 '이어서 작업' 버튼: 다음 화면으로 넘어갈 뿐 생성·차감은 하지 않는다
+function canvasActs(j){
+  if(!j.output)return '';
+  return j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="bg">'+t('canvas.bg')+'</button><button type="button" data-a="up">'+t('canvas.up')+'</button>':
+    j.output.type==='video'?'<button type="button" data-a="smooth">'+t('canvas.smooth')+'</button>':'';
+}
+function bindCanvasActs(el,j){
+  if(!j.output)return;var a=function(k,f){var b=el.querySelector('[data-a="'+k+'"]');if(b)b.onclick=f;};
+  a('video',function(){go('video',{values:{image:j.output.url}});});a('bg',function(){go('tools',{model:'remove-bg',values:{image:j.output.url}});});
+  a('up',function(){go('tools',{model:'upscale',values:{image:j.output.url}});});a('smooth',function(){go('tools',{model:'interpolate',values:{video:j.output.url}});});
+}
 function viewCanvas(v){
-  var board=getBoard(),owner=privUid();
-  var root=h('<div><div class="board-wrap" tabindex="0" aria-label="'+esc(t('canvas.aria'))+'"><div class="board-tools"><button class="btn" data-z="-">−</button><button class="btn" data-z="0">100%</button><button class="btn" data-z="+">+</button></div><div class="board"></div></div>'+
-    '<div class="lbl" style="margin-top:12px">'+t('canvas.tray')+'</div><div class="tray"></div></div>');
+  var board=getBoard(),owner=privUid(),mode=canvasMode();
+  var root=h('<div class="cv"><div class="cv-head"><div><h2 class="cv-title">'+esc(cvx('title'))+'</h2><p class="cv-desc">'+esc(cvx('desc'))+'</p></div>'+
+    '<div class="cv-mode" role="group" aria-label="'+esc(cvx('mode'))+'"><button type="button" data-m="cards">'+esc(cvx('cards'))+'</button><button type="button" data-m="free">'+esc(cvx('free'))+'</button></div></div>'+
+    '<details class="cv-how"><summary>'+esc(cvx('how'))+'</summary><ol><li>'+esc(cvx('h1'))+'</li><li>'+esc(cvx('h2'))+'</li><li>'+esc(cvx('h3'))+'</li></ol><p style="margin:0 0 8px">'+esc(cvx('note'))+'</p></details>'+
+    '<div class="cv-free"><div class="board-wrap" tabindex="0" aria-label="'+esc(t('canvas.aria'))+'"><div class="board-tools"><button class="btn" data-z="-">−</button><button class="btn" data-z="0">100%</button><button class="btn" data-z="+">+</button></div><div class="board"></div></div></div>'+
+    '<div class="cv-tray"><div class="lbl" style="margin-top:12px"></div><div class="tray"></div></div><div class="cv-cards"><div class="clist"></div></div></div>');
   v.appendChild(root);
-  var wrap=$('.board-wrap',root),stage=$('.board',root);
+  var wrap=$('.board-wrap',root),stage=$('.board',root),freeBox=$('.cv-free',root),cardBox=$('.cv-cards',root),trayBox=$('.cv-tray',root),how=$('.cv-how',root);
+  if(!board.nodes.length)how.open=true;   // 처음이면 사용법을 펼쳐 둔다
+  // 카드 보기: 트레이를 위로 (휴대폰에서 판 아래까지 내려가지 않게). 자유 배치: 지금처럼 판 아래.
+  function setMode(m){mode=m;ls(CANVAS_MODE,m);freeBox.hidden=m!=='free';cardBox.hidden=m!=='cards';
+    if(m==='cards')root.insertBefore(trayBox,cardBox);else freeBox.after(trayBox);
+    $('.lbl',trayBox).textContent=m==='cards'?cvx('tray'):t('canvas.tray');
+    $$('.cv-mode button',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.m===m));});
+    if(m==='free')apply();paint();}
+  $$('.cv-mode button',root).forEach(function(b){b.onclick=function(){if(b.dataset.m!==mode)setMode(b.dataset.m);};});
   function save(){syncBoard(board,owner);}
   function apply(){stage.style.transform='translate('+board.view.x+'px,'+board.view.y+'px) scale('+board.view.z+')';$('[data-z="0"]',root).textContent=Math.round(board.view.z*100)+'%';}
-  function paint(){
+  function removeNode(n){board.nodes=board.nodes.filter(function(x){return x!==n;});save();paint();}
+  function jobOf(n){return jobs.find(function(x){return x.id===n.id;})||n.job;}
+  function paintFree(){
     stage.innerHTML='';
     board.nodes.forEach(function(n){
-      var j=jobs.find(function(x){return x.id===n.id;})||n.job;
+      var j=jobOf(n);
       var el=h('<div class="node"><div class="handle"><span>'+esc(modelName(j.model))+'</span><button type="button" aria-label="'+esc(t('canvas.remove'))+'">×</button></div>'+screenHtml(j)+
-        '<div class="acts">'+(j.output&&j.output.type==='image'?'<button data-a="video">'+t('job.toVideo')+'</button><button data-a="bg">'+t('canvas.bg')+'</button><button data-a="up">'+t('canvas.up')+'</button>':'')+
-        (j.output&&j.output.type==='video'?'<button data-a="smooth">'+t('canvas.smooth')+'</button>':'')+'</div></div>');
+        '<div class="acts">'+canvasActs(j)+'</div></div>');
       el.style.left=n.x+'px';el.style.top=n.y+'px';
-      $('.handle button',el).onclick=function(){board.nodes=board.nodes.filter(function(x){return x!==n;});save();paint();};
-      var a=function(k,f){var b=el.querySelector('[data-a="'+k+'"]');if(b)b.onclick=f;};
-      if(j.output){a('video',function(){go('video',{values:{image:j.output.url}});});a('bg',function(){go('tools',{model:'remove-bg',values:{image:j.output.url}});});
-        a('up',function(){go('tools',{model:'upscale',values:{image:j.output.url}});});a('smooth',function(){go('tools',{model:'interpolate',values:{video:j.output.url}});});}
+      $('.handle button',el).onclick=function(){removeNode(n);};
+      bindCanvasActs(el,j);
       $('.handle',el).addEventListener('pointerdown',function(e){if(e.target.tagName==='BUTTON')return;e.stopPropagation();var sx=e.clientX,sy=e.clientY,ox=n.x,oy=n.y;el.setPointerCapture(e.pointerId);
         var mv=function(ev){n.x=ox+(ev.clientX-sx)/board.view.z;n.y=oy+(ev.clientY-sy)/board.view.z;el.style.left=n.x+'px';el.style.top=n.y+'px';};
         var up=function(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);save();};
         el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});
       stage.appendChild(el);
     });
-    if(!board.nodes.length)stage.appendChild(h('<div style="position:absolute;left:20px;top:20px;width:320px;color:var(--quiet);font-size:14px;line-height:1.6">'+t('canvas.hint')+'</div>'));
+    if(!board.nodes.length)stage.appendChild(h('<div style="position:absolute;left:20px;top:20px;width:min(320px,calc(100vw - 80px));color:var(--quiet);font-size:14px;line-height:1.6">'+t('canvas.hint')+'</div>'));
+  }
+  // 카드 보기: 올린 순서대로 한 줄씩. 좌표는 건드리지 않으므로 자유 배치로 돌아가면 그대로다
+  function paintCards(){
+    var list=$('.clist',root);list.innerHTML='';
+    board.nodes.forEach(function(n){
+      var j=jobOf(n);
+      var el=h('<article class="ccard">'+screenHtml(j)+'<div class="cc-body"><div class="cc-model">'+esc(modelName(j.model))+'</div><p class="cc-prompt" title="'+esc(jobPrompt(j))+'">'+esc(jobPrompt(j))+'</p>'+
+        '<div class="cc-row">'+canvasActs(j)+'<button type="button" class="cc-rm" aria-label="'+esc(t('canvas.remove'))+'">'+esc(cvx('rm'))+'</button></div></div></article>');
+      $('.cc-rm',el).onclick=function(){removeNode(n);};
+      bindCanvasActs(el,j);list.appendChild(el);
+    });
+    if(!board.nodes.length&&session)list.appendChild(h('<p class="cv-empty">'+esc(cvx('empty'))+'</p>'));
+  }
+  function paint(){
+    if(mode==='cards')paintCards();else paintFree();
     var tray=$('.tray',root);tray.innerHTML='';
     var done=jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&j.output.type!=='audio';}).slice(0,40);
     if(!done.length)tray.appendChild(h('<span style="color:var(--quiet);font-size:13px">'+(session?t('canvas.none'):t('canvas.out'))+'</span>'));
-    done.forEach(function(j){var b=h('<button type="button" title="'+esc(jobPrompt(j))+'">'+(j.output.type==='video'?'<video src="'+esc(j.output.url)+'" muted preload="metadata"></video>':'<img alt="" loading="lazy" src="'+esc(j.output.url)+'">')+'</button>');
+    done.forEach(function(j){var on=board.nodes.some(function(n){return n.id===j.id;});
+      var b=h('<button type="button" title="'+esc(jobPrompt(j))+'" aria-pressed="'+on+'">'+(j.output.type==='video'?'<video src="'+esc(j.output.url)+'" muted preload="metadata"></video>':'<img alt="" loading="lazy" src="'+esc(j.output.url)+'">')+'</button>');
       b.onclick=function(){addToBoard(j);board=getBoard();paint();};tray.appendChild(b);});
     return root.isConnected;
   }
@@ -4694,7 +4768,7 @@ function viewCanvas(v){
   wrap.addEventListener('wheel',function(e){e.preventDefault();var r=wrap.getBoundingClientRect();zoom(e.deltaY<0?1.1:1/1.1,e.clientX-r.left,e.clientY-r.top);},{passive:false});
   $('[data-z="+"]',root).onclick=function(){zoom(1.2);};$('[data-z="-"]',root).onclick=function(){zoom(1/1.2);};
   $('[data-z="0"]',root).onclick=function(){board.view={x:40,y:40,z:1};apply();save();};
-  apply();paint();refreshers.push(paint);
+  setMode(mode);refreshers.push(paint);
   // 다른 기기에서 저장한 배치가 더 최신이면 불러온다
   if(session)rest('studio_boards?select=data,updated_at').then(function(r){
     var remote=r&&r[0]&&r[0].data;

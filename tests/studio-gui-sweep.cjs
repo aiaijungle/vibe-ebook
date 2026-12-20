@@ -116,6 +116,7 @@ function measure() {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const pg = await ctx.newPage(); const st = mock(pg, { lang: 'ko', credits: 300 }); seedJobs(st);
     for (let i = 3; i <= 6; i++) st.jobs.push({ ...st.jobs[0], id: 'a1000000-0000-4000-8000-00000000000' + i, input: { prompt: '추가 그림 ' + i } });   // 6장: 휴대폰에서 줄이 넘쳐도 보이는지
+    await pg.addInitScript(() => localStorage.setItem('vstudio.canvasMode', '"free"'));   // 끌기·확대·판 이동은 자유 배치에서
     const reqs = []; pg.on('request', (r) => { const u = r.url(); if (/supabase\.co|paypal|toss|stripe|fal\.(ai|run)/.test(u)) reqs.push(r.method() + ' ' + u.replace(/^https:\/\/[^/]+/, '') + (r.postData() ? ' ' + r.postData().slice(0, 60) : '')); });
     await pg.goto(URL0 + '#/canvas'); await pg.waitForSelector('.tray button');
     const startN = reqs.length;

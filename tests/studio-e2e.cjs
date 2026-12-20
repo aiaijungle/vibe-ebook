@@ -503,8 +503,35 @@ const SHOTS = process.argv[2] || null;
     assert(b.x > 150, 'moved ' + b.x);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'canvas.png') });
   });
+  await step('canvas CAN-02: phones open in card view with title, how-to and tray on top; cards add/remove with 44px buttons; free layout keeps coordinates; no generate request', async () => {
+    const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { credits: 300 }); const at = new Date().toISOString();
+    cs.jobs = [{ id: 'c0000000-0000-4000-8000-000000000001', kind: 'image', model: 'flux-dev', input: { prompt: '책상 위의 책' }, status: 'COMPLETED', output: { type: 'image', url: 'http://127.0.0.1:8000/studio/originals/broll/object-book.jpg' }, cost: 4, created_at: at },
+      { id: 'c0000000-0000-4000-8000-000000000002', kind: 'video', model: 'kling', input: { prompt: '책장이 넘어가는 영상' }, status: 'COMPLETED', output: { type: 'video', url: 'http://127.0.0.1:8000/tests/private-2s.mp4' }, cost: 40, created_at: at }];
+    await cp.goto(URL0 + '#/canvas'); await cp.waitForSelector('.tray button');
+    assert.equal((await cp.textContent('.cv-title')).trim(), '제작 캔버스'); assert(/카드 버튼/.test(await cp.textContent('.cv-desc')));
+    assert.equal(await cp.getAttribute('.cv-mode [data-m="cards"]', 'aria-pressed'), 'true', 'card view by default on a phone');
+    assert(await cp.$eval('.cv-how', (d) => d.open), 'how-to open while the canvas is empty'); assert(await cp.isVisible('.cv-empty')); assert(!(await cp.isVisible('.board-wrap')));
+    assert(await cp.evaluate(() => !!(document.querySelector('.cv-tray').compareDocumentPosition(document.querySelector('.clist')) & 4)), 'tray above the cards');
+    await cp.locator('.tray button').nth(0).click(); await cp.locator('.tray button').nth(1).click();
+    assert.equal(await cp.locator('.ccard').count(), 2); assert.equal(await cp.locator('.tray button[aria-pressed="true"]').count(), 2);
+    assert.equal(await cp.locator('.ccard').nth(0).locator('[data-a]').count(), 3, 'image: video/bg/upscale'); assert.equal(await cp.locator('.ccard').nth(1).locator('[data-a]').count(), 1, 'video: smooth');
+    const hs = await cp.$$eval('.ccard button,.cv-mode button,.cv-how summary', (b) => b.map((x) => x.getBoundingClientRect().height)); assert(Math.min(...hs) >= 44, 'buttons >= 44px: ' + Math.min(...hs));
+    assert(await cp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
+    if (SHOTS) await cp.screenshot({ path: path.join(SHOTS, 'canvas-cards.png'), fullPage: true });
+    await cp.locator('.ccard .cc-rm').nth(1).click(); assert.equal(await cp.locator('.ccard').count(), 1);
+    const saved = await cp.evaluate(() => JSON.parse(localStorage.getItem('vstudio.board.u1')).nodes); assert.equal(saved.length, 1); assert(typeof saved[0].x === 'number' && typeof saved[0].y === 'number', 'coordinates kept');
+    await cp.click('.cv-mode [data-m="free"]'); await cp.waitForSelector('.node');
+    assert.equal(await cp.$eval('.node', (e) => e.style.left), saved[0].x + 'px', 'free layout uses the stored coordinates');
+    await cp.reload(); await cp.waitForSelector('.node'); assert.equal(await cp.getAttribute('.cv-mode [data-m="free"]', 'aria-pressed'), 'true', 'mode remembered');
+    await cp.click('.cv-mode [data-m="cards"]'); await cp.waitForSelector('.ccard'); await cp.waitForTimeout(1200);
+    assert.equal(cs.lastGenerate, undefined, 'no generate request'); assert(cs.board && cs.board.data.nodes.length === 1, 'board saved for the account');
+    for (const [l, ti] of [['en', 'Production canvas'], ['ja', '制作キャンバス'], ['zh', '创作画布'], ['es', 'Lienzo de producción']]) {
+      await cp.goto(URL0 + '?lang=' + l + '#/canvas'); await cp.waitForSelector('.cv-title'); assert.equal((await cp.textContent('.cv-title')).trim(), ti, l); }
+    await cp.close();
+  });
   await step('canvas: a board change right before switching accounts is never written to the next account', async () => {
     const cp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const cs = mock(cp, { expUrl: 'priv' });
+    await cp.addInitScript(() => localStorage.setItem('vstudio.canvasMode', '"free"'));   // 자유 배치(확대 단추)로 보드를 바꾼다
     await cp.goto(URL0 + '#/canvas'); await cp.waitForSelector('.tray button'); await cp.click('.tray button'); await cp.waitForSelector('.node');
     await cp.waitForTimeout(1400); assert(cs.board && cs.board.user_id, 'control: a normal change is saved for the signed-in user');
     cs.board = undefined; await cp.click('[data-z="+"]');   // 보드 변경 → 1초 뒤 저장 예약
