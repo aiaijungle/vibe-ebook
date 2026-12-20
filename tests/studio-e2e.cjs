@@ -2016,7 +2016,7 @@ async function catalog() {
     assert.match(await d.textContent('.onetime'), /₩8,900/, 'domestic top-ups in KRW from the start'); assert.match(await d.textContent('.plans'), /\$9/, 'subscriptions in USD');
     await d.close();
     const f = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(f, { login: false, payFail: 9 });
-    await f.goto(URL0 + '?lang=ko#/credits'); await f.waitForSelector('.pr-st[data-st="fail"]'); assert.equal(await f.locator('.dfy-card').count() > 0, true, 'done-for-you stays when prices fail'); await f.close();
+    await f.goto(URL0 + '?lang=ko#/credits'); await f.waitForSelector('.pr-st[data-st="fail"]'); assert.equal(await f.locator('.dfy-card').count() > 0, true, 'done-for-you stays when prices fail'); assert.equal(await f.locator('.pricing-hd .prfirst').isVisible(), false, 'prices failed to load: no first-purchase bonus line'); await f.close();
     const c = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(c, { login: false, payOff: true });
     await c.goto(URL0 + '?lang=ko#/credits'); await c.waitForSelector('.pr-st[data-st="paySoon"]'); await c.close();
     for (const lg of ['en', 'ja', 'es']) { const o = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(o, { login: false, payOff: true });

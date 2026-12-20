@@ -4919,7 +4919,7 @@ function prSt(box,kind,retry){var P=PR_ST[LANG]||PR_ST.en,n=box._prSt;if(!n){n=b
   n.replaceChildren();if(!kind){n.hidden=true;return;}n.hidden=false;n.dataset.st=kind;n.append(P[kind]);
   if(retry){var b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=P.retry;b.onclick=retry;n.append(' ',b);}}
 function viewPricingPublic(v){
-  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+'<span class="prfirst"> · '+t('pr.first')+'</span></span></div>'+
+  var root=h('<div><div class="pricing-hd"><h2 style="margin:0;font-size:20px">'+t('pr.title')+'</h2><span style="color:var(--rec);font-size:13px">'+t('pr.free')+'<span class="prfirst" hidden> · '+t('pr.first')+'</span></span></div>'+
     '<p style="color:var(--muted);font-size:13px;margin:0 0 16px">'+t('pr.sub')+'</p>'+
     '<h3 class="subs-h" style="font-size:14px;margin:0">'+t('pr.subs')+'</h3><div class="swbox"></div><div class="packs plans r-slide"></div>'+
     '<h3 style="font-size:14px;margin:0">'+t('pr.packs')+'</h3><div class="packs onetime r-slide"></div>'+
@@ -4941,10 +4941,11 @@ function viewPricingPublic(v){
       $('.onetime',root).appendChild(h('<div class="pack'+(p.badge==='popular'?' feat':'')+'">'+(p.badge?'<span class="badge">'+esc(t('badge.'+p.badge))+'</span>':'')+'<small>'+esc(t('pack.'+p.id))+'</small><b>'+num(p.credits)+' cr</b><span>'+CUR_FMT[packCur](p.price[packCur])+'</span>'+eqLine(p.credits)+perLine(p.price[packCur],p.credits,packCur)+'<button class="btn" type="button" data-start="'+esc(p.id)+'">'+t('pr.pick')+'</button></div>'));});
     slideRail($('.onetime',root),t('pr.packs'),0);prSt($('.onetime',root),$('.onetime',root).querySelector('.pack')?(ms.length?null:'paySoon'):'packsSoon');
     // 결제 수단이 하나도 켜져 있지 않으면 구매 버튼 대신 '준비 중' (누르면 아무 일도 안 일어나게)
+    if(methodsFor(info).length)root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=false;});
     if(!methodsFor(info).length){var soon=PAY_SOON[LANG]||PAY_SOON.en;
       var gate=function(){root.querySelectorAll('[data-start],.sol-go').forEach(function(b){b.disabled=true;b.removeAttribute('data-start');b.classList.remove('primary');b.textContent=soon;});};
       gate();new MutationObserver(gate).observe($('.plans',root),{childList:true});$('.note',root).textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
-  }).catch(function(){var again=function(){payInfo=null;v.replaceChildren();viewPricingPublic(v);};prSt($('.plans',root),'fail',again);prSt($('.onetime',root),'fail');});
+  }).catch(function(){var again=function(){payInfo=null;v.replaceChildren();viewPricingPublic(v);};root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});prSt($('.plans',root),'fail',again);prSt($('.onetime',root),'fail');});
 }
 // ── 결제 내역: 주문마다 '결제사 상태'와 '크레딧 반영 상태'를 따로 보여 준다. 회수 확인이 남으면 완료로 표시하지 않는다
 var PAYH={title:{ko:'결제 내역',en:'Payments',ja:'お支払い履歴'},
@@ -4990,7 +4991,7 @@ function viewCredits(v){
     '<div style="color:var(--quiet);font-size:13px;margin-top:4px">'+t('cr.rates')+'</div><div class="subline" style="margin-top:10px"></div></section>'+
     '<section class="panel refbox"></section>'+
     '<div class="subsec"></div>'+
-    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small class="prfirst" style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
+    '<h2 style="font-size:15px;margin:24px 0 8px">'+t('cr.topup')+' <small class="prfirst" hidden style="color:var(--rec);font-weight:400">'+t('pr.first')+'</small></h2><div class="lbl">'+t('pay.method')+'</div><div class="chips methods"></div><div class="packs topup r-slide"></div>'+
     '<div class="payzone" style="max-width:420px"></div><div class="note paynote" role="status"></div>'+trustLine()+
     '<h2 class="payh-h" style="font-size:15px;margin:24px 0 8px" hidden>'+lpick(PAYH.title)+'</h2><ul class="payh" hidden></ul>'+
     '<h2 class="hist-h" style="font-size:15px;margin:24px 0 8px">'+t('cr.history')+'</h2><section class="panel" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>'+t('cr.date')+'</th><th>'+t('cr.what')+'</th><th style="text-align:right">'+t('cr.delta')+'</th><th style="text-align:right">'+t('cr.bal')+'</th></tr></thead><tbody></tbody></table></section>'+faqBlock()+'</div>');
@@ -5017,7 +5018,7 @@ function viewCredits(v){
   }).catch(function(){});
   (payInfo?Promise.resolve(payInfo):fn('studio-pay').then(function(d){payInfo=d;return d;})).then(function(info){
     var ms=methodsFor(info);
-    if(!ms.length){note.textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}
+    if(!ms.length){note.textContent=t('pay.none');root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=true;});}else root.querySelectorAll('.prfirst').forEach(function(e){e.hidden=false;});
     method=ms[0]||(krwOnly(info)?'toss':null);paintMethods(ms);paintPacks();paintSubs(info);prSt($('.topup',root),ms.length?null:'packsSoon');
     var want=ls(WANT);if(want&&method){lsDel(WANT);var wp=info.packages.filter(function(x){return x.id===want;})[0];if(wp){sel=wp.id;paintPacks();mountPay(wp,currencyOf(method));}}
   }).catch(function(){note.textContent=t('cr.loadFail');prSt($('.topup',root),'fail',function(){payInfo=null;route();});});
