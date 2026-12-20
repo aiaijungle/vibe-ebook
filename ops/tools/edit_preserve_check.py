@@ -13,6 +13,8 @@
   - 라벨(선택): 지정한 사각형(원본 픽셀 기준). 나머지 구간은 PSNR >= 40dB.
     바꾼 구간은 조명이 바뀌는 게 정상이라 밝기에 둔한 SSIM으로 모양만 본다:
     0.6 미만이면 실패(라벨이 사라지거나 바뀜), 0.6~0.9는 '사람 확인 필요'
+  - 컷 위치: 바꾼 구간 안의 장면 전환 시각을 원본과 비교해 0.2초 넘게 밀리거나 컷 수가 다르면 '사람 확인 필요'
+    (Muse 조명 수정 실험에서 2.5초 컷이 2.0초로 당겨졌다. 구간 안이라 화면 점수로는 못 잡는다)
   SSIM만 쓰면 밝기 변화를 거의 못 잡는다(전체를 밝게 해도 0.987로 통과했다). 그래서 PSNR로 바꿨다.
 생성·업로드·과금 없음. ffmpeg와 numpy만 쓴다.
 """
@@ -49,6 +51,19 @@ def frames(a, b, w, h, crop=None, kind='psnr'):
                     t = tok[len(key):]
                     vals.append(99.0 if t == 'inf' else min(99.0, float(t)))
     return np.array(vals)
+
+
+def cuts(path, t0, t1, thr=0.3):
+    """장면 전환 시각(초) 중 t0~t1 안의 것."""
+    r = subprocess.run(['ffmpeg', '-i', path, '-vf', f"select='gt(scene,{thr})',showinfo", '-f', 'null', '-'],
+                       capture_output=True, text=True)
+    out = []
+    for tok in r.stderr.split():
+        if tok.startswith('pts_time:'):
+            t = float(tok[9:])
+            if t0 <= t <= t1:
+                out.append(round(t, 2))
+    return out
 
 
 def audio(path):
@@ -91,6 +106,13 @@ def main(argv=None):
         fails.append('outside the edited range the picture changed (PSNR mean %.1f dB, min %.1f dB)' % (outside.mean(), outside.min()))
     if len(inside) and inside.mean() >= 45:
         fails.append('the edited range did not change (PSNR %.1f dB)' % inside.mean())
+
+    c0, c1 = cuts(a.original, e0, e1), cuts(a.edited, e0, e1)
+    rep['cuts_in_edit'] = {'original': c0, 'edited': c1}
+    if len(c0) != len(c1):
+        review.append('number of cuts in the edited range changed (%s -> %s): check by eye' % (c0, c1))
+    elif any(abs(x - y) > 0.2 for x, y in zip(c0, c1)):
+        review.append('cut timing moved in the edited range (%s -> %s): check by eye' % (c0, c1))
 
     s0, s1 = audio(a.original), audio(a.edited)
     if len(s0) and np.abs(s0).max() > 50:
