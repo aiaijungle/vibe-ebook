@@ -2226,6 +2226,15 @@ async function catalog() {
       for (const a of ['share', 'gift']) assert.equal(await pv.locator('.grid .job [data-a="' + a + '"]').count(), 0, 'private result: no ' + a);
       assert.equal(await pv.locator('.grid .job .tag-pub').count(), 0);
       assert(await pv.isVisible('.grid .job [data-a="save"]'), 'private result can still be saved by its owner');
+      const dls = [], pops = []; pv.on('download', (d) => dls.push(d)); pv.on('popup', (x) => pops.push(x));
+      await pv.click('.grid .job [data-a="save"]'); { const t1 = Date.now(); while (!dls.length && Date.now() - t1 < 5000) await pv.waitForTimeout(100); }
+      assert.equal(dls.length, 1, 'control: the owner save produces one file');
+      await pv.route('**/tests/private-2s.mp4*', async (r) => { await new Promise((ok) => setTimeout(ok, 1500));
+        try { await r.fulfill({ status: 200, contentType: 'video/mp4', body: require('fs').readFileSync(require('path').join(__dirname, 'private-2s.mp4')) }); } catch (e) {} });
+      await pv.click('.grid .job [data-a="save"]'); await pv.waitForTimeout(300);
+      await pv.evaluate(() => document.getElementById('logoutBtn').click()); await pv.waitForTimeout(2600);
+      assert.equal(dls.length, 1, 'a save started before switching accounts never produces the previous account file');
+      assert.equal(pops.length, 0, 'and never opens it in a new tab');
       await pv.close();
       const gd = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gd, { credits: 300, genConfirm: true, doneSheet: true, privDone: true });
       await gd.goto(URL0 + '?lang=ko#/video'); await gd.waitForSelector('#f_prompt'); await gd.fill('#f_prompt', '바닷가를 걷는 강아지');

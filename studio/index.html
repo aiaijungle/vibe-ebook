@@ -1649,7 +1649,7 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
-function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU){sessGen=(sessGen||0)+1;reSignAt={};if(typeof privReleaseAll==='function')privReleaseAll();}session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
+function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU){sessGen=(sessGen||0)+1;reSignAt={};if(typeof privReleaseAll==='function')privReleaseAll();if(typeof saveAbortAll==='function')saveAbortAll();}session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
   if(s&&!was&&typeof tossConfirm==='function'){var pd=ls('vstudio.tossPending');if(pd&&pd.paymentKey&&Date.now()-(pd.at||0)<1800000)setTimeout(function(){tossConfirm(pd);},0);}}
 // 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
 var BACK='vstudio.back';
@@ -1717,7 +1717,7 @@ function refreshOnce(){
 window.addEventListener('storage',function(e){
   if(e.key!==SKEY)return;
   var st=ls(SKEY),oldU=session&&session.user&&session.user.id,newU=st&&st.user&&st.user.id;
-  if(oldU!==newU){sessGen=(sessGen||0)+1;reSignAt={};if(typeof privReleaseAll==='function')privReleaseAll();}
+  if(oldU!==newU){sessGen=(sessGen||0)+1;reSignAt={};if(typeof privReleaseAll==='function')privReleaseAll();if(typeof saveAbortAll==='function')saveAbortAll();}
   session=st;renderAuth();
 });
 function renderAuth(){
@@ -2028,14 +2028,22 @@ function firstDone(j){
 var APPS={ig:['Instagram','https://www.instagram.com/'],tt:['TikTok','https://www.tiktok.com/upload'],yt:['YouTube Shorts','https://www.youtube.com/upload']};
 function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
 // 다른 주소의 파일도 새 탭이 아니라 기기에 바로 저장되게 (안 되면 새 탭으로 연다)
+// 계정이 바뀌거나 로그아웃하면 받던 파일은 취소하고, 저장 직전에 같은 계정·세션인지 한 번 더 확인한다(이전 계정 영상은 저장·새 탭 없음)
+var saveCtls=[];
+function saveAbortAll(){var a=saveCtls;saveCtls=[];a.forEach(function(c){try{c.abort();}catch(e){}});}
 function saveFile(url,name,quiet){
   url=safeUrl(url);if(!url)return Promise.resolve(false);
+  var gen=sessGen,uid=privUid(),ctl=typeof AbortController==='function'?new AbortController():null;
+  function same(){return gen===sessGen&&privUid()===uid;}
+  function done(){if(ctl)saveCtls=saveCtls.filter(function(c){return c!==ctl;});}
+  if(ctl)saveCtls.push(ctl);
   track('save_file');
-  return fetch(url).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(bl){
+  return fetch(url,ctl?{signal:ctl.signal}:undefined).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(bl){
+    done();if(!same())return false;
     var ext=(String(bl.type).split('/')[1]||'').replace('quicktime','mov').replace('jpeg','jpg').replace('mpeg','mp3')||'bin';
     var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;
-  }).catch(function(){if(quiet)return false;window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
+  }).catch(function(){done();if(!same()||quiet)return false;window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
 }
 // 자랑 페이지 주소 만들기 (본인 작업만, 서버가 확인)
 function shareLink(j,withPrompt){
