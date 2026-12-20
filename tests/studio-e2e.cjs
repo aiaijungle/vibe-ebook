@@ -509,6 +509,42 @@ async function catalog() {
     });
     await ap.close();
   }
+  {   // 사용자 여정: 휴대폰 홈에서 말하기 → 확인 → 넣기 → 만들기 → 확인 창 → 작업 1건 (크레딧 있음 / 0 크레딧·결제 꺼짐)
+    const sr = () => { localStorage.setItem('vstudio.micAsked', '1'); window.__sr = { starts: 0 };
+      class FakeSR { constructor() { this.n = window.__sr.starts++; } start() {
+          if (this.n === 0) setTimeout(() => { this.onresult && this.onresult({ results: [Object.assign([{ transcript: '비 오는 날 오후 우산 쓴 사람 두 명' }], { isFinal: true })] }); setTimeout(() => this.onend && this.onend(), 300); }, 100);
+          else this._t = setTimeout(() => { this.onerror && this.onerror({ error: 'no-speech' }); this.onend && this.onend(); }, 400); }
+        stop() { clearTimeout(this._t); setTimeout(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
+      window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; };
+    const speak = async (pg) => { await pg.goto(URL0 + '?lang=ko'); await pg.waitForSelector('.quick textarea'); await pg.fill('.quick textarea', '');
+      await pg.click('.quick .mic'); await pg.waitForSelector('#micSheet[data-st="review"]', { timeout: 6000 }); await pg.click('#micSheet .ms-ok'); await pg.waitForSelector('#micSheet', { state: 'hidden' });
+      assert.equal(await pg.inputValue('.quick textarea'), '비 오는 날 오후 우산 쓴 사람 두 명'); };
+    await step('journey: speak on the phone home, insert, Create, confirm, one job starts with the spoken text', async () => {
+      const jp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const js = mock(jp, { credits: 300, genConfirm: true }); await jp.addInitScript(sr);
+      { await jp.goto(URL0 + '?lang=ko'); await jp.waitForSelector('.reba-tail .seed25-home-copy span', { state: 'attached' });
+        const w = await jp.$eval('.reba-tail .seed25-home-copy span', (e) => e.getBoundingClientRect().width); assert(w > 120, 'Seedance card text is not squeezed into one character per line: ' + w); }
+      await speak(jp); js.lastGenerate = undefined;
+      await jp.click('.quick .go'); await jp.waitForSelector('#genModal', { state: 'visible' });
+      assert.equal(js.lastGenerate, undefined, 'nothing is sent before the user agrees');
+      await jp.click('#genModal [data-g="ok"]'); await jp.waitForFunction(() => !document.querySelector('#genModal') || document.querySelector('#genModal').hidden || getComputedStyle(document.querySelector('#genModal')).display === 'none');
+      const t0 = Date.now(); while (!js.lastGenerate && Date.now() - t0 < 6000) await jp.waitForTimeout(100);
+      assert(js.lastGenerate, 'one job request after confirming'); assert.match(JSON.stringify(js.lastGenerate), /비 오는 날 오후 우산 쓴 사람 두 명/);
+      await jp.close();
+    });
+    await step('journey: short on credits with payments off, Create after speaking sends nothing, says why, keeps the spoken text', async () => {
+      const zp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const zs = mock(zp, { credits: 0, payOff: true, genConfirm: true }); await zp.addInitScript(sr);
+      await speak(zp); zs.lastGenerate = undefined;
+      await zp.click('.quick .go'); await zp.waitForTimeout(1200);
+      if (await zp.isVisible('#genModal')) { const ok = zp.locator('#genModal [data-g="ok"]'); if (await ok.count() && await ok.isEnabled()) await ok.click(); await zp.waitForTimeout(800); }
+      assert.equal(zs.lastGenerate, undefined, 'no job request with 0 credits');
+      assert.match(await zp.textContent('.toast'), /크레딧이 부족해요 \(필요 75, 보유 \d+\)\. 결제는 준비 중이에요\./, 'the user sees why nothing started');
+      assert(!/충전하기/.test(await zp.textContent('.toast')), 'no top-up link while payments are off');
+      assert.equal(await zp.inputValue('.quick textarea'), '비 오는 날 오후 우산 쓴 사람 두 명', 'spoken text kept');
+      console.log('   [journey 0cr] visible after Create:', JSON.stringify(await zp.evaluate(() => [...document.querySelectorAll('#genModal,#payModal,#pwModal,.pw,.toast,[role=dialog]')].filter((e) => e.offsetParent || getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && !e.hidden).map((e) => (e.id || e.className) + ': ' + e.innerText.replace(/\s+/g, ' ').slice(0, 160)))));
+      await zp.screenshot({ path: require('path').join(require('os').tmpdir(), 'journey-0cr.png') });
+      await zp.close();
+    });
+  }
   {   // 만들기 전 확인: 종류·스타일·모델·길이·차감·잔액, 영상 요청인데 이미지 모델이면 경고, 자동 변경 없음
     const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gs = mock(gp, { credits: 20, genConfirm: true });
     await step('confirm: an image request shows type, style, model, cost and balance and sends only after the user agrees', async () => {

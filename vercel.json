@@ -8,6 +8,11 @@
   ],
   "redirects": [
     {
+      "source": "/studio",
+      "destination": "/studio/",
+      "permanent": false
+    },
+    {
       "source": "/llms.txt",
       "has": [
         {

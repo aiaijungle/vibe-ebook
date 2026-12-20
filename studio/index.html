@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* /studio 처럼 끝 / 없이 열리면 그림·영상 상대 주소가 /originals/… 로 깨진다 → 다른 파일을 읽기 전에 /studio/ 로 맞춘다 */(function(l){if(/\/studio$/.test(l.pathname))try{history.replaceState(history.state,"",l.pathname+"/"+l.search+l.hash);}catch(e){}})(location);</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.paypal.com https://*.paypal.com https://*.paypalobjects.com https://js.tosspayments.com https://*.tosspayments.com https://challenges.cloudflare.com https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.tosspayments.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://hzobwciaqtbfaxxvcots.supabase.co wss://hzobwciaqtbfaxxvcots.supabase.co https://*.paypal.com https://*.paypalobjects.com https://*.tosspayments.com https://fal.media https://*.fal.media https://*.fal.run https://www.facebook.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://*.paypal.com https://*.tosspayments.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com https://*.tosspayments.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}</script>
@@ -38,6 +39,7 @@
 @media(max-width:1100px){.studio .form{display:flex;flex-direction:column;gap:0}.studio .form>.vtabs{order:-3}.studio .form>.ctxbox{order:-2}.studio .form>.fields{order:-1;margin-bottom:12px}}
 
 .reba-tail{display:grid;gap:14px;padding:clamp(14px,3vw,24px);margin:0 0 16px}
+.panel.reba-tail{grid-template-columns:minmax(0,1fr)}.panel.reba-tail>*{grid-area:auto;grid-column:1/-1;min-width:0}   /* 소개 영상의 demo/actions 영역 이름 때문에 휴대폰에서도 2칸으로 갈라져 카드 글자가 한 글자씩 세로로 쌓이던 것 */
 
 /* 휴대폰·태블릿: 긴 설정 폼에서도 '만들기 ✦ 비용' 버튼이 화면 아래에 붙어 있게 (Higgsfield·Runway의 하단 고정 생성 바) */
 @media(max-width:1100px){.studio .form .go{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 10px 28px rgba(0,0,0,.5)}}
@@ -2597,10 +2599,14 @@ function genConfirm(m,values,c){return new Promise(function(ok){
   md.onclick=function(e){if(e.target===md)done(null);};document.addEventListener('keydown',esc2,true);
   paint();md.hidden=false;$('[data-g="ok"]',md).focus();
 });}
+// 크레딧 부족 + 결제 꺼짐: 버튼을 눌러도 아무 반응이 없던 것 → 화면 아래 안내와 같은 말을 알림으로도 보여 준다
+var SHORT_OFF={ko:'크레딧이 부족해요 (필요 {need}, 보유 {have}). 결제는 준비 중이에요.',en:'Not enough credits (need {need}, have {have}). Payments are coming soon.',ja:'クレジットが足りません（必要 {need}・保有 {have}）。決済は準備中です。',zh:'积分不足（需要 {need}，现有 {have}）。支付功能准备中。',es:'Créditos insuficientes (necesitas {need}, tienes {have}). Los pagos llegarán pronto.'};
 function generate(m,values,noteEl,btn,chat){   // chat: 첫 화면 대화 카드에서 이미 확인하고 누른 경우
   if(!session){pendingSave(m,values);openLogin(t('login.needGen'));return;}
   var c=costOf(m,values);
-  if(c>credits){noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});if(isCreativeLanding()){var topup=$('.q-topup');if(topup)topup.hidden=false;}else openPaywall(m,values,c);return;}
+  if(c>credits){var payOk=!!(payInfo&&methodsFor(payInfo).length);   /* 결제 꺼짐·미확인이면 '충전하기' 없이 준비 중이라고만 말한다 */
+    if(payOk)noteEl.innerHTML=t('gen.short',{need:num(c),have:num(credits)});else noteEl.textContent=(SHORT_OFF[LANG]||SHORT_OFF.en).replace('{need}',num(c)).replace('{have}',num(credits));
+    if(isCreativeLanding()){var topup=$('.q-topup');if(topup)topup.hidden=false;toast(noteEl.textContent);try{noteEl.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}else if(payOk)openPaywall(m,values,c);else toast(noteEl.textContent);return;}
   if(btn.disabled)return;if(capHold(noteEl,btn)){if(chat)chat.fail();return;}btn.disabled=true;
   (chat?Promise.resolve({values:values}):genConfirm(m,values,c)).then(function(r){
   if(!r){btn.disabled=false;return;}
