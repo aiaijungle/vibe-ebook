@@ -45,6 +45,11 @@ async function catalog() {
       st.jobs = [{ id: 'f6666666-6666-4666-8666-666666666666', kind: 'video', model: 'kling', input: { prompt: '반환 대기 영상' }, status: 'FAILED', error: 'generation_failed', cost: 75, refunded: false, created_at: at },
         { id: 'f7777777-7777-4777-8777-777777777777', kind: 'image', model: 'flux-dev', input: { prompt: '무차감 실패' }, status: 'FAILED', error: 'generation_failed', cost: 0, created_at: at }];
     }
+    if (opts.expUrl) {   // 결과 주소가 5분 서명 주소: 목록의 주소는 이미 만료, status로 같은 작업을 다시 받으면 새 주소
+      const at = new Date().toISOString();
+      st.jobs = [{ id: 'e8888888-8888-4888-8888-888888888888', kind: 'video', model: 'kling', input: { prompt: '만료 주소 영상' }, status: 'COMPLETED', cost: 40, created_at: at,
+        output: { type: 'video', url: 'http://127.0.0.1:8000/tests/expired-' + (opts.expUrl === 'dead' ? 'x' : 'a') + '.mp4?token=old' } }];
+    }
     if (opts.saving) {   // 공급사는 끝났지만 서버가 비공개 저장소로 옮기는 중
       const at = new Date().toISOString();
       st.jobs = [{ id: 'd4444444-4444-4444-8444-444444444444', kind: 'video', model: 'kling', input: { prompt: '저장 중 영상' }, status: 'IN_PROGRESS', delivery: 'saving', cost: 40, created_at: at },
@@ -115,6 +120,8 @@ async function catalog() {
         }
         if (body.action === 'status' && opts.retFail) { st.retPolls = (st.retPolls || 0) + 1; st.retIds = body.ids;
           return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)).map((j) => { if (st.retPolls >= 2 && j.cost > 0 && !j.refunded) { j.refunded = true; st.credits += j.cost; } return j; }) }); }
+        if (body.action === 'status' && opts.expUrl) { st.reSign = (st.reSign || []).concat([body.ids]);
+          return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)).map((j) => ({ ...j, output: { type: 'video', url: opts.expUrl === 'dead' ? j.output.url : 'http://127.0.0.1:8000/tests/private-2s.mp4?token=new' } })) }); }
         if (body.action === 'status' && opts.saving) return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)) });
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
@@ -2190,6 +2197,21 @@ async function catalog() {
       await ip.fill('.in-bar textarea', '요금이 얼마예요?'); await ip.click('.in-bar .go'); await ip.waitForSelector('.in-hit');
       assert(!/얼마/.test(await ip.textContent('.in-card')), 'price question stays out of the scene');
       await ip.click('.in-hit'); await ip.waitForFunction(() => location.hash === '#/credits' && !document.querySelector('#intro')); assert(await ip.isVisible('#view')); assert(!is.lastGenerate); await ip.close();
+    });
+    await step('short-lived result link: an expired address is re-fetched once by job ID and plays; never stored; a second failure shows a message, no public fallback', async () => {
+      const ep = await browser.newPage({ viewport: { width: 390, height: 844 } }); const es = mock(ep, { expUrl: 'ok' });
+      await ep.goto(URL0 + '?lang=ko#/jobs'); await ep.waitForSelector('.grid .job video');
+      await ep.waitForFunction(() => /token=new/.test((document.querySelector('.grid .job video') || {}).src || ''), null, { timeout: 15000 });
+      assert.deepEqual(es.reSign, [['e8888888-8888-4888-8888-888888888888']], 'one status call for that job only');
+      const stored = await ep.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage));
+      assert(!/token=(new|old)/.test(stored), 'result links are not kept in browser storage');
+      await ep.close();
+      const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ds = mock(dp, { expUrl: 'dead', lang: 'en' });
+      const opened = []; dp.on('popup', (x) => opened.push(x.url()));
+      await dp.goto(URL0 + '?lang=en#/jobs'); await dp.waitForSelector('.grid .job .st-err', { timeout: 15000 });
+      assert.match(await dp.textContent('.grid .job .st-err'), /Could not refresh the playback link/);
+      assert.equal((ds.reSign || []).length, 1, 'no retry loop'); assert.equal(opened.length, 0);
+      await dp.close();
     });
     await step('failed job: credits show as being checked until the ledger confirms the return (5 languages)', async () => {
       for (const lg of ['ko', 'en', 'ja', 'zh', 'es']) {

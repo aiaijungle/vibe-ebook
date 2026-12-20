@@ -2024,14 +2024,14 @@ function firstDone(j){
 var APPS={ig:['Instagram','https://www.instagram.com/'],tt:['TikTok','https://www.tiktok.com/upload'],yt:['YouTube Shorts','https://www.youtube.com/upload']};
 function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
 // 다른 주소의 파일도 새 탭이 아니라 기기에 바로 저장되게 (안 되면 새 탭으로 연다)
-function saveFile(url,name){
+function saveFile(url,name,quiet){
   url=safeUrl(url);if(!url)return Promise.resolve(false);
   track('save_file');
   return fetch(url).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(bl){
     var ext=(String(bl.type).split('/')[1]||'').replace('quicktime','mov').replace('jpeg','jpg').replace('mpeg','mp3')||'bin';
     var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;
-  }).catch(function(){window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
+  }).catch(function(){if(quiet)return false;window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
 }
 // 자랑 페이지 주소 만들기 (본인 작업만, 서버가 확인)
 function shareLink(j,withPrompt){
@@ -2420,6 +2420,19 @@ function privWire(el,j){var P=PRIV_T[LANG]||PRIV_T.en,screen=el.querySelector('.
     m.src=url;screen.replaceChildren(m);if(m.play)m.play().catch(function(){});});};
   if(db)db.onclick=function(){run(db,function(url){var a=document.createElement('a');a.href=url;var c=privCache.get(j.id),ext={'video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov','image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','audio/mpeg':'.mp3','audio/wav':'.wav','audio/ogg':'.ogg','audio/mp4':'.m4a'}[c&&c.type]||'';a.download=jobName(j)+ext;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();});};
 }
+// 결과 주소가 짧게 만료되는 서명 주소일 때: 같은 작업 ID를 status로 다시 받아 이어 재생·저장한다(작업당 1분에 한 번). 주소는 메모리에만, 공개 주소로 우회하지 않는다
+var reSignAt={},LINK_T={ko:'재생 주소를 새로 받지 못했어요. 작업 목록을 새로고침해 주세요.',en:'Could not refresh the playback link. Please reload your jobs.',ja:'再生リンクを更新できませんでした。作品一覧を再読み込みしてください。',zh:'无法刷新播放链接。请重新加载作品列表。',es:'No se pudo renovar el enlace de reproducción. Recarga tus trabajos.'};
+function reSign(j){var now=Date.now();if(!session||!j||!j.id||now-(reSignAt[j.id]||0)<60e3)return Promise.resolve(null);reSignAt[j.id]=now;
+  var old=j.output&&j.output.url;
+  return fn('studio',{action:'status',ids:[j.id]}).then(function(d){var u=(d&&d.jobs||[]).filter(function(x){return x&&x.id===j.id;})[0];if(!u)return null;u=cleanJob(u);
+    var url=u.status==='COMPLETED'&&u.output&&safeUrl(u.output.url);if(!url||url===old)return null;
+    j.output=u.output;var i=jobs.findIndex(function(x){return x.id===j.id;});if(i>=0&&jobs[i]!==j)jobs[i].output=u.output;return url;}).catch(function(){return null;});}
+function reSignWire(el,j){var m=el.querySelector('.screen video,.screen audio,.screen img');if(!m)return;
+  m.addEventListener('error',function(){var at=m.currentTime||0,go=at>0||m.autoplay;
+    reSign(j).then(function(url){if(!m.isConnected)return;
+      if(!url){m.replaceWith(h('<div class="state st-err">'+esc(LINK_T[LANG]||LINK_T.en)+'</div>'));return;}
+      if(at>0)m.addEventListener('loadedmetadata',function(){try{m.currentTime=at;}catch(e){}},{once:true});
+      m.src=url;if(go&&m.play)m.play().catch(function(){});});});}
 var refreshers=[];
 function refreshJobViews(){refreshers=refreshers.filter(function(f){return f();});}
 function modelName(id){return BY[id]?mLabel(BY[id]):id;}
@@ -2474,7 +2487,8 @@ function jobCard(j){
   if(j._priv)privWire(el,j);
   on('logo',function(){saveWithLogo(j.output.url,'rhema-'+String(j.id).slice(0,8)+'-logo.png');});
   on('share',function(){shareJob(j);});
-  on('save',function(){saveFile(j.output.url,jobName(j));});
+  on('save',function(){saveFile(j.output.url,jobName(j),true).then(function(ok){if(ok)return;reSign(j).then(function(url){if(url)saveFile(url,jobName(j));else toast(LINK_T[LANG]||LINK_T.en);});});});
+  if(done)reSignWire(el,j);
   on('gift',function(){go('gift',{kind:'owner',job:j.id});});
   on('help',function(){go('help',{job:j.id,cat:'generation'});});
   on('reuse',function(){go(studioPath(j.kind),{model:j.model,values:j.input});});
