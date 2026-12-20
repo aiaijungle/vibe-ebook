@@ -55,5 +55,8 @@
       "destination": "/",
       "permanent": false
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }
