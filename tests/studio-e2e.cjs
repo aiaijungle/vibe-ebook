@@ -1986,6 +1986,11 @@ async function catalog() {
     await f.goto(URL0 + '?lang=ko#/credits'); await f.waitForSelector('.pr-st[data-st="fail"]'); assert.equal(await f.locator('.dfy-card').count() > 0, true, 'done-for-you stays when prices fail'); await f.close();
     const c = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(c, { login: false, payOff: true });
     await c.goto(URL0 + '?lang=ko#/credits'); await c.waitForSelector('.pr-st[data-st="paySoon"]'); await c.close();
+    for (const lg of ['en', 'ja', 'es']) { const o = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(o, { login: false, payOff: true });
+      await o.goto(URL0 + '?lang=' + lg + '#/credits'); await o.waitForSelector('.pr-st');
+      const body = await o.textContent('#view');
+      assert(!/top up once for now|都度チャージをご利用いただけます|Sign in to buy credits|comprar créditos/i.test(body), lg + ': payments off -> no "you can top up now" copy');
+      await o.close(); }
     const e = await browser.newPage({ viewport: { width: 320, height: 900 } }); mock(e);
     await e.goto(URL0 + '?lang=ko#/event'); await e.waitForSelector('.ev-reward');
     const txt = await e.textContent('.evv');
