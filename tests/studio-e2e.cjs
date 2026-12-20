@@ -300,6 +300,28 @@ async function catalog() {
     for (let i = 0; i < 4 && !(await p2.locator('#intro .in-make').count()); i++) { await p2.waitForSelector('#intro .in-live .in-opts button, #intro .in-make'); if (!(await p2.locator('#intro .in-make').count())) await p2.click('#intro .in-live .in-opts button >> nth=0'); }
     assert.match(await p2.textContent('#intro .in-pay strong'), /크레딧/, 'signed-in card shows credits'); assert.equal(gens.filter((b) => /"model"/.test(b || '')).length, 0, 'nothing generated: ' + gens.join(' | ')); await p2.close();
   });
+  await step('first-run draft: the code from the email in the same window keeps the photo (memory only) and reaches the quote; wrong code refused; no generate call', async () => {
+    const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const st = mock(pg, { login: false, intro: true, credits: 500 });
+    const gens = []; pg.on('request', (r) => { if (r.method() === 'POST' && /functions\/v1\/studio$/.test(r.url())) gens.push(r.postData()); });
+    await pg.goto(URL0 + '#/'); await pg.waitForSelector('#intro .in-box textarea');
+    await pg.setInputFiles('#intro .in-box input[type=file]', 'studio/showcase/reba-demo-poster.jpg'); await pg.waitForSelector('#intro .in-pic:not([hidden])');
+    await pg.fill('#intro .in-box textarea', '나무 탁자 위 크림 병, 아침 햇살'); await pg.click('#intro .in-box button[type=submit]');
+    for (let i = 0; i < 4 && !(await pg.locator('#intro .in-make').count()); i++) { await pg.waitForSelector('#intro .in-live .in-opts button, #intro .in-make'); if (!(await pg.locator('#intro .in-make').count())) await pg.click('#intro .in-live .in-opts button >> nth=0'); }
+    await pg.click('#intro .in-make'); await pg.waitForSelector('#loginModal:not([hidden])');
+    assert(!/data:|blob:/.test(await pg.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))), 'photo not in browser storage');
+    if (!(await pg.isVisible('#loginEmail'))) await pg.click('#emailAlt');
+    await pg.fill('#loginEmail', 'a@b.c'); await pg.click('#loginForm [type=submit]'); await pg.waitForSelector('#codeBox:not([hidden])');
+    assert.match(await pg.textContent('#loginNote'), /인증번호가 있으면/);
+    await pg.fill('#loginCode', '999999'); await pg.click('#codeGo'); await pg.waitForFunction(() => /맞지 않거나/.test(document.querySelector('#loginNote').textContent));
+    assert(await pg.isVisible('#loginModal'), 'wrong code keeps the modal');
+    await pg.fill('#loginCode', '123456'); await pg.click('#codeGo'); await pg.waitForSelector('#loginModal', { state: 'hidden' });
+    assert.equal(st.verify.email, 'a@b.c'); assert.equal(st.verify.type, 'email');
+    await pg.waitForSelector('#intro .in-me img[src^="data:image"]');
+    assert.equal(await pg.locator('#intro .in-repick').count(), 0, 'no re-pick prompt');
+    for (let i = 0; i < 4 && !(await pg.locator('#intro .in-make').count()); i++) { await pg.waitForSelector('#intro .in-live .in-opts button, #intro .in-make'); if (!(await pg.locator('#intro .in-make').count())) await pg.click('#intro .in-live .in-opts button >> nth=0'); }
+    assert.match(await pg.textContent('#intro .in-pay strong'), /크레딧/, 'signed-in quote'); assert.match(await pg.textContent('#intro .in-log'), /잔액 500/, 'quote after sign-in');
+    assert.equal(gens.filter((b) => /"model"/.test(b || '')).length, 0, 'nothing generated'); await pg.close();
+  });
   await step('provider paused (v15 503): text stays, "no charge" only when the refund is confirmed, "checking" when unconfirmed, no automatic or double send while waiting', async () => {
     for (const [cap, want, not] of [[{ charged_credits: 0, refund_status: 'confirmed', balance: 20, retry_after_seconds: 30 }, /차감된 크레딧을 돌려드렸어요/, /복구 확인 중|차감되지 않았어요/], [{ charged_credits: 0, retry_after_seconds: 40 }, /이번 요청은 크레딧이 차감되지 않았어요/, /돌려드렸어요|복구 확인 중/], [{ refund_status: 'unconfirmed', retry_after_seconds: 30 }, /크레딧 복구 확인 중/, /차감되지 않았어요|환불됐습니다/], [{}, /작업 내역에서 확인/, /차감되지 않았어요|복구 확인 중/]]) {
       const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { credits: 20, cap });
@@ -344,7 +366,7 @@ async function catalog() {
       assert(await page.isVisible('#loginModal'));
       assert(!(await page.isVisible('[data-provider="google"]'))); assert(!(await page.isVisible('[data-provider="kakao"]')));
       await page.fill('#loginEmail', 'a@b.c'); await page.click('#loginForm button[type=submit]');
-      await page.waitForFunction(() => /로그인 링크|링크를 보냈/.test(document.querySelector("#loginNote").textContent));
+      await page.waitForFunction(() => /로그인 링크|링크를 보냈|로그인 메일을 보냈/.test(document.querySelector("#loginNote").textContent));
       assert.equal(st.otp.email, 'a@b.c'); assert(!st.otp.gotrue_meta_security, 'no captcha token without a site key');
     });
     await step('email link returns with a session and signs in', async () => {
@@ -361,7 +383,7 @@ async function catalog() {
     await step('CAPTCHA: Turnstile token rides along with the email code request, fresh token per send', async () => {
       await cp.click('#loginBtn'); await cp.waitForFunction(() => window.__ts && window.__ts.renders === 1);
       await cp.fill('#loginEmail', 'c@d.e'); await cp.click('#loginForm button[type=submit]');
-      await cp.waitForFunction(() => /로그인 링크|링크를 보냈/.test(document.querySelector("#loginNote").textContent));
+      await cp.waitForFunction(() => /로그인 링크|링크를 보냈|로그인 메일을 보냈/.test(document.querySelector("#loginNote").textContent));
       assert.deepEqual(cst.otp.gotrue_meta_security, { captcha_token: 'tok-1' });
       await cp.waitForFunction(() => window.__ts.n >= 2);
     });
