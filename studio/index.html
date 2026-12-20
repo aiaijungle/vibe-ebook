@@ -1649,7 +1649,7 @@ $('#toastAct').onclick=function(){if(toastUndo)toastUndo();$('#toast').hidden=tr
 
 // ── 인증 (Supabase Auth REST, 매직링크) ───────────────
 var SKEY='vstudio.session', session=ls(SKEY);
-function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU&&typeof privReleaseAll==='function')privReleaseAll();session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
+function saveSession(s){var was=!!session,oldU=session&&session.user&&session.user.id,newU=s&&s.user&&s.user.id;if(oldU!==newU){sessGen=(sessGen||0)+1;reSignAt={};if(typeof privReleaseAll==='function')privReleaseAll();}session=s;if(s)ls(SKEY,s);else lsDel(SKEY);renderAuth();
   if(s&&!was&&typeof tossConfirm==='function'){var pd=ls('vstudio.tossPending');if(pd&&pd.paymentKey&&Date.now()-(pd.at||0)<1800000)setTimeout(function(){tossConfirm(pd);},0);}}
 // 메일 링크·소셜 로그인으로 페이지가 새로 열려도, 로그인 전에 보던 화면(선물·요금·작업)으로 돌아간다. 구매·생성은 다시 실행하지 않는다.
 var BACK='vstudio.back';
@@ -1717,7 +1717,7 @@ function refreshOnce(){
 window.addEventListener('storage',function(e){
   if(e.key!==SKEY)return;
   var st=ls(SKEY),oldU=session&&session.user&&session.user.id,newU=st&&st.user&&st.user.id;
-  if(oldU!==newU&&typeof privReleaseAll==='function')privReleaseAll();
+  if(oldU!==newU){sessGen=(sessGen||0)+1;reSignAt={};if(typeof privReleaseAll==='function')privReleaseAll();}
   session=st;renderAuth();
 });
 function renderAuth(){
@@ -2018,7 +2018,7 @@ function copyText(text){
   $('#shareUrl').select();toast(t('sh.copyFail'));return Promise.resolve();
 }
 function firstDone(j){
-  if(ls('vstudio.firstDone')||!j.output||!j.output.url)return;ls('vstudio.firstDone',1);
+  if(ls('vstudio.firstDone')||!j.output||!j.output.url||isPrivOut(j))return;ls('vstudio.firstDone',1);
   // 화면을 가리지 않는 작은 카드 (12초 뒤 사라짐)
   var c=h('<div class="celebrate" role="status"><b>'+t('sh.firstTitle')+'</b><span>'+t('sh.firstSub')+'</span><div><button type="button" class="btn primary">'+t('job.share')+'</button><button type="button" class="btn ghost x" aria-label="'+t('sh.close')+'">✕</button></div></div>');
   $('.primary',c).onclick=function(){c.remove();shareJob(j);};
@@ -2045,7 +2045,7 @@ function shareLink(j,withPrompt){
     return workUrl(d.share_id);
   });
 }
-function shareJob(j){
+function shareJob(j){if(isPrivOut(j))return;
   var base={job:true,jobRef:j,fileUrl:j.output&&j.output.url,name:jobName(j),text:t('sh.textJob')};
   if(!session||!j.output||(j.output.type!=='video'&&j.output.type!=='image'))return openShare(base);
   track('share_job');
@@ -2070,9 +2070,9 @@ function doneSheet(j){
   el.addEventListener('click',function(e){
     if(e.target===el)return close();
     var b=e.target.closest('[data-a]');if(!b)return;
-    if(b.dataset.a==='save'){b.disabled=true;saveFile(j.output.url,jobName(j)).then(function(){b.disabled=false;});}
-    if(b.dataset.a==='brag'){close();shareJob(j);}
-    if(b.dataset.a==='qcok'){qcSet(j.id,'ok');$('.ds-qc',el).remove();var bg=$('[data-a="brag"]',el);bg.hidden=false;bg.focus();refreshJobViews();}
+    if(b.dataset.a==='save')saveOut(j,b);
+    if(b.dataset.a==='brag'){if(isPrivOut(j))return;close();shareJob(j);}
+    if(b.dataset.a==='qcok'){qcSet(j.id,'ok');$('.ds-qc',el).remove();var bg=$('[data-a="brag"]',el);if(isPrivOut(j)){bg.remove();$('[data-a="save"]',el).focus();}else{bg.hidden=false;bg.focus();}refreshJobViews();}
     if(b.dataset.a==='qcbad'){qcSet(j.id,'bad');close();refreshJobViews();toast(qcT().badNote);go(studioPath(j.kind),{model:j.model,values:j.input});}
     if(b.dataset.a==='x')close();
     if(b.dataset.a==='never'){ls('vstudio.noDoneSheet',1);close();toast(t('sv.neverDone'));}
@@ -2426,14 +2426,24 @@ function privWire(el,j){var P=PRIV_T[LANG]||PRIV_T.en,screen=el.querySelector('.
 }
 // 결과 주소가 짧게 만료되는 서명 주소일 때: 같은 작업 ID를 status로 다시 받아 이어 재생·저장한다(작업당 1분에 한 번). 주소는 메모리에만, 공개 주소로 우회하지 않는다
 var reSignAt={},LINK_T={ko:'재생 주소를 새로 받지 못했어요. 작업 목록을 새로고침해 주세요.',en:'Could not refresh the playback link. Please reload your jobs.',ja:'再生リンクを更新できませんでした。作品一覧を再読み込みしてください。',zh:'无法刷新播放链接。请重新加载作品列表。',es:'No se pudo renovar el enlace de reproducción. Recarga tus trabajos.'};
+var sessGen=0,STALE={stale:1};
+function isPrivOut(j){return !!(j&&j.output&&j.output.visibility==='private');}   // 서버가 비공개로 표시한 결과: 공유·선물·자랑 없음
 function reSign(j){var now=Date.now();if(!session||!j||!j.id||now-(reSignAt[j.id]||0)<60e3)return Promise.resolve(null);reSignAt[j.id]=now;
-  var old=j.output&&j.output.url;
-  return fn('studio',{action:'status',ids:[j.id]}).then(function(d){var u=(d&&d.jobs||[]).filter(function(x){return x&&x.id===j.id;})[0];if(!u)return null;u=cleanJob(u);
+  var old=j.output&&j.output.url,uid=privUid(),gen=sessGen;
+  return fn('studio',{action:'status',ids:[j.id]}).then(function(d){if(gen!==sessGen||privUid()!==uid)return STALE;   // 계정이 바뀐 뒤 온 응답은 버린다
+    var u=(d&&d.jobs||[]).filter(function(x){return x&&x.id===j.id;})[0];if(!u)return null;u=cleanJob(u);
     var url=u.status==='COMPLETED'&&u.output&&safeUrl(u.output.url);if(!url||url===old)return null;
-    j.output=u.output;var i=jobs.findIndex(function(x){return x.id===j.id;});if(i>=0&&jobs[i]!==j)jobs[i].output=u.output;return url;}).catch(function(){return null;});}
+    j.output=u.output;var i=jobs.findIndex(function(x){return x.id===j.id;});if(i>=0&&jobs[i]!==j)jobs[i].output=u.output;return url;}).catch(function(){return gen!==sessGen?STALE:null;});}
+// 저장: 실패하면 같은 작업 ID로 한 번만 새 주소를 받아 다시 저장. 두 번째도 실패하면 안내만(새 탭 열기 없음)
+function saveOut(j,b){var gen=sessGen,name=jobName(j);if(b)b.disabled=true;
+  return saveFile(j.output&&j.output.url,name,true).then(function(ok){if(ok)return;
+    return reSign(j).then(function(url){if(url===STALE||gen!==sessGen)return;
+      if(!url){toast(LINK_T[LANG]||LINK_T.en);return;}
+      return saveFile(url,name,true).then(function(ok2){if(!ok2&&gen===sessGen)toast(LINK_T[LANG]||LINK_T.en);});});})
+    .then(function(){if(b)b.disabled=false;});}
 function reSignWire(el,j){var m=el.querySelector('.screen video,.screen audio,.screen img');if(!m)return;
   m.addEventListener('error',function(){var at=m.currentTime||0,go=at>0||m.autoplay;
-    reSign(j).then(function(url){if(!m.isConnected)return;
+    reSign(j).then(function(url){if(url===STALE||!m.isConnected)return;
       if(!url){m.replaceWith(h('<div class="state st-err">'+esc(LINK_T[LANG]||LINK_T.en)+'</div>'));return;}
       if(at>0)m.addEventListener('loadedmetadata',function(){try{m.currentTime=at;}catch(e){}},{once:true});
       m.src=url;if(go&&m.play)m.play().catch(function(){});});});}
@@ -2471,7 +2481,7 @@ function jobCard(j){
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
   else if(retPending(j))tags.push('<span class="tag-ret">'+esc(retT().tag)+'</span>');
   if(bad)tags.push('<span class="tag-bad">'+esc(Q.badTag)+'</span>');
-  if(j.shared_at&&j.share_id)tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
+  if(j.shared_at&&j.share_id&&!isPrivOut(j))tags.push('<a class="tag-pub" href="#/s/'+esc(j.share_id)+'">👁 '+num(j.share_views||0)+' · '+t('sv.public')+'</a>');
   var el=h('<article class="job">'+screenHtml(j)+'<div class="meta"><p>'+esc(jobPrompt(j))+'</p><div class="tags">'+tags.join('')+'</div></div>'+
     (fin&&!qc?'<div class="qc"><span>'+esc(Q.q)+'</span><button type="button" data-a="qcok">'+esc(Q.ok)+'</button><button type="button" data-a="qcbad">'+esc(Q.bad)+'</button></div>':'')+
     (bad?'<p class="qc-bad">'+esc(Q.badNote)+'</p>':'')+'<div class="acts">'+
@@ -2481,8 +2491,8 @@ function jobCard(j){
     (done&&j.output.type==='image'?'<button type="button" data-a="video">'+t('job.toVideo')+'</button><button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (bad?'<button type="button" data-a="reuse">'+esc(Q.redo)+'</button><button type="button" data-a="help">'+esc(Q.ask)+'</button>':'')+
-    (done&&!bad?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
-    (done&&!bad&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(!bad&&(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3))?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
+    (done&&!bad&&!isPrivOut(j)?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
+    (done&&!bad&&!isPrivOut(j)&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(!bad&&(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3))?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
     (bad?'':'<button type="button" data-a="reuse">'+t('job.reuse')+'</button>')+'<button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
@@ -2491,7 +2501,7 @@ function jobCard(j){
   if(j._priv)privWire(el,j);
   on('logo',function(){saveWithLogo(j.output.url,'rhema-'+String(j.id).slice(0,8)+'-logo.png');});
   on('share',function(){shareJob(j);});
-  on('save',function(){saveFile(j.output.url,jobName(j),true).then(function(ok){if(ok)return;reSign(j).then(function(url){if(url)saveFile(url,jobName(j));else toast(LINK_T[LANG]||LINK_T.en);});});});
+  on('save',function(){saveOut(j,this);});
   if(done)reSignWire(el,j);
   on('gift',function(){go('gift',{kind:'owner',job:j.id});});
   on('help',function(){go('help',{job:j.id,cat:'generation'});});
@@ -2991,7 +3001,7 @@ function viewGift(v){
   function paint(){
     $$('.gift-k',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.k===kind));});
     if(!session){form.innerHTML='';needLogin(form,'gift.out');return;}
-    var media=jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&(j.output.type==='video'||j.output.type==='image');}).slice(0,12);
+    var media=jobs.filter(function(j){return j.status==='COMPLETED'&&j.output&&!isPrivOut(j)&&(j.output.type==='video'||j.output.type==='image');}).slice(0,12);
     var amounts=kind==='owner'?[0,20,50]:[30,100,300];if(amounts.indexOf(credits)<0)credits=amounts[kind==='owner'?0:1];
     var tpls=t(kind==='owner'?'gift.tpl.owner':'gift.tpl.friend').split('|');
     form.innerHTML=

@@ -48,7 +48,8 @@ async function catalog() {
     if (opts.expUrl) {   // 결과 주소가 5분 서명 주소: 목록의 주소는 이미 만료, status로 같은 작업을 다시 받으면 새 주소
       const at = new Date().toISOString();
       st.jobs = [{ id: 'e8888888-8888-4888-8888-888888888888', kind: 'video', model: 'kling', input: { prompt: '만료 주소 영상' }, status: 'COMPLETED', cost: 40, created_at: at,
-        output: { type: 'video', url: 'http://127.0.0.1:8000/tests/expired-' + (opts.expUrl === 'dead' ? 'x' : 'a') + '.mp4?token=old' } }];
+        output: opts.expUrl === 'priv' ? { type: 'video', visibility: 'private', url: 'http://127.0.0.1:8000/tests/private-2s.mp4?token=t300' }
+          : { type: 'video', url: 'http://127.0.0.1:8000/tests/expired-' + (opts.expUrl === 'dead' ? 'x' : 'a') + '.mp4?token=old' }, ...(opts.expUrl === 'priv' ? {} : { shared_at: at, share_id: 'oldshare1' }) }];
     }
     if (opts.saving) {   // 공급사는 끝났지만 서버가 비공개 저장소로 옮기는 중
       const at = new Date().toISOString();
@@ -120,11 +121,11 @@ async function catalog() {
         }
         if (body.action === 'status' && opts.retFail) { st.retPolls = (st.retPolls || 0) + 1; st.retIds = body.ids;
           return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)).map((j) => { if (st.retPolls >= 2 && j.cost > 0 && !j.refunded) { j.refunded = true; st.credits += j.cost; } return j; }) }); }
-        if (body.action === 'status' && opts.expUrl) { st.reSign = (st.reSign || []).concat([body.ids]);
+        if (body.action === 'status' && opts.expUrl) { st.reSign = (st.reSign || []).concat([body.ids]); if (opts.expUrl === 'slow') await new Promise((res) => setTimeout(res, 1500));
           return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)).map((j) => ({ ...j, output: { type: 'video', url: opts.expUrl === 'dead' ? j.output.url : 'http://127.0.0.1:8000/tests/private-2s.mp4?token=new' } })) }); }
         if (body.action === 'status' && opts.saving) return J({ jobs: st.jobs.filter((j) => body.ids.includes(j.id)) });
         if (body.action === 'status') return J({ jobs: body.ids.map((id) => { const j = st.jobs.find((x) => x.id === id); st.polls[id] = (st.polls[id] || 0) + 1;
-          if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
+          if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { ...(opts.privDone ? { visibility: 'private' } : {}), type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
         if (body.action === 'plan') { st.planBody = body; st.credits -= 1; return J({ plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits, cost: 1 }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
@@ -2217,7 +2218,29 @@ async function catalog() {
       await dp.goto(URL0 + '?lang=en#/jobs'); await dp.waitForSelector('.grid .job .st-err', { timeout: 15000 });
       assert.match(await dp.textContent('.grid .job .st-err'), /Could not refresh the playback link/);
       assert.equal((ds.reSign || []).length, 1, 'no retry loop'); assert.equal(opened.length, 0);
+      await dp.click('.grid .job [data-a="save"]'); await dp.waitForTimeout(1200);
+      assert.equal(opened.length, 0, 'a failed save never opens the link in a new tab');
       await dp.close();
+      const pv = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pv, { expUrl: 'priv', lang: 'en' });
+      await pv.goto(URL0 + '?lang=en#/jobs'); await pv.waitForSelector('.grid .job video');
+      for (const a of ['share', 'gift']) assert.equal(await pv.locator('.grid .job [data-a="' + a + '"]').count(), 0, 'private result: no ' + a);
+      assert.equal(await pv.locator('.grid .job .tag-pub').count(), 0);
+      assert(await pv.isVisible('.grid .job [data-a="save"]'), 'private result can still be saved by its owner');
+      await pv.close();
+      const gd = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gd, { credits: 300, genConfirm: true, doneSheet: true, privDone: true });
+      await gd.goto(URL0 + '?lang=ko#/video'); await gd.waitForSelector('#f_prompt'); await gd.fill('#f_prompt', '바닷가를 걷는 강아지');
+      await gd.click('#view .go'); await gd.waitForSelector('#genModal', { state: 'visible' }); await gd.click('#genModal [data-g="ok"]');
+      await gd.waitForSelector('#doneSheet video', { timeout: 12000 }); await gd.click('#doneSheet [data-a="qcok"]');
+      assert.equal(await gd.locator('#doneSheet [data-a="brag"]').count(), 0, 'done sheet: no share step for a private result');
+      assert.equal(await gd.locator('.celebrate').count(), 0);
+      await gd.close();
+      const sw = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ss = mock(sw, { expUrl: 'slow' });
+      await sw.goto(URL0 + '?lang=ko#/jobs'); await sw.waitForFunction(() => true); await sw.waitForSelector('.grid .job video');
+      const t0 = Date.now(); while (!(ss.reSign || []).length && Date.now() - t0 < 10000) await sw.waitForTimeout(100);
+      await sw.evaluate(() => document.getElementById('logoutBtn').click());
+      await sw.waitForTimeout(2200);
+      assert(!(await sw.evaluate(() => document.documentElement.innerHTML)).includes('token=new'), 'a reply that arrives after signing out is dropped');
+      await sw.close();
     });
     await step('failed job: credits show as being checked until the ledger confirms the return (5 languages)', async () => {
       for (const lg of ['ko', 'en', 'ja', 'zh', 'es']) {
