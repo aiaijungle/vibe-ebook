@@ -474,7 +474,7 @@ async function catalog() {
       await vp.fill('.quick textarea', ''); await vp.click('.quick .mic');
       await vp.waitForFunction(() => window.__sr.starts >= 3 && /실사 영상으로/.test(document.querySelector('#micSheet .mstx').textContent));
       assert.equal(await vp.isVisible('#micSheet .ms-ok'), true); assert.match(await vp.textContent('#micSheet .ms-ok'), /말하기 완료/);
-      assert.match(await vp.textContent('#micSheet .mshint'), /잠깐 쉬어도 계속/);
+      assert.match(await vp.textContent('#micSheet .mshint'), /잠깐 쉬어도 계속 들어요\. 3초 동안 말이 없으면 자동으로 끝나요/);
       await vp.click('#micSheet .ms-ok'); await vp.waitForSelector('#micSheet .msedit:visible');
       const said = await vp.inputValue('#micSheet .msedit');
       assert.match(said, /^승마장에서 말을 타는 여성을 찍어 줘\. 햇빛은 오후 느낌으로, 만화 말고 실사 영상으로 만들어 줘\.$/, said);
@@ -489,6 +489,25 @@ async function catalog() {
       assert.equal(await vp.inputValue('.quick textarea'), '기존 메모');
     });
     await vp.close();
+  }
+  {   // 한 번 말하고 멈추면: 다시 듣기를 반복하지 않고 3초 뒤 확인 화면으로 (안드로이드 크롬처럼 쉬면 듣기가 끝나고, 다음 듣기는 말이 없어 끝남)
+    const ap = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(ap, { credits: 50 });
+    await ap.addInitScript(() => { localStorage.setItem('vstudio.micAsked', '1'); window.__sr = { starts: 0 };
+      class FakeSR { constructor() { this.n = window.__sr.starts++; } start() {
+          if (this.n === 0) setTimeout(() => { this.onresult && this.onresult({ results: [Object.assign([{ transcript: '비 오는 날 오후 사람 두 명' }], { isFinal: true })] }); setTimeout(() => this.onend && this.onend(), 300); }, 100);
+          else this._t = setTimeout(() => { this.onerror && this.onerror({ error: 'no-speech' }); this.onend && this.onend(); }, 400); }
+        stop() { clearTimeout(this._t); setTimeout(() => this.onend && this.onend(), 10); } abort() { this.stop(); } }
+      window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR; });
+    await step('voice: after one sentence and silence, it stops listening on its own and shows the review (no endless restarts)', async () => {
+      await ap.goto(URL0 + '?lang=ko'); await ap.waitForSelector('.quick textarea'); await ap.fill('.quick textarea', ''); await ap.click('.quick .mic');
+      await ap.waitForSelector('#micSheet[data-st="review"]', { timeout: 6000 });
+      assert.equal(await ap.inputValue('#micSheet .msedit'), '비 오는 날 오후 사람 두 명');
+      const n = await ap.evaluate(() => window.__sr.starts); assert(n <= 9, 'restarts stop: ' + n);
+      await ap.waitForTimeout(1500); assert.equal(await ap.evaluate(() => window.__sr.starts), n, 'no listening after the review opens');
+      await ap.click('#micSheet .ms-ok'); await ap.waitForSelector('#micSheet', { state: 'hidden' });
+      assert.equal(await ap.inputValue('.quick textarea'), '비 오는 날 오후 사람 두 명');
+    });
+    await ap.close();
   }
   {   // 만들기 전 확인: 종류·스타일·모델·길이·차감·잔액, 영상 요청인데 이미지 모델이면 경고, 자동 변경 없음
     const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const gs = mock(gp, { credits: 20, genConfirm: true });
