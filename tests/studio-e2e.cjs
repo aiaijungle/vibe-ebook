@@ -1430,7 +1430,7 @@ async function catalog() {
     await sp.close();
   }
   {
-    const gp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(gp, { login: false });
+    const gp = await browser.newPage({ viewport: { width: 1280, height: 900 } }); mock(gp, { login: false, intro: true });
     await gp.addInitScript(() => localStorage.setItem('vstudio.welcome', JSON.stringify(new Date().toISOString().slice(0, 10))));
     await gp.goto(URL0 + '#/originals'); await gp.waitForSelector('.or-bv');
     await step('originals: guests are asked to sign up before a free download', async () => {
@@ -1797,7 +1797,7 @@ async function catalog() {
     await op.close();
   });
   await step('help center: search the knowledge base, ask, AI answers from my records, rate, hand over to a person, admin inbox', async () => {
-    const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp, { login: false });
+    const gp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(gp, { login: false, intro: true });
     await gp.goto(URL0 + '#/help'); await gp.waitForSelector('.hp-kb');
     assert.match(await gp.textContent('.hp-kb:not(.hp-first-video) summary'), /실패했는데 크레딧/);
     assert(await gp.isVisible('.hp-form #cl'), 'guests are asked to log in to send a message');
@@ -2264,6 +2264,20 @@ async function catalog() {
           assert.match(await rp.locator('.grid .job').first().innerText(), /refunded/);
         }
         await rp.close();
+      }
+    });
+    await step('mobile: one sign-in button on the intro, 48px drawer rows, guest jobs show sign-in and first creation without empty filters', async () => {
+      for (const w of [360, 390]) {
+        const gp = await browser.newPage({ viewport: { width: w, height: 800 } }); mock(gp, { login: false, intro: true });
+        await gp.goto(URL0); await gp.waitForSelector('#intro .in-gift');
+        assert.equal(await gp.isVisible('#intro .in-login'), false, w + ': no second sign-in button'); assert(await gp.isVisible('#intro .in-gift'));
+        await gp.goto(URL0 + '?lang=ko#/jobs'); await gp.waitForSelector('#view .empty #cl');
+        assert.equal(await gp.isVisible('#view .filters'), false, w + ': no empty filters for a guest');
+        assert.equal(await gp.locator('#view .empty a[href="#/"]').count(), 1, w + ': first creation link');
+        await gp.click('#menuBtn'); await gp.waitForTimeout(300);
+        const hs = await gp.$$eval('#side .nav > a', (as) => as.filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height));
+        assert(hs.length && hs.every((x) => x >= 48), w + ': drawer rows ' + hs.join(','));
+        await gp.close();
       }
     });
     await step('intro: full menu and every feature open the existing screens with the text', async () => {

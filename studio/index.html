@@ -97,7 +97,10 @@ button{cursor:pointer}
 
 @media (max-width:860px){
   .app{grid-template-columns:1fr}
-  #side{position:fixed;left:0;top:0;z-index:40;width:260px;transform:translateX(-100%);transition:transform .2s}
+  #side{position:fixed;left:0;top:0;z-index:40;width:min(85vw,320px);transform:translateX(-100%);transition:transform .2s;overflow-y:auto}
+  .nav a{min-height:48px;padding:0 12px;font-size:16px;gap:12px}.nav .ico{width:22px;font-size:16px}.nav-more{min-height:44px;font-size:14px}
+  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.filters .chip{min-height:40px;flex:none}
+  .view .btn,.top .btn{min-height:44px}#legalLinks a{display:inline-flex;align-items:center;min-height:44px}#side select{min-height:44px}
   #side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)}
   .menu-btn{display:inline-flex;align-items:center;justify-content:center}
   .top{padding:0 12px}.view{padding:14px}
@@ -4590,13 +4593,14 @@ function viewJobs(v){
     $$('[data-f]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===filter));});
     var list=jobs.filter(function(j){return filter==='all'||(filter==='running'?(j.status==='IN_QUEUE'||j.status==='IN_PROGRESS'):j.kind===filter);});
     var run=pending().length;$('.count',root).textContent=t('jobs.count',{n:jobs.length})+(run?t('jobs.countRun',{n:run}):'');
-    if(!session){grid.innerHTML='';grid.style.display='block';needLogin(grid,'jobs.out');return true;}
+    $('.out-hd',root).hidden=!session;   // 로그인 전에는 빈 필터·0개 대신 로그인과 첫 만들기만
+    if(!session){grid.innerHTML='';grid.style.display='block';needLogin(grid,'jobs.out');var em=$('.empty',grid);if(em){var go=h('<a class="btn" href="#/" style="display:inline-flex;align-items:center;vertical-align:top;text-decoration:none;margin:12px 0 0 8px">'+esc(t('nav.home'))+'</a>');em.appendChild(go);}return true;}
     renderJobGrid(grid,list,t('jobs.none'));return true;}
   paint();refreshers.push(paint);
 }
 
 // ── 화면: 캐릭터 ──────────────────────────────────────
-function needLogin(v,msgKey){v.appendChild(h('<div class="empty">'+t(msgKey)+'<br><button class="btn primary" type="button" id="cl" style="margin-top:12px">'+t('top.login')+'</button></div>'));$('#cl').onclick=function(){openLogin();};}
+function needLogin(v,msgKey){v.appendChild(h('<div class="empty">'+t(msgKey)+'<br><button class="btn primary" type="button" id="cl" style="margin-top:12px;vertical-align:top">'+t('top.login')+'</button></div>'));$('#cl').onclick=function(){openLogin();};}
 function viewCharacters(v){
   if(!session){needLogin(v,'char.out');return;}
   var root=h('<div class="studio"><form class="panel form" novalidate><h2 style="margin:0 0 12px;font-size:16px">'+t('char.new')+'</h2>'+
@@ -5674,7 +5678,7 @@ function introOpen(saved){
   if(intro){intro.el.remove();intro=null;}
   var T=INTRO_T[LANG]||INTRO_T.en,s=Object.assign({text:'',kind:null,aspect:null,style:null,image:undefined,needPhoto:false},saved),step='',started=false,seq=0,err='',touch=matchMedia('(pointer:coarse)').matches;
   var el=h('<div class="intro" id="intro"><div class="in-page"><div class="in-bg"></div><header class="in-top"><button type="button" class="rh-wordmark" aria-label="RHEMAS AI"><span>RHEMAS</span> <span class="rh-wordmark-ai">AI</span></button><span class="sp"></span>'+
-    '<button type="button" class="in-menu" hidden>'+esc(T.menu)+'</button><button type="button" class="in-login">'+esc(t('top.login'))+'</button><button type="button" class="in-gift"></button></header>'+
+    '<button type="button" class="in-menu" hidden>'+esc(T.menu)+'</button><button type="button" class="in-login" hidden>'+esc(t('top.login'))+'</button><button type="button" class="in-gift"></button></header>'+
     '<main class="in-main"><h1>'+esc(T.h)+'</h1><p class="in-sub">'+esc(T.sub)+'</p><form class="in-box"><div class="in-pic" hidden><img alt=""><button type="button">'+esc(T.del)+'</button></div><textarea rows="2" maxlength="20000" aria-label="'+esc(T.sub)+'" placeholder="'+esc(T.ph)+'"></textarea>'+
     '<div class="in-row"><button type="button" class="in-btn in-photo">'+esc(T.photo)+'</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="sp"></span>'+introMic()+'<button type="submit" class="go">'+esc(T.send)+'</button></div><div class="note" role="status"></div></form>'+
     '<div class="in-ex">'+T.ex.map(function(x,i){return '<button type="button" data-ex="'+i+'">'+esc(x[0])+'</button>';}).join('')+'</div></main>'+
@@ -5691,7 +5695,7 @@ function introOpen(saved){
   $('.in-foot',el).appendChild($('.copy',bigFooter()));   // 사업자 정보는 첫 화면에도 그대로 둔다
   document.body.insertBefore(el,document.body.firstChild);document.body.classList.add('intro-on');
   var box=$('.in-box',el),bar=$('.in-bar',el),log=$('.in-log',el),first=$('textarea',box),more=$('textarea',bar),file=$('input',box),note=$('.note',box);
-  intro={el:el,back:function(){if(!started||step==='send')return;var x=step==='done'?'':s.text;introOpen();var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));},refresh:function(){var g=$('.in-gift',el);$('.in-login',el).hidden=!!session;g.textContent=session?T.cr.replace('{n}',num(credits)):T.gift;if(step==='card')card();}};
+  intro={el:el,back:function(){if(!started||step==='send')return;var x=step==='done'?'':s.text;introOpen();var f=$('#intro .in-box textarea');f.value=x;f.dispatchEvent(new Event('input'));},refresh:function(){var g=$('.in-gift',el);$('.in-login',el).hidden=true;/* 비로그인은 '이메일로 시작하기' 하나로 로그인, 로그인 후엔 크레딧 버튼 */g.textContent=session?T.cr.replace('{n}',num(credits)):T.gift;if(step==='card')card();}};
   // 기존 화면으로 넘어간다. 적은 내용과 사진을 가져간다
   function leave(path){
     var p=(s.text||first.value).trim(),img=s.image,v=path==='audio'?{prompt:p,text:p}:{prompt:p};
