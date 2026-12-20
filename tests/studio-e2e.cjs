@@ -667,6 +667,12 @@ async function catalog() {
     await sp.goto(URL0); await sp.waitForSelector('.hero'); await sp.waitForTimeout(500);
     assert(!(await sp.isVisible('#upBtn')) && !(await sp.isVisible('#sidePromo')), 'subscribers see no upsell');
     await sp.close();
+    for (const o of [{ payOff: true, lang: 'en' }, { paypalOnly: true, lang: 'en' }]) {   // 영국·호주·캐나다에 같은 영어 샘플을 보여도 열리지 않은 결제·구독을 홍보하지 않는다
+      const np = await browser.newPage({ viewport: { width: 1280, height: 800 } }); mock(np, { ...o, credits: 15 });
+      await np.goto(URL0 + '?lang=en#/originals'); await np.waitForSelector('#or-anime'); await np.waitForTimeout(800);
+      assert(!(await np.isVisible('#sidePromo')), JSON.stringify(o) + ': no PRO/yearly promo when subscriptions are not open');
+      if (o.payOff) assert(!(await np.isVisible('#lowBar')), 'payments off: no "first purchase +20% / Top up" bar');
+      await np.close(); }
   });
   await step('insufficient credits blocked client-side', async () => {
     await page.click('.model[data-model="seedance-pro"]'); await page.click('.chip:text-is("15")'); await page.click('.chip:text-is("1080p")');

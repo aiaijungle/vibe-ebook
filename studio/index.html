@@ -1914,12 +1914,16 @@ function paintPromoBar(){
   el.hidden=false;
 }
 setInterval(paintPromoBar,1000);
+var nudgePay=null;
 function paintNudges(){
   paintPromoBar();
   var up=$('#upBtn'),bar=$('#lowBar'),promo=$('#sidePromo');if(!up)return;
   var creative=isCreativeLanding();
-  up.hidden=creative||!session||isSubscriber;promo.hidden=creative||isSubscriber||krwOnly(payInfo);
-  var day=new Date().toISOString().slice(0,10),low=!creative&&session&&!isSubscriber&&credits<40&&ls('vstudio.lowHide')!==day&&location.hash!=='#/credits';
+  // 결제가 실제로 열린 게 확인될 때만 구독 홍보·충전 띠를 보인다 (미확인·꺼짐이면 숨김)
+  if(!payInfo&&!nudgePay){nudgePay=fn('studio-pay').then(function(d){payInfo=payInfo||d;paintNudges();}).catch(function(){});}
+  var pm=payInfo&&payInfo.methods,subsOpen=!!(pm&&(pm.stripe||(pm.paypal&&!ppScope(payInfo)))),payOpen=methodsFor(payInfo).length>0;
+  up.hidden=creative||!session||isSubscriber;promo.hidden=creative||isSubscriber||krwOnly(payInfo)||!subsOpen;
+  var day=new Date().toISOString().slice(0,10),low=payOpen&&!creative&&session&&!isSubscriber&&credits<40&&ls('vstudio.lowHide')!==day&&location.hash!=='#/credits';
   bar.hidden=!low;
   if(low){bar.innerHTML='<span>'+t('nudge.low',{n:'<b>'+num(credits)+'</b>'})+'</span><span class="sp"></span><a class="btn primary" href="#/credits">'+t('nudge.lowGo')+'</a><button type="button" class="x" aria-label="'+esc(t('pw.later'))+'">×</button>';
     $('.x',bar).onclick=function(){ls('vstudio.lowHide',day);bar.hidden=true;};}
