@@ -422,6 +422,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,rgba(123,108,246,.18),tr
 .bigfoot{margin:40px 0 8px;padding:28px 24px;border-radius:24px;background:var(--grad);color:var(--ink-on);display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:22px}
 .bigfoot h4{margin:0 0 10px;font-size:14px}.bigfoot a{display:block;color:rgba(29,18,6,.82);text-decoration:none;font-size:13px;padding:4px 0}.bigfoot a:hover{color:var(--ink-on);text-decoration:underline}
 .sb-dir{margin:6px 0 10px}.sb-dir .sb-row{flex-wrap:wrap;gap:6px;margin:6px 0}.sb-dir .btn{min-height:44px}.sb-dir .sb-dshot[aria-pressed="true"]{outline:2px solid var(--gold,#c9a227);outline-offset:1px}.sb-keeps{margin:6px 0}
+.vimp{display:grid;gap:6px;margin:0 0 14px}.vimp-btn{min-height:44px;justify-self:start;display:inline-flex;align-items:center;cursor:pointer}.vimp-btn[aria-disabled=true]{opacity:.55;pointer-events:none}.vimp-note,.vimp-st{margin:0;font-size:13px;opacity:.85}.vimp-st:empty{display:none}
 .bigfoot .rh-traffic{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;opacity:.85}.bigfoot .rh-traffic strong{font-variant-numeric:tabular-nums}
 .bigfoot .copy{grid-column:1/-1;font-size:12px;opacity:.8;line-height:1.7;word-break:keep-all}.bigfoot .copy a{display:inline;padding:0}
 
@@ -2484,7 +2485,7 @@ function reSignWire(el,j){var m=el.querySelector('.screen video,.screen audio,.s
       m.src=url;if(go&&m.play)m.play().catch(function(){});});});}
 var refreshers=[];
 function refreshJobViews(){refreshers=refreshers.filter(function(f){return f();});}
-function modelName(id){return BY[id]?mLabel(BY[id]):id;}
+function modelName(id){return BY[id]?mLabel(BY[id]):id==='import'?vimpT().tag:id;}
 function jobPrompt(j){var i=j.input||{};return i.prompt||i.text||modelName(j.model);}
 function screenHtml(j){
   if(j.status==='COMPLETED'&&j._priv)return privScreen(j);
@@ -2510,7 +2511,7 @@ function qcGet(id){var m=ls(QCK);return m&&typeof m==='object'&&m[id]||'';}
 function qcSet(id,v){var m=ls(QCK);if(!m||typeof m!=='object')m={};delete m[id];m[id]=v;var k=Object.keys(m);while(k.length>300)delete m[k.shift()];ls(QCK,m);track('result_check',{ok:v==='ok'?1:0});}
 function jobCard(j){
   var done=j.status==='COMPLETED'&&j.output;
-  var fin=j.status==='COMPLETED'&&(j.output||j._priv),qc=fin?qcGet(j.id):'',bad=qc==='bad',Q=qcT();
+  var imp=j.model==='import',fin=j.status==='COMPLETED'&&(j.output||j._priv)&&!imp,qc=fin?qcGet(j.id):'',bad=qc==='bad',Q=qcT();
   var tags=['<span>'+esc(modelName(j.model))+'</span>','<span>'+(j.cost||0)+'cr</span>'];
   var inp=j.input||{};['aspect','duration','resolution','voice','seconds','scale'].forEach(function(k){if(inp[k]!=null)tags.push('<span>'+esc(inp[k])+(k==='duration'||k==='seconds'?'s':'')+'</span>');});
   if(j.refunded)tags.push('<span>'+t('job.refunded')+'</span>');
@@ -2527,8 +2528,8 @@ function jobCard(j){
     (done&&j.output.type==='video'?'<button type="button" data-a="board">'+t('job.board')+'</button>':'')+
     (bad?'<button type="button" data-a="reuse">'+esc(Q.redo)+'</button><button type="button" data-a="help">'+esc(Q.ask)+'</button>':'')+
     (done&&!bad&&!isPrivOut(j)?'<button type="button" data-a="share">'+t('job.share')+'</button>':'')+
-    (done&&!bad&&!isPrivOut(j)&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(!bad&&(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3))?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
-    (bad?'':'<button type="button" data-a="reuse">'+t('job.reuse')+'</button>')+'<button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
+    (done&&!bad&&!isPrivOut(j)&&(j.output.type==='video'||j.output.type==='image')?'<button type="button" data-a="gift">'+t('job.gift')+'</button>':'')+(!bad&&!imp&&(j.status==='FAILED'||(j.status!=='COMPLETED'&&Date.now()-new Date(j.created_at).getTime()>3600e3))?'<button type="button" data-a="help">'+t('hp.askJob')+'</button>':'')+
+    (bad||imp?'':'<button type="button" data-a="reuse">'+t('job.reuse')+'</button>')+'<button type="button" data-a="del">'+t('job.delete')+'</button></div></article>');
   var on=function(a,f){var b=el.querySelector('[data-a="'+a+'"]');if(b)b.onclick=f;};
   on('del',function(){deleteJob(j);});
   on('qcok',function(){qcSet(j.id,'ok');toast(Q.thanks);refreshJobViews();});
@@ -4718,6 +4719,47 @@ function viewOriginals(v){
 }
 
 // ── 화면: 작업 ────────────────────────────────────────
+// ── 영상 가져오기(CINEMA-01): 생성이 아니라 내 계정 비공개 저장소에 0크레딧으로 넣는다. 서버 계약(시황) 합의 전에는 ?vimport=1에서만 보인다.
+// 1) import-start {type,size,duration,name} → {job_id, upload_url}  2) upload_url(같은 Supabase의 studio-private-media 서명 업로드 주소만)로 PUT
+// 3) import-finish {job_id} → 작업이 COMPLETED·cost 0·output {bucket:'studio-private-media',object_key,type:'video'} 로 기록되고, 재생은 기존 private-media로 주인만.
+var VIMP={on:/[?&]vimport=1(&|$)/.test(location.search),maxMB:50,maxS:60,types:['video/mp4','video/quicktime'],busy:false,
+  L:{ko:{btn:'영상 가져오기 · 0크레딧',note:'생성이 아니라 내 계정에 비공개로 저장만 해요. 크레딧이 들지 않고, 본인만 볼 수 있어요.',type:'MP4 또는 MOV만 가져올 수 있어요.',big:'파일이 {n}MB를 넘어요.',long:'{n}초 이하 영상만 가져올 수 있어요.',unread:'영상 길이를 읽지 못했어요. 다른 MP4로 해 주세요.',up:'올리는 중… {p}%',fin:'저장 확인 중…',done:'저장했어요. 다른 기기에서도 이 계정으로 로그인하면 열 수 있어요.',fail:'저장하지 못했어요. 크레딧은 쓰지 않았어요. 다시 해 주세요.',off:'가져오기는 아직 준비 중이에요. 크레딧은 쓰지 않았어요.',tag:'가져온 영상'},
+    en:{btn:'Import video · 0 credits',note:'This only saves the file privately to your account. It is not a generation, uses no credits, and only you can see it.',type:'Only MP4 or MOV files can be imported.',big:'The file is over {n} MB.',long:'Only videos of {n} seconds or less can be imported.',unread:'We could not read the video length. Please try another MP4.',up:'Uploading… {p}%',fin:'Confirming the save…',done:'Saved. Sign in with this account on another device to open it there too.',fail:'Could not save it. No credits were used. Please try again.',off:'Import is not available yet. No credits were used.',tag:'Imported video'},
+    ja:{btn:'動画を取り込む · 0クレジット',note:'生成ではなく、アカウントに非公開で保存するだけです。クレジットは使わず、本人だけが見られます。',type:'取り込めるのはMP4またはMOVだけです。',big:'ファイルが{n}MBを超えています。',long:'{n}秒以下の動画だけ取り込めます。',unread:'動画の長さを読み取れませんでした。別のMP4でお試しください。',up:'アップロード中… {p}%',fin:'保存を確認中…',done:'保存しました。別の端末でもこのアカウントでログインすれば開けます。',fail:'保存できませんでした。クレジットは使っていません。もう一度お試しください。',off:'取り込みはまだ準備中です。クレジットは使っていません。',tag:'取り込んだ動画'},
+    zh:{btn:'导入视频 · 0积分',note:'这不是生成，只是把文件私密保存到你的账号。不消耗积分，仅你本人可见。',type:'只能导入 MP4 或 MOV 文件。',big:'文件超过 {n}MB。',long:'只能导入 {n} 秒以内的视频。',unread:'无法读取视频时长，请换一个 MP4。',up:'正在上传… {p}%',fin:'正在确认保存…',done:'已保存。在其他设备登录此账号也能打开。',fail:'保存失败，未消耗积分。请重试。',off:'导入功能尚未开放，未消耗积分。',tag:'导入的视频'},
+    es:{btn:'Importar video · 0 créditos',note:'Solo guarda el archivo en privado en tu cuenta. No es una generación, no usa créditos y solo tú puedes verlo.',type:'Solo se pueden importar archivos MP4 o MOV.',big:'El archivo supera {n} MB.',long:'Solo se pueden importar videos de {n} segundos o menos.',unread:'No pudimos leer la duración del video. Prueba con otro MP4.',up:'Subiendo… {p}%',fin:'Confirmando el guardado…',done:'Guardado. Inicia sesión con esta cuenta en otro dispositivo para abrirlo allí también.',fail:'No se pudo guardar. No se usaron créditos. Inténtalo de nuevo.',off:'La importación aún no está disponible. No se usaron créditos.',tag:'Video importado'}}};
+function vimpT(){return VIMP.L[LANG]||VIMP.L.en;}
+// 업로드 주소는 같은 Supabase 프로젝트의 비공개 버킷 서명 업로드 경로만 받는다(다른 호스트·공개 버킷으로 바이트를 보내지 않는다)
+function vimpUrlOk(u){try{var x=new URL(u);return x.origin===new URL(SB_URL).origin&&x.pathname.indexOf('/storage/v1/object/upload/sign/studio-private-media/')===0&&/[?&]token=/.test(x.search);}catch(e){return false;}}
+function vimpDuration(file){return new Promise(function(ok){var v=document.createElement('video'),u=URL.createObjectURL(file),done=false;
+  function end(d){if(done)return;done=true;URL.revokeObjectURL(u);v.removeAttribute('src');ok(d);}
+  v.preload='metadata';v.muted=true;v.onloadedmetadata=function(){end(isFinite(v.duration)&&v.duration>0?v.duration:null);};v.onerror=function(){end(null);};setTimeout(function(){end(null);},8000);v.src=u;});}
+function vimpPut(url,file,onp){return new Promise(function(ok,no){var x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',file.type);x.setRequestHeader('x-upsert','false');
+  x.upload.onprogress=function(e){if(e.lengthComputable)onp(Math.round(e.loaded/e.total*100));};
+  x.onload=function(){x.status>=200&&x.status<300?ok():no({code:'upload_failed'});};x.onerror=function(){no({code:'upload_failed'});};x.send(file);});}
+function vimpBar(root){
+  var T=vimpT(),bar=h('<div class="vimp"><label class="btn vimp-btn"><span>'+esc(T.btn)+'</span><input type="file" class="sr" accept="'+VIMP.types.join(',')+'"></label><p class="vimp-note">'+esc(T.note)+'</p><p class="vimp-st" role="status" aria-live="polite"></p></div>');
+  var input=$('input',bar),st=$('.vimp-st',bar),lab=$('.vimp-btn',bar);
+  function say(x){st.textContent=x;}
+  input.onchange=function(){var f=input.files&&input.files[0];input.value='';if(!f||VIMP.busy)return;
+    if(VIMP.types.indexOf(f.type)<0){say(T.type);return;}
+    if(f.size>VIMP.maxMB*1048576){say(T.big.replace('{n}',VIMP.maxMB));return;}
+    var uid=privUid(),gen=sessGen;if(!uid){openLogin();return;}
+    VIMP.busy=true;lab.setAttribute('aria-disabled','true');input.disabled=true;
+    var stale=function(){return gen!==sessGen||privUid()!==uid;},stage='check';
+    vimpDuration(f).then(function(d){if(stale())throw STALE;if(d===null)throw {code:'unread'};if(d>VIMP.maxS+0.05)throw {code:'long'};
+      say(T.up.replace('{p}','0'));stage='start';
+      return fn('studio',{action:'import-start',type:f.type,size:f.size,duration:Math.round(d*100)/100,name:String(f.name||'').slice(0,80)});})
+    .then(function(r){if(stale())throw STALE;stage='upload';if(!r||!r.job_id||!vimpUrlOk(r.upload_url))throw {code:'unavailable'};
+      return vimpPut(r.upload_url,f,function(p){if(!stale())say(T.up.replace('{p}',p));}).then(function(){if(stale())throw STALE;say(T.fin);return fn('studio',{action:'import-finish',job_id:r.job_id});});})
+    .then(function(){if(stale())throw STALE;return loadJobs();})
+    .then(function(){if(stale())return;say(T.done);refreshJobViews();})
+    .catch(function(e){if(e===STALE)return;var c=e&&(e.code||e.error);
+      say(c==='unread'?T.unread:c==='long'?T.long.replace('{n}',VIMP.maxS):c==='login_required'?'':stage==='start'&&(c==='invalid_request'||c==='not_found'||c==='not_configured')?T.off:T.fail);
+      if(c==='login_required')openLogin();})
+    .then(function(){VIMP.busy=false;lab.removeAttribute('aria-disabled');input.disabled=false;});};
+  root.insertBefore(bar,$('.grid',root));
+}
 function viewJobs(v){
   var filter='all';
   var root=h('<section class="panel out"><div class="out-hd"><div class="filters"></div><span class="sp"></span><span class="count"></span></div><div class="grid"></div></section>');
@@ -4725,6 +4767,7 @@ function viewJobs(v){
   [['all',t('jobs.all')],['image',t('kind.image')],['video',t('kind.video')],['audio',t('kind.audio')],['tool',t('kind.tool')],['running',t('jobs.running')]].forEach(function(o){
     var b=h('<button type="button" class="chip">'+esc(o[1])+'</button>');b.onclick=function(){filter=o[0];paint();};b.dataset.f=o[0];$('.filters',root).appendChild(b);});
   var grid=$('.grid',root);
+  if(VIMP.on&&session)vimpBar(root);
   function paint(){if(!root.isConnected)return false;
     $$('[data-f]',root).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===filter));});
     var list=jobs.filter(function(j){return filter==='all'||(filter==='running'?(j.status==='IN_QUEUE'||j.status==='IN_PROGRESS'):j.kind===filter);});

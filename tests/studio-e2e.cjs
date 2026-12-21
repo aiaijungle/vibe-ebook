@@ -648,6 +648,58 @@ const SHOTS = process.argv[2] || null;
     assert.equal(vs.lastGenerate, undefined);
     await vp.close(); await fp.close();
   });
+  await step('video import (CINEMA-01, ?vimport=1): MP4 saved privately at 0 credits with no generate call; a fresh browser on the same account plays it without re-picking the file; another account does not see it; wrong type/too long/server off/foreign upload URL/upload failure are refused with a no-credit message', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vimp-')), mp4 = path.join(dir, 'cinema01.mp4'), long = path.join(dir, 'long.mp4'), webm = path.join(dir, 'x.webm');
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=0x2060ff:s=1920x1080:d=5.04:r=24', '-f', 'lavfi', '-i', 'sine=f=330:d=5.04', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-y', mp4]);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=64x64:d=61:r=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-y', long]);
+    fs.writeFileSync(webm, Buffer.from('1a45dfa3', 'hex'));
+    const store = { jobs: [] }, gen = [];
+    const ip = await browser.newPage({ viewport: { width: 390, height: 844 } }); const is = mock(ip, { credits: 300, vimpStore: store });
+    await ip.addInitScript(() => { const o = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (b) { if (b && b.size != null) window.__vimpSent = (window.__vimpSent || []).concat([b.size]); return o.apply(this, arguments); }; });
+    ip.on('request', (q) => { if (/functions\/v1\/studio$/.test(q.url()) && /"action":"(generate|plan)"/.test(q.postData() || '')) gen.push(q.postData()); });
+    await ip.goto(URL0 + '#/jobs'); await ip.waitForSelector('.out-hd .filters'); await ip.waitForTimeout(300);
+    assert.equal(await ip.locator('.vimp').count(), 0, 'off without the flag');
+    await ip.goto(URL0 + '?vimport=1#/jobs'); await ip.waitForSelector('.vimp .vimp-btn');
+    assert.match(await ip.textContent('.vimp-btn'), /영상 가져오기 · 0크레딧/); assert.match(await ip.textContent('.vimp-note'), /생성이 아니라.*크레딧이 들지 않고/);
+    assert((await ip.$eval('.vimp-btn', (e) => e.getBoundingClientRect().height)) >= 44);
+    await ip.setInputFiles('.vimp input[type=file]', mp4);
+    await ip.waitForFunction(() => /저장했어요/.test(document.querySelector('.vimp-st').textContent));
+    assert.deepEqual(await ip.evaluate(() => window.__vimpSent), [fs.statSync(mp4).size], 'the whole file, once'); assert.equal(store.puts, 1); assert.equal(store.putType, 'video/mp4');
+    assert(Math.abs(store.lastStart.duration - 5.04) < 0.1, 'duration sent: ' + store.lastStart.duration); assert.equal(store.lastStart.type, 'video/mp4');
+    assert.equal(gen.length, 0, 'no generate/plan request'); assert.equal(is.credits, 300); assert.equal(is.lastGenerate, undefined);
+    const card = ip.locator('.job').first(); await card.waitFor();
+    assert.match(await card.locator('.tags').textContent(), /가져온 영상.*0cr/);
+    assert.equal(await card.locator('[data-a="reuse"]').count(), 0); assert.equal(await card.locator('[data-a="share"]').count(), 0); assert.equal(await card.locator('.qc').count(), 0);
+    assert.equal(await ip.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll at 390px');
+    if (SHOTS) await ip.screenshot({ path: path.join(SHOTS, 'vimport-saved.png') });
+    // 새 브라우저(저장소 비어 있음) + 같은 계정: 파일을 다시 고르지 않고 열어 재생
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const np = await ctx2.newPage(); const ns = mock(np, { credits: 300, vimpStore: store });
+    await np.goto(URL0 + '#/jobs'); await np.waitForSelector('.job [data-a="pplay"]');
+    assert.match(await np.locator('.job').first().locator('.tags').textContent(), /가져온 영상/);
+    await np.click('.job [data-a="pplay"]'); await np.waitForFunction(() => { const v = document.querySelector('.job .screen video'); return v && v.readyState >= 1 && v.src.startsWith('blob:'); });
+    assert.equal(ns.pm, 1, 'bytes came from private-media (owner only)'); assert.equal(store.starts, 1, 'no second upload');
+    await ctx2.close();
+    // 다른 계정: 보이지 않음
+    const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const op = await ctx3.newPage(); mock(op, { credits: 300, vimpStore: store, vimpUser: 'u2' });
+    await op.goto(URL0 + '#/jobs'); await op.waitForSelector('.out-hd .filters'); await op.waitForTimeout(300); assert.equal(await op.locator('.job').count(), 0); await ctx3.close();
+    // 거절: 형식·길이(서버 요청 없음)
+    const starts = store.starts;
+    await ip.setInputFiles('.vimp input[type=file]', webm); await ip.waitForFunction(() => /MP4 또는 MOV만/.test(document.querySelector('.vimp-st').textContent));
+    await ip.setInputFiles('.vimp input[type=file]', long); await ip.waitForFunction(() => /60초 이하/.test(document.querySelector('.vimp-st').textContent));
+    assert.equal(store.starts, starts, 'refused locally without a server call');
+    // 서버 미준비·외부 업로드 주소·업로드 실패: 크레딧 안 씀 문구, 저장 완료 처리 없음
+    for (const [o, re] of [[{ vimpOff: true }, /아직 준비 중.*크레딧은 쓰지 않았어요/], [{ vimpBadUrl: 'https://evil.example/upload?token=t-up' }, /저장하지 못했어요.*크레딧은 쓰지 않았어요/], [{ vimpPutFail: true }, /저장하지 못했어요/]]) {
+      const S2 = { jobs: [] }, xp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(xp, { credits: 300, vimpStore: S2, ...o }); const off = [];
+      xp.on('request', (q) => { if (!q.url().startsWith('http://127.0.0.1') && !q.url().includes('hzobwciaqtbfaxxvcots.supabase.co')) off.push(q.url()); });
+      await xp.goto(URL0 + '?vimport=1#/jobs'); await xp.waitForSelector('.vimp'); await xp.setInputFiles('.vimp input[type=file]', mp4);
+      await xp.waitForFunction((r) => new RegExp(r).test(document.querySelector('.vimp-st').textContent), re.source);
+      assert.equal(S2.finish || 0, 0, 'no finish call'); assert.equal(S2.jobs.length, 0); assert.equal(off.filter((u) => /evil/.test(u)).length, 0, 'nothing sent to a foreign host');
+      assert.equal(await xp.getAttribute('.vimp-btn', 'aria-disabled'), null, 'button usable again'); await xp.close();
+    }
+    // 영어
+    await ip.goto(URL0 + '?vimport=1&lang=en#/jobs'); await ip.waitForSelector('.vimp'); assert.match(await ip.textContent('.vimp-btn'), /Import video · 0 credits/);
+    await ip.close();
+  });
   await step('one-shot direction buttons (Open Generative AI benchmark): pick a shot + close-up/soft light/push-in → proposal with kept items first, honest local label; cancel keeps the original; approve saves only that shot; late server proposals dropped; no generate or credit request; KO/EN/JA at 390px', async () => {
     const store = { boards: {} };
     const dp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const ds = mock(dp, { dirStore: store, credits: 300 });

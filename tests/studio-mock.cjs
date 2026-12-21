@@ -17,6 +17,8 @@ async function catalog() {
 function makeMock({ CAT, errors }) {
   return function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
+    // 영상 가져오기 대역(CINEMA-01 제안 계약): 같은 vimpStore를 넘기면 다른 브라우저(새 컨텍스트)도 같은 계정의 저장 결과를 본다
+    const VS = opts.vimpStore; if (VS && (VS.owner || 'u1') === (opts.vimpUser || 'u1')) st.jobs = VS.jobs.slice();
     // 스크립트 주입 시험: 사용자·외부가 넣을 수 있는 모든 글자 자리에 공격 문구를 넣는다
     const X = '"><img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=9</script>';
     if (opts.priv) {   // 비공개 보관: 결과물은 path만, 주소는 media 액션이 주인에게만 준다
@@ -119,6 +121,16 @@ function makeMock({ CAT, errors }) {
           if (st.polls[id] >= 1) { j.status = 'COMPLETED'; j.output = { ...(opts.privDone ? { visibility: 'private' } : {}), type: j.kind === 'video' ? 'video' : j.kind === 'audio' ? 'audio' : 'image', url: j.kind === 'video' ? 'http://127.0.0.1:8000/tests/none.mp4' : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#345"/><text x="20" y="110" fill="#fff" font-size="24">result</text></svg>') }; }
           return j; }) });
         if (body.action === 'plan') { st.planBody = body; st.credits -= 1; return J({ plan: { title: 'AI 제목', music: 'calm', scenes: Array.from({ length: body.scenes }, (_, i) => ({ visual: 'shot ' + (i + 1), line: '대사 ' + (i + 1), text: '' })) }, balance: st.credits, cost: 1 }); }
+        if (body.action === 'import-start') { const S = VS || (st.vimp = st.vimp || { jobs: [] }); S.starts = (S.starts || 0) + 1; S.lastStart = body;
+          if (opts.vimpOff) return J({ error: 'invalid_request' }, 400);
+          const id = 'd' + String(S.starts).padStart(7, '0') + '-4444-4444-8444-444444444444';
+          S.pending = { id, key: 'imports/u1/' + id + '.mp4', type: body.type, size: body.size, duration: body.duration, name: body.name };
+          return J({ job_id: id, upload_url: opts.vimpBadUrl || ('https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/upload/sign/studio-private-media/' + S.pending.key + '?token=t-up') }); }
+        if (body.action === 'import-finish') { const S = VS || st.vimp; S.finish = (S.finish || 0) + 1;
+          if (!S.pending || S.pending.id !== body.job_id || !S.puts) return J({ error: 'not_found' }, 404);
+          const job = { id: S.pending.id, kind: 'video', model: 'import', input: { prompt: S.pending.name, duration: S.pending.duration }, status: 'COMPLETED', cost: 0, created_at: new Date().toISOString(),
+            output: { bucket: 'studio-private-media', object_key: S.pending.key, type: 'video' } };
+          S.jobs = [job].concat(S.jobs || []); st.jobs = [job].concat(st.jobs); S.pending = null; return J({ job }); }
         if (body.action === 'upload') { st.uploads = (st.uploads || 0) + 1; assert(/^data:image\/jpeg;base64,/.test(body.data)); return J({ url: 'https://hzobwciaqtbfaxxvcots.supabase.co/storage/v1/object/public/studio-outputs/uploads/u1/s' + st.uploads + '.jpg' }); }
         if (body.action === 'delete' || body.action === 'restore') { st.lastAction = body.action; return J({ job: { id: body.id } }); }
         if (body.action === 'admin-check') return J({ admin: !!opts.admin });
@@ -194,6 +206,11 @@ function makeMock({ CAT, errors }) {
       if (p === '/rest/v1/studio_jobs') return J(st.jobs);
       if (p === '/rest/v1/studio_api_keys') return J(st.keys || []);
       if (p === '/rest/v1/studio_subscriptions') return J(opts.subscribed ? [{ plan_id: 'monthly-pro', status: 'active', provider: 'paypal' }] : []);
+      if (p.startsWith('/storage/v1/object/upload/sign/studio-private-media/')) { const S = VS || st.vimp;
+        if (m !== 'PUT' || u.searchParams.get('token') !== 't-up' || !S || !S.pending || p !== '/storage/v1/object/upload/sign/studio-private-media/' + S.pending.key) return J({ error: 'forbidden' }, 403);
+        if (opts.vimpPutFail) return J({ error: 'fail' }, 500);
+        S.puts = (S.puts || 0) + 1; S.bytes = (r.request().postDataBuffer() || []).length || null;   // 큰 파일 본문은 Playwright가 넘기지 않는다: 크기는 브라우저 쪽에서 확인
+         S.putType = r.request().headers()['content-type']; return J({ Key: S.pending.key }); }
       if (p.startsWith('/storage/v1/object/rhemas-director-refs-test/')) { const D = opts.dirStore, me = opts.dirUser || 'u1', path = decodeURIComponent(p.slice('/storage/v1/object/rhemas-director-refs-test/'.length));
         const ra = Object.values(D.refs || {}).find((x) => x.path === path); if (!ra || ra.owner !== me || !path.startsWith(me + '/')) return J({ error: 'forbidden' }, 403);
         ra.bytes = (r.request().postDataBuffer() || []).length; ra.type = r.request().headers()['content-type']; return J({ Key: path }); }
