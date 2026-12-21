@@ -612,6 +612,12 @@ const SHOTS = process.argv[2] || null;
     await sp.waitForFunction(() => /기준 버전을 확인할 수 없어/.test(document.querySelector('.sb-note').textContent));
     assert(await sp.isHidden('.sb-prop')); assert.equal(await sp.locator('.sb-ok').count(), 0);
     assert.deepEqual(shots(), after); assert.equal(ss.lastGenerate, undefined, 'no generate request');
+    // 컷 2를 직접 지정했는데 서버가 컷 3 변경안을 주면: 변경안·승인 버튼 없음, 저장 0
+    await sp.reload(); await sp.waitForSelector('.sb-ask:not([hidden])');
+    ss.proposeReply = (sh, ins) => { const o = store.boards[store.last].shots[2]; return { slot: o.no, expected: o.rev, visual: 'X: ' + ins }; };
+    const p0 = ss.proposes; await sp.fill('#sbAsk', '두 번째 컷을 더 밝게'); await sp.click('.sb-go');
+    await sp.waitForFunction(() => /요청한 컷 2 대신 다른 컷/.test(document.querySelector('.sb-note').textContent));
+    assert.equal(ss.proposes, p0 + 1); assert(await sp.isHidden('.sb-prop')); assert.equal(await sp.locator('.sb-ok').count(), 0); assert.deepEqual(shots(), after, 'nothing saved');
     for (const [l, re] of [['en', /Edit shot 2 yourself/], ['ja', /カット2の欄/], ['zh', /镜头 2 栏/], ['es', /la toma 2/]]) {
       await sp.goto(URL0 + '?lang=' + l + '&dirv1=1&dirpropose=1'); await sp.waitForSelector('.sb-ask:not([hidden])');
       ss.proposeReply = (sh) => ({ manual_edit: true, slot: sh.no });
@@ -633,6 +639,8 @@ const SHOTS = process.argv[2] || null;
     await vp.reload(); await vp.waitForSelector('.rh-traffic');
     await vp.waitForFunction(() => document.querySelector('.rh-traffic strong[data-k="today"]').textContent === '56');
     assert.equal(vs.traffic[vs.traffic.length - 1].id, id0, 'same browser id after reload');
+    vs.trafficFail = true; await vp.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });   // 정상값 뒤 503 → 이전 숫자를 남기지 않는다
+    await vp.waitForFunction(() => document.querySelector('.rh-traffic strong[data-k="today"]').textContent === '—');
     assert(await vp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow');
     const fp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const fs2 = mock(fp, { credits: 300 }); fs2.trafficFail = true;
     await fp.goto(URL0 + '?traffic=1&lang=en#/make'); await fp.waitForSelector('.rh-traffic'); await fp.waitForTimeout(600); assert.equal(fs2.traffic.length, 1, 'request was made');
