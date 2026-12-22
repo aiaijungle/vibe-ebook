@@ -236,17 +236,34 @@ async function ensurePayPalPlan(plan: typeof PLANS[number]): Promise<string> {
   await saveSetting(ppKey("planid:" + r.data.id), plan.id);
   return String(r.data.id);
 }
-async function ensurePayPalWebhook() {
-  if (await setting(ppKey("webhook"))) return;
-  const r = await pp("/v1/notifications/webhooks", "POST", {
-    url: env("SUPABASE_URL") + "/functions/v1/studio-pay?webhook=paypal",
-    event_types: ["PAYMENT.SALE.COMPLETED", "BILLING.SUBSCRIPTION.ACTIVATED", "BILLING.SUBSCRIPTION.CANCELLED",
-      "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED",
-      "PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED", "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED"].map((name) => ({ name })),
-  });
-  if (r.ok || r.data?.name === "WEBHOOK_URL_ALREADY_EXISTS") await saveSetting(ppKey("webhook"), String(r.data?.id ?? "exists"));
+// 결제 알림(웹훅)은 1회 충전·구독 모두에 필요하다: 환불 회수, 응답이 끊긴 결제 지급.
+// 처음 결제를 만들 때 한 번 등록하고 ID를 저장한다. 같은 주소가 이미 있으면 찾아 이벤트 목록을 맞춘다.
+const PP_HOOK_EVENTS = ["PAYMENT.SALE.COMPLETED", "BILLING.SUBSCRIPTION.ACTIVATED", "BILLING.SUBSCRIPTION.CANCELLED",
+  "BILLING.SUBSCRIPTION.SUSPENDED", "BILLING.SUBSCRIPTION.EXPIRED",
+  "PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED", "PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.REFUNDED", "PAYMENT.CAPTURE.REVERSED"];
+async function ensurePayPalWebhook(): Promise<string | null> {
+  const saved = await setting(ppKey("webhook:v2"));
+  if (saved) return saved;
+  const url = env("SUPABASE_URL") + "/functions/v1/studio-pay?webhook=paypal", events = PP_HOOK_EVENTS.map((name) => ({ name }));
+  const r = await pp("/v1/notifications/webhooks", "POST", { url, event_types: events });
+  let id: string | null = r.ok && typeof r.data?.id === "string" ? r.data.id : null;
+  if (!id && r.data?.name === "WEBHOOK_URL_ALREADY_EXISTS") {
+    const list = await pp("/v1/notifications/webhooks");
+    const w = (list.data?.webhooks ?? []).find((x: Row) => x?.url === url);
+    if (w?.id) {
+      const u = await pp("/v1/notifications/webhooks/" + w.id, "PATCH", [{ op: "replace", path: "/event_types", value: events }]);
+      if (u.ok) id = String(w.id);
+    }
+  }
+  if (id) await saveSetting(ppKey("webhook:v2"), id);
   else console.error("paypal webhook setup failed", r.status, r.data?.name);
+  return id;
 }
+// 서명 검증에 쓸 웹훅 ID: 운영자가 넣은 비밀값이 우선, 없으면 자동 등록으로 저장한 ID
+async function payPalWebhookId(): Promise<string> {
+  return env("PAYPAL_WEBHOOK_ID") || (await setting(ppKey("webhook:v2")) ?? "");
+}
+
 const ppStatus = (s: string) => s === "ACTIVE" ? "active" : s === "CANCELLED" ? "canceled" : String(s || "").toLowerCase();
 
 // 구독 상태를 PayPal에서 다시 읽어 DB에 반영하고, 완료된 결제마다 크레딧을 한 번 지급한다
@@ -300,9 +317,10 @@ export async function verifyPayPalWebhook(headers: Headers, rawBody: string, web
 async function handlePayPalWebhook(req: Request): Promise<Response> {
   // 1) 서명 확인 (PAYPAL_WEBHOOK_ID 가 없으면 받지 않는다: 503 → PayPal이 나중에 재전송)
   // 2) 그래도 본문은 믿지 않는다: 이벤트가 가리키는 구독·결제를 PayPal API로 직접 확인한다
-  if (!env("PAYPAL_WEBHOOK_ID")) { console.error("paypal webhook rejected: PAYPAL_WEBHOOK_ID not set"); return json("null", { error: "webhook_not_configured" }, 503); }
+  const hookId = await payPalWebhookId();
+  if (!hookId) { console.error("paypal webhook rejected: no webhook id"); return json("null", { error: "webhook_not_configured" }, 503); }
   const raw = await req.text();
-  if (!(await verifyPayPalWebhook(req.headers, raw, env("PAYPAL_WEBHOOK_ID")))) return json("null", { error: "bad_signature" }, 400);
+  if (!(await verifyPayPalWebhook(req.headers, raw, hookId))) return json("null", { error: "bad_signature" }, 400);
   const ev = JSON.parse(raw);
   const res: Row = ev?.resource ?? {};
   let subId = "";
@@ -313,8 +331,23 @@ async function handlePayPalWebhook(req: Request): Promise<Response> {
     subId = String(res.id ?? "");
   }
   if (/^I-[A-Z0-9]{6,40}$/.test(subId)) await syncPayPalSubscription(subId);
+  if (ev?.event_type === "PAYMENT.CAPTURE.COMPLETED") await handlePayPalCaptureCompleted(res);
   await handlePayPalRefund(String(ev?.event_type ?? ""), res);
   return json("null", { received: true });
+}
+
+// 1회 충전: PayPal에서는 결제가 끝났는데 구매자 화면의 확인 요청이 끊긴 경우를 알림으로 마무리한다.
+// 본문은 주문 ID만 쓰고, 주문을 다시 조회해 상태·금액·통화·주인(custom_id)이 우리 기록과 맞을 때만 지급(studio_complete_payment는 한 번만 지급).
+async function handlePayPalCaptureCompleted(res: Row) {
+  const orderId = String(res?.supplementary_data?.related_ids?.order_id ?? "");
+  if (!/^[A-Z0-9]{5,40}$/.test(orderId)) return;
+  const [pay] = await db("/rest/v1/studio_payments?order_id=eq." + orderId + "&provider=eq.paypal&select=*");
+  if (!pay || pay.status === "COMPLETED" || pay.status === "REFUNDED") return;
+  const o = await pp("/v2/checkout/orders/" + orderId);
+  const pu = o.data?.purchase_units?.[0], cap = pu?.payments?.captures?.[0];
+  if (!o.ok || o.data?.status !== "COMPLETED" || cap?.status !== "COMPLETED" || cap?.amount?.value !== pay.amount ||
+    cap?.amount?.currency_code !== pay.currency || String(pu?.custom_id ?? "") !== String(pay.user_id)) return;
+  await completePayment(orderId);
 }
 
 // 환불·지불 거절도 본문을 믿지 않고 PayPal에서 다시 조회한 상태로만 회수한다
@@ -408,6 +441,7 @@ Deno.serve(async (req: Request) => {
         const order = await res.json();
         if (!res.ok || !order.id) return json(origin, { error: "payment_provider_error" }, 502);
         await recordPayment(user.id, "paypal", order.id, pkg.id, pkg.price.USD, "USD", pkg.credits);
+        try { await ensurePayPalWebhook(); } catch (e) { console.error("paypal webhook ensure", e instanceof Error ? e.message : e); }   // 실패해도 결제는 진행
         return json(origin, { orderId: order.id });
       }
       const orderId = String(b.orderId ?? "");

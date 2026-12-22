@@ -151,7 +151,10 @@ globalThis.fetch = async (url, init = {}) => {
     const ok = body.transmission_sig === 'good-sig' && body.webhook_id === 'WH-TEST' && body.webhook_event && typeof body.webhook_event === 'object';
     return J({ verification_status: ok ? 'SUCCESS' : 'FAILURE' });
   }
-  if (url.includes('paypal.com/v1/notifications/webhooks')) { state.ppHooks = (state.ppHooks || 0) + 1; state.hookBody = body; return J({ id: 'WH-1' }, 201); }
+  if (url.includes('paypal.com/v1/notifications/webhooks/') && method === 'PATCH') { state.ppHookPatch = { url, body }; return J({ id: url.split('/').pop() }); }
+  if (url.endsWith('paypal.com/v1/notifications/webhooks') && method === 'GET') return J({ webhooks: [{ id: 'WH-OLD', url: 'https://sb.test/functions/v1/studio-pay?webhook=paypal' }] });
+  if (url.includes('paypal.com/v1/notifications/webhooks')) { state.ppHooks = (state.ppHooks || 0) + 1; state.hookBody = body;
+    if (state.ppHookExists) return J({ name: 'WEBHOOK_URL_ALREADY_EXISTS' }, 400); return J({ id: 'WH-1' }, 201); }
   if (url.includes('paypal.com/v1/billing/subscriptions/')) {
     if (url.endsWith('/cancel')) { state.ppCanceled = true; return new Response(null, { status: 204 }); }
     if (url.includes('/transactions')) return J({ transactions: state.ppTx || [] });
@@ -162,6 +165,7 @@ globalThis.fetch = async (url, init = {}) => {
     const p = Object.values(state.payments).find((x) => x.provider === 'paypal');
     return J({ status: state.ppStatus, purchase_units: [{ payments: { captures: [{ status: state.ppStatus, amount: { value: p.amount, currency_code: 'USD' } }] } }] });
   }
+  if (url.includes('paypal.com/v2/checkout/orders/') && method === 'GET' && state.ppOrderGet) return J(state.ppOrderGet);
   if (url.includes('paypal.com/v2/checkout/orders')) return J({ id: 'ORDER123' });
   if (url.startsWith('https://api.tosspayments.com/v1/payments/orders/')) {
     assert.equal(auth, 'Basic ' + Buffer.from('test_sk:').toString('base64'));
@@ -567,6 +571,45 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     r = await call('POST', { action: 'capture', orderId: 'ORDER123' }); assert.equal(r.data.ok, true); assert.equal(state.credits, 1050);
     r = await call('POST', { action: 'capture', orderId: 'ORDER123' }); assert.equal(r.data.already, true); assert.equal(state.credits, 1050);
   });
+  await t('paypal one-time: first order registers the payment webhook once (with CAPTURE.COMPLETED); an existing hook is found and its events updated', async () => {
+    await call('POST', { action: 'paypal-create', packageId: 'starter' });
+    assert.equal(state.ppHooks, 1); assert.equal(state.hookBody.url, 'https://sb.test/functions/v1/studio-pay?webhook=paypal');
+    assert(state.hookBody.event_types.some((e) => e.name === 'PAYMENT.CAPTURE.COMPLETED') && state.hookBody.event_types.some((e) => e.name === 'PAYMENT.CAPTURE.REFUNDED'));
+    assert.equal(state.settings['paypal:sandbox:webhook:v2'], 'WH-1');
+    await call('POST', { action: 'paypal-create', packageId: 'starter' }); assert.equal(state.ppHooks, 1, 'not registered twice');
+    state.settings = {}; state.ppHookExists = true;
+    await call('POST', { action: 'paypal-create', packageId: 'starter' });
+    assert.equal(state.ppHookPatch.url, 'https://api-m.sandbox.paypal.com/v1/notifications/webhooks/WH-OLD');
+    assert(state.ppHookPatch.body[0].value.some((e) => e.name === 'PAYMENT.CAPTURE.COMPLETED')); assert.equal(state.settings['paypal:sandbox:webhook:v2'], 'WH-OLD');
+  });
+  await t('paypal one-time: capture done at PayPal but the buyer never came back → CAPTURE.COMPLETED webhook grants once; wrong owner/amount, unknown or refunded orders grant nothing', async () => {
+    await call('POST', { action: 'paypal-create', packageId: 'starter' });
+    const ok = (o = {}) => ({ id: 'ORDER123', status: 'COMPLETED', purchase_units: [{ custom_id: 'user-1', payments: { captures: [{ status: 'COMPLETED', amount: { value: state.payments.ORDER123.amount, currency_code: 'USD' } }] } }], ...o });
+    const ev = (oid = 'ORDER123') => ({ event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: 'CAP1', supplementary_data: { related_ids: { order_id: oid } } } });
+    state.ppOrderGet = ok({ purchase_units: [{ custom_id: 'user-2', payments: { captures: [{ status: 'COMPLETED', amount: { value: state.payments.ORDER123.amount, currency_code: 'USD' } }] } }] });
+    await call('POST', ev(), null, null, '?webhook=paypal', PP_SIG()); assert.equal(state.credits, 50, 'other owner');
+    state.ppOrderGet = ok({ purchase_units: [{ custom_id: 'user-1', payments: { captures: [{ status: 'COMPLETED', amount: { value: '0.01', currency_code: 'USD' } }] } }] });
+    await call('POST', ev(), null, null, '?webhook=paypal', PP_SIG()); assert.equal(state.credits, 50, 'wrong amount');
+    state.ppOrderGet = ok({ status: 'APPROVED' });
+    await call('POST', ev(), null, null, '?webhook=paypal', PP_SIG()); assert.equal(state.credits, 50, 'not completed');
+    const before = calls.length; await call('POST', ev('NOSUCHORDER1'), null, null, '?webhook=paypal', PP_SIG());
+    assert.equal(state.credits, 50); assert(!calls.slice(before).some((c) => c.url.includes('/v2/checkout/orders/')), 'unknown order: no PayPal lookup');
+    state.ppOrderGet = ok();
+    let r = await call('POST', ev(), null, null, '?webhook=paypal', PP_SIG()); assert.equal(r.status, 200); assert.equal(state.credits, 350);
+    await call('POST', ev(), null, null, '?webhook=paypal', PP_SIG()); assert.equal(state.credits, 350, 'repeat webhook');
+    r = await call('POST', { action: 'paypal-capture', orderId: 'ORDER123' }); assert.equal(r.data.already, true); assert.equal(state.credits, 350, 'buyer returns later');
+    state.payments.ORDER123.status = 'REFUNDED'; await call('POST', ev(), null, null, '?webhook=paypal', PP_SIG()); assert.equal(state.credits, 350, 'refunded stays refunded');
+  });
+  await t('paypal webhook: without PAYPAL_WEBHOOK_ID the auto-registered id is used to verify; with neither it is refused', async () => {
+    delete ENV.PAYPAL_WEBHOOK_ID;
+    try {
+      const ev = { event_type: 'PAYMENT.SALE.COMPLETED', resource: { id: '5TY05013RG002845M' } };
+      let r = await call('POST', ev, null, null, '?webhook=paypal', PP_SIG()); assert.equal(r.status, 503);
+      state.settings = { 'paypal:sandbox:webhook:v2': 'WH-TEST' };
+      r = await call('POST', ev, null, null, '?webhook=paypal', PP_SIG()); assert.equal(r.status, 200);
+      assert.equal(calls.filter((c) => c.url.includes('verify-webhook-signature')).pop().body.webhook_id, 'WH-TEST');
+    } finally { ENV.PAYPAL_WEBHOOK_ID = 'WH-TEST'; }
+  });
   await t('paypal incomplete capture grants nothing', async () => {
     await call('POST', { action: 'paypal-create', packageId: 'starter' }); state.ppStatus = 'PENDING';
     const r = await call('POST', { action: 'paypal-capture', orderId: 'ORDER123' }); assert.equal(r.status, 402); assert.equal(state.credits, 50);
@@ -632,7 +675,7 @@ async function call(method, body, auth = 'good', origin = ORIGIN, query = '', he
     assert.equal(r.status, 400); assert.equal(state.ppVerify, 1); assert.equal(state.credits, 50);
     r = await call('POST', 'not json', null, null, '?webhook=paypal', PP_SIG()); assert.equal(r.status, 400);
     assert(!calls.some((c) => c.url.includes('/v1/payments/sale/')), 'unverified events must not trigger lookups');
-    delete ENV.PAYPAL_WEBHOOK_ID;
+    delete ENV.PAYPAL_WEBHOOK_ID; delete state.settings['paypal:sandbox:webhook:v2'];   // 비밀값도, 자동 등록된 ID도 없음
     try {
       r = await call('POST', ev, null, null, '?webhook=paypal', PP_SIG());
       assert.equal(r.status, 503); assert.equal(state.credits, 50);
