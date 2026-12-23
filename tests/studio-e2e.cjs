@@ -2101,8 +2101,19 @@ const SHOTS = process.argv[2] || null;
     const c = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(c, { login: false, payOff: true });
     await c.goto(URL0 + '?lang=ko#/credits'); await c.waitForSelector('.pr-st[data-st="paySoon"]'); await c.close();
     for (const lg of ['en', 'ja', 'es']) { const o = await browser.newPage({ viewport: { width: 390, height: 900 } }); mock(o, { login: false, payOff: true });
-      await o.goto(URL0 + '?lang=' + lg + '#/credits'); await o.waitForSelector('.pr-st');
+      await o.goto(URL0 + '?lang=' + lg + '#/credits'); await o.waitForSelector('.pr-st:not([hidden])');
       const body = await o.textContent('#view');
+      // 구독 결제가 꺼져 있으면 구독 제목·솔루션 플랜이 남지 않는다 (제목만 동떨어져 보이던 문제)
+      assert.equal(await o.locator('.subs-h').isVisible(), false, lg + ': no lonely subscriptions heading');
+      assert.equal(await o.locator('.sol-card').count(), 0, lg + ': no solution plans that cannot be bought');
+      if (lg === 'en') {   // 미국 방문자: 제품 사진 1장 → 15초 광고 제작 의뢰가 맨 위에, 결제창이 아니라 이메일로
+        assert.equal(await o.locator('.ad-offer .dfy-card').count(), 1);
+        const ah = await o.getAttribute('.ad-offer a', 'href');
+        assert(/^mailto:[^?]+\?subject=RHEMAS%20product%20ad/.test(ah), 'email inquiry, not checkout');
+        assert.match(await o.textContent('.ad-offer'), /\$100/); assert.match(await o.textContent('.ad-offer'), /no medical claims/);
+        assert.equal(await o.evaluate(() => document.querySelector('.ad-offer').getBoundingClientRect().top < document.querySelector('.onetime').getBoundingClientRect().top), true, 'offer comes before top-ups');
+        assert.equal(await o.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      } else assert.equal(await o.locator('.ad-offer').count(), 0, lg + ': US offer is English-only');
       assert(!/top up once for now|都度チャージをご利用いただけます|Sign in to buy credits|comprar créditos/i.test(body), lg + ': payments off -> no "you can top up now" copy');
       await o.close(); }
     const e = await browser.newPage({ viewport: { width: 320, height: 900 } }); mock(e);
