@@ -5161,14 +5161,14 @@ function dfyBlock(){
 // 영어(미국) 방문자: 제품 사진 1장 → 15초 세로 광고 제작 의뢰. 결제창이 아니라 이메일 상담 (결제 꺼져 있어도 보인다)
 var AD_OFFER={price:'$100',subj:'RHEMAS product ad ($100)',
   body:'Brand / product:\nWhere it sells (link):\nThe one line to highlight:\nPhoto(s): attach 1-3 product photos\nNarration or captions only:\n',
-  k:'DONE FOR YOU',t:'15-second product ad from one photo',
+  h:'Done for you',k:'Made by our team',t:'15-second product ad from one photo',
   d:'Send one product photo and the line you want to highlight. We make a 15-second vertical (9:16) English video ad for Reels, TikTok and Shorts, with one round of revisions.',
   eta:'First draft in about 2 days',ask:'Ask by email',
   note:'Arranged by email, not through checkout. Made with AI and checked by our team before delivery. No real people\u2019s faces or voices without permission, and no medical claims.'};
 function adOfferBlock(){
   if(LANG!=='en')return document.createDocumentFragment();
   var A=AD_OFFER,href='mailto:'+DFY_MAIL+'?subject='+encodeURIComponent(A.subj)+'&body='+encodeURIComponent(A.body);
-  return h('<section class="dfy ad-offer"><div class="dfy-hd"><h3>'+esc(A.t)+'</h3><span>'+esc(A.k)+'</span></div><div class="dfy-grid"><div class="panel dfy-card">'+
+  return h('<section class="dfy ad-offer"><div class="dfy-hd"><h3>'+esc(A.h)+'</h3><span>'+esc(A.k)+'</span></div><div class="dfy-grid"><div class="panel dfy-card">'+
     '<span class="mk-ico" aria-hidden="true">🎬</span><b>'+esc(A.t)+'</b><span>'+esc(A.d)+'</span><strong>'+esc(A.price)+'</strong><small>'+esc(A.eta)+'</small>'+
     '<a class="btn" href="'+href+'">'+esc(A.ask)+'</a></div></div><p class="small dfy-note">'+esc(A.note)+'</p></section>');
 }
