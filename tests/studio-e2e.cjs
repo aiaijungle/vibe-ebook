@@ -824,7 +824,7 @@ const SHOTS = process.argv[2] || null;
     assert.equal((st.payCalls || []).filter((c) => c.action === 'stripe-checkout').length, n0, 'no checkout before consent');
     assert.match(await page.textContent('#view'), /환불 조건에 동의해야/);
     await page.check('.payzone .pay-agree input'); await page.click('.payzone .go');
-    await page.waitForFunction((b) => Number(document.querySelector('#creditNum').textContent.replace(/,/g, '')) === b + 1000, before, { timeout: 15000 });
+    await page.waitForFunction((b) => { const n = document.querySelector('#creditNum'); return !!n && Number(n.textContent.replace(/,/g, '')) === b + 1000; }, before, { timeout: 15000 });   // 결제 후 돌아오는 새 문서가 그려지기 전에는 잔액 칸이 없다
     assert(st.payCalls.some((c) => c.action === 'stripe-confirm' && c.sessionId === 'cs_test_returnedsession'));
     assert(st.payCalls.some((c) => c.action === 'stripe-checkout' && c.refundTerms === '2026-12-20'), 'consent version sent with the order');
     assert(!page.url().includes('stripe='), 'return params cleaned');
