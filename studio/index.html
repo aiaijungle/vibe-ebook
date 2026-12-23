@@ -1052,6 +1052,31 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
 .msbox{max-height:100dvh;overflow-y:auto}
 @media(max-height:480px){.msbox{padding-top:14px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}.msbox .orb{width:52px;height:52px;margin-bottom:8px}.msbox .orb .core{width:46px;height:46px}.msbox .orb svg{width:22px;height:22px}.msbox h3{margin-bottom:4px}.msbox .mstx{min-height:0}.msbox .bars{margin:6px 0 0}.msbox .msbtns{margin-top:10px}}
 </style>
+<script>
+(function(){
+  'use strict';
+  var hosts=['rhemastudio.ai','www.rhemastudio.ai'];
+  function permitted(raw) {
+    try {
+      var u=new URL(raw);
+      if(u.protocol!=='https:'||hosts.indexOf(u.hostname)<0||u.pathname!=='/studio/')return false;
+      if(u.hash && u.hash!=='#/' && u.hash!=='#/originals')return false;
+      for(var pair of u.searchParams)if(!((pair[0]==='lang'&&['ko','en','ja','zh','es'].includes(pair[1]))||(['utm_source','utm_medium','utm_campaign'].includes(pair[0])&&/^[a-z0-9_-]{1,40}$/i.test(pair[1]))))return false;
+      return true;
+    }catch(e){return false;}
+  }
+  function optedOut(){try{return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||localStorage.getItem('rhemas.va.disabled')==='1';}catch(e){return true;}}
+  function safeReferrer(){try{if(!document.referrer)return true;var u=new URL(document.referrer);if(u.search||u.hash||u.username||u.password)return false;return u.pathname==='/'||(hosts.indexOf(u.hostname)>=0&&u.pathname==='/studio/');}catch(e){return false;}}
+  if(!permitted(location.href)||optedOut()||!safeReferrer()||window.__rhemasVA)return;
+  window.__rhemasVA=true;
+  window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};
+  window.va('beforeSend',function(event){
+    if(optedOut()||!safeReferrer()||!event||event.type!=='pageview'||!permitted(location.href)||!permitted(event.url))return null;
+    return {type:'pageview',url:location.origin+'/studio/'};
+  });
+  var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';s.referrerPolicy='no-referrer';document.head.appendChild(s);
+})();
+</script>
 </head>
 <body>
 <noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;color:#eeece8;font:16px/1.8 system-ui,sans-serif">
