@@ -1065,7 +1065,7 @@ body.intro-on .toast{bottom:auto;top:72px}.chatting .in-top{position:sticky;top:
       return true;
     }catch(e){return false;}
   }
-  function optedOut(){try{return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||localStorage.getItem('rhemas.va.disabled')==='1';}catch(e){return true;}}
+  function optedOut(){try{return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||localStorage.getItem('rhemas.va.disabled')==='1'||localStorage.getItem('__va_attribution')!==null;}catch(e){return true;}}
   function safeReferrer(){try{if(!document.referrer)return true;var u=new URL(document.referrer);if(u.search||u.hash||u.username||u.password)return false;return u.pathname==='/'||(hosts.indexOf(u.hostname)>=0&&u.pathname==='/studio/');}catch(e){return false;}}
   if(!permitted(location.href)||optedOut()||!safeReferrer()||window.__rhemasVA)return;
   window.__rhemasVA=true;
