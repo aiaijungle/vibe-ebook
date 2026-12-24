@@ -944,6 +944,9 @@ const SHOTS = process.argv[2] || null;
     });
     await step('paypal: USD charge is stated in every language; ja/es show US$ (not yen/pesos)', async () => {
       assert.match(await pq.textContent('.payzone .ppcur'), /미국 달러\(USD\)로 청구돼요.*한국에서 만든 PayPal 계정으로는 결제가 안 될 수 있어요/);
+      assert.match(await pq.textContent('.payzone .ppseller'), /판매자: JANDA.*레마스AI 크레딧.*결제가 확인된 뒤에만/, 'seller and product shown (PAY-1224)');
+      assert(qs.payCalls.filter((c) => c.action === 'paypal-create').every((c) => !('amount' in c) && !('price' in c) && !('value' in c) && !('currency' in c)), 'the browser never sends an amount');
+      assert.equal(await pq.locator('a[href*="checkout.html"]').count(), 0, 'never sends Rhemas buyers to the AI Bible checkout');
       for (const [lang, re] of [['ja', /米ドル\(USD\)で請求.*円での請求ではありません/], ['es', /dólares estadounidenses \(USD\), no en pesos.*comisión/], ['en', /Charged in US dollars \(USD\)/]]) {
         const lp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(lp, { paypalOnly: true, lang });
         await lp.route('https://www.paypal.com/**', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.paypal={Buttons:function(o){return{render:function(el){el.insertAdjacentHTML("beforeend","<div class=fake-pp>PayPal</div>");}};}};' }));
@@ -1807,6 +1810,36 @@ const SHOTS = process.argv[2] || null;
     assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
     await sp.close();
   });
+  await step('invite sheet: #/invite, sidebar and credits open it; my ref code and per-channel utm on every link; reward text from the server; five languages; logged out asks to log in', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    const pg = await ctx.newPage(); mock(pg);
+    await pg.goto(URL0 + '#/invite'); await pg.waitForSelector('#inviteModal:not([hidden]) #invCh [data-ch="kakao"]');
+    await pg.waitForFunction(() => /ref=abc1234/.test(document.querySelector('#invUrl').textContent));
+    assert.equal(await pg.evaluate(() => location.hash), '#/', 'invite link lands on home');
+    assert.equal(await pg.textContent('#invTitle'), '친구를 레마스에 초대하기');
+    assert.match(await pg.textContent('#invSub'), /10 크레딧.*15%.*10명/); assert.match(await pg.textContent('#invStat'), /가입 0명/);
+    assert.deepEqual(await pg.$$eval('#invCh [data-ch]', (b) => b.map((x) => x.dataset.ch)), ['copy', 'kakao', 'ig', 'sms', 'threads']);
+    const sms = decodeURIComponent(await pg.getAttribute('#invCh [data-ch="sms"]', 'href')); assert.match(sms, /^sms:\?&body=.*ref=abc1234&utm_source=sms&utm_medium=invite/);
+    const th = decodeURIComponent(await pg.getAttribute('#invCh [data-ch="threads"]', 'href')); assert.match(th, /threads\.net\/intent\/post\?text=.*ref=abc1234&utm_source=threads/);
+    await pg.click('#invCh [data-ch="copy"]'); await pg.waitForTimeout(200);
+    assert.match(await pg.evaluate(() => navigator.clipboard.readText()), /ref=abc1234&utm_source=link&utm_medium=invite/);
+    assert(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), 'fits 390px');
+    await pg.keyboard.press('Escape'); assert.equal(await pg.isHidden('#inviteModal'), true, 'Escape closes');
+    await pg.goto(URL0 + '#/credits'); await pg.waitForSelector('.refbox button'); await pg.click('.refbox button'); await pg.waitForSelector('#inviteModal:not([hidden])');
+    await pg.click('#invClose'); assert.equal(await pg.isHidden('#inviteModal'), true);
+    assert.equal(await pg.getAttribute('#inviteLink', 'href'), '#/invite');
+    for (const [lg, ch, re] of [['en', 'wa', /Invite friends to RHEMAS/], ['ja', 'line', /RHEMASに招待/], ['zh', 'wa', /邀请好友/], ['es', 'wa', /Invita a tus amigos/]]) {
+      await pg.goto(URL0 + '?lang=' + lg + '#/invite'); await pg.waitForSelector('#inviteModal:not([hidden]) #invCh [data-ch="' + ch + '"]');
+      assert.match(await pg.textContent('#invTitle'), re, lg); assert.equal(await pg.locator('#invCh [data-ch="kakao"]').count(), 0, lg + ': Kakao only in Korean');
+      assert(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), lg + ' fits'); }
+    await ctx.close();
+    const op = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(op, { login: false });
+    await op.goto(URL0 + '#/invite'); await op.waitForSelector('#inviteModal:not([hidden]) #invLogin button');
+    assert.doesNotMatch(await op.textContent('#invUrl'), /ref=/, 'no ref code when logged out'); assert.match(await op.textContent('#invSub'), /로그인하면/);
+    await op.click('#invLogin button'); await op.waitForSelector('#loginModal:not([hidden])'); assert.equal(await op.isHidden('#inviteModal'), true);
+    await op.close();
+  });
+
   await step('security: hostile text in prompts, model names, share data and job errors never runs; other people\'s shared videos cannot be saved with a right click', async () => {
     const X = '<img src=x onerror="window.__x=9"><svg onload="window.__x=10">';
     const pg = await browser.newPage({ viewport: { width: 390, height: 844 } });
