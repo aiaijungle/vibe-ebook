@@ -10,3 +10,6 @@ make_freesection.py
 __pycache__/
 *.py[cod]
 .gstack/
+
+# AI바이블 유료 본편 PDF: generate_pdf.py로 만든 결과물은 공개 저장소에 올리지 않는다
+AI_Agent_Bible_AITF2026.pdf
