@@ -1810,6 +1810,18 @@ const SHOTS = process.argv[2] || null;
     assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
     await sp.close();
   });
+  await step('old github.io address moves to the same page on rhemastudio.ai (path, query and hash kept); other pages are not touched', async () => {
+    const fs2 = require('fs'), path2 = require('path');
+    const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const landed = [];
+    await pg.route('https://aiaijungle.github.io/**', (r) => { const u = new URL(r.request().url()); let f = u.pathname.replace(/^\/vibe-ebook/, ''); if (f.endsWith('/')) f += 'index.html';
+      return r.fulfill({ status: 200, contentType: 'text/html', body: fs2.readFileSync(path2.join(ROOT, f)) }); });
+    await pg.route('https://rhemastudio.ai/**', (r) => { landed.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/html', body: '<p id=ok>new home</p>' }); });
+    for (const [from, to] of [['/vibe-ebook/studio/?lang=en&utm_source=x#/invite', 'https://rhemastudio.ai/studio/?lang=en&utm_source=x#/invite'],
+      ['/vibe-ebook/studio/legal.html?doc=privacy', 'https://rhemastudio.ai/studio/legal.html?doc=privacy'], ['/vibe-ebook/studio/share/ko.html?ref=abc1234', 'https://rhemastudio.ai/studio/share/ko.html?ref=abc1234']]) {
+      await pg.goto('https://aiaijungle.github.io' + from); await pg.waitForSelector('#ok'); assert.equal(pg.url(), to, from); }
+    await pg.close();
+  });
+
   await step('invite sheet: #/invite, sidebar and credits open it; my ref code and per-channel utm on every link; reward text from the server; five languages; logged out asks to log in', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
     const pg = await ctx.newPage(); mock(pg);
