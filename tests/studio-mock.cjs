@@ -18,6 +18,7 @@ function makeMock({ CAT, errors }) {
   return function mock(page, opts = {}) {
     const st = { credits: opts.credits || 50, jobs: [], chars: [], polls: {} };
     // 영상 가져오기 대역(CINEMA-01 제안 계약): 같은 vimpStore를 넘기면 다른 브라우저(새 컨텍스트)도 같은 계정의 저장 결과를 본다
+    if (opts.seedJobs) st.jobs = opts.seedJobs.slice();   // 테스트가 정한 작업 목록 (다시 만들기·사라진 모델 재현)
     const VS = opts.vimpStore; if (VS && (VS.owner || 'u1') === (opts.vimpUser || 'u1')) st.jobs = VS.jobs.slice();
     // 스크립트 주입 시험: 사용자·외부가 넣을 수 있는 모든 글자 자리에 공격 문구를 넣는다
     const X = '"><img src=x onerror="window.__xss=(window.__xss||0)+1"><script>window.__xss=9</script>';
@@ -167,7 +168,7 @@ function makeMock({ CAT, errors }) {
         if (body.action === 'apikey-create') { const k = { id: crypto.randomUUID(), name: body.name, prefix: 'vs_abcdef1', created_at: new Date().toISOString() }; st.keys = (st.keys || []).concat([k]); return J({ ...k, key: 'vs_' + 'a'.repeat(40) }); }
       }
       if (p === '/rest/v1/rpc/studio_share_job') { st.shareCalls = (st.shareCalls || []).concat([body]); return J(body.p_on ? { ok: true, on: true, share_id: 'abc1234567', prompt: !!body.p_prompt } : { ok: true, on: false, share_id: 'abc1234567' }); }
-      if (p === '/rest/v1/rpc/studio_share_get') { st.shareGet = (st.shareGet || 0) + 1; return J(body.p_id === 'priv123456' ? { ok: true, kind: 'image', url: null, model: 'flux-dev', prompt: '비공개 공유', views: 1 } : body.p_id === 'abc1234567' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: '노을 지는 바다 위 고래', aspect: '9:16', views: 12, ref: 'friend01', mine: !!opts.shareMine } : { ok: false }); }
+      if (p === '/rest/v1/rpc/studio_share_get') { st.shareGet = (st.shareGet || 0) + 1; return J(body.p_id === 'priv123456' ? { ok: true, kind: 'image', url: null, model: 'flux-dev', prompt: '비공개 공유', views: 1 } : body.p_id === 'abc1234567' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: '노을 지는 바다 위 고래', aspect: '9:16', views: 12, ref: 'friend01', mine: !!opts.shareMine } : body.p_id === 'nopr123456' ? { ok: true, kind: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4', model: 'kling', prompt: null, aspect: '9:16', views: 3 } : { ok: false }); }
       // 고객 문의
       if (p === '/rest/v1/rpc/studio_kb_search') { st.kbq = (st.kbq || []).concat([body]); const T = opts.xss ? X : null;
         return J(body.p_q && /zzz/.test(body.p_q) ? [] : [{ slug: 'failed-refund', lang: 'ko', category: 'generation', question: T || '만들기가 실패했는데 크레딧은요?', answer: T || '실패한 작업의 크레딧은 자동으로 돌려드려요.', escalate: false, score: 9 },

@@ -1807,6 +1807,80 @@ const SHOTS = process.argv[2] || null;
     assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
     await sp.close();
   });
+  await step('analytics keeps only the three utm values; copyright refusals say why and that credits came back', async () => {
+    const fs2 = require('fs'), path2 = require('path');
+    const ap = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await ap.route('https://rhemastudio.ai/**', (r) => { const u = new URL(r.request().url());
+      if (u.pathname === '/_vercel/insights/script.js') return r.fulfill({ contentType: 'text/javascript', body: "(window.vaq||[]).forEach(function(a){if(a[0]==='beforeSend')window.__bs=a[1];});" });
+      let f = u.pathname.endsWith('/') ? u.pathname + 'index.html' : u.pathname; f = path2.join(ROOT, decodeURIComponent(f));
+      if (!f.startsWith(ROOT) || !fs2.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+      return r.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html' : undefined, body: fs2.readFileSync(f) }); });
+    await ap.route('https://hzobwciaqtbfaxxvcots.supabase.co/**', (r) => r.fulfill({ status: 503, body: '' }));
+    const send = async (url) => { await ap.goto(url); await ap.waitForFunction(() => typeof window.__bs === 'function');
+      return ap.evaluate(() => { const r = window.__bs({ type: 'pageview', url: location.href }); return r && r.url; }); };
+    assert.equal(await send('https://rhemastudio.ai/studio/?lang=en&utm_source=email&utm_medium=outreach&utm_campaign=us_beauty_100'),
+      'https://rhemastudio.ai/studio/?utm_source=email&utm_medium=outreach&utm_campaign=us_beauty_100', 'utm kept, lang dropped');
+    assert.equal(await send('https://rhemastudio.ai/studio/?lang=ko'), 'https://rhemastudio.ai/studio/', 'no query when no utm');
+    await ap.goto('https://rhemastudio.ai/studio/?utm_source=a%40b.com'); await ap.waitForTimeout(500);
+    assert.equal(await ap.evaluate(() => typeof window.__bs), 'undefined', 'an email-like utm value turns analytics off for that visit');
+    await ap.close();
+    const cp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    mock(cp, { seedJobs: [{ id: 'b3333333-3333-4333-8333-333333333333', kind: 'video', model: 'kling', input: { prompt: 'logo ad' }, status: 'FAILED', error: 'content_blocked', cost: 75, refunded: true, created_at: new Date().toISOString() }] });
+    for (const [lg, re] of [['ko', /저작권·안전 기준.*환불됐습니다/], ['en', /copyright or safety.*refunded/], ['es', /derechos de autor.*devolvieron/]]) {
+      await cp.goto(URL0 + '?lang=' + lg + '#/jobs'); await cp.waitForFunction((r) => new RegExp(r).test(document.querySelector('#view').innerText), re.source); }
+    await cp.close();
+  });
+
+  await step('FLOW-1224: share CTA starts text-to-video; reuse keeps Kling 3 settings; a missing model blocks price and Create until the user picks one', async () => {
+    const at = new Date().toISOString(), vid = { type: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4' };
+    // 1) 공유 화면의 '나도 만들기'는 이전에 고른 편집 탭을 물려받지 않는다 (남의 원본을 올리라고 하지 않게)
+    for (const [id, pr] of [['abc1234567', '노을 지는 바다 위 고래'], ['nopr123456', '']]) {
+      const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(sp, { login: false });
+      await sp.addInitScript(() => localStorage.setItem('vstudio.vmode', 'edit'));
+      await sp.goto(URL0 + '#/s/' + id); await sp.waitForSelector('[data-a="remix"]'); await sp.click('[data-a="remix"]'); await sp.waitForSelector('#f_prompt');
+      assert.equal(await sp.locator('.vtabs button[aria-pressed="true"]').textContent(), '텍스트 → 비디오', id + ': text-to-video tab');
+      assert.equal(await sp.inputValue('#f_prompt'), pr, id + ': only a public prompt is filled');
+      await sp.close();
+    }
+    // 2) 정상 Kling 3.0 작업 다시 만들기: 소리 켬·5초·9:16 그대로, 견적 115
+    const rp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    mock(rp, { seedJobs: [{ id: 'b1111111-1111-4111-8111-111111111111', kind: 'video', model: 'kling', input: { prompt: '비 오는 골목', audio: 'on', duration: 5, aspect: '9:16' }, status: 'COMPLETED', output: vid, cost: 115, created_at: at }] });
+    await rp.goto(URL0 + '#/jobs'); await rp.waitForSelector('[data-a="reuse"]'); await rp.click('[data-a="reuse"]'); await rp.waitForSelector('#f_prompt');
+    assert.equal(await rp.getAttribute('.models .model[data-model="kling"]', 'aria-pressed'), 'true');
+    const on1 = await rp.$$eval('.fields .chip[aria-pressed="true"]', (b) => b.map((x) => x.textContent.trim()));
+    assert(on1.includes('9:16') && on1.some((x) => /^5\b/.test(x)) && on1.length >= 3, 'aspect, 5s and audio kept: ' + on1.join(','));
+    assert.match(await rp.textContent('.go'), /115/); assert.equal(await rp.isDisabled('.go'), false);
+    await rp.close();
+    // 3) 사라진 QA 모델 다시 만들기: 다른 모델을 몰래 고르지 않고, 고를 때까지 견적 비움·생성 막힘 (탭을 옮겨도 그대로)
+    for (const lg of ['ko', 'en', 'ja', 'zh', 'es']) {
+      const mp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const gens = []; mp.on('request', (q) => { if (q.method() === 'POST' && /functions\/v1\/studio$/.test(q.url()) && /"action":"generate"/.test(q.postData() || '')) gens.push(1); });
+      mock(mp, { seedJobs: [{ id: 'b2222222-2222-4222-8222-222222222222', kind: 'video', model: 'kling-40-pilot', input: { prompt: 'duel', aspect: '9:16', duration: 5, resolution: '1080p' }, status: 'COMPLETED', output: vid, cost: 160, created_at: at }] });
+      await mp.goto(URL0 + '?lang=' + lg + '#/jobs'); await mp.waitForSelector('[data-a="reuse"]'); await mp.click('[data-a="reuse"]'); await mp.waitForSelector('.models .model[data-model]');
+      const warn = mp.locator('.ctxbox [role="status"]');
+      assert.equal(await warn.count(), 1, lg + ': warning shown');
+      assert.match(await warn.textContent(), { ko: /직접 고르고/, en: /Choose a model/, ja: /モデルを選び/, zh: /请选择模型/, es: /Elige un modelo|modelo/ }[lg]);
+      assert.equal(await mp.locator('.models .model[aria-pressed="true"]').count(), 0, lg + ': no model silently picked');
+      assert.equal((await mp.textContent('.cv')).trim(), '–', lg + ': no estimate'); assert.equal(await mp.isDisabled('.go'), true, lg + ': Create blocked');
+      assert.equal(await mp.locator('#f_prompt').count(), 0, lg + ': no provisional form with defaults');
+      assert.equal(await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, lg + ': fits 390px');
+      if (lg === 'ko') {
+        const other = mp.locator('.vtabs button[aria-pressed="false"]').first();
+        if (await other.count()) { await other.click(); await mp.waitForTimeout(200);
+          assert.equal(await mp.isDisabled('.go'), true, 'tab change cannot bypass the choice'); assert.equal(await mp.locator('.models .model[aria-pressed="true"]').count(), 0);
+          await mp.click('.vtabs button:has-text("텍스트 → 비디오")'); await mp.waitForTimeout(200); }
+        await mp.click('.models .model[data-model="kling"]'); await mp.waitForSelector('#f_prompt');
+        assert.equal(await mp.isDisabled('.go'), false, 'explicit pick enables Create');
+        assert.match(await warn.textContent(), /선택한 모델의 설정을 확인하세요/); assert.match(await warn.textContent(), /resolution: 1080p → —/);
+        const on2 = await mp.$$eval('.fields .chip[aria-pressed="true"]', (b) => b.map((x) => x.textContent.trim()));
+        assert(on2.includes('9:16') && on2.some((x) => /^5\b/.test(x)), 'supported aspect and duration kept: ' + on2.join(','));
+        assert.match(await mp.textContent('.go'), /\d/); assert.notEqual((await mp.textContent('.cv')).trim(), '–');
+        assert.equal(gens.length, 0, 'nothing generated');
+      }
+      await mp.close();
+    }
+  });
+
   await step('showcase page: anyone can watch, AI label, remix the prompt, referral kept; private link shows a notice', async () => {
     const vp = await browser.newPage({ viewport: { width: 390, height: 844 } }); const vs = mock(vp, { login: false });
     await vp.goto(URL0 + '#/s/abc1234567'); await vp.waitForSelector('.shv-card video');
@@ -2061,7 +2135,7 @@ const SHOTS = process.argv[2] || null;
     await mp.click('.mp-row'); assert.equal(await mp.getAttribute('.mp-row', 'aria-pressed'), 'true'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27/);
     await mp.fill('.mp-bar input', ''); await mp.selectOption('.mp-bar select', 'beta'); assert.equal(await mp.locator('.mp-row').count(), 15);
     await mp.focus('#mpT-llm'); await mp.keyboard.press('ArrowRight'); assert.equal(await mp.getAttribute('#mpT-voice', 'aria-selected'), 'true');
-    assert.equal(await mp.locator('.mp-row').count(), 2); assert.match(await mp.textContent('.mp-list'), /사용 가능/);
+    assert.equal(await mp.locator('.mp-row').count(), 2); assert.match(await mp.textContent('.mp-list'), /카탈로그 확인 · 실행 전/); assert.doesNotMatch(await mp.textContent('.mp-list'), /사용 가능/, 'catalog-checked voice is not shown as runnable'); assert.equal(await mp.locator('.mp-st.ok').count(), 0, 'no green available badge');
     await mp.click('.mp-row >> nth=1'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27.*Test Voice B/);
     await mp.reload(); await mp.waitForSelector('.mp .mp-row'); assert.match(await mp.textContent('.mp-sum'), /Test LLM 27.*Test Voice B/, 'choice survives reload');
     await mp.setViewportSize({ width: 280, height: 900 }); assert(await mp.evaluate(() => document.documentElement.scrollWidth <= 281), 'no overflow at 280px');
@@ -2070,6 +2144,12 @@ const SHOTS = process.argv[2] || null;
     await fp.route('**/director-models.json', (r) => r.fulfill({ status: 404, body: '' }));
     await fp.goto(URL0 + '?dirv1=1'); await fp.waitForFunction(() => /불러오지 못했어요/.test((document.querySelector('.mp-count') || {}).textContent || ''));
     await fp.close();
+    for (const [lg, re] of [['ja', /未検証です/], ['zh', /尚未验证/], ['es', /no se han verificado/]]) {   // 5개 언어 모두 '실행·과금·언어별 음질 미검증' 안내
+      const lp = await browser.newPage({ viewport: { width: 360, height: 900 } }); mock(lp, { dirStore: { boards: {} } });
+      await lp.route('**/director-models.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ rows }) }));
+      await lp.goto(URL0 + '?dirv1=1&lang=' + lg); await lp.waitForSelector('.mp .mp-row');
+      assert.match(await lp.textContent('.mp-off'), re, lg + ' off notice'); assert(await lp.evaluate(() => document.documentElement.scrollWidth <= 360), lg + ' fits');
+      await lp.close(); }
     pass++; console.log('ok - director model picker: LLM/voice tabs, search, provider, paging, saved choice, unverified label, 280px, load failure');
   }
   { // 홈 샘플 영상이 막히면 첫 프레임 포스터와 안내를 보여 준다
