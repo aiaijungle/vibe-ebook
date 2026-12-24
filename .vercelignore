@@ -1,0 +1,11 @@
+# rhemastudio.ai(Vercel, 저장소 루트 배포)는 레마스 파일만 내보낸다.
+# AI바이블·퇴근극장·육아 등 다른 사업 페이지와 서버 코드·운영 문서·테스트는 Vercel에 올리지 않는다.
+# (AI바이블 사이트는 GitHub Pages에서 그대로 서비스된다. 이 파일은 GitHub Pages에 영향이 없다.)
+/*
+!/studio
+!/api
+!/vercel.json
+!/.vercelignore
+/studio/**/*.md
+/studio/.vercelignore
+/studio/vercel.json
