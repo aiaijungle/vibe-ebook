@@ -6,6 +6,8 @@
 !/api
 !/vercel.json
 !/.vercelignore
+# 구글 서치 콘솔 소유 확인 파일: 지우면 검색 등록이 풀린다
+!/googlec39b6d91bbb5378e.html
 /studio/**/*.md
 /studio/.vercelignore
 /studio/vercel.json
