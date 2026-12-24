@@ -1807,6 +1807,51 @@ const SHOTS = process.argv[2] || null;
     assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
     await sp.close();
   });
+  await step('security: hostile text in prompts, model names, share data and job errors never runs; other people\'s shared videos cannot be saved with a right click', async () => {
+    const X = '<img src=x onerror="window.__x=9"><svg onload="window.__x=10">';
+    const pg = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    mock(pg, { seedJobs: [{ id: 'b5555555-5555-4555-8555-555555555555', kind: 'video', model: X, input: { prompt: X, aspect: X }, status: 'FAILED', error: X, cost: 1, refunded: true, created_at: new Date().toISOString() },
+      { id: 'b6666666-6666-4666-8666-666666666666', kind: 'image', model: 'flux-dev', input: { prompt: X }, status: 'COMPLETED', output: { type: 'image', url: 'javascript:window.__x=11' }, cost: 1, created_at: new Date().toISOString() }] });
+    for (const r of ['#/jobs', '#/s/xss1234567']) { await pg.goto(URL0 + r); await pg.waitForTimeout(1500);
+      assert.equal(await pg.evaluate(() => window.__x), undefined, r + ': injected code ran');
+      assert.equal(await pg.locator('#view img[src="x"], #view svg[onload]').count(), 0, r + ': injected tag rendered'); }
+    await pg.click('[data-a="remix"]').catch(() => {}); await pg.waitForTimeout(500); assert.equal(await pg.evaluate(() => window.__x), undefined, 'remix');
+    await pg.goto(URL0 + '#/s/abc1234567'); await pg.waitForSelector('.shv-card video');
+    assert.match(await pg.getAttribute('.shv-card video', 'controlslist'), /nodownload/);
+    assert.equal(await pg.evaluate(() => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('.shv-card video').dispatchEvent(e); return e.defaultPrevented; }), true, 'right click blocked for visitors');
+    await pg.close();
+    const op = await browser.newPage({ viewport: { width: 1280, height: 860 } }); mock(op, { shareMine: true });
+    await op.goto(URL0 + '#/s/abc1234567'); await op.waitForSelector('.shv-card video');
+    assert.equal(await op.getAttribute('.shv-card video', 'controlslist'), null, 'the owner keeps normal controls');
+    await op.close();
+  });
+
+  await step('HYBRID-1224: models the server marks execution/billing off show as greyed "in review", cannot be picked, priced or reused', async () => {
+    const rev = [{ id: 'seedance-26-flash-hybrid-pilot', kind: 'video', label: 'Seedance 2.6 Flash', desc: 'qa', price: { unit: 'second', rate: 39 }, fields: [{ key: 'prompt', type: 'textarea', required: true }], acceptsImage: false, execution_enabled: false, billing_enabled: false, qa_only: true },
+      { id: 'kling-40-flash-edit-hybrid-pilot', kind: 'video', label: 'Kling 4.0 Flash Edit', desc: 'qa', mode: 'edit', price: { unit: 'second', rate: 24 }, fields: [{ key: 'video', type: 'video', required: true }], execution_enabled: false, billing_enabled: false, qa_only: true }];
+    for (const lg of ['ko', 'en', 'ja', 'zh', 'es']) {
+      const pg = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const gens = []; pg.on('request', (q) => { if (q.method() === 'POST' && /"action":"(generate|estimate)"/.test(q.postData() || '') && /seedance-26-flash|kling-40-flash/.test(q.postData() || '')) gens.push(1); });
+      mock(pg, { extraModels: rev, seedJobs: lg === 'ko' ? [{ id: 'b4444444-4444-4444-8444-444444444444', kind: 'video', model: 'seedance-26-flash-hybrid-pilot', input: { prompt: 'x', duration: 5 }, status: 'COMPLETED', output: { type: 'video', url: 'http://127.0.0.1:8000/tests/none.mp4' }, cost: 0, created_at: new Date().toISOString() }] : undefined });
+      await pg.addInitScript(() => localStorage.setItem('vstudio.vmode', 't2v'));
+      await pg.goto(URL0 + '?lang=' + lg + '#/video'); await pg.waitForSelector('.models .model[data-model]');
+      const b = pg.locator('[data-model-review="seedance-26-flash-hybrid-pilot"]');
+      assert.equal(await b.count(), 1, lg + ': shown'); assert.equal(await b.isDisabled(), true, lg + ': cannot be picked');
+      assert.match(await b.textContent(), { ko: /검수 중/, en: /In review/, ja: /検証中/, zh: /审核中/, es: /En revisión/ }[lg]);
+      assert.doesNotMatch(await b.textContent(), /\d+\s*(cr|크레딧|✦)/, lg + ': no price on a review model');
+      assert.equal(await pg.locator('.models .model[data-model="seedance-26-flash-hybrid-pilot"]').count(), 0, lg + ': not in the runnable list');
+      assert.equal(await pg.locator('[data-model-review="kling-40-flash-edit-hybrid-pilot"]').count(), 0, lg + ': edit model only on its own tab');
+      assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), lg + ': fits');
+      if (lg === 'ko') {
+        await pg.goto(URL0 + '#/jobs'); await pg.waitForSelector('[data-a="reuse"]'); await pg.click('[data-a="reuse"]'); await pg.waitForSelector('.models .model[data-model]');
+        assert.equal(await pg.isDisabled('.go'), true, 'reusing a review-model job asks for a runnable model first');
+        assert.equal(await pg.locator('.models .model[aria-pressed="true"]').count(), 0);
+      }
+      assert.equal(gens.length, 0, lg + ': no estimate or generate sent for review models');
+      await pg.close();
+    }
+  });
+
   await step('analytics keeps only the three utm values; copyright refusals say why and that credits came back', async () => {
     const fs2 = require('fs'), path2 = require('path');
     const ap = await browser.newPage({ viewport: { width: 390, height: 844 } });

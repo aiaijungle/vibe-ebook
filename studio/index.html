@@ -918,6 +918,7 @@ html[lang="ko"] .voice-entry>h2{word-break:keep-all}
 .seed25-home .seed25-watch{min-height:42px;max-width:100%;white-space:normal}
 .seed25-home .seed25-watch:focus-visible,.seed25-featured:focus-visible{outline:2px solid #f4c75a;outline-offset:3px}
 .seed25-featured{scroll-margin-top:100px}
+[data-model-review]:disabled{cursor:not-allowed;opacity:.6}
 [data-model-preview="seedance-25"]:disabled{cursor:not-allowed;opacity:.82}
 [data-model-preview="seedance-25"]:disabled b{color:#ece3f4}
 [data-model-preview="seedance-25"]:disabled em,[data-model-preview="seedance-25"]:disabled small{color:#e2c592}
@@ -1941,8 +1942,10 @@ function captchaGet(){
 function captchaUsed(){captchaToken='';if(window.turnstile&&captchaId!==null)try{window.turnstile.reset(captchaId);}catch(e){}}
 var catalog=null, catalogConfigured=true, jobs=[], credits=0, characters=null;
 var BY={};
+var catalogPreview=[];   // 서버가 실행·과금을 꺼 둔 검수용 모델: 고를 수 없고 견적·생성 버튼도 없다
+var PREVIEW_T={ko:'검수 중 · 아직 만들 수 없어요',en:'In review · not available yet',ja:'検証中 · まだ利用できません',zh:'审核中 · 暂不可用',es:'En revisión · aún no disponible'};
 function loadCatalog(){
-  return fn('studio').then(function(d){catalog=d.models||[];catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';RDAY=d.rhemasDay||null;rdayPeek=true;paintRday();if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
+  return fn('studio').then(function(d){var allM=d.models||[];catalogPreview=allM.filter(function(m){return m.execution_enabled===false||m.billing_enabled===false;});catalog=allM.filter(function(m){return catalogPreview.indexOf(m)<0;});catalogConfigured=d.configured!==false;captchaKey=d.captchaSiteKey||'';RDAY=d.rhemasDay||null;rdayPeek=true;paintRday();if(captchaKey&&!$('#loginModal').hidden)captchaMount();BY={};catalog.forEach(function(m){BY[m.id]=m;});})
     .catch(function(){catalog=catalog||[];});
 }
 function balNow(){return credits;}
@@ -2158,7 +2161,8 @@ function viewShare(v){
     if(g.ref&&/^[a-z0-9]{4,12}$/i.test(g.ref)&&!session&&!ls(REFK))ls(REFK,String(g.ref).toLowerCase());   // 이 링크로 가입하면 공유한 사람의 초대로 연결
     track('share_view');
     var vid=g.kind==='video';
-    var media=vid?'<video src="'+esc(u)+'" autoplay muted loop playsinline controls></video>':'<img src="'+esc(u)+'" alt="'+esc((g.prompt||'').slice(0,120))+'">';
+    var guard=g.mine?'':' controlslist="nodownload noremoteplayback" disablepictureinpicture draggable="false" oncontextmenu="return false"';   // 남의 공개 작품은 쉽게 내려받아 재업로드하지 못하게 (주인은 그대로)
+    var media=vid?'<video src="'+esc(u)+'" autoplay muted loop playsinline controls'+guard+'></video>':'<img src="'+esc(u)+'" alt="'+esc((g.prompt||'').slice(0,120))+'"'+guard.replace(/ controlslist="[^"]*" disablepictureinpicture/,'')+'>';
     el.innerHTML='<section class="panel shv-card"><div class="shv-media'+(g.aspect==='9:16'||g.aspect==='3:4'?' tall':'')+'">'+media+'</div>'+
       '<div class="shv-meta"><span class="shv-brand">✸ '+t('sv.made')+'</span><span class="shv-ai">'+t('sv.ai')+'</span><span>'+esc(modelName(g.model))+'</span><span>👁 '+num(g.views||0)+'</span></div>'+
       '<button type="button" class="go shv-go" data-a="remix">'+t(g.prompt?'sv.remix':'sv.me')+'</button>'+(g.prompt?'<blockquote class="shv-p">“'+esc(g.prompt)+'”</blockquote>':'')+
@@ -2914,6 +2918,8 @@ function viewStudio(kind,v){
         model().fields.forEach(function(f){if(f.type==='select'&&values[f.key]!=null&&f.options.map(String).indexOf(String(values[f.key]))<0)delete values[f.key];});
         renderModels();paste=buildForm(fields,model(),values,note,cost);examples();presets();cost();};
       box.appendChild(b);});
+    catalogPreview.filter(function(m){return m.kind===kind&&(!vmode||(m.mode||'t2v')===vmode||(!m.mode&&vmode==='i2v'&&m.acceptsImage));}).forEach(function(m){
+      var b=h('<button type="button" class="model" data-model-review disabled><b></b><em></em></button>');b.dataset.modelReview=m.id;$('b',b).textContent=mLabel(m);$('em',b).textContent=PREVIEW_T[LANG]||PREVIEW_T.en;box.appendChild(b);});
     if(kind==='video'&&vmode==='t2v'&&!list.some(function(m){return m.id==='seedance-25';})){
       box.appendChild(h('<button type="button" class="model" data-model-preview="seedance-25" disabled><b>Seedance 2.5</b><em>'+esc(seed25AvailabilityLabel())+'</em></button>'));
     }
