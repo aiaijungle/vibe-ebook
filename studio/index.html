@@ -1240,8 +1240,8 @@ var SB_URL='https://hzobwciaqtbfaxxvcots.supabase.co';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b2J3Y2lhcXRiZmF4eHZjb3RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTMxMTYsImV4cCI6MjA5NDIyOTExNn0.9VatQ5UxJrAKEE9gOcknvVvd_9I0j9GgQWe_UvtcfCg';
 var ROUTES={'':'nav.home',make:'nav.make',originals:'nav.originals',image:'nav.image',video:'nav.video',audio:'nav.audio',tools:'nav.tools',characters:'nav.characters',canvas:'nav.canvas',jobs:'nav.jobs',credits:'nav.credits',gift:'nav.gift',event:'nav.event',settings:'nav.settings',connect:'nav.connect',admin:'nav.admin',s:'nav.share',help:'nav.help'};
 var ON_DOMAIN=location.hostname==='rhemastudio.ai'||location.hostname==='www.rhemastudio.ai';
-var SITE_URL=ON_DOMAIN?'https://rhemastudio.ai/':'https://aiaijungle.github.io/vibe-ebook/studio/';
-function workUrl(id){return ON_DOMAIN?SITE_URL+'s/'+id:SITE_URL+'#/s/'+id;}   // 도메인에서는 카카오톡 등에 그 작품의 제목·그림이 뜬다(api/s.js)
+var SITE_URL='https://rhemastudio.ai/'   /* 공유·초대 링크는 어디서 열었든 레마스 도메인으로 (예전 AI바이블 주소로 퍼지지 않게) */;
+function workUrl(id){return SITE_URL+'s/'+id;}   // 도메인에서는 카카오톡 등에 그 작품의 제목·그림이 뜬다(api/s.js)
 var PARENT=ON_DOMAIN?'https://aiaijungle.github.io/vibe-ebook/':'../';
 var HOME_BY_LANG={ko:PARENT+'index.html',en:PARENT+'en/index.html',ja:PARENT+'ja/index.html',zh:PARENT+'en/index.html',es:PARENT+'en/index.html'};
 
@@ -2027,7 +2027,7 @@ var REFK='vstudio.ref',myRef=null;
 (function(){try{var q=new URLSearchParams(location.search).get('ref');if(q&&/^[a-z0-9]{4,12}$/i.test(q))ls(REFK,q.toLowerCase());}catch(e){}})();
 var BLOOM_SHARE={"ko":"한 문장으로 피운 꽃 한 송이 Seedance 2.5로 만든 8초. 숲에서 꽃잎이 열리는 순간을 레마스 AI에서 보세요.","en":"One sentence. One flower in bloom. Watch eight seconds of a forest flower opening, made with Seedance 2.5.","ja":"ひと言で、花が咲く。 Seedance 2.5で制作した8秒。森の花が開く瞬間をRHEMAS AIで。","zh":"一句话，让花绽放。 由 Seedance 2.5 生成的 8 秒短片。在 RHEMAS AI 欣赏林中花瓣绽放。","es":"Una frase. Una flor que se abre. Ocho segundos de una flor abriéndose en el bosque, creados con Seedance 2.5."};
 function studioUrl(){
-  var u=ON_DOMAIN?SITE_URL+'studio/share/'+(Object.prototype.hasOwnProperty.call(BLOOM_SHARE,LANG)?LANG:'en')+'.html':SITE_URL;
+  var u=SITE_URL+'studio/share/'+(Object.prototype.hasOwnProperty.call(BLOOM_SHARE,LANG)?LANG:'en')+'.html';
   return myRef&&/^[a-z0-9]{4,12}$/i.test(myRef.code||'')?u+'?ref='+encodeURIComponent(myRef.code):u;
 }
 // ── 친구 초대 시트: 내 초대 링크 + 자주 쓰는 앱 5개 (보상은 서버 studio_my_ref 값만 표시)
@@ -2163,6 +2163,18 @@ function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
 // 계정이 바뀌거나 로그아웃하면 받던 파일은 취소하고, 저장 직전에 같은 계정·세션인지 한 번 더 확인한다(이전 계정 영상은 저장·새 탭 없음)
 var saveCtls=[];
 function saveAbortAll(){var a=saveCtls;saveCtls=[];a.forEach(function(c){try{c.abort();}catch(e){}});}
+// 휴대폰: 영상·그림은 공유 창으로 넘겨 '비디오 저장/이미지 저장'으로 사진첩에 넣는다
+// (아이폰의 다운로드는 사진이 아니라 파일 앱으로 가고, 카카오톡·인스타 앱 안 브라우저는 다운로드가 안 될 때가 있다)
+var PH_T={ko:['사진첩에 저장하려면 누르세요','사진첩에 저장'],en:['Tap to save to your Photos','Save to Photos'],ja:['タップして写真に保存','写真に保存'],zh:['点击保存到相册','保存到相册'],es:['Toca para guardar en Fotos','Guardar en Fotos']};
+function phoneSave(bl,fname){
+  if(!/^(video|image)\//.test(bl.type)||!navigator.share||!navigator.canShare||!(window.matchMedia&&matchMedia('(pointer: coarse)').matches))return null;
+  var f;try{f=new File([bl],fname,{type:bl.type});if(!navigator.canShare({files:[f]}))return null;}catch(e){return null;}
+  var go=function(){return navigator.share({files:[f]});};
+  return go().then(function(){track('save_photos');return true;},function(err){
+    if(err&&err.name==='AbortError')return true;   // 손님이 공유 창을 닫음: 다른 저장으로 넘기지 않는다
+    if(err&&err.name==='NotAllowedError'){var p=PH_T[LANG]||PH_T.en;toast(p[0],function(){go().catch(function(){});},p[1]);return true;}   // 받는 사이 터치 권한이 끝남: 한 번 더 누르게
+    return false;});
+}
 function saveFile(url,name,quiet,guard){
   url=safeUrl(url);if(!url)return Promise.resolve(false);
   var gen=sessGen,uid=privUid(),ctl=typeof AbortController==='function'?new AbortController():null;
@@ -2173,8 +2185,9 @@ function saveFile(url,name,quiet,guard){
   return fetch(url,ctl?{signal:ctl.signal}:undefined).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(bl){
     done();if(!same()||(guard&&!guard()))return null;   // 받는 사이 계정이 바뀌었으면 이전 계정의 파일을 저장하지 않는다
     var ext=(String(bl.type).split('/')[1]||'').replace('quicktime','mov').replace('jpeg','jpg').replace('mpeg','mp3')||'bin';
-    var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;
+    var dl=function(){var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;};
+    var ph=phoneSave(bl,(name||'rhema')+'.'+ext);return ph?ph.then(function(r){return r||dl();}):dl();
   }).catch(function(){done();if(!same()||(guard&&!guard()))return null;if(quiet)return false;window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
 }
 // 자랑 페이지 주소 만들기 (본인 작업만, 서버가 확인)

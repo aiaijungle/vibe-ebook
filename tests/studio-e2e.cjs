@@ -1792,9 +1792,9 @@ const SHOTS = process.argv[2] || null;
     if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'share-before.png') });
     await sp.click('[data-s="mk"]'); await sp.waitForSelector('#shareUrl:visible');
     assert.deepEqual(ss.shareCalls[0], { p_job: ss.jobs[0].id, p_on: true, p_prompt: false });
-    assert.equal(await sp.inputValue('#shareUrl'), 'https://aiaijungle.github.io/vibe-ebook/studio/#/s/abc1234567');
+    assert.equal(await sp.inputValue('#shareUrl'), 'https://rhemastudio.ai/s/abc1234567', 'share links always use the RHEMAS domain');
     const x = await sp.getAttribute('#shareGrid a:has-text("X")', 'href');
-    assert(decodeURIComponent(x).includes('studio/?utm_source=x&utm_medium=share#/s/abc1234567'), 'utm goes before the hash: ' + decodeURIComponent(x));
+    assert(decodeURIComponent(x).includes('rhemastudio.ai/s/abc1234567?utm_source=x&utm_medium=share'), 'utm on the share link: ' + decodeURIComponent(x));
     assert(await sp.isVisible('#shareGrid a:has-text("Telegram")'));
     assert.deepEqual(await sp.locator('.sh-app').allTextContents(), ['Instagram', 'TikTok', 'YouTube Shorts']);
     assert(await sp.isVisible('#shareGrid .sh-save'));
@@ -1810,6 +1810,38 @@ const SHOTS = process.argv[2] || null;
     assert.equal(await sp.locator('#doneSheet').count(), 0, 'sheet stays off');
     await sp.close();
   });
+  await step('phone save: video goes to the share sheet (Save Video → Photos); closing it stops there; expired touch offers one tap; no share sheet downloads; desktop still downloads', async () => {
+    const at = new Date().toISOString();
+    const job = { id: 'e5555555-5555-4555-8555-555555555555', kind: 'video', model: 'kling', input: { prompt: '사진첩 저장' }, status: 'COMPLETED', cost: 40, created_at: at, output: { type: 'video', url: 'http://127.0.0.1:8000/tests/private-2s.mp4' } };
+    for (const mode of ['ok', 'abort', 'expired', 'none']) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
+      await ctx.addInitScript((m) => { window.__sh = []; if (m === 'none') { delete Navigator.prototype.share; delete Navigator.prototype.canShare; return; }
+        navigator.canShare = (d) => !!(d && d.files); let n = 0;
+        navigator.share = (d) => { window.__sh.push(d.files.map((f) => f.name + '|' + f.type + '|' + f.size)); n++;
+          if (m === 'abort') return Promise.reject(new DOMException('x', 'AbortError'));
+          if (m === 'expired' && n === 1) return Promise.reject(new DOMException('x', 'NotAllowedError')); return Promise.resolve(); }; }, mode);
+      const pg = await ctx.newPage(); mock(pg, { seedJobs: [job] });
+      await pg.goto(URL0 + '?lang=ko#/jobs'); await pg.waitForSelector('.grid .job [data-a="save"]');
+      const dl = pg.waitForEvent('download', { timeout: 4000 }).catch(() => null);
+      await pg.click('.grid .job [data-a="save"]'); const d = await dl; await pg.waitForTimeout(300);
+      const sh = await pg.evaluate(() => window.__sh);
+      if (mode === 'none') { assert(d && /^rhema-e5555555\.mp4$/.test(d.suggestedFilename()), 'no share sheet: download'); }
+      else {
+        assert.equal(d, null, mode + ': no download when the share sheet is used');
+        assert.match(sh[0][0], /^rhema-e5555555\.mp4\|video\/mp4\|\d{4,}$/, mode + ': the video file itself goes to the share sheet');
+        if (mode === 'expired') { await pg.waitForSelector('#toast:not([hidden])'); assert.equal((await pg.textContent('#toastAct')).trim(), '사진첩에 저장');
+          await pg.click('#toastAct'); await pg.waitForFunction(() => window.__sh.length === 2); }
+        else assert.equal(sh.length, 1, mode + ': asked once');
+      }
+      await ctx.close();
+    }
+    const dp = await browser.newPage({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+    await dp.addInitScript(() => { window.__sh = 0; navigator.canShare = () => true; navigator.share = () => { window.__sh++; return Promise.resolve(); }; });
+    mock(dp, { seedJobs: [job] }); await dp.goto(URL0 + '?lang=ko#/jobs'); await dp.waitForSelector('.grid .job [data-a="save"]');
+    const [d2] = await Promise.all([dp.waitForEvent('download'), dp.click('.grid .job [data-a="save"]')]);
+    assert.match(d2.suggestedFilename(), /\.mp4$/); assert.equal(await dp.evaluate(() => window.__sh), 0, 'desktop never opens the share sheet'); await dp.close();
+  });
+
   await step('old github.io address moves to the same page on rhemastudio.ai (path, query and hash kept); other pages are not touched', async () => {
     const fs2 = require('fs'), path2 = require('path');
     const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const landed = [];
