@@ -5801,6 +5801,7 @@ function helpFirstVideo(){
   c.slice(1,4).forEach(function(step){var li=document.createElement('li');li.textContent=step;list.appendChild(li);});
   return d;
 }
+var HP_MAIL={ko:['가입 전이거나 로그인이 어렵다면 이메일로 물어보세요:','[레마스 문의] '],en:['Not signed up yet? Ask us by email:','[RHEMAS AI question] '],ja:['登録前の方はメールでどうぞ:','[RHEMAS AI お問い合わせ] '],zh:['还没注册？请发邮件咨询：','[RHEMAS AI 咨询] '],es:['¿Aún sin cuenta? Escríbenos:','[RHEMAS AI consulta] ']};
 function viewHelp(v){
   var hd=handoff||{};handoff=null;
   var root=h('<div class="helpv"><section class="hero hp-hero"><h2>'+t('hp.title')+'</h2><p>'+t('hp.sub')+'</p>'+
@@ -5819,7 +5820,9 @@ function viewHelp(v){
   $('.hp-q',root).oninput=function(){var q=this.value.trim();clearTimeout(timer);timer=setTimeout(function(){search(q);},250);};
   search('');
   var form=$('.hp-form',root);
-  if(!session){needLogin(form,'hp.login');}
+  if(!session){needLogin(form,'hp.login');
+    // 가입 전 손님(기업 문의 포함)도 물어볼 길: 이메일 문의 (보내기는 손님 메일 앱에서)
+    var hm=HP_MAIL[LANG]||HP_MAIL.en;form.appendChild(h('<p class="hint hp-mail">'+esc(hm[0])+' <a href="mailto:'+DFY_MAIL+'?subject='+encodeURIComponent(hm[1])+'">'+esc(DFY_MAIL)+'</a></p>'));}
   else{
     var recent=jobs.slice(0,10);
     form.innerHTML='<form class="hp-f" novalidate>'+

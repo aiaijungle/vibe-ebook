@@ -1870,6 +1870,18 @@ const SHOTS = process.argv[2] || null;
     }
   });
 
+  await step('help: guests (not signed up yet, incl. business leads) get an email contact next to sign-in, in 5 languages; signed-in users keep the ticket form', async () => {
+    for (const [lang, re] of [['ko', /이메일로 물어보세요/], ['en', /Ask us by email/], ['ja', /メール/], ['zh', /邮件/], ['es', /Escríbenos/]]) {
+      const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(pg, { login: false });
+      await pg.goto(URL0 + '?lang=' + lang + '#/help'); await pg.waitForSelector('.hp-mail');
+      assert.match(await pg.textContent('.hp-mail'), re, lang);
+      const href = await pg.getAttribute('.hp-mail a', 'href'); assert.match(href, /^mailto:[^@?\s]+@[^?\s]+\?subject=/, lang + ': mailto with a subject');
+      assert(await pg.isVisible('.hp-form #cl'), lang + ': sign-in button stays'); await pg.close();
+    }
+    const sp = await browser.newPage({ viewport: { width: 390, height: 844 } }); mock(sp, {});
+    await sp.goto(URL0 + '?lang=ko#/help'); await sp.waitForSelector('.hp-f'); assert.equal(await sp.locator('.hp-mail').count(), 0, 'signed in: ticket form only'); await sp.close();
+  });
+
   await step('old github.io address moves to the same page on rhemastudio.ai (path, query and hash kept); other pages are not touched', async () => {
     const fs2 = require('fs'), path2 = require('path');
     const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const landed = [];
