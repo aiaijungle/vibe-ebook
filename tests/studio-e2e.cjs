@@ -1842,6 +1842,34 @@ const SHOTS = process.argv[2] || null;
     assert.match(d2.suggestedFilename(), /\.mp4$/); assert.equal(await dp.evaluate(() => window.__sh), 0, 'desktop never opens the share sheet'); await dp.close();
   });
 
+  await step('phone save account isolation (MOBILE-SAVE-1225): retry button and download fallback never hand account A\'s video over after logout; same account still falls back', async () => {
+    const at = new Date().toISOString();
+    const job = { id: 'e6666666-6666-4666-8666-666666666666', kind: 'video', model: 'kling', input: { prompt: '계정 격리' }, status: 'COMPLETED', cost: 40, created_at: at, output: { type: 'video', url: 'http://127.0.0.1:8000/tests/private-2s.mp4' } };
+    for (const mode of ['retry-after-logout', 'pending-then-logout', 'error-same-account']) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
+      await ctx.addInitScript((m) => { window.__sh = 0; navigator.canShare = () => true;
+        navigator.share = () => { window.__sh++;
+          if (m === 'retry-after-logout') return Promise.reject(new DOMException('x', 'NotAllowedError'));
+          if (m === 'pending-then-logout') return new Promise((ok, no) => { window.__fail = () => no(new Error('target failed')); });
+          return Promise.reject(new Error('target failed')); }; }, mode);
+      const pg = await ctx.newPage(); mock(pg, { seedJobs: [job] }); let dls = 0; pg.on('download', () => { dls++; });
+      await pg.goto(URL0 + '?lang=ko#/jobs'); await pg.waitForSelector('.grid .job [data-a="save"]');
+      await pg.click('.grid .job [data-a="save"]'); await pg.waitForFunction(() => window.__sh === 1);
+      if (mode === 'retry-after-logout') {
+        await pg.waitForSelector('#toast:not([hidden])'); assert.equal((await pg.textContent('#toastAct')).trim(), '사진첩에 저장');
+        await pg.evaluate(() => document.getElementById('logoutBtn').click()); await pg.waitForFunction(() => !localStorage.getItem('vstudio.session'));
+        assert(await pg.locator('#toast').isHidden(), 'retry toast removed on logout');
+        await pg.evaluate(() => document.getElementById('toastAct').click()); await pg.waitForTimeout(400);
+        assert.equal(await pg.evaluate(() => window.__sh), 1, 'no second share after logout');
+      } else if (mode === 'pending-then-logout') {
+        await pg.evaluate(() => document.getElementById('logoutBtn').click()); await pg.waitForFunction(() => !localStorage.getItem('vstudio.session'));
+        await pg.evaluate(() => window.__fail()); await pg.waitForTimeout(800);
+        assert.equal(dls, 0, 'no download fallback of the old account\'s video');
+      } else { await pg.waitForTimeout(800); assert.equal(dls, 1, 'same account: a failed share falls back to download'); }
+      await ctx.close();
+    }
+  });
+
   await step('old github.io address moves to the same page on rhemastudio.ai (path, query and hash kept); other pages are not touched', async () => {
     const fs2 = require('fs'), path2 = require('path');
     const pg = await browser.newPage({ viewport: { width: 390, height: 844 } }); const landed = [];

@@ -2162,17 +2162,23 @@ function jobName(j){return 'rhema-'+String(j&&j.id||'file').slice(0,8);}
 // 다른 주소의 파일도 새 탭이 아니라 기기에 바로 저장되게 (안 되면 새 탭으로 연다)
 // 계정이 바뀌거나 로그아웃하면 받던 파일은 취소하고, 저장 직전에 같은 계정·세션인지 한 번 더 확인한다(이전 계정 영상은 저장·새 탭 없음)
 var saveCtls=[];
-function saveAbortAll(){var a=saveCtls;saveCtls=[];a.forEach(function(c){try{c.abort();}catch(e){}});}
+function saveAbortAll(){var a=saveCtls;saveCtls=[];a.forEach(function(c){try{c.abort();}catch(e){}});phDrop();}
 // 휴대폰: 영상·그림은 공유 창으로 넘겨 '비디오 저장/이미지 저장'으로 사진첩에 넣는다
 // (아이폰의 다운로드는 사진이 아니라 파일 앱으로 가고, 카카오톡·인스타 앱 안 브라우저는 다운로드가 안 될 때가 있다)
 var PH_T={ko:['사진첩에 저장하려면 누르세요','사진첩에 저장'],en:['Tap to save to your Photos','Save to Photos'],ja:['タップして写真に保存','写真に保存'],zh:['点击保存到相册','保存到相册'],es:['Toca para guardar en Fotos','Guardar en Fotos']};
-function phoneSave(bl,fname){
+var phRetry=null;   // '사진첩에 저장' 다시 누르기 토스트가 들고 있는 파일: 계정이 바뀌면 버린다
+function phDrop(){if(phRetry){phRetry=null;if(toastUndo&&toastUndo.ph){$('#toast').hidden=true;toastUndo=null;}}}
+function phoneSave(bl,fname,ok){
   if(!/^(video|image)\//.test(bl.type)||!navigator.share||!navigator.canShare||!(window.matchMedia&&matchMedia('(pointer: coarse)').matches))return null;
   var f;try{f=new File([bl],fname,{type:bl.type});if(!navigator.canShare({files:[f]}))return null;}catch(e){return null;}
-  var go=function(){return navigator.share({files:[f]});};
-  return go().then(function(){track('save_photos');return true;},function(err){
-    if(err&&err.name==='AbortError')return true;   // 손님이 공유 창을 닫음: 다른 저장으로 넘기지 않는다
-    if(err&&err.name==='NotAllowedError'){var p=PH_T[LANG]||PH_T.en;toast(p[0],function(){go().catch(function(){});},p[1]);return true;}   // 받는 사이 터치 권한이 끝남: 한 번 더 누르게
+  // 공유 창을 열 때마다, 다시 누를 때마다 같은 계정·같은 작업인지 확인 (다른 계정으로 바뀌었으면 이전 계정 파일을 넘기지 않는다)
+  var go=function(){return ok()?navigator.share({files:[f]}):Promise.reject(new DOMException('stale','AbortError'));};
+  return go().then(function(){track('save_share_open');return true;},function(err){   // 공유 창에 넘긴 것까지만 안다(사진첩 저장 완료는 알 수 없음)
+    if(!ok())return null;
+    if(err&&err.name==='AbortError')return true;   // 손님이 공유 창을 닫음: 저장 완료 표시도, 다른 저장도 하지 않는다
+    if(err&&err.name==='NotAllowedError'){var p=PH_T[LANG]||PH_T.en,me={};phRetry=me;
+      var again=function(){if(phRetry!==me)return;phRetry=null;if(ok())navigator.share({files:[f]}).then(function(){track('save_share_open');},function(){});};again.ph=true;
+      toast(p[0],again,p[1]);return true;}   // 받는 사이 터치 권한이 끝남: 한 번 더 누르게
     return false;});
 }
 function saveFile(url,name,quiet,guard){
@@ -2187,7 +2193,8 @@ function saveFile(url,name,quiet,guard){
     var ext=(String(bl.type).split('/')[1]||'').replace('quicktime','mov').replace('jpeg','jpg').replace('mpeg','mp3')||'bin';
     var dl=function(){var a=document.createElement('a'),o=URL.createObjectURL(bl);a.href=o;a.download=(name||'rhema')+'.'+ext;document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(o);},5000);toast(t('sv.saved'));return true;};
-    var ph=phoneSave(bl,(name||'rhema')+'.'+ext);return ph?ph.then(function(r){return r||dl();}):dl();
+    var ok=function(){return same()&&(!guard||guard());};
+    var ph=phoneSave(bl,(name||'rhema')+'.'+ext,ok);return ph?ph.then(function(r){return r===false&&ok()?dl():r;}):dl();
   }).catch(function(){done();if(!same()||(guard&&!guard()))return null;if(quiet)return false;window.open(url,'_blank','noopener');toast(t('sv.openTab'));return false;});
 }
 // 자랑 페이지 주소 만들기 (본인 작업만, 서버가 확인)
